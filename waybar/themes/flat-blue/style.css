@@ -95,40 +95,54 @@ tooltip {
 }
 
 #flat-media {
-  background: @surface_alt;
-  border: 1px solid @border_active;
-  border-radius: 999px;
-  padding: 2px 10px 2px 4px;
+  background: transparent;
+  border: none;
+  padding: 0;
   margin: 4px 4px;
-  box-shadow: 0 0 10px @bar_glow;
-  transition: all 220ms ease;
-}
-
-#flat-media:hover {
-  background: @surface_hover;
 }
 
 #image-flat-art,
 image#flat-art {
-  margin-right: 6px;
-  border-radius: 999px;
+  background: @surface_alt;
+  border-top: 1px solid @border_active;
+  border-bottom: 1px solid @border_active;
+  border-left: 1px solid @border_active;
+  border-radius: 999px 0 0 999px;
+  padding: 3px 6px 3px 6px;
 }
 
 #custom-flat-media-title {
+  background: @surface_alt;
+  border-top: 1px solid @border_active;
+  border-bottom: 1px solid @border_active;
   color: @text_primary;
   font-weight: 600;
-  margin-right: 8px;
+  padding: 0 8px 0 2px;
 }
 
 #custom-flat-media-bars {
+  background: @surface_alt;
+  border-top: 1px solid @border_active;
+  border-bottom: 1px solid @border_active;
+  border-right: 1px solid @border_active;
+  border-radius: 0 999px 999px 0;
   color: @green;
-  font-size: 13px;
+  font-size: 12px;
+  padding: 0 10px 0 2px;
 }
 
 #custom-flat-media-bars.paused,
+#custom-flat-media-title.paused {
+  color: @text_muted;
+}
+
 #custom-flat-media-title.hidden,
 #custom-flat-media-bars.hidden {
-  color: @text_muted;
+  background: transparent;
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
 }
 
 #custom-volume,
