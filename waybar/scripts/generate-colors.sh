@@ -80,13 +80,16 @@ detect_wallpaper() {
 # Set fixed palette defaults per theme (floating-* and flat-* share layouts with distinct palettes)
 set_fixed_palette() {
   local t="$1"
-  BAR_BG="rgba(8, 8, 14, 0.70)"
-  BAR_BG_ALT="rgba(16, 14, 26, 0.78)"
-  SURFACE="rgba(10, 10, 16, 0.78)"
-  SURFACE_ALT="rgba(24, 22, 38, 0.56)"
-  SURFACE_HOVER="rgba(44, 38, 70, 0.70)"
-  GLASS_HIGHLIGHT="rgba(255, 255, 255, 0.14)"
-  BORDER_SUBTLE="rgba(255, 255, 255, 0.10)"
+  BAR_BG="rgba(8, 10, 18, 0.56)"
+  BAR_BG_ALT="rgba(16, 14, 28, 0.68)"
+  SURFACE="rgba(10, 12, 22, 0.68)"
+  SURFACE_ALT="rgba(255, 255, 255, 0.06)"
+  SURFACE_HOVER="rgba(255, 255, 255, 0.13)"
+  GLASS_HIGHLIGHT="rgba(255, 255, 255, 0.22)"
+  WATER_SHEEN="rgba(255, 255, 255, 0.11)"
+  WATER_RIM="rgba(255, 255, 255, 0.18)"
+  WATER_DEPTH="rgba(5, 7, 14, 0.78)"
+  BORDER_SUBTLE="rgba(255, 255, 255, 0.11)"
   GREEN="#22c55e"
   WARNING="#f59e0b"
   DANGER="#ef4444"
@@ -95,13 +98,13 @@ set_fixed_palette() {
   case "$t" in
     flat-blue)
       THEME_STYLE="flat"
-      BAR_BG="rgba(8, 10, 18, 0.72)"
-      BAR_BG_ALT="rgba(14, 18, 34, 0.78)"
+      BAR_BG="rgba(8, 10, 18, 0.58)"
+      BAR_BG_ALT="rgba(14, 18, 34, 0.68)"
       BAR_BORDER="rgba(104, 130, 255, 0.34)"
       BAR_GLOW="rgba(79, 107, 255, 0.24)"
-      SURFACE="rgba(9, 11, 20, 0.78)"
-      SURFACE_ALT="rgba(22, 27, 46, 0.56)"
-      SURFACE_HOVER="rgba(40, 50, 84, 0.68)"
+      SURFACE="rgba(9, 11, 20, 0.68)"
+      SURFACE_ALT="rgba(255, 255, 255, 0.06)"
+      SURFACE_HOVER="rgba(255, 255, 255, 0.13)"
       BORDER_ACTIVE="rgba(124, 92, 255, 0.68)"
       TEXT_PRIMARY="#eef2ff"
       TEXT_SECONDARY="#a5b4fc"
@@ -128,13 +131,13 @@ set_fixed_palette() {
       ;;
     floating-blue)
       THEME_STYLE="floating"
-      BAR_BG="rgba(8, 10, 18, 0.72)"
-      BAR_BG_ALT="rgba(14, 18, 34, 0.78)"
+      BAR_BG="rgba(8, 12, 22, 0.56)"
+      BAR_BG_ALT="rgba(14, 20, 36, 0.68)"
       BAR_BORDER="rgba(56, 189, 248, 0.36)"
       BAR_GLOW="rgba(59, 130, 246, 0.28)"
-      SURFACE="rgba(9, 12, 22, 0.78)"
-      SURFACE_ALT="rgba(20, 28, 48, 0.56)"
-      SURFACE_HOVER="rgba(34, 48, 82, 0.70)"
+      SURFACE="rgba(9, 13, 24, 0.68)"
+      SURFACE_ALT="rgba(255, 255, 255, 0.06)"
+      SURFACE_HOVER="rgba(255, 255, 255, 0.13)"
       BORDER_ACTIVE="rgba(56, 189, 248, 0.70)"
       TEXT_PRIMARY="#eff6ff"
       TEXT_SECONDARY="#93c5fd"
@@ -147,13 +150,13 @@ set_fixed_palette() {
       ;;
     emerald-glass)
       THEME_STYLE="floating"
-      BAR_BG="rgba(7, 13, 12, 0.72)"
-      BAR_BG_ALT="rgba(12, 22, 20, 0.78)"
+      BAR_BG="rgba(7, 14, 13, 0.56)"
+      BAR_BG_ALT="rgba(12, 22, 20, 0.68)"
       BAR_BORDER="rgba(52, 211, 153, 0.36)"
       BAR_GLOW="rgba(16, 185, 129, 0.26)"
-      SURFACE="rgba(8, 14, 13, 0.78)"
-      SURFACE_ALT="rgba(18, 32, 28, 0.56)"
-      SURFACE_HOVER="rgba(28, 52, 46, 0.70)"
+      SURFACE="rgba(8, 15, 14, 0.68)"
+      SURFACE_ALT="rgba(255, 255, 255, 0.06)"
+      SURFACE_HOVER="rgba(255, 255, 255, 0.13)"
       BORDER_ACTIVE="rgba(52, 211, 153, 0.70)"
       TEXT_PRIMARY="#ecfdf5"
       TEXT_SECONDARY="#a7f3d0"
@@ -166,13 +169,13 @@ set_fixed_palette() {
       ;;
     crimson-glass)
       THEME_STYLE="floating"
-      BAR_BG="rgba(14, 8, 12, 0.72)"
-      BAR_BG_ALT="rgba(24, 12, 18, 0.78)"
+      BAR_BG="rgba(14, 8, 12, 0.56)"
+      BAR_BG_ALT="rgba(24, 12, 18, 0.68)"
       BAR_BORDER="rgba(251, 113, 133, 0.38)"
       BAR_GLOW="rgba(244, 63, 94, 0.28)"
-      SURFACE="rgba(16, 9, 13, 0.78)"
-      SURFACE_ALT="rgba(34, 18, 26, 0.56)"
-      SURFACE_HOVER="rgba(56, 28, 42, 0.70)"
+      SURFACE="rgba(16, 9, 13, 0.68)"
+      SURFACE_ALT="rgba(255, 255, 255, 0.06)"
+      SURFACE_HOVER="rgba(255, 255, 255, 0.13)"
       BORDER_ACTIVE="rgba(251, 113, 133, 0.72)"
       TEXT_PRIMARY="#fff1f2"
       TEXT_SECONDARY="#fecdd3"
@@ -293,6 +296,9 @@ cat > "$WAYBAR_DIR/colors.css" <<EOF
 @define-color surface_alt $SURFACE_ALT;
 @define-color surface_hover $SURFACE_HOVER;
 @define-color glass_highlight $GLASS_HIGHLIGHT;
+@define-color water_sheen $WATER_SHEEN;
+@define-color water_rim $WATER_RIM;
+@define-color water_depth $WATER_DEPTH;
 @define-color border_subtle $BORDER_SUBTLE;
 @define-color border_active $BORDER_ACTIVE;
 @define-color text_primary $TEXT_PRIMARY;
@@ -322,6 +328,9 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$surface-alt: $SURFACE_ALT;
 \$surface-hover: $SURFACE_HOVER;
 \$glass-highlight: $GLASS_HIGHLIGHT;
+\$water-sheen: $WATER_SHEEN;
+\$water-rim: $WATER_RIM;
+\$water-depth: $WATER_DEPTH;
 \$border-subtle: $BORDER_SUBTLE;
 \$border-active: $BORDER_ACTIVE;
 \$text-primary: $TEXT_PRIMARY;

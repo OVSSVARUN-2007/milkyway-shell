@@ -1,0 +1,15 @@
+[Unit]
+Description=Wayland clipboard history recorder for Waybar + eww shell
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env bash %h/.config/eww/scripts/clipboard.sh
+TimeoutStopSec=3
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=waybar-shell.target

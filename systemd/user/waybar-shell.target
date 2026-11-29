@@ -3,7 +3,7 @@ Description=Waybar + eww Hyprland Shell Umbrella Target
 After=graphical-session.target
 PartOf=graphical-session.target
 ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
-Wants=eww-daemon.service waybar-shell.service waybar-media.service waybar-clock.service waybar-notif-watcher.service waybar-hypr-ipc.service
+Wants=eww-daemon.service waybar-shell.service waybar-media.service waybar-clock.service waybar-notif-watcher.service waybar-hypr-ipc.service waybar-clipboard.service
 
 [Install]
 WantedBy=graphical-session.target

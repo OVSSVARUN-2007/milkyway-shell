@@ -1,12 +1,13 @@
-# waybar-arch-V (v3)
+# waybar-arch-V (v4)
 
-Minimalist black-glass **Waybar + eww** desktop shell (v3) for Arch Linux + Hyprland, sharing one modular backend of event-driven scripts, live-updating popups, and systemd user services.
+Liquid water-glass **Waybar + eww** desktop shell (v4) for Arch Linux + Hyprland, sharing one modular backend of event-driven scripts, Google Calendar `.ics` integration, productivity tools, and systemd user services.
 
 ## Themes
 
-- **`floating-purple`** (primary): Floating pill black-glass bar (`rgba(8, 8, 14, 0.70)`) with subtle purple glow (`#8b5cf6`), workspaces 1–5 with active pill + bottom dot, date/clock pills, integrated **Dynamic Island** media pill (clicks open the expanded card with seekbar, synced LRCLIB lyrics, live cava bars, and album-art color tinting), notification bell, CPU/RAM, volume, brightness, Bluetooth, Wi-Fi, battery, Open-Meteo weather, tray, **Themes switcher icon (`󰏘`)**, quick settings, and red-ring power button.
-- **`flat-blue`**: Full-width gradient dark-glass bar (`#4f6bff` -> `#7c5cff`), workspaces 1–5, active window with app icon, centered `Date | Time` pill, right-aligned media pill (circular album art, track title, green bars) opening the **Media Popup**, CPU icon opening live **System Performance**, and all shared popups restyled via theme variables.
-- Additional built-in palettes: **`floating-blue`**, **`flat-purple`**, **`emerald-glass`**, and **`crimson-glass`**.
+Switch between 6 built-in themes from **Quick Settings (`󰒓`) → `Themes` tab** or via CLI (`~/.config/waybar/switch-theme.sh <theme>`):
+- **`floating-purple`** (primary): Floating pill water-glass bar (`rgba(8, 10, 18, 0.56)` + liquid sheen) with purple glow (`#8b5cf6`), workspaces 1–5 with active dot, date/clock pills, integrated **Dynamic Island** media pill (clicks open the expanded card with seekbar, synced LRCLIB lyrics, live cava bars, and album-art color tinting), notification bell, CPU/RAM, volume, brightness, Bluetooth, Wi-Fi, battery, Open-Meteo weather, tray, quick settings, and red-ring power button.
+- **`flat-blue`**: Full-width dark water-glass bar (`#4f6bff` -> `#7c5cff`), workspaces 1–5, active window with app icon, centered `Date | Time` pill, right-aligned media pill (circular album art, track title, green bars) opening the **Media Popup**, CPU icon opening live **System Performance**, and all shared popups restyled via theme variables.
+- Additional palettes: **`floating-blue`**, **`flat-purple`**, **`emerald-glass`**, and **`crimson-glass`**.
 
 ---
 
@@ -136,9 +137,14 @@ Created automatically on first run with these defaults:
 }
 ```
 - **Weather location**: Set `weather.lat` and `weather.lon` (and optional `weather.city`) to override automatic IP geolocation. Cached for 30 minutes.
-- **Calendar source**:
-  - **khal**: Run `khal configure` (using `vdirsyncer` for CalDAV/Google Calendar) — upcoming 7 days appear automatically below the month grid.
-  - **gcalcli**: Run `gcalcli list` to authenticate Google Calendar — upcoming 7 days appear automatically.
+- **Calendar & Google Calendar Integration**:
+  - **Built-in Google Calendar (`.ics`)**: Open **Calendar → `Google Agenda` tab**, paste your Google Calendar *Secret address in iCal format* (`.ics` URL), and click **Save** (or add it to `calendar.ics_urls` in `~/.config/waybar-shell/config.json`). Events for the next 7 days sync automatically and show dot indicators on calendar dates.
+  - **Local CLI fallback (`khal` / `gcalcli`)**: Supported automatically if configured.
+- **Productivity Hub (Quick Settings → `Focus` tab & `Controls` tab)**:
+  - **Focus Mode**: 1-click toggle that enables DND + starts Pomodoro Focus + turns on Caffeine.
+  - **Quick Tasks**: Persistent inline checklist (`Add`, toggle done, `Clear Done`).
+  - **Clipboard History**: Background `wl-paste` watcher (`waybar-clipboard.service`) + `rofi` clipboard picker.
+  - **Caffeine & Color Picker**: Idle inhibitor (`systemd-inhibit`) and `hyprpicker` hex color copy.
 - **Transient events**: Toggle `volume`, `brightness`, `charger`, `low_battery`, or `notification` to `false` to disable individual island pop-ins.
 - **Pomodoro lengths**: Edit `focus_min`, `short_break_min`, `long_break_min`, and `cycles_before_long`.
 

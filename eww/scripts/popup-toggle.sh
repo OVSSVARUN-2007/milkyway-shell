@@ -20,7 +20,6 @@ ALL_POPUPS=(
   battery_popup
   notifications_popup
   quicksettings_popup
-  themes_popup
   weather_popup
   sysperf_popup
   media_popup
@@ -52,16 +51,15 @@ close_all_popups() {
 popup_width() {
   case "$1" in
     dynamic_island) echo 360 ;;
-    calendar_popup) echo 300 ;;
-    clock_popup) echo 310 ;;
+    calendar_popup) echo 320 ;;
+    clock_popup) echo 316 ;;
     volume_popup) echo 320 ;;
     brightness_popup) echo 300 ;;
     wifi_popup) echo 330 ;;
     bluetooth_popup) echo 330 ;;
     battery_popup) echo 300 ;;
     notifications_popup) echo 360 ;;
-    quicksettings_popup) echo 340 ;;
-    themes_popup) echo 320 ;;
+    quicksettings_popup) echo 350 ;;
     weather_popup) echo 340 ;;
     sysperf_popup) echo 350 ;;
     media_popup) echo 350 ;;
@@ -82,7 +80,6 @@ map_name() {
     battery) echo "battery_popup" ;;
     notifications) echo "notifications_popup" ;;
     quicksettings) echo "quicksettings_popup" ;;
-    themes) echo "themes_popup" ;;
     weather) echo "weather_popup" ;;
     sysperf) echo "sysperf_popup" ;;
     media) echo "media_popup" ;;
@@ -103,7 +100,6 @@ refresh_popup_data() {
     battery_popup) "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true ;;
     notifications_popup) "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true ;;
     quicksettings_popup) "$SCRIPTS_DIR/quicksettings.sh" --refresh >/dev/null 2>&1 || true ;;
-    themes_popup) "$SCRIPTS_DIR/quicksettings.sh" --refresh >/dev/null 2>&1 || true ;;
     weather_popup) "$SCRIPTS_DIR/weather.sh" --refresh >/dev/null 2>&1 || true ;;
     sysperf_popup) "$SCRIPTS_DIR/sysperf.sh" --refresh >/dev/null 2>&1 || true ;;
   esac

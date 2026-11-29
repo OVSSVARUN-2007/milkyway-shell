@@ -28,6 +28,7 @@ DEFAULTS = {
     "calendar": {
         "source": "auto",
         "open_cmd": "",
+        "ics_urls": [],
     },
     "transients": {
         "volume": True,

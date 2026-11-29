@@ -1,38 +1,77 @@
-;; Date & Calendar popup with month navigation and optional khal/gcalcli 7-day events
+;; Date & Calendar v4 popup — Month Grid + Google Calendar (.ics / khal / gcalcli) 7-day Agenda
 
 (defwindow calendar_popup
   :monitor 0
   :geometry (geometry :x "0px" :y "6px" :width "100%" :anchor "top left")
   :stacking "overlay"
-  :focusable false
+  :focusable true
   :namespace "eww-popup"
-  (popup_frame :width 300
-    (box :class "cal-header" :orientation "h" :space-evenly false
-      (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --prev" "󰅁")
-      (label :class "popup-title" :hexpand true :halign "center" :text cal_title)
-      (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --next" "󰅂"))
+  (popup_frame :width 320
+    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
+      (button :timeout "5s" :class "tab-btn ${cal_tab == 'month' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/calendar.sh --tab month" "Month")
+      (button :timeout "5s" :class "tab-btn ${cal_tab == 'agenda' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/calendar.sh --tab agenda" "Google Agenda"))
 
-    (box :class "cal-weekdays" :orientation "h" :space-evenly true
-      (label :text "Sun") (label :text "Mon") (label :text "Tue")
-      (label :text "Wed") (label :text "Thu") (label :text "Fri") (label :text "Sat"))
+    ;; Month Tab
+    (box :visible {cal_tab == "month"} :orientation "v" :space-evenly false
+      (box :class "cal-header" :orientation "h" :space-evenly false
+        (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --prev" "󰅁")
+        (label :class "popup-title" :hexpand true :halign "center" :text cal_title)
+        (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --next" "󰅂"))
 
-    (box :class "cal-grid" :orientation "v" :spacing 4
-      (for week in cal_weeks_json
-        (box :orientation "h" :space-evenly true :spacing 2
-          (for day in week
-            (label
-              :class "cal-day ${day.is_today ? 'today' : ''} ${day.in_month ? '' : 'dim'}"
-              :text {day.day})))))
+      (box :class "cal-weekdays" :orientation "h" :space-evenly true
+        (label :text "Sun") (label :text "Mon") (label :text "Tue")
+        (label :text "Wed") (label :text "Thu") (label :text "Fri") (label :text "Sat"))
 
-    (box :visible cal_has_events :class "cal-events" :orientation "v" :space-evenly false :spacing 4
+      (box :class "cal-grid" :orientation "v" :spacing 4
+        (for week in cal_weeks_json
+          (box :orientation "h" :space-evenly true :spacing 2
+            (for day in week
+              (box :orientation "v" :space-evenly false :valign "center"
+                (label
+                  :class "cal-day ${day.is_today ? 'today' : ''} ${day.in_month ? '' : 'dim'}"
+                  :text {day.day})
+                (box :visible {day.has_event} :class "cal-event-dot" :halign "center"))))))
+
+      (box :visible cal_has_events :class "cal-events" :orientation "v" :space-evenly false :spacing 4
+        (box :class "popup-divider")
+        (label :class "section-label" :halign "start" :text "Upcoming (7 days)")
+        (for ev in cal_events_json
+          (label :class "event-item" :halign "start" :limit-width 36 :text ev)))
+
       (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Upcoming (7 days)")
-      (for ev in cal_events_json
-        (label :class "event-item" :halign "start" :limit-width 36 :text ev)))
+      (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/calendar.sh --open"
+        (box :orientation "h" :space-evenly false :spacing 10
+          (label :class "row-icon" :text "󰃭")
+          (label :class "row-label" :hexpand true :halign "start" :text "Open Google Calendar")
+          (label :class "row-arrow" :text "󰏌"))))
 
-    (box :class "popup-divider")
-    (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/calendar.sh --open"
-      (box :orientation "h" :space-evenly false :spacing 10
-        (label :class "row-icon" :text "󰃭")
-        (label :class "row-label" :hexpand true :halign "start" :text "Open Calendar")
-        (label :class "row-arrow" :text "󰏌")))))
+    ;; Google Agenda Tab
+    (box :visible {cal_tab == "agenda"} :orientation "v" :space-evenly false :spacing 8
+      (box :class "popup-header" :orientation "h" :space-evenly false
+        (label :class "section-label" :hexpand true :halign "start" :text "Next 7 Days")
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/calendar.sh --sync" "󰑐 Sync"))
+
+      (label :visible {!cal_has_events} :class "muted-text" :wrap true
+        :text {cal_google_configured ? "No upcoming events in the next 7 days." : "Paste your Google Calendar Secret iCal (.ics) URL below to sync."})
+
+      (scroll :visible cal_has_events :vscroll true :hscroll false :height 170
+        (box :orientation "v" :spacing 6
+          (for ev in cal_agenda_json
+            (box :class "status-banner" :orientation "v" :space-evenly false :spacing 2
+              (label :class "accent-text" :halign "start" :text {ev.when})
+              (label :class "row-label" :halign "start" :limit-width 34 :text {ev.title})))))
+
+      (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "Google Calendar .ics URL")
+      (box :orientation "h" :space-evenly false :spacing 6
+        (input
+          :timeout "5s"
+          :class "popup-input"
+          :hexpand true
+          :value cal_ics_input
+          :onchange "eww update cal_ics_input='{}'"
+          :onaccept "~/.config/eww/scripts/calendar.sh --save-ics '{}'")
+        (button :timeout "5s" :class "pill-btn primary"
+          :onclick "~/.config/eww/scripts/calendar.sh --save-ics '${cal_ics_input}'" "Save")))))

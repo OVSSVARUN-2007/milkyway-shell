@@ -11,8 +11,8 @@
 }
 
 window#waybar {
-  background: linear-gradient(180deg, @bar_bg, @bar_bg_alt);
-  border-bottom: 1px solid @bar_border;
+  background: linear-gradient(160deg, @water_sheen 0%, @bar_bg 42%, @water_depth 100%);
+  border-bottom: 1px solid @water_rim;
   box-shadow: inset 0 -1px 0 @glass_highlight;
   color: @text_primary;
   transition: background 250ms ease;
@@ -137,7 +137,6 @@ image#flat-art {
 #custom-cpu-icon,
 #custom-battery,
 #custom-weather,
-#custom-themes,
 #custom-quicksettings,
 #custom-power {
   padding: 4px 7px;
@@ -153,7 +152,6 @@ image#flat-art {
 #custom-cpu-icon:hover,
 #custom-battery:hover,
 #custom-weather:hover,
-#custom-themes:hover,
 #custom-quicksettings:hover {
   background: @accent_soft;
   color: @accent_bright;

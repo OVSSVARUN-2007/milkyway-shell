@@ -40,6 +40,8 @@ refresh_all() {
   "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true
+  "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 || true
+  "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true
   local rec="false" caf="false" theme="floating-purple" wp_bool="false"
   is_recording && rec="true"
   is_caffeine && caf="true"

@@ -44,10 +44,14 @@
 (deflisten cava_bars :initial "[4,6,4,8,5,7,4,6,5,4]" "~/.config/eww/scripts/cava.sh")
 
 ;; Calendar state
+(defvar cal_tab "month")
 (defvar cal_title "November 2026")
 (defvar cal_weeks_json "[]")
 (defvar cal_events_json "[]")
+(defvar cal_agenda_json "[]")
 (defvar cal_has_events false)
+(defvar cal_google_configured false)
+(defvar cal_ics_input "")
 
 ;; Clock tools state
 (defvar clock_time "00:00 AM")
@@ -106,10 +110,13 @@
 (defvar notif_count 0)
 (defvar notif_list_json "[]")
 
-;; Quick settings state
+;; Quick settings & productivity state
 (defvar qs_tab "controls")
 (defvar qs_recording false)
 (defvar qs_caffeine false)
+(defvar prod_focus_mode false)
+(defvar prod_tasks_json "[]")
+(defvar prod_task_input "")
 
 ;; Weather state
 (defvar weather_icon "󰖐")
@@ -170,7 +177,6 @@
 (include "./windows/battery.yuck")
 (include "./windows/notifications.yuck")
 (include "./windows/quicksettings.yuck")
-(include "./windows/themes.yuck")
 (include "./windows/weather.yuck")
 (include "./windows/sysperf.yuck")
 (include "./windows/media-popup.yuck")

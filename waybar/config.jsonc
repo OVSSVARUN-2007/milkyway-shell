@@ -33,6 +33,7 @@
     "exec": "~/.config/eww/scripts/calendar.sh --bar-date",
     "interval": 30,
     "return-type": "json",
+    "escape": true,
     "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar"
   },
 
@@ -78,6 +79,7 @@
     "format": "{}",
     "exec": "~/.config/eww/scripts/media-bar.sh --island-title",
     "return-type": "json",
+    "escape": true,
     "on-click": "~/.config/eww/scripts/island-ctl.sh toggle",
     "on-click-middle": "~/.config/eww/scripts/media.sh --play-pause",
     "on-click-right": "~/.config/eww/scripts/island-ctl.sh player-switcher",
@@ -136,6 +138,7 @@
     "format": "{}",
     "exec": "~/.config/eww/scripts/media-bar.sh --title",
     "return-type": "json",
+    "escape": true,
     "on-click": "~/.config/eww/scripts/popup-toggle.sh media",
     "on-click-middle": "playerctl play-pause",
     "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
@@ -242,13 +245,6 @@
   "tray": {
     "icon-size": 15,
     "spacing": 6
-  },
-
-  "custom/themes": {
-    "format": "󰏘",
-    "tooltip-format": "Switch Theme (Left: Menu · Right: Next)",
-    "on-click": "~/.config/eww/scripts/popup-toggle.sh themes",
-    "on-click-right": "~/.config/eww/scripts/quicksettings.sh --next-theme"
   },
 
   "custom/quicksettings": {
