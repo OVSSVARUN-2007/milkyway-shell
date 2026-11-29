@@ -1,5 +1,6 @@
 /* Theme B: flat-blue — uses only variables from ../../colors.css */
 @import "colors.css";
+@import "island-state.css";
 
 * {
   font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;
@@ -94,41 +95,25 @@ tooltip {
   border-color: @border_active;
 }
 
-#flat-media {
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin: 4px 4px;
+#flat-media:hover {
+  background: @surface_hover;
 }
 
 #image-flat-art,
 image#flat-art {
-  background: @surface_alt;
-  border-top: 1px solid @border_active;
-  border-bottom: 1px solid @border_active;
-  border-left: 1px solid @border_active;
-  border-radius: 999px 0 0 999px;
-  padding: 3px 6px 3px 6px;
+  margin-right: 6px;
+  border-radius: 999px;
 }
 
 #custom-flat-media-title {
-  background: @surface_alt;
-  border-top: 1px solid @border_active;
-  border-bottom: 1px solid @border_active;
   color: @text_primary;
   font-weight: 600;
-  padding: 0 8px 0 2px;
+  margin-right: 8px;
 }
 
 #custom-flat-media-bars {
-  background: @surface_alt;
-  border-top: 1px solid @border_active;
-  border-bottom: 1px solid @border_active;
-  border-right: 1px solid @border_active;
-  border-radius: 0 999px 999px 0;
   color: @green;
   font-size: 12px;
-  padding: 0 10px 0 2px;
 }
 
 #custom-flat-media-bars.paused,

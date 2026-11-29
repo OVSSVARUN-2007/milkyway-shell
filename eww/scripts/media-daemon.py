@@ -16,6 +16,7 @@ STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "wa
 STATE_DIR.mkdir(parents=True, exist_ok=True)
 
 STATE_JSON = Path("/tmp/waybar-shell-media.json")
+ISLAND_CSS = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar" / "island-state.css"
 FOLLOWED_FILE = STATE_DIR / "followed-player"
 LIKES_FILE = STATE_DIR / "likes.json"
 THEME_FILE = STATE_DIR / "theme"
@@ -40,6 +41,7 @@ current_state = {
     "liked": False,
 }
 last_track_sig = ""
+last_css_active = None
 stop_event = threading.Event()
 
 
@@ -125,8 +127,47 @@ def ensure_island_visibility(active: bool):
                 subprocess.run(["eww", "close", "dynamic_island"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def sync_waybar_island_css(active: bool):
+    global last_css_active
+    if last_css_active is active:
+        return
+    last_css_active = active
+    if active:
+        css = (
+            "/* Managed automatically by media-daemon.py */\n"
+            "#island-pill {\n"
+            "  background: @surface_alt;\n"
+            "  border: 1px solid @border_active;\n"
+            "  border-radius: 999px;\n"
+            "  padding: 2px 10px 2px 4px;\n"
+            "  margin: 2px 6px;\n"
+            "}\n"
+            "#flat-media {\n"
+            "  background: @surface_alt;\n"
+            "  border: 1px solid @border_active;\n"
+            "  border-radius: 999px;\n"
+            "  padding: 2px 10px 2px 4px;\n"
+            "  margin: 4px 4px;\n"
+            "}\n"
+        )
+    else:
+        css = (
+            "/* Managed automatically by media-daemon.py */\n"
+            "#island-pill,\n"
+            "#flat-media {\n"
+            "  background: transparent;\n"
+            "  border: none;\n"
+            "  padding: 0;\n"
+            "  margin: 0;\n"
+            "}\n"
+        )
+    ISLAND_CSS.write_text(css, encoding="utf-8")
+    subprocess.run(["pkill", "-SIGUSR2", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def write_state_file(state: dict):
     STATE_JSON.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    sync_waybar_island_css(bool(state.get("active")))
     subprocess.run(["pkill", "-RTMIN+9", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.run(["pkill", "-RTMIN+8", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
