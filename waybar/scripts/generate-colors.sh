@@ -1,0 +1,276 @@
+#!/usr/bin/env bash
+# generate-colors.sh — Generates shared colors.css (Waybar) and colors.scss (eww)
+# from fixed theme palettes or from a wallpaper via matugen / pywal / fallback.
+
+set -euo pipefail
+
+WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
+EWW_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
+STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
+mkdir -p "$STATE_DIR" "$WAYBAR_DIR" "$EWW_DIR"
+
+THEME=""
+WALLPAPER_MODE=0
+WALLPAPER_PATH=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --theme)
+      THEME="${2:-floating-purple}"
+      shift 2
+      ;;
+    --wallpaper)
+      WALLPAPER_MODE=1
+      if [[ $# -gt 1 && "${2:-}" != --* ]]; then
+        WALLPAPER_PATH="$2"
+        shift 2
+      else
+        shift
+      fi
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+
+if [[ -z "$THEME" ]]; then
+  if [[ -f "$STATE_DIR/theme" ]]; then
+    THEME="$(<"$STATE_DIR/theme")"
+  else
+    THEME="floating-purple"
+  fi
+fi
+
+# Detect current wallpaper if --wallpaper was passed without an explicit path
+detect_wallpaper() {
+  if [[ -n "$WALLPAPER_PATH" && -f "$WALLPAPER_PATH" ]]; then
+    echo "$WALLPAPER_PATH"
+    return 0
+  fi
+  if [[ -f "$STATE_DIR/wallpaper-path" ]]; then
+    local cached
+    cached="$(<"$STATE_DIR/wallpaper-path")"
+    if [[ -f "$cached" ]]; then
+      echo "$cached"
+      return 0
+    fi
+  fi
+  if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+    local loaded
+    loaded="$(hyprctl hyprpaper listloaded 2>/dev/null | head -n1 || true)"
+    if [[ -n "$loaded" && -f "$loaded" ]]; then
+      echo "$loaded"
+      return 0
+    fi
+  fi
+  local hyprpaper_conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprpaper.conf"
+  if [[ -f "$hyprpaper_conf" ]]; then
+    local parsed
+    parsed="$(grep -E '^\s*path\s*=' "$hyprpaper_conf" | head -n1 | sed -E 's/.*=\s*//;s/\s*$//' || true)"
+    parsed="${parsed/#\~/$HOME}"
+    if [[ -n "$parsed" && -f "$parsed" ]]; then
+      echo "$parsed"
+      return 0
+    fi
+  fi
+  return 1
+}
+
+# Set fixed palette defaults per theme
+set_fixed_palette() {
+  local t="$1"
+  if [[ "$t" == "flat-blue" ]]; then
+    THEME_STYLE="flat"
+    BAR_BG="rgba(11, 16, 34, 0.90)"
+    BAR_BG_ALT="rgba(22, 30, 58, 0.92)"
+    BAR_BORDER="rgba(79, 107, 255, 0.30)"
+    BAR_GLOW="rgba(79, 107, 255, 0.22)"
+    SURFACE="rgba(13, 18, 36, 0.90)"
+    SURFACE_ALT="rgba(25, 34, 64, 0.78)"
+    SURFACE_HOVER="rgba(42, 56, 98, 0.85)"
+    BORDER_SUBTLE="rgba(104, 130, 255, 0.26)"
+    BORDER_ACTIVE="rgba(124, 92, 255, 0.65)"
+    TEXT_PRIMARY="#eef2ff"
+    TEXT_SECONDARY="#a5b4fc"
+    TEXT_MUTED="#6b7aa6"
+    ACCENT="#4f6bff"
+    ACCENT_ALT="#7c5cff"
+    ACCENT_BRIGHT="#8b9eff"
+    ACCENT_SOFT="rgba(79, 107, 255, 0.20)"
+    ACCENT_GLOW="rgba(124, 92, 255, 0.45)"
+    GREEN="#22c55e"
+    WARNING="#f59e0b"
+    DANGER="#ef4444"
+    DANGER_SOFT="rgba(239, 68, 68, 0.20)"
+  else
+    THEME_STYLE="floating"
+    BAR_BG="rgba(15, 12, 30, 0.82)"
+    BAR_BG_ALT="rgba(26, 20, 48, 0.88)"
+    BAR_BORDER="rgba(139, 92, 246, 0.38)"
+    BAR_GLOW="rgba(139, 92, 246, 0.28)"
+    SURFACE="rgba(17, 14, 34, 0.90)"
+    SURFACE_ALT="rgba(30, 24, 56, 0.78)"
+    SURFACE_HOVER="rgba(48, 38, 86, 0.85)"
+    BORDER_SUBTLE="rgba(139, 92, 246, 0.28)"
+    BORDER_ACTIVE="rgba(168, 85, 247, 0.68)"
+    TEXT_PRIMARY="#f3f0ff"
+    TEXT_SECONDARY="#c4b5fd"
+    TEXT_MUTED="#8478a8"
+    ACCENT="#8b5cf6"
+    ACCENT_ALT="#a855f7"
+    ACCENT_BRIGHT="#c084fc"
+    ACCENT_SOFT="rgba(139, 92, 246, 0.22)"
+    ACCENT_GLOW="rgba(168, 85, 247, 0.48)"
+    GREEN="#22c55e"
+    WARNING="#f59e0b"
+    DANGER="#ef4444"
+    DANGER_SOFT="rgba(239, 68, 68, 0.20)"
+  fi
+}
+
+apply_wallpaper_palette() {
+  local img="$1"
+  local extracted=""
+
+  if command -v matugen >/dev/null 2>&1; then
+    extracted="$(matugen image "$img" --json hex -m dark 2>/dev/null || true)"
+  fi
+
+  if [[ -n "$extracted" ]] && command -v jq >/dev/null 2>&1; then
+    local p s b
+    p="$(echo "$extracted" | jq -r '.colors.dark.primary // .colors.primary.dark // empty' 2>/dev/null || true)"
+    s="$(echo "$extracted" | jq -r '.colors.dark.secondary // .colors.secondary.dark // empty' 2>/dev/null || true)"
+    b="$(echo "$extracted" | jq -r '.colors.dark.surface // .colors.surface.dark // empty' 2>/dev/null || true)"
+    if [[ "$p" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+      ACCENT="$p"
+      ACCENT_ALT="${s:-$p}"
+      ACCENT_BRIGHT="$p"
+    fi
+    if [[ "$b" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+      local r g bl
+      r=$((16#${b:1:2}))
+      g=$((16#${b:3:2}))
+      bl=$((16#${b:5:2}))
+      BAR_BG="rgba($r, $g, $bl, 0.84)"
+      SURFACE="rgba($r, $g, $bl, 0.90)"
+    fi
+  elif command -v wal >/dev/null 2>&1; then
+    wal -i "$img" -n -s -t -q 2>/dev/null || true
+    if [[ -f "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json" ]] && command -v jq >/dev/null 2>&1; then
+      local wbg wacc walt
+      wbg="$(jq -r '.special.background // empty' "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json")"
+      wacc="$(jq -r '.colors.color4 // .colors.color5 // empty' "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json")"
+      walt="$(jq -r '.colors.color5 // .colors.color6 // empty' "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json")"
+      if [[ "$wacc" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+        ACCENT="$wacc"
+        ACCENT_ALT="${walt:-$wacc}"
+        ACCENT_BRIGHT="$wacc"
+      fi
+      if [[ "$wbg" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+        local r g bl
+        r=$((16#${wbg:1:2}))
+        g=$((16#${wbg:3:2}))
+        bl=$((16#${wbg:5:2}))
+        BAR_BG="rgba($r, $g, $bl, 0.84)"
+        SURFACE="rgba($r, $g, $bl, 0.90)"
+      fi
+    fi
+  elif [[ -x "$WAYBAR_DIR/scripts/extract-accent.py" ]]; then
+    # Vibrant HSV-filtered palette extraction fallback (Pillow or ImageMagick)
+    local hex
+    hex="$("$WAYBAR_DIR/scripts/extract-accent.py" "$img" 2>/dev/null || true)"
+    if [[ "$hex" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+      ACCENT="$hex"
+      ACCENT_ALT="$hex"
+      ACCENT_BRIGHT="$hex"
+    fi
+  fi
+
+  # Recompute derived alpha colors from ACCENT
+  if [[ "$ACCENT" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    local ar ag ab
+    ar=$((16#${ACCENT:1:2}))
+    ag=$((16#${ACCENT:3:2}))
+    ab=$((16#${ACCENT:5:2}))
+    BAR_BORDER="rgba($ar, $ag, $ab, 0.42)"
+    BAR_GLOW="rgba($ar, $ag, $ab, 0.28)"
+    BORDER_SUBTLE="rgba($ar, $ag, $ab, 0.30)"
+    BORDER_ACTIVE="rgba($ar, $ag, $ab, 0.72)"
+    ACCENT_SOFT="rgba($ar, $ag, $ab, 0.22)"
+    ACCENT_GLOW="rgba($ar, $ag, $ab, 0.48)"
+  fi
+}
+
+set_fixed_palette "$THEME"
+
+if [[ "$WALLPAPER_MODE" -eq 1 ]]; then
+  if wp="$(detect_wallpaper)"; then
+    echo "$wp" > "$STATE_DIR/wallpaper-path"
+    apply_wallpaper_palette "$wp"
+  fi
+fi
+
+# Write Waybar colors.css
+cat > "$WAYBAR_DIR/colors.css" <<EOF
+/* Generated by generate-colors.sh — theme: $THEME (wallpaper_mode=$WALLPAPER_MODE) */
+@define-color bar_bg $BAR_BG;
+@define-color bar_bg_alt $BAR_BG_ALT;
+@define-color bar_border $BAR_BORDER;
+@define-color bar_glow $BAR_GLOW;
+@define-color surface $SURFACE;
+@define-color surface_alt $SURFACE_ALT;
+@define-color surface_hover $SURFACE_HOVER;
+@define-color border_subtle $BORDER_SUBTLE;
+@define-color border_active $BORDER_ACTIVE;
+@define-color text_primary $TEXT_PRIMARY;
+@define-color text_secondary $TEXT_SECONDARY;
+@define-color text_muted $TEXT_MUTED;
+@define-color accent $ACCENT;
+@define-color accent_alt $ACCENT_ALT;
+@define-color accent_bright $ACCENT_BRIGHT;
+@define-color accent_soft $ACCENT_SOFT;
+@define-color accent_glow $ACCENT_GLOW;
+@define-color green $GREEN;
+@define-color warning $WARNING;
+@define-color danger $DANGER;
+@define-color danger_soft $DANGER_SOFT;
+EOF
+
+# Write eww colors.scss
+cat > "$EWW_DIR/colors.scss" <<EOF
+// Generated by generate-colors.sh — theme: $THEME (wallpaper_mode=$WALLPAPER_MODE)
+\$theme-name: "$THEME";
+\$theme-style: "$THEME_STYLE";
+\$bar-bg: $BAR_BG;
+\$bar-bg-alt: $BAR_BG_ALT;
+\$bar-border: $BAR_BORDER;
+\$bar-glow: $BAR_GLOW;
+\$surface: $SURFACE;
+\$surface-alt: $SURFACE_ALT;
+\$surface-hover: $SURFACE_HOVER;
+\$border-subtle: $BORDER_SUBTLE;
+\$border-active: $BORDER_ACTIVE;
+\$text-primary: $TEXT_PRIMARY;
+\$text-secondary: $TEXT_SECONDARY;
+\$text-muted: $TEXT_MUTED;
+\$accent: $ACCENT;
+\$accent-alt: $ACCENT_ALT;
+\$accent-bright: $ACCENT_BRIGHT;
+\$accent-soft: $ACCENT_SOFT;
+\$accent-glow: $ACCENT_GLOW;
+\$green: $GREEN;
+\$warning: $WARNING;
+\$danger: $DANGER;
+\$danger-soft: $DANGER_SOFT;
+EOF
+
+# Ensure dynamic album-art tint file exists so SCSS import never fails
+if [[ ! -f "$EWW_DIR/colors-art.scss" ]]; then
+  cat > "$EWW_DIR/colors-art.scss" <<EOF
+// Dynamic album-art tint (updated automatically on track change)
+\$art-accent: \$accent;
+\$art-accent-glow: \$accent-glow;
+\$art-accent-soft: \$accent-soft;
+EOF
+fi

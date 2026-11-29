@@ -1,0 +1,60 @@
+;; Wi-Fi & Ethernet popup (nmcli)
+
+(defwindow wifi_popup
+  :monitor 0
+  :geometry (geometry :x "0px" :y "54px" :width "100%" :anchor "top left")
+  :stacking "overlay"
+  :focusable "ondemand"
+  :namespace "eww-popup"
+  (popup_frame :width 330
+    (box :class "popup-header" :orientation "h" :space-evenly false
+      (label :class "popup-title" :hexpand true :halign "start" :text "Network")
+      (button :class "pill-btn ${wifi_enabled ? 'primary' : ''}"
+        :onclick "~/.config/eww/scripts/network.sh --toggle-wifi"
+        {wifi_enabled ? "Wi-Fi On" : "Wi-Fi Off"}))
+
+    (box :visible eth_connected :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+      (label :class "green-text" :text "󰈀")
+      (label :class "row-label" :hexpand true :halign "start" :text "Ethernet: ${eth_iface}"))
+
+    (box :visible wifi_connected :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+      (label :class "accent-text" :text "󰤨")
+      (label :class "row-label" :hexpand true :halign "start" :text wifi_ssid)
+      (label :class "muted-text" :text "${wifi_signal}%"))
+
+    ;; Inline password prompt for new secured networks
+    (box :visible {wifi_prompt_ssid != ""} :class "tool-drawer" :orientation "v" :spacing 6
+      (label :class "section-label" :halign "start" :text "Password for ${wifi_prompt_ssid}")
+      (input
+        :class "popup-input"
+        :password true
+        :value wifi_password
+        :onchange "eww update wifi_password='{}'"
+        :onaccept "~/.config/eww/scripts/network.sh --connect-password '${wifi_prompt_ssid}' '{}'")
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :class "pill-btn" :onclick "~/.config/eww/scripts/network.sh --cancel-prompt" "Cancel")
+        (button :class "pill-btn primary"
+          :onclick "~/.config/eww/scripts/network.sh --connect-password '${wifi_prompt_ssid}' '${wifi_password}'"
+          "Connect")))
+
+    (box :visible wifi_enabled :orientation "v" :spacing 4
+      (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "Nearby Networks")
+      (scroll :vscroll true :hscroll false :height 180
+        (box :orientation "v" :spacing 4
+          (for net in wifi_networks_json
+            (button
+              :class "list-row ${net.active ? 'active' : ''}"
+              :onclick "~/.config/eww/scripts/network.sh --select '${net.ssid}' '${net.secured}' '${net.saved}' '${net.active}'"
+              (box :orientation "h" :space-evenly false :spacing 10
+                (label :class "row-icon" :text {net.icon})
+                (label :class "row-label" :hexpand true :halign "start" :limit-width 24 :text {net.ssid})
+                (label :visible {net.secured} :class "muted-text" :text "󰌾")
+                (label :class "muted-text" :text "${net.signal}%")))))))
+
+    (box :class "popup-divider")
+    (button :class "list-row" :onclick "~/.config/eww/scripts/network.sh --settings"
+      (box :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󰒓")
+        (label :class "row-label" :hexpand true :halign "start" :text "Network Settings")
+        (label :class "row-arrow" :text "󰏌")))))

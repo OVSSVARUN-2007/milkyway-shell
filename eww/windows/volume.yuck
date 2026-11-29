@@ -1,0 +1,37 @@
+;; Volume & Audio Devices popup
+
+(defwindow volume_popup
+  :monitor 0
+  :geometry (geometry :x "0px" :y "54px" :width "100%" :anchor "top left")
+  :stacking "overlay"
+  :focusable "ondemand"
+  :namespace "eww-popup"
+  (popup_frame :width 320
+    (box :class "popup-header" :orientation "h" :space-evenly false
+      (label :class "popup-title" :hexpand true :halign "start" :text "Audio")
+      (label :class "accent-text" :text "${audio_vol}%"))
+
+    (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
+      (button :class "icon-btn" :onclick "~/.config/eww/scripts/audio.sh --toggle-mute"
+        {audio_muted ? "󰝟" : "󰕾"})
+      (scale :class "popup-slider" :hexpand true :min 0 :max 121 :value audio_vol
+        :onchange "~/.config/eww/scripts/audio.sh --set {}"))
+
+    (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
+      (button :class "icon-btn" :onclick "~/.config/eww/scripts/audio.sh --mic-mute"
+        {audio_mic_muted ? "󰍭" : "󰍬"})
+      (scale :class "popup-slider" :hexpand true :min 0 :max 101 :value audio_mic_vol
+        :onchange "~/.config/eww/scripts/audio.sh --mic-set {}")
+      (label :class "muted-text" :text "${audio_mic_vol}%"))
+
+    (box :class "popup-divider")
+    (label :class "section-label" :halign "start" :text "Output Devices")
+    (box :orientation "v" :spacing 4
+      (for s in audio_sinks_json
+        (button
+          :class "list-row ${s.active ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/audio.sh --set-sink '${s.name}'"
+          (box :orientation "h" :space-evenly false :spacing 10
+            (label :class "row-icon" :text {s.icon})
+            (label :class "row-label" :hexpand true :halign "start" :limit-width 28 :text {s.desc})
+            (label :visible {s.active} :class "accent-text" :text "󰄬")))))))

@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""clock-tools.py — Manages persistent Timer, Alarm, Stopwatch, and Pomodoro state + actions."""
+
+import datetime
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
+STATE_DIR.mkdir(parents=True, exist_ok=True)
+STATE_FILE = STATE_DIR / "clock-state.json"
+
+
+def load_shell_cfg() -> dict:
+    try:
+        out = subprocess.check_output([str(SCRIPTS_DIR / "shell-config.py")], text=True)
+        return json.loads(out)
+    except Exception:
+        return {}
+
+
+def default_state() -> dict:
+    cfg = load_shell_cfg().get("pomodoro", {})
+    focus_sec = int(cfg.get("focus_min", 25)) * 60
+    return {
+        "active_tab": "menu",
+        "timer": {"total": 300, "remaining": 300, "running": False, "last_tick": 0.0},
+        "alarm": {"hour": 7, "minute": 30, "enabled": False, "fired_date": ""},
+        "stopwatch": {"elapsed": 0.0, "running": False, "last_tick": 0.0},
+        "pomodoro": {
+            "phase": "focus",
+            "remaining": focus_sec,
+            "running": False,
+            "cycle": 1,
+            "last_tick": 0.0,
+        },
+    }
+
+
+def load_state() -> dict:
+    if not STATE_FILE.exists():
+        st = default_state()
+        save_state(st)
+        return st
+    try:
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return default_state()
+
+
+def save_state(st: dict):
+    STATE_FILE.write_text(json.dumps(st), encoding="utf-8")
+
+
+def fmt_mmss(sec: float) -> str:
+    s = max(0, int(sec))
+    h, rem = divmod(s, 3600)
+    m, s2 = divmod(rem, 60)
+    return f"{h:02d}:{m:02d}:{s2:02d}" if h else f"{m:02d}:{s2:02d}"
+
+
+def push_eww(st: dict):
+    if not shutil.which("eww"):
+        return
+    if subprocess.run(["pgrep", "-x", "eww"], stdout=subprocess.DEVNULL).returncode != 0:
+        return
+    cfg = load_shell_cfg()
+    fmt24 = cfg.get("clock", {}).get("format_24h", False)
+    now = datetime.datetime.now()
+    time_str = now.strftime("%H:%M") if fmt24 else now.strftime("%I:%M %p")
+    date_str = now.strftime("%a, %d %b %Y")
+
+    pomo = st["pomodoro"]
+    tmr = st["timer"]
+    alm = st["alarm"]
+    sw = st["stopwatch"]
+
+    phase_labels = {"focus": "Focus", "short_break": "Short Break", "long_break": "Long Break"}
+    subprocess.run(
+        [
+            "eww",
+            "update",
+            f"clock_time={time_str}",
+            f"clock_date={date_str}",
+            f"clock_tab={st.get('active_tab', 'menu')}",
+            f"timer_str={fmt_mmss(tmr['remaining'])}",
+            f"timer_running={'true' if tmr['running'] else 'false'}",
+            f"alarm_str={alm['hour']:02d}:{alm['minute']:02d}",
+            f"alarm_enabled={'true' if alm['enabled'] else 'false'}",
+            f"sw_str={fmt_mmss(sw['elapsed'])}",
+            f"sw_running={'true' if sw['running'] else 'false'}",
+            f"pomo_str={fmt_mmss(pomo['remaining'])}",
+            f"pomo_phase={phase_labels.get(pomo['phase'], 'Focus')}",
+            f"pomo_cycle={pomo['cycle']}",
+            f"pomo_running={'true' if pomo['running'] else 'false'}",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(0)
+    cmd = sys.argv[1]
+    st = load_state()
+    now = time.time()
+    cfg = load_shell_cfg().get("pomodoro", {})
+
+    if cmd == "--refresh":
+        push_eww(st)
+        return
+    if cmd == "--tab":
+        target = sys.argv[2] if len(sys.argv) > 2 else "menu"
+        st["active_tab"] = "menu" if st.get("active_tab") == target else target
+    elif cmd == "--timer-set":
+        mins = int(sys.argv[2])
+        st["timer"] = {"total": mins * 60, "remaining": mins * 60, "running": False, "last_tick": now}
+    elif cmd == "--timer-adj":
+        delta = int(sys.argv[2]) * 60
+        rem = max(60, st["timer"]["remaining"] + delta)
+        st["timer"]["remaining"] = rem
+        st["timer"]["total"] = max(st["timer"]["total"], rem)
+    elif cmd == "--timer-toggle":
+        st["timer"]["running"] = not st["timer"]["running"]
+        st["timer"]["last_tick"] = now
+    elif cmd == "--timer-reset":
+        st["timer"]["running"] = False
+        st["timer"]["remaining"] = st["timer"]["total"]
+    elif cmd == "--alarm-hour":
+        st["alarm"]["hour"] = (st["alarm"]["hour"] + int(sys.argv[2])) % 24
+        st["alarm"]["fired_date"] = ""
+    elif cmd == "--alarm-min":
+        st["alarm"]["minute"] = (st["alarm"]["minute"] + int(sys.argv[2])) % 60
+        st["alarm"]["fired_date"] = ""
+    elif cmd == "--alarm-toggle":
+        st["alarm"]["enabled"] = not st["alarm"]["enabled"]
+        st["alarm"]["fired_date"] = ""
+    elif cmd == "--sw-toggle":
+        st["stopwatch"]["running"] = not st["stopwatch"]["running"]
+        st["stopwatch"]["last_tick"] = now
+    elif cmd == "--sw-reset":
+        st["stopwatch"] = {"elapsed": 0.0, "running": False, "last_tick": now}
+    elif cmd == "--pomo-toggle":
+        st["pomodoro"]["running"] = not st["pomodoro"]["running"]
+        st["pomodoro"]["last_tick"] = now
+    elif cmd == "--pomo-reset":
+        st["pomodoro"] = {
+            "phase": "focus",
+            "remaining": int(cfg.get("focus_min", 25)) * 60,
+            "running": False,
+            "cycle": 1,
+            "last_tick": now,
+        }
+    elif cmd == "--pomo-skip":
+        p = st["pomodoro"]
+        cycles_long = int(cfg.get("cycles_before_long", 4))
+        if p["phase"] == "focus":
+            if p["cycle"] % cycles_long == 0:
+                p["phase"] = "long_break"
+                p["remaining"] = int(cfg.get("long_break_min", 15)) * 60
+            else:
+                p["phase"] = "short_break"
+                p["remaining"] = int(cfg.get("short_break_min", 5)) * 60
+        else:
+            p["phase"] = "focus"
+            p["cycle"] += 1
+            p["remaining"] = int(cfg.get("focus_min", 25)) * 60
+        p["last_tick"] = now
+    elif cmd == "--settings":
+        subprocess.run([str(SCRIPTS_DIR / "shell-config.py"), "--toggle", "clock.format_24h"], stdout=subprocess.DEVNULL)
+
+    save_state(st)
+    push_eww(st)
+
+
+if __name__ == "__main__":
+    main()

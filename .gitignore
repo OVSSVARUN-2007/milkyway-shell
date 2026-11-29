@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+waybar/active-config.jsonc
+waybar/active-style.css
+*.bak-*

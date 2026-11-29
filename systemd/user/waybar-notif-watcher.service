@@ -1,0 +1,14 @@
+[Unit]
+Description=D-Bus notification watcher for Notification Center and island transients
+After=graphical-session.target eww-daemon.service
+PartOf=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.config/eww/scripts/notif-watcher.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=waybar-shell.target

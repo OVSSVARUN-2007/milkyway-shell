@@ -1,0 +1,38 @@
+;; System Performance popup (shared by Theme A CPU/RAM & Theme B CPU icon)
+
+(defwindow sysperf_popup
+  :monitor 0
+  :geometry (geometry :x "0px" :y "54px" :width "100%" :anchor "top left")
+  :stacking "overlay"
+  :focusable "ondemand"
+  :namespace "eww-popup"
+  (popup_frame :width 350
+    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 8
+      (label :class "row-icon" :text "󰍛")
+      (label :class "popup-title" :hexpand true :halign "start" :text "System Performance"))
+
+    (box :class "perf-bars" :orientation "v" :spacing 8
+      (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+        (label :class "perf-lbl" :width 58 :halign "start" :text "CPU")
+        (progress :class "popup-progress" :hexpand true :value perf_cpu_pct)
+        (label :class "perf-val" :halign "end" :text "${perf_cpu_pct}%"))
+      (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+        (label :class "perf-lbl" :width 58 :halign "start" :text "Memory")
+        (progress :class "popup-progress" :hexpand true :value perf_ram_pct)
+        (label :class "perf-val" :halign "end" :text perf_mem_str))
+      (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+        (label :class "perf-lbl" :width 58 :halign "start" :text "Swap")
+        (progress :class "popup-progress" :hexpand true :value perf_swap_pct)
+        (label :class "perf-val" :halign "end" :text perf_swap_str)))
+
+    (box :class "spark-row" :orientation "h" :space-evenly true :spacing 10
+      (box :class "spark-card" :orientation "v" :space-evenly false :spacing 4
+        (box :orientation "h" :space-evenly false
+          (label :class "muted-text" :hexpand true :halign "start" :text "CPU")
+          (label :class "perf-val" :text "${perf_cpu_pct}%"))
+        (image :path perf_cpu_svg :image-width 136 :image-height 36))
+      (box :class "spark-card" :orientation "v" :space-evenly false :spacing 4
+        (box :orientation "h" :space-evenly false
+          (label :class "muted-text" :hexpand true :halign "start" :text "RAM")
+          (label :class "perf-val" :text "${perf_ram_pct}%"))
+        (image :path perf_ram_svg :image-width 136 :image-height 36)))))

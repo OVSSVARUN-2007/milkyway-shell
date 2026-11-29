@@ -1,0 +1,17 @@
+[Unit]
+Description=Waybar status bar (floating-purple / flat-blue)
+After=graphical-session.target eww-daemon.service
+Wants=eww-daemon.service
+PartOf=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sh -c '[ -e "%h/.config/waybar/active-config.jsonc" ] || "%h/.config/waybar/switch-theme.sh" floating-purple'
+ExecStart=/usr/bin/waybar -c %h/.config/waybar/active-config.jsonc -s %h/.config/waybar/active-style.css
+ExecReload=/bin/kill -SIGUSR2 $MAINPID
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=waybar-shell.target

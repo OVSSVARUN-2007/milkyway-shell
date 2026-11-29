@@ -1,0 +1,14 @@
+[Unit]
+Description=eww daemon for Waybar shell popups and Dynamic Island
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env eww daemon --no-daemonize
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=waybar-shell.target

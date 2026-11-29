@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""clock-daemon.py — Background tick service for Timer, Alarm, Stopwatch, and Pomodoro."""
+
+import datetime
+import json
+import os
+import shutil
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
+STATE_FILE = STATE_DIR / "clock-state.json"
+STOP = False
+
+
+def play_alert(title: str, body: str):
+    if shutil.which("notify-send"):
+        subprocess.Popen(["notify-send", "-u", "normal", "-a", "Clock", title, body])
+    for sound in [
+        "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga",
+        "/usr/share/sounds/freedesktop/stereo/complete.oga",
+    ]:
+        if Path(sound).exists():
+            if shutil.which("paplay"):
+                subprocess.Popen(["paplay", sound], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                break
+            elif shutil.which("pw-play"):
+                subprocess.Popen(["pw-play", sound], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                break
+
+
+def main():
+    global STOP
+    signal.signal(signal.SIGTERM, lambda *_: globals().update(STOP=True))
+    signal.signal(signal.SIGINT, lambda *_: globals().update(STOP=True))
+
+    sys_path_added = False
+    while not STOP:
+        if not STATE_FILE.exists():
+            subprocess.run([str(SCRIPTS_DIR / "clock-tools.py"), "--refresh"], stdout=subprocess.DEVNULL)
+            time.sleep(2)
+            continue
+
+        try:
+            st = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            time.sleep(2)
+            continue
+
+        now = time.time()
+        changed = False
+        any_active = False
+
+        # Timer tick
+        tmr = st["timer"]
+        if tmr["running"]:
+            any_active = True
+            dt = now - float(tmr.get("last_tick") or now)
+            tmr["last_tick"] = now
+            tmr["remaining"] = max(0.0, tmr["remaining"] - dt)
+            changed = True
+            if tmr["remaining"] <= 0:
+                tmr["running"] = False
+                tmr["remaining"] = tmr["total"]
+                play_alert("Timer Complete", "Your countdown timer has finished.")
+
+        # Stopwatch tick
+        sw = st["stopwatch"]
+        if sw["running"]:
+            any_active = True
+            dt = now - float(sw.get("last_tick") or now)
+            sw["last_tick"] = now
+            sw["elapsed"] += dt
+            changed = True
+
+        # Pomodoro tick
+        pomo = st["pomodoro"]
+        if pomo["running"]:
+            any_active = True
+            dt = now - float(pomo.get("last_tick") or now)
+            pomo["last_tick"] = now
+            pomo["remaining"] = max(0.0, pomo["remaining"] - dt)
+            changed = True
+            if pomo["remaining"] <= 0:
+                cfg = json.loads(subprocess.check_output([str(SCRIPTS_DIR / "shell-config.py")], text=True)).get("pomodoro", {})
+                cycles_long = int(cfg.get("cycles_before_long", 4))
+                if pomo["phase"] == "focus":
+                    if pomo["cycle"] % cycles_long == 0:
+                        pomo["phase"] = "long_break"
+                        pomo["remaining"] = int(cfg.get("long_break_min", 15)) * 60
+                        play_alert("Pomodoro", "Focus complete! Time for a long break.")
+                    else:
+                        pomo["phase"] = "short_break"
+                        pomo["remaining"] = int(cfg.get("short_break_min", 5)) * 60
+                        play_alert("Pomodoro", "Focus complete! Time for a short break.")
+                else:
+                    pomo["phase"] = "focus"
+                    pomo["cycle"] += 1
+                    pomo["remaining"] = int(cfg.get("focus_min", 25)) * 60
+                    play_alert("Pomodoro", f"Break finished! Starting focus cycle {pomo['cycle']}.")
+
+        # Alarm check
+        alm = st["alarm"]
+        if alm["enabled"]:
+            dt_now = datetime.datetime.now()
+            today = dt_now.strftime("%Y-%m-%d")
+            if dt_now.hour == alm["hour"] and dt_now.minute == alm["minute"] and alm.get("fired_date") != today:
+                alm["fired_date"] = today
+                alm["enabled"] = False
+                changed = True
+                play_alert("Alarm", f"Alarm for {alm['hour']:02d}:{alm['minute']:02d}")
+
+        if changed:
+            STATE_FILE.write_text(json.dumps(st), encoding="utf-8")
+            subprocess.run([str(SCRIPTS_DIR / "clock-tools.py"), "--refresh"], stdout=subprocess.DEVNULL)
+
+        time.sleep(1.0 if any_active else 5.0)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,14 @@
+[Unit]
+Description=Hyprland IPC watcher for fullscreen hiding and multi-monitor island focus
+After=graphical-session.target eww-daemon.service waybar-shell.service
+PartOf=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.config/waybar/scripts/hypr-ipc-watcher.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=waybar-shell.target

@@ -1,0 +1,559 @@
+// eww.scss — Shared styling for Dynamic Island and all glass popups.
+// All colors are strictly referenced via variables from colors.scss and colors-art.scss.
+
+@import "colors";
+@import "colors-art";
+
+* {
+  all: unset;
+  font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;
+  color: $text-primary;
+}
+
+window {
+  background: transparent;
+}
+
+.backdrop-hitbox,
+.popup-spacer,
+.popup-row-outer {
+  background: transparent;
+}
+
+// =====================================
+// Shared Popup Glass Frame & Arrow
+// =====================================
+.popup-wrapper {
+  background: transparent;
+}
+
+.popup-arrow {
+  min-width: 12px;
+  min-height: 7px;
+  background: $border-active;
+  border-radius: 3px 3px 0 0;
+  margin-bottom: -1px;
+}
+
+.popup-card {
+  background: $surface;
+  border: 1px solid $border-active;
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 10px 30px $bar-glow;
+  transition: all 220ms ease;
+}
+
+.popup-header {
+  margin-bottom: 8px;
+}
+
+.popup-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: $text-muted;
+  margin: 4px 0;
+}
+
+.popup-divider {
+  min-height: 1px;
+  background: $border-subtle;
+  margin: 10px 0;
+}
+
+.accent-text {
+  color: $accent-bright;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.green-text {
+  color: $green;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.muted-text {
+  color: $text-muted;
+  font-size: 12px;
+}
+
+.icon-btn {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  background: $surface-alt;
+  color: $text-secondary;
+  font-size: 14px;
+  transition: all 180ms ease;
+  &:hover {
+    background: $accent-soft;
+    color: $text-primary;
+  }
+}
+
+.pill-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: $text-secondary;
+  transition: all 180ms ease;
+  &:hover {
+    background: $surface-hover;
+    color: $text-primary;
+  }
+  &.primary {
+    background: linear-gradient(135deg, $accent-alt, $accent);
+    border-color: $border-active;
+    color: $text-primary;
+  }
+}
+
+.list-row {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: transparent;
+  transition: background 180ms ease;
+  &:hover {
+    background: $surface-hover;
+  }
+  &.active {
+    background: $accent-soft;
+    border: 1px solid $border-subtle;
+  }
+}
+
+.row-icon {
+  font-size: 15px;
+  color: $text-secondary;
+}
+
+.row-label {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.row-arrow {
+  font-size: 12px;
+  color: $text-muted;
+}
+
+.status-banner {
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.tool-drawer {
+  background: $surface-alt;
+  border-radius: 12px;
+  padding: 10px;
+  margin: 4px 0;
+}
+
+.tool-readout {
+  font-size: 22px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.popup-input {
+  background: $bar-bg;
+  border: 1px solid $border-active;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: $text-primary;
+}
+
+// Sliders & progress bars
+.slider-row {
+  margin: 6px 0;
+}
+
+.popup-slider trough,
+.media-slider trough {
+  min-height: 6px;
+  border-radius: 999px;
+  background: $surface-alt;
+}
+
+.popup-slider highlight,
+.media-slider highlight {
+  border-radius: 999px;
+  background: linear-gradient(90deg, $accent, $accent-alt);
+}
+
+.media-slider highlight {
+  background: linear-gradient(90deg, $art-accent, $accent-bright);
+  transition: background 300ms ease;
+}
+
+.popup-slider slider,
+.media-slider slider {
+  min-width: 14px;
+  min-height: 14px;
+  border-radius: 999px;
+  background: $text-primary;
+  box-shadow: 0 0 6px $accent-glow;
+  margin: -4px 0;
+}
+
+.popup-progress trough,
+.transient-bar trough {
+  min-height: 7px;
+  border-radius: 999px;
+  background: $surface-alt;
+}
+
+.popup-progress progress,
+.transient-bar progress {
+  border-radius: 999px;
+  background: linear-gradient(90deg, $accent, $accent-alt);
+}
+
+.popup-progress.charging progress {
+  background: $green;
+}
+
+// =====================================
+// Calendar & Clock Popups
+// =====================================
+.cal-header {
+  margin-bottom: 10px;
+}
+
+.cal-weekdays label {
+  font-size: 11px;
+  font-weight: 600;
+  color: $text-muted;
+  margin-bottom: 4px;
+}
+
+.cal-day {
+  min-width: 30px;
+  min-height: 28px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: $text-primary;
+  &.dim {
+    color: $text-muted;
+    opacity: 0.45;
+  }
+  &.today {
+    background: linear-gradient(135deg, $accent-alt, $accent);
+    color: $text-primary;
+    font-weight: 700;
+    box-shadow: 0 0 10px $accent-glow;
+  }
+}
+
+.event-item {
+  font-size: 11.5px;
+  color: $text-secondary;
+  padding: 2px 4px;
+}
+
+.clock-hero {
+  padding: 6px 0 4px 0;
+}
+
+.clock-big {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.clock-sub {
+  font-size: 12.5px;
+  color: $text-secondary;
+}
+
+// =====================================
+// Quick Settings, Notifications, Weather, SysPerf
+// =====================================
+.qs-tile {
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 12px;
+  padding: 12px 6px;
+  transition: all 180ms ease;
+  &:hover {
+    background: $surface-hover;
+  }
+  &.active {
+    background: $accent-soft;
+    border-color: $border-active;
+  }
+  &.danger {
+    background: $danger-soft;
+    border-color: $danger;
+  }
+}
+
+.qs-icon {
+  font-size: 18px;
+}
+
+.qs-label {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.notif-item {
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.notif-summary {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.notif-body {
+  font-size: 11.5px;
+  color: $text-secondary;
+}
+
+.weather-hero {
+  margin: 6px 0;
+}
+
+.weather-icon-lg {
+  font-size: 36px;
+  color: $accent-bright;
+}
+
+.weather-temp-lg {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.forecast-card {
+  background: $surface-alt;
+  border-radius: 10px;
+  padding: 8px 4px;
+}
+
+.forecast-icon {
+  font-size: 18px;
+  color: $accent-bright;
+}
+
+.forecast-hi {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.perf-lbl {
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.perf-val {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.spark-row {
+  margin-top: 12px;
+}
+
+.spark-card {
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+// =====================================
+// Dynamic Island (Theme A) & Media Popup (Theme B)
+// =====================================
+.island-shell {
+  background: $bar-bg;
+  border: 1px solid $art-accent;
+  border-radius: 22px;
+  box-shadow: 0 0 18px $art-accent-glow;
+  padding: 5px 12px;
+  min-width: 290px;
+  transition: all 300ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.expanded {
+    border-radius: 20px;
+    padding: 14px;
+    min-width: 360px;
+    background: $surface;
+  }
+
+  &.transient {
+    border-radius: 20px;
+    padding: 8px 14px;
+    min-width: 270px;
+  }
+}
+
+.pill-art {
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 9px;
+  background-size: cover;
+  background-position: center;
+  transition: opacity 250ms ease;
+  &.dimmed {
+    opacity: 0.48;
+  }
+}
+
+.pill-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ctrl-btn {
+  font-size: 14px;
+  color: $text-secondary;
+  padding: 2px 4px;
+  border-radius: 999px;
+  transition: color 180ms ease;
+  &:hover {
+    color: $text-primary;
+  }
+}
+
+.ctrl-play {
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 999px;
+  background: $art-accent;
+  color: $text-primary;
+  font-size: 12px;
+  box-shadow: 0 0 10px $art-accent-glow;
+  transition: background 300ms ease, transform 160ms ease;
+}
+
+.cava-wrap {
+  min-height: 24px;
+  padding-left: 4px;
+}
+
+.cava-bar {
+  min-width: 3px;
+  border-radius: 999px;
+  background: $art-accent;
+  transition: min-height 80ms linear, background 300ms ease;
+}
+
+.cava-bar.green-bars {
+  background: $green;
+}
+
+.expanded-art {
+  min-width: 64px;
+  min-height: 64px;
+  border-radius: 12px;
+  background-size: cover;
+  background-position: center;
+  &.dimmed {
+    opacity: 0.5;
+  }
+}
+
+.expanded-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.expanded-artist {
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.expanded-player {
+  font-size: 10.5px;
+  color: $text-muted;
+}
+
+.time-label {
+  font-size: 11px;
+  color: $text-muted;
+}
+
+.ctrl-btn-lg {
+  font-size: 18px;
+  color: $text-secondary;
+  padding: 6px;
+  border-radius: 999px;
+  transition: all 180ms ease;
+  &:hover {
+    background: $surface-hover;
+    color: $text-primary;
+  }
+  &.liked {
+    color: $danger;
+  }
+}
+
+.ctrl-play-lg {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 999px;
+  background: $art-accent;
+  color: $text-primary;
+  font-size: 18px;
+  box-shadow: 0 0 14px $art-accent-glow;
+  transition: background 300ms ease;
+}
+
+.lyrics-box {
+  background: $surface-alt;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 4px;
+}
+
+.lyric-far {
+  font-size: 11px;
+  color: $text-muted;
+  opacity: 0.55;
+}
+
+.lyric-near {
+  font-size: 12px;
+  color: $text-secondary;
+  opacity: 0.78;
+}
+
+.lyric-active {
+  font-size: 13px;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.transient-icon {
+  font-size: 20px;
+  color: $accent-bright;
+}
+
+.transient-title {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.transient-body {
+  font-size: 11px;
+  color: $text-secondary;
+}

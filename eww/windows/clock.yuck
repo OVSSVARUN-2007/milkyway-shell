@@ -1,0 +1,96 @@
+;; Clock Tools popup: large time/date, Timer, Alarm, Stopwatch, Pomodoro, Clock Settings
+
+(defwindow clock_popup
+  :monitor 0
+  :geometry (geometry :x "0px" :y "54px" :width "100%" :anchor "top left")
+  :stacking "overlay"
+  :focusable "ondemand"
+  :namespace "eww-popup"
+  (popup_frame :width 310
+    (box :class "clock-hero" :orientation "v" :space-evenly false :spacing 2
+      (label :class "clock-big" :text clock_time)
+      (label :class "clock-sub" :text clock_date))
+
+    (box :class "popup-divider")
+
+    ;; Timer row + inline controls
+    (button :class "list-row ${clock_tab == 'timer' ? 'active' : ''}"
+      :onclick "~/.config/eww/scripts/clock-tools.py --tab timer"
+      (box :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󰔛")
+        (label :class "row-label" :hexpand true :halign "start" :text "Timer")
+        (label :class "muted-text" :text {timer_running ? timer_str : "›"})))
+    (revealer :transition "slidedown" :reveal {clock_tab == "timer"} :duration "200ms"
+      (box :class "tool-drawer" :orientation "v" :spacing 6
+        (label :class "tool-readout" :text timer_str)
+        (box :orientation "h" :space-evenly true :spacing 6
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --timer-set 1" "1m")
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --timer-set 5" "5m")
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --timer-set 10" "10m")
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --timer-set 25" "25m"))
+        (box :orientation "h" :space-evenly true :spacing 6
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --timer-adj -1" "-1m")
+          (button :class "pill-btn primary" :onclick "~/.config/eww/scripts/clock-tools.py --timer-toggle"
+            {timer_running ? "Pause" : "Start"})
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --timer-reset" "Reset")
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --timer-adj 1" "+1m"))))
+
+    ;; Alarm row + inline controls
+    (button :class "list-row ${clock_tab == 'alarm' ? 'active' : ''}"
+      :onclick "~/.config/eww/scripts/clock-tools.py --tab alarm"
+      (box :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󰀠")
+        (label :class "row-label" :hexpand true :halign "start" :text "Alarm")
+        (label :class "muted-text" :text {alarm_enabled ? alarm_str : "›"})))
+    (revealer :transition "slidedown" :reveal {clock_tab == "alarm"} :duration "200ms"
+      (box :class "tool-drawer" :orientation "v" :spacing 6
+        (label :class "tool-readout" :text alarm_str)
+        (box :orientation "h" :space-evenly true :spacing 6
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --alarm-hour -1" "-1h")
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --alarm-hour 1" "+1h")
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --alarm-min -5" "-5m")
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --alarm-min 5" "+5m"))
+        (button :class "pill-btn ${alarm_enabled ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/clock-tools.py --alarm-toggle"
+          {alarm_enabled ? "Alarm Enabled (Click to Disable)" : "Enable Alarm"})))
+
+    ;; Stopwatch row + inline controls
+    (button :class "list-row ${clock_tab == 'stopwatch' ? 'active' : ''}"
+      :onclick "~/.config/eww/scripts/clock-tools.py --tab stopwatch"
+      (box :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󰄉")
+        (label :class "row-label" :hexpand true :halign "start" :text "Stopwatch")
+        (label :class "muted-text" :text {sw_running ? sw_str : "›"})))
+    (revealer :transition "slidedown" :reveal {clock_tab == "stopwatch"} :duration "200ms"
+      (box :class "tool-drawer" :orientation "v" :spacing 6
+        (label :class "tool-readout" :text sw_str)
+        (box :orientation "h" :space-evenly true :spacing 8
+          (button :class "pill-btn primary" :onclick "~/.config/eww/scripts/clock-tools.py --sw-toggle"
+            {sw_running ? "Pause" : "Start"})
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --sw-reset" "Reset"))))
+
+    ;; Pomodoro row + inline controls
+    (button :class "list-row ${clock_tab == 'pomodoro' ? 'active' : ''}"
+      :onclick "~/.config/eww/scripts/clock-tools.py --tab pomodoro"
+      (box :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󱎫")
+        (label :class "row-label" :hexpand true :halign "start" :text "Pomodoro")
+        (label :class "muted-text" :text {pomo_running ? pomo_str : "›"})))
+    (revealer :transition "slidedown" :reveal {clock_tab == "pomodoro"} :duration "200ms"
+      (box :class "tool-drawer" :orientation "v" :spacing 6
+        (box :orientation "h" :space-evenly false
+          (label :class "accent-text" :hexpand true :halign "start" :text "${pomo_phase}")
+          (label :class "muted-text" :text "Cycle ${pomo_cycle}"))
+        (label :class "tool-readout" :text pomo_str)
+        (box :orientation "h" :space-evenly true :spacing 6
+          (button :class "pill-btn primary" :onclick "~/.config/eww/scripts/clock-tools.py --pomo-toggle"
+            {pomo_running ? "Pause" : "Start"})
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --pomo-skip" "Skip")
+          (button :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --pomo-reset" "Reset"))))
+
+    (box :class "popup-divider")
+    (button :class "list-row" :onclick "~/.config/eww/scripts/clock-tools.py --settings"
+      (box :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󰒓")
+        (label :class "row-label" :hexpand true :halign "start" :text "Clock Settings (12h/24h)")
+        (label :class "row-arrow" :text "󰏌")))))

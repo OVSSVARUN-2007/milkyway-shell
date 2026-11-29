@@ -1,0 +1,12 @@
+;; Shared transparent click-outside backdrop for popups
+
+(defwindow popup_backdrop
+  :monitor 0
+  :geometry (geometry :x "0px" :y "0px" :width "100%" :height "100%" :anchor "top left")
+  :stacking "fg"
+  :focusable false
+  :namespace "eww-backdrop"
+  (eventbox
+    :class "backdrop-hitbox"
+    :onclick "~/.config/eww/scripts/popup-toggle.sh --close-all"
+    (box)))

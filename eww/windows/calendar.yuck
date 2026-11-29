@@ -1,0 +1,38 @@
+;; Date & Calendar popup with month navigation and optional khal/gcalcli 7-day events
+
+(defwindow calendar_popup
+  :monitor 0
+  :geometry (geometry :x "0px" :y "54px" :width "100%" :anchor "top left")
+  :stacking "overlay"
+  :focusable "ondemand"
+  :namespace "eww-popup"
+  (popup_frame :width 300
+    (box :class "cal-header" :orientation "h" :space-evenly false
+      (button :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --prev" "󰅁")
+      (label :class "popup-title" :hexpand true :halign "center" :text cal_title)
+      (button :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --next" "󰅂"))
+
+    (box :class "cal-weekdays" :orientation "h" :space-evenly true
+      (label :text "Sun") (label :text "Mon") (label :text "Tue")
+      (label :text "Wed") (label :text "Thu") (label :text "Fri") (label :text "Sat"))
+
+    (box :class "cal-grid" :orientation "v" :spacing 4
+      (for week in cal_weeks_json
+        (box :orientation "h" :space-evenly true :spacing 2
+          (for day in week
+            (label
+              :class "cal-day ${day.is_today ? 'today' : ''} ${day.in_month ? '' : 'dim'}"
+              :text {day.day})))))
+
+    (box :visible cal_has_events :class "cal-events" :orientation "v" :space-evenly false :spacing 4
+      (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "Upcoming (7 days)")
+      (for ev in cal_events_json
+        (label :class "event-item" :halign "start" :limit-width 36 :text ev)))
+
+    (box :class "popup-divider")
+    (button :class "list-row" :onclick "~/.config/eww/scripts/calendar.sh --open"
+      (box :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󰃭")
+        (label :class "row-label" :hexpand true :halign "start" :text "Open Calendar")
+        (label :class "row-arrow" :text "󰏌")))))

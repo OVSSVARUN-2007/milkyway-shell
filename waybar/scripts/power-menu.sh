@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# power-menu.sh — Opens wlogout or a themed rofi power menu with lock, logout, suspend, reboot, shutdown.
+
+set -euo pipefail
+
+# Close any open eww popup before showing power menu
+if command -v eww >/dev/null 2>&1; then
+  ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1 || true
+fi
+
+if command -v wlogout >/dev/null 2>&1; then
+  exec wlogout -p layer-shell
+fi
+
+CHOICE=$(printf "󰌾  Lock\n󰍃  Logout\n󰤄  Suspend\n󰜉  Reboot\n⏻  Shutdown" \
+  | rofi -dmenu -i -p "Power" -theme-str 'window { width: 260px; } listview { lines: 5; }') || exit 0
+
+case "$CHOICE" in
+  *Lock*)
+    if command -v hyprlock >/dev/null 2>&1; then
+      hyprlock
+    else
+      loginctl lock-session
+    fi
+    ;;
+  *Logout*)
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+      hyprctl dispatch exit
+    else
+      loginctl terminate-user "$USER"
+    fi
+    ;;
+  *Suspend*)
+    systemctl suspend
+    ;;
+  *Reboot*)
+    systemctl reboot
+    ;;
+  *Shutdown*)
+    systemctl poweroff
+    ;;
+esac

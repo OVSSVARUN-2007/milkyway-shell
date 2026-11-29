@@ -1,0 +1,160 @@
+;; eww.yuck — Shared state variables, listeners, reusable popup frame, and window includes.
+
+;; Theme & layout state
+(defvar active_theme "floating-purple")
+(defvar popup_x 120)
+(defvar popup_arrow_x 140)
+(defvar active_popup "")
+
+;; Dynamic island & media state
+(defvar island_state "hidden")
+(defvar media_active false)
+(defvar media_player "")
+(defvar media_status "Stopped")
+(defvar media_title "Nothing Playing")
+(defvar media_artist "")
+(defvar media_display "Nothing Playing")
+(defvar media_art "/tmp/waybar-shell-island-art.png")
+(defvar media_duration 0)
+(defvar media_duration_str "0:00")
+(defvar media_position 0)
+(defvar media_position_str "0:00")
+(defvar media_progress 0)
+(defvar media_liked false)
+(defvar media_player_count 0)
+(defvar media_players_json "[]")
+(defvar art_accent "")
+
+;; Transient event state
+(defvar transient_icon "")
+(defvar transient_title "")
+(defvar transient_body "")
+(defvar transient_progress -1)
+
+;; Synced lyrics state
+(defvar lyrics_mode "none")
+(defvar lyric_prev2 "")
+(defvar lyric_prev1 "")
+(defvar lyric_curr "")
+(defvar lyric_next1 "")
+(defvar lyric_next2 "")
+
+;; Cava live stream (runs only while Playing)
+(deflisten cava_bars :initial "[4,6,4,8,5,7,4,6,5,4]" "~/.config/eww/scripts/cava.sh")
+
+;; Calendar state
+(defvar cal_title "November 2026")
+(defvar cal_weeks_json "[]")
+(defvar cal_events_json "[]")
+(defvar cal_has_events false)
+
+;; Clock tools state
+(defvar clock_time "00:00 AM")
+(defvar clock_date "")
+(defvar clock_tab "menu")
+(defvar timer_str "05:00")
+(defvar timer_running false)
+(defvar alarm_str "07:30")
+(defvar alarm_enabled false)
+(defvar sw_str "00:00")
+(defvar sw_running false)
+(defvar pomo_str "25:00")
+(defvar pomo_phase "Focus")
+(defvar pomo_cycle 1)
+(defvar pomo_running false)
+
+;; Audio state
+(defvar audio_vol 50)
+(defvar audio_muted false)
+(defvar audio_mic_vol 50)
+(defvar audio_mic_muted false)
+(defvar audio_sinks_json "[]")
+
+;; Brightness state
+(defvar bright_pct 60)
+(defvar nightlight_on false)
+
+;; Network state
+(defvar wifi_enabled true)
+(defvar wifi_connected false)
+(defvar wifi_ssid "")
+(defvar wifi_signal 0)
+(defvar eth_connected false)
+(defvar eth_iface "")
+(defvar wifi_networks_json "[]")
+(defvar wifi_prompt_ssid "")
+(defvar wifi_password "")
+
+;; Bluetooth state
+(defvar bt_powered false)
+(defvar bt_scanning false)
+(defvar bt_devices_json "[]")
+
+;; Battery state
+(defvar bat_pct 100)
+(defvar bat_state "Unknown")
+(defvar bat_charging false)
+(defvar bat_time "")
+(defvar bat_profile "balanced")
+
+;; Notifications state
+(defvar notif_dnd false)
+(defvar notif_count 0)
+(defvar notif_list_json "[]")
+
+;; Quick settings state
+(defvar qs_recording false)
+
+;; Weather state
+(defvar weather_icon "󰖐")
+(defvar weather_temp "--")
+(defvar weather_desc "")
+(defvar weather_city "")
+(defvar weather_feels "--")
+(defvar weather_humidity "--")
+(defvar weather_wind "--")
+(defvar weather_forecast_json "[]")
+
+;; System performance state
+(defvar perf_cpu_pct 0)
+(defvar perf_ram_pct 0)
+(defvar perf_swap_pct 0)
+(defvar perf_mem_str "0.0 / 0.0 GiB (0%)")
+(defvar perf_swap_str "0.0 / 0.0 GiB (0%)")
+(defvar perf_cpu_svg "/tmp/waybar-shell-cpu-spark.svg")
+(defvar perf_ram_svg "/tmp/waybar-shell-ram-spark.svg")
+
+;; Shared popup frame with click-outside lateral spacers and dynamic pointer arrow
+(defwidget popup_frame [width]
+  (box :class "popup-row-outer" :orientation "h" :space-evenly false
+    (eventbox
+      :class "popup-spacer"
+      :hexpand false
+      :style "min-width: ${popup_x}px;"
+      :onclick "~/.config/eww/scripts/popup-toggle.sh --close-all"
+      (box))
+    (box :class "popup-wrapper" :orientation "v" :space-evenly false :style "min-width: ${width}px;"
+      (box :class "popup-arrow" :halign "start" :style "margin-left: ${popup_arrow_x}px;")
+      (box :class "popup-card" :orientation "v" :space-evenly false
+        (children)))
+    (eventbox
+      :class "popup-spacer"
+      :hexpand true
+      :onclick "~/.config/eww/scripts/popup-toggle.sh --close-all"
+      (box))))
+
+(include "./windows/popup-backdrop.yuck")
+(include "./windows/dynamic-island.yuck")
+(include "./windows/player-switcher.yuck")
+(include "./windows/calendar.yuck")
+(include "./windows/clock.yuck")
+(include "./windows/volume.yuck")
+(include "./windows/brightness.yuck")
+(include "./windows/wifi.yuck")
+(include "./windows/bluetooth.yuck")
+(include "./windows/battery.yuck")
+(include "./windows/notifications.yuck")
+(include "./windows/quicksettings.yuck")
+(include "./windows/weather.yuck")
+(include "./windows/sysperf.yuck")
+(include "./windows/media-popup.yuck")

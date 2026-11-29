@@ -1,0 +1,28 @@
+;; Battery & Power Profile popup
+
+(defwindow battery_popup
+  :monitor 0
+  :geometry (geometry :x "0px" :y "54px" :width "100%" :anchor "top left")
+  :stacking "overlay"
+  :focusable "ondemand"
+  :namespace "eww-popup"
+  (popup_frame :width 300
+    (box :class "popup-header" :orientation "h" :space-evenly false
+      (label :class "popup-title" :hexpand true :halign "start" :text "Battery")
+      (label :class "${bat_charging ? 'green-text' : 'accent-text'}" :text "${bat_pct}%"))
+
+    (box :orientation "v" :space-evenly false :spacing 6
+      (progress :class "popup-progress ${bat_charging ? 'charging' : ''}" :value bat_pct)
+      (box :orientation "h" :space-evenly false
+        (label :class "muted-text" :hexpand true :halign "start" :text bat_state)
+        (label :class "muted-text" :text bat_time)))
+
+    (box :class "popup-divider")
+    (label :class "section-label" :halign "start" :text "Power Profile")
+    (box :orientation "h" :space-evenly true :spacing 6
+      (button :class "pill-btn ${bat_profile == 'power-saver' ? 'primary' : ''}"
+        :onclick "~/.config/eww/scripts/battery.sh --set-profile power-saver" "󰾆 Saver")
+      (button :class "pill-btn ${bat_profile == 'balanced' ? 'primary' : ''}"
+        :onclick "~/.config/eww/scripts/battery.sh --set-profile balanced" "󰾅 Balanced")
+      (button :class "pill-btn ${bat_profile == 'performance' ? 'primary' : ''}"
+        :onclick "~/.config/eww/scripts/battery.sh --set-profile performance" "󰓅 Perf"))))

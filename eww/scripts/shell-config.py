@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""shell-config.py — Initializes and queries ~/.config/waybar-shell/config.json."""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell"
+CONFIG_FILE = CONFIG_DIR / "config.json"
+
+DEFAULTS = {
+    "weather": {
+        "lat": None,
+        "lon": None,
+        "city": "",
+        "unit": "celsius",
+    },
+    "pomodoro": {
+        "focus_min": 25,
+        "short_break_min": 5,
+        "long_break_min": 15,
+        "cycles_before_long": 4,
+    },
+    "clock": {
+        "format_24h": False,
+    },
+    "calendar": {
+        "source": "auto",
+        "open_cmd": "",
+    },
+    "transients": {
+        "volume": True,
+        "brightness": True,
+        "charger": True,
+        "low_battery": True,
+        "notification": True,
+    },
+}
+
+
+def deep_merge(base: dict, override: dict) -> dict:
+    out = dict(base)
+    for k, v in override.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = deep_merge(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+
+def load_config() -> dict:
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    if not CONFIG_FILE.exists():
+        CONFIG_FILE.write_text(json.dumps(DEFAULTS, indent=2) + "\n", encoding="utf-8")
+        return DEFAULTS
+    try:
+        user_cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        return deep_merge(DEFAULTS, user_cfg)
+    except Exception:
+        return DEFAULTS
+
+
+def main():
+    cfg = load_config()
+    if len(sys.argv) > 1 and sys.argv[1] == "--path":
+        print(CONFIG_FILE)
+    elif len(sys.argv) > 1 and sys.argv[1] == "--get":
+        cur = cfg
+        for part in sys.argv[2].split("."):
+            if isinstance(cur, dict) and part in cur:
+                cur = cur[part]
+            else:
+                cur = ""
+                break
+        print(json.dumps(cur) if isinstance(cur, (dict, list, bool)) else ("" if cur is None else cur))
+    elif len(sys.argv) > 2 and sys.argv[1] == "--toggle":
+        keys = sys.argv[2].split(".")
+        cur = cfg
+        for k in keys[:-1]:
+            cur = cur.setdefault(k, {})
+        cur[keys[-1]] = not bool(cur.get(keys[-1], False))
+        CONFIG_FILE.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(cur[keys[-1]]))
+    else:
+        print(json.dumps(cfg, indent=2))
+
+
+if __name__ == "__main__":
+    main()

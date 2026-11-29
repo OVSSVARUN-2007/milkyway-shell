@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""media-daemon.py — Event-driven MPRIS media follower, art/lyrics coordinator, and 1s expanded-only position updater."""
+
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+EWW_SCRIPTS = Path(__file__).resolve().parent
+STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
+STATE_DIR.mkdir(parents=True, exist_ok=True)
+
+STATE_JSON = Path("/tmp/waybar-shell-media.json")
+FOLLOWED_FILE = STATE_DIR / "followed-player"
+LIKES_FILE = STATE_DIR / "likes.json"
+THEME_FILE = STATE_DIR / "theme"
+ISLAND_STATE_FILE = STATE_DIR / "island-state"
+ACTIVE_POPUP_FILE = STATE_DIR / "active-popup"
+
+FMT = "{{playerName}}\x1f{{status}}\x1f{{title}}\x1f{{artist}}\x1f{{album}}\x1f{{mpris:artUrl}}\x1f{{mpris:length}}"
+
+lock = threading.Lock()
+current_state = {
+    "active": False,
+    "player": "",
+    "status": "Stopped",
+    "title": "",
+    "artist": "",
+    "album": "",
+    "art_url": "",
+    "art": str(STATE_DIR / "art" / "placeholder.png"),
+    "duration": 0.0,
+    "position": 0.0,
+    "players": [],
+    "liked": False,
+}
+last_track_sig = ""
+stop_event = threading.Event()
+
+
+def has_eww_daemon() -> bool:
+    return shutil.which("eww") is not None and subprocess.run(
+        ["pgrep", "-x", "eww"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    ).returncode == 0
+
+
+def read_text(path: Path, default: str = "") -> str:
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except Exception:
+        return default
+
+
+def fmt_time(sec: float) -> str:
+    s = max(0, int(sec))
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def player_icon(name: str) -> str:
+    n = name.lower()
+    if "spotify" in n:
+        return "󰓇"
+    if "firefox" in n:
+        return "󰈹"
+    if "chrom" in n or "brave" in n:
+        return ""
+    if "vlc" in n:
+        return "󰕼"
+    if "mpv" in n:
+        return ""
+    return "󰎇"
+
+
+def load_likes() -> set:
+    try:
+        return set(json.loads(LIKES_FILE.read_text(encoding="utf-8")))
+    except Exception:
+        return set()
+
+
+def get_players() -> list:
+    try:
+        out = subprocess.check_output(["playerctl", "-l"], text=True, stderr=subprocess.DEVNULL)
+        return [p.strip() for p in out.splitlines() if p.strip()]
+    except Exception:
+        return []
+
+
+def is_position_needed() -> bool:
+    st = read_text(ISLAND_STATE_FILE, "pill")
+    pop = read_text(ACTIVE_POPUP_FILE, "")
+    return st == "expanded" or pop == "media"
+
+
+def eww_update(pairs: dict):
+    if not has_eww_daemon():
+        return
+    args = ["eww", "update"]
+    for k, v in pairs.items():
+        if isinstance(v, bool):
+            args.append(f"{k}={'true' if v else 'false'}")
+        elif isinstance(v, (int, float)):
+            args.append(f"{k}={v}")
+        else:
+            args.append(f"{k}={v}")
+    subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def ensure_island_visibility(active: bool):
+    if not has_eww_daemon():
+        return
+    theme = read_text(THEME_FILE, "floating-purple")
+    island_state = read_text(ISLAND_STATE_FILE, "pill")
+    if theme != "floating-purple":
+        return
+    if active:
+        if island_state == "hidden":
+            ISLAND_STATE_FILE.write_text("pill", encoding="utf-8")
+            eww_update({"island_state": "pill"})
+        # Open dynamic_island if not already open
+        wins = subprocess.run(["eww", "active-windows"], capture_output=True, text=True).stdout
+        if "dynamic_island" not in wins:
+            mon = read_text(STATE_DIR / "focused-monitor", "")
+            cmd = ["eww", "open", "dynamic_island"]
+            if mon:
+                cmd.extend(["--screen", mon])
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        if island_state != "transient":
+            ISLAND_STATE_FILE.write_text("hidden", encoding="utf-8")
+            eww_update({"island_state": "hidden"})
+            subprocess.run(["eww", "close", "dynamic_island"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(["eww", "close", "island_backdrop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def write_state_file(state: dict):
+    STATE_JSON.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    subprocess.run(["pkill", "-RTMIN+9", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def sync_lyrics_window(state: dict):
+    if state["active"] and state["title"]:
+        try:
+            out = subprocess.check_output(
+                [
+                    str(EWW_SCRIPTS / "lyrics.py"),
+                    "--window",
+                    state["title"],
+                    state["artist"],
+                    state["album"],
+                    str(state["position"]),
+                ],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            )
+            win = json.loads(out)
+            eww_update(
+                {
+                    "lyrics_mode": win.get("mode", "none"),
+                    "lyric_prev2": win.get("prev2", ""),
+                    "lyric_prev1": win.get("prev1", ""),
+                    "lyric_curr": win.get("curr", ""),
+                    "lyric_next1": win.get("next1", ""),
+                    "lyric_next2": win.get("next2", ""),
+                }
+            )
+        except Exception:
+            pass
+    else:
+        eww_update({"lyrics_mode": "none", "lyric_curr": ""})
+
+
+def async_track_assets(title: str, artist: str, album: str, art_url: str, duration: float):
+    def worker():
+        track_sig = f"{title}|{artist}|{album}"
+        art_proc = subprocess.run(
+            [str(EWW_SCRIPTS / "media-art.sh"), art_url, track_sig],
+            capture_output=True,
+            text=True,
+        )
+        art_path = art_proc.stdout.strip()
+        if art_path:
+            with lock:
+                current_state["art"] = art_path
+                write_state_file(current_state)
+        subprocess.run(
+            [str(EWW_SCRIPTS / "lyrics.py"), "--fetch", title, artist, album, str(duration)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        with lock:
+            sync_lyrics_window(current_state)
+
+    threading.Thread(target=worker, daemon=True).start()
+
+
+def apply_line(line: str):
+    global last_track_sig
+    parts = line.rstrip("\n").split("\x1f")
+    if len(parts) < 7:
+        return
+    player, status, title, artist, album, art_url, length_us = parts[:7]
+    players = get_players()
+    followed = read_text(FOLLOWED_FILE, "")
+    if followed and followed in players and player != followed:
+        return
+    if followed and followed not in players:
+        FOLLOWED_FILE.unlink(missing_ok=True)
+
+    try:
+        dur = int(length_us) / 1_000_000.0 if length_us.strip() else 0.0
+    except ValueError:
+        dur = 0.0
+
+    pos = 0.0
+    if player:
+        try:
+            pos_out = subprocess.check_output(
+                ["playerctl", "-p", player, "position"], text=True, stderr=subprocess.DEVNULL
+            ).strip()
+            pos = float(pos_out) if pos_out else 0.0
+        except Exception:
+            pos = 0.0
+
+    track_sig = f"{title}|{artist}|{album}"
+    likes = load_likes()
+    liked = track_sig in likes
+    player_items = [
+        {"name": p, "icon": player_icon(p), "active": (p == player)} for p in players
+    ]
+
+    with lock:
+        current_state.update(
+            {
+                "active": bool(players and title),
+                "player": player,
+                "status": status or "Stopped",
+                "title": title,
+                "artist": artist,
+                "album": album,
+                "art_url": art_url,
+                "duration": dur,
+                "position": pos,
+                "players": player_items,
+                "liked": liked,
+            }
+        )
+        pct = int((pos / dur) * 100) if dur > 0 else 0
+        display = f"{title} — {artist}" if artist else title
+        eww_update(
+            {
+                "media_active": current_state["active"],
+                "media_player": player,
+                "media_status": current_state["status"],
+                "media_title": title or "Nothing Playing",
+                "media_artist": artist or "",
+                "media_display": display or "Nothing Playing",
+                "media_duration": int(dur),
+                "media_duration_str": fmt_time(dur),
+                "media_position": int(pos),
+                "media_position_str": fmt_time(pos),
+                "media_progress": pct,
+                "media_liked": liked,
+                "media_players_json": json.dumps(player_items),
+                "media_player_count": len(players),
+            }
+        )
+        write_state_file(current_state)
+        ensure_island_visibility(current_state["active"])
+
+    if current_state["active"] and track_sig != last_track_sig:
+        last_track_sig = track_sig
+        async_track_assets(title, artist, album, art_url, dur)
+
+
+def set_inactive():
+    global last_track_sig
+    last_track_sig = ""
+    with lock:
+        current_state.update(
+            {
+                "active": False,
+                "player": "",
+                "status": "Stopped",
+                "title": "",
+                "artist": "",
+                "album": "",
+                "duration": 0.0,
+                "position": 0.0,
+                "players": [],
+                "liked": False,
+            }
+        )
+        eww_update(
+            {
+                "media_active": False,
+                "media_status": "Stopped",
+                "media_title": "",
+                "media_artist": "",
+                "media_display": "",
+                "media_player_count": 0,
+                "media_players_json": "[]",
+                "lyrics_mode": "none",
+            }
+        )
+        write_state_file(current_state)
+        ensure_island_visibility(False)
+
+
+def position_loop():
+    """Poll position at 1 Hz ONLY while expanded island or Theme B media popup is open."""
+    while not stop_event.is_set():
+        time.sleep(1.0)
+        if not is_position_needed():
+            continue
+        with lock:
+            active = current_state["active"]
+            player = current_state["player"]
+            status = current_state["status"]
+            dur = current_state["duration"]
+        if not active or not player or status != "Playing":
+            continue
+        try:
+            pos_out = subprocess.check_output(
+                ["playerctl", "-p", player, "position"], text=True, stderr=subprocess.DEVNULL
+            ).strip()
+            pos = float(pos_out) if pos_out else 0.0
+        except Exception:
+            continue
+        pct = int((pos / dur) * 100) if dur > 0 else 0
+        with lock:
+            current_state["position"] = pos
+            eww_update(
+                {
+                    "media_position": int(pos),
+                    "media_position_str": fmt_time(pos),
+                    "media_progress": pct,
+                }
+            )
+            sync_lyrics_window(current_state)
+
+
+def main():
+    if shutil.which("playerctl") is None:
+        set_inactive()
+        while not stop_event.is_set():
+            time.sleep(10)
+        return
+
+    signal.signal(signal.SIGTERM, lambda *_: stop_event.set())
+    signal.signal(signal.SIGINT, lambda *_: stop_event.set())
+
+    threading.Thread(target=position_loop, daemon=True).start()
+
+    while not stop_event.is_set():
+        players = get_players()
+        if not players:
+            set_inactive()
+            time.sleep(2.0)
+            continue
+
+        followed = read_text(FOLLOWED_FILE, "")
+        cmd = ["playerctl"]
+        if followed and followed in players:
+            cmd.extend(["-p", followed])
+        cmd.extend(["--follow", "metadata", "--format", FMT])
+
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                if stop_event.is_set():
+                    break
+                if line.strip():
+                    apply_line(line)
+                elif not get_players():
+                    set_inactive()
+                    break
+        finally:
+            proc.terminate()
+            proc.wait()
+        if not get_players():
+            set_inactive()
+        time.sleep(0.5)
+
+
+if __name__ == "__main__":
+    main()

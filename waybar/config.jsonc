@@ -1,0 +1,207 @@
+// Shared Waybar modules imported by both floating-purple and flat-blue themes.
+{
+  "custom/launcher": {
+    "format": "󰣇",
+    "tooltip": false,
+    "on-click": "~/.config/waybar/scripts/launcher.sh"
+  },
+
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "on-click": "activate",
+    "all-outputs": false,
+    "active-only": false,
+    "sort-by-number": true,
+    "persistent-workspaces": {
+      "*": 5
+    }
+  },
+
+  "hyprland/window": {
+    "format": "{title}",
+    "max-length": 42,
+    "icon": true,
+    "icon-size": 16,
+    "separate-outputs": true,
+    "rewrite": {
+      "": "Desktop"
+    }
+  },
+
+  "custom/date": {
+    "format": "󰃭  {}",
+    "exec": "~/.config/eww/scripts/calendar.sh --bar-date",
+    "interval": 30,
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar"
+  },
+
+  "custom/clock": {
+    "format": "󰥔  {}",
+    "exec": "~/.config/eww/scripts/clock-bar.sh --clock",
+    "interval": 2,
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh clock"
+  },
+
+  "custom/flat-datetime": {
+    "format": "󰃭  {}",
+    "exec": "~/.config/eww/scripts/clock-bar.sh --flat",
+    "interval": 2,
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar"
+  },
+
+  "custom/island-spacer": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/media-spacer.sh",
+    "return-type": "json",
+    "tooltip": false
+  },
+
+  "group/flat-media": {
+    "orientation": "horizontal",
+    "modules": [
+      "image#flat-art",
+      "custom/flat-media-title",
+      "custom/flat-media-bars"
+    ]
+  },
+
+  "image#flat-art": {
+    "path": "/tmp/waybar-shell-flat-art.png",
+    "size": 22,
+    "signal": 8,
+    "tooltip": false,
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh media",
+    "on-click-middle": "playerctl play-pause"
+  },
+
+  "custom/flat-media-title": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/media-bar.sh --title",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh media",
+    "on-click-middle": "playerctl play-pause",
+    "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
+    "on-scroll-down": "~/.config/eww/scripts/audio.sh --step -5"
+  },
+
+  "custom/flat-media-bars": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/media-bar.sh --bars",
+    "return-type": "json",
+    "tooltip": false,
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh media",
+    "on-click-middle": "playerctl play-pause"
+  },
+
+  "custom/notifications": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/notifications.sh --bar",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh notifications",
+    "on-click-right": "swaync-client -d -sw"
+  },
+
+  "custom/cpu": {
+    "format": "󰍛 CPU {}%",
+    "exec": "~/.config/eww/scripts/sysperf.sh --bar-cpu",
+    "interval": 2,
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh sysperf"
+  },
+
+  "custom/ram": {
+    "format": "󰘚 RAM {}%",
+    "exec": "~/.config/eww/scripts/sysperf.sh --bar-ram",
+    "interval": 2,
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh sysperf"
+  },
+
+  "custom/cpu-icon": {
+    "format": "󰍛",
+    "exec": "~/.config/eww/scripts/sysperf.sh --bar-icon",
+    "interval": 2,
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh sysperf"
+  },
+
+  "custom/volume": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/audio.sh --bar",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh volume",
+    "on-click-middle": "~/.config/eww/scripts/audio.sh --toggle-mute",
+    "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
+    "on-scroll-down": "~/.config/eww/scripts/audio.sh --step -5"
+  },
+
+  "custom/brightness": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/brightness.sh --bar",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh brightness",
+    "on-scroll-up": "~/.config/eww/scripts/brightness.sh --step +5",
+    "on-scroll-down": "~/.config/eww/scripts/brightness.sh --step -5"
+  },
+
+  "custom/bluetooth": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/bluetooth.sh --bar",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh bluetooth"
+  },
+
+  "custom/network": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/network.sh --bar",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh wifi"
+  },
+
+  "custom/battery": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/battery.sh --bar",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh battery"
+  },
+
+  "custom/weather": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/weather.sh --bar",
+    "interval": 1800,
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh weather"
+  },
+
+  "custom/recording": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/quicksettings.sh --recording-bar",
+    "interval": 2,
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/quicksettings.sh --toggle-record"
+  },
+
+  "tray": {
+    "icon-size": 15,
+    "spacing": 6
+  },
+
+  "custom/quicksettings": {
+    "format": "󰒓",
+    "tooltip-format": "Quick Settings",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh quicksettings"
+  },
+
+  "custom/power": {
+    "format": "⏻",
+    "tooltip-format": "Power Menu",
+    "on-click": "~/.config/waybar/scripts/power-menu.sh"
+  },
+
+  "custom/div#1": { "format": "|", "tooltip": false },
+  "custom/div#2": { "format": "|", "tooltip": false },
+  "custom/div#3": { "format": "|", "tooltip": false }
+}
