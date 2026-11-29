@@ -138,6 +138,8 @@ PALETTES = {
     "floating-blue": ("#38bdf8", "56, 189, 248"),
     "emerald-glass": ("#34d399", "16, 185, 129"),
     "crimson-glass": ("#fb7185", "244, 63, 94"),
+    "black-glass": ("#e4e4e7", "228, 228, 231"),
+    "black-theme": ("#d4d4d8", "212, 212, 216"),
 }
 stroke, fill_rgb = PALETTES.get(theme, ("#a855f7", "168, 85, 247"))
 

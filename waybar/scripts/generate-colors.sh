@@ -189,6 +189,50 @@ set_fixed_palette() {
       ACCENT_SOFT="rgba(244, 63, 94, 0.24)"
       ACCENT_GLOW="rgba(251, 113, 133, 0.45)"
       ;;
+    black-glass)
+      THEME_STYLE="floating"
+      BAR_BG="rgba(4, 4, 7, 0.58)"
+      BAR_BG_ALT="rgba(10, 10, 14, 0.70)"
+      BAR_BORDER="rgba(255, 255, 255, 0.20)"
+      BAR_GLOW="rgba(255, 255, 255, 0.12)"
+      SURFACE="rgba(6, 6, 10, 0.70)"
+      SURFACE_ALT="rgba(255, 255, 255, 0.07)"
+      SURFACE_HOVER="rgba(255, 255, 255, 0.14)"
+      WATER_SHEEN="rgba(255, 255, 255, 0.10)"
+      WATER_RIM="rgba(255, 255, 255, 0.22)"
+      WATER_DEPTH="rgba(3, 3, 6, 0.78)"
+      BORDER_ACTIVE="rgba(244, 244, 245, 0.55)"
+      TEXT_PRIMARY="#fafafa"
+      TEXT_SECONDARY="#d4d4d8"
+      TEXT_MUTED="#8c8c96"
+      ACCENT="#a1a1aa"
+      ACCENT_ALT="#e4e4e7"
+      ACCENT_BRIGHT="#ffffff"
+      ACCENT_SOFT="rgba(255, 255, 255, 0.14)"
+      ACCENT_GLOW="rgba(255, 255, 255, 0.25)"
+      ;;
+    black-theme|black)
+      THEME_STYLE="floating"
+      BAR_BG="rgba(4, 4, 6, 0.94)"
+      BAR_BG_ALT="rgba(8, 8, 10, 0.96)"
+      BAR_BORDER="rgba(255, 255, 255, 0.14)"
+      BAR_GLOW="rgba(0, 0, 0, 0.50)"
+      SURFACE="rgba(6, 6, 8, 0.95)"
+      SURFACE_ALT="rgba(20, 20, 24, 0.88)"
+      SURFACE_HOVER="rgba(34, 34, 40, 0.92)"
+      WATER_SHEEN="rgba(12, 12, 16, 0.94)"
+      WATER_RIM="rgba(255, 255, 255, 0.15)"
+      WATER_DEPTH="rgba(3, 3, 5, 0.98)"
+      BORDER_ACTIVE="rgba(228, 228, 231, 0.48)"
+      TEXT_PRIMARY="#f4f4f5"
+      TEXT_SECONDARY="#a1a1aa"
+      TEXT_MUTED="#71717a"
+      ACCENT="#71717a"
+      ACCENT_ALT="#d4d4d8"
+      ACCENT_BRIGHT="#f4f4f5"
+      ACCENT_SOFT="rgba(255, 255, 255, 0.11)"
+      ACCENT_GLOW="rgba(255, 255, 255, 0.18)"
+      ;;
     *)
       THEME_STYLE="floating"
       BAR_BORDER="rgba(168, 130, 255, 0.36)"
@@ -354,6 +398,8 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$swatch-cyan: #38bdf8;
 \$swatch-emerald: #10b981;
 \$swatch-crimson: #f43f5e;
+\$swatch-black-glass: #d4d4d8;
+\$swatch-black: #18181b;
 EOF
 
 # Ensure dynamic album-art tint file exists so SCSS import never fails

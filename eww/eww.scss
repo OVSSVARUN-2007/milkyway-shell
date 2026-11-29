@@ -441,6 +441,8 @@ window {
   &.sw-cyan { background: $swatch-cyan; }
   &.sw-emerald { background: $swatch-emerald; }
   &.sw-crimson { background: $swatch-crimson; }
+  &.sw-black-glass { background: $swatch-black-glass; }
+  &.sw-black { background: $swatch-black; border: 1px solid $border-subtle; }
 }
 
 // =====================================

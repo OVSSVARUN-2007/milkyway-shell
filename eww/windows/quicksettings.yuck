@@ -155,5 +155,16 @@
             (box :class "swatch sw-crimson")
             (label :class "qs-label" :text "Crimson"))))
       (box :orientation "h" :space-evenly true :spacing 8
+        (button :timeout "5s" :class "theme-card ${active_theme == 'black-glass' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme black-glass"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-black-glass")
+            (label :class "qs-label" :text "Black Glass")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'black-theme' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme black-theme"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-black")
+            (label :class "qs-label" :text "Black"))))
+      (box :orientation "h" :space-evenly true :spacing 8
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --next-theme" "Cycle Next")
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --reload" "Reload CSS")))))

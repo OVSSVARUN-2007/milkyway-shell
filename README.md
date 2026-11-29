@@ -7,7 +7,7 @@ Liquid water-glass **Waybar + eww** desktop shell (v4) for Arch Linux + Hyprland
 Switch between 6 built-in themes from **Quick Settings (`󰒓`) → `Themes` tab** or via CLI (`~/.config/waybar/switch-theme.sh <theme>`):
 - **`floating-purple`** (primary): Floating pill water-glass bar (`rgba(8, 10, 18, 0.56)` + liquid sheen) with purple glow (`#8b5cf6`), workspaces 1–5 with active dot, date/clock pills, integrated **Dynamic Island** media pill (clicks open the expanded card with seekbar, synced LRCLIB lyrics, live cava bars, and album-art color tinting), notification bell, CPU/RAM, volume, brightness, Bluetooth, Wi-Fi, battery, Open-Meteo weather, tray, quick settings, and red-ring power button.
 - **`flat-blue`**: Full-width dark water-glass bar (`#4f6bff` -> `#7c5cff`), workspaces 1–5, active window with app icon, centered `Date | Time` pill, right-aligned media pill (circular album art, track title, green bars) opening the **Media Popup**, CPU icon opening live **System Performance**, and all shared popups restyled via theme variables.
-- Additional palettes: **`floating-blue`**, **`flat-purple`**, **`emerald-glass`**, and **`crimson-glass`**.
+- Additional palettes: **`floating-blue`**, **`flat-purple`**, **`emerald-glass`**, **`crimson-glass`**, **`black-glass`** (smoked translucent black glass), and **`black-theme`** (deep matte black).
 
 ---
 

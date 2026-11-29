@@ -20,12 +20,13 @@ layout_for_theme() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    floating-purple|flat-blue|floating-blue|flat-purple|emerald-glass|crimson-glass)
+    floating-purple|flat-blue|floating-blue|flat-purple|emerald-glass|crimson-glass|black-glass|black-theme|black)
       THEME="$1"
+      [[ "$THEME" == "black" ]] && THEME="black-theme"
       shift
       ;;
     --next)
-      THEMES=(floating-purple flat-blue floating-blue flat-purple emerald-glass crimson-glass)
+      THEMES=(floating-purple flat-blue floating-blue flat-purple emerald-glass crimson-glass black-glass black-theme)
       CUR="floating-purple"
       [[ -f "$STATE_DIR/theme" ]] && CUR="$(<"$STATE_DIR/theme")"
       for i in "${!THEMES[@]}"; do
@@ -61,7 +62,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      echo "Usage: $0 [floating-purple|flat-blue|floating-blue|flat-purple|emerald-glass|crimson-glass] [--wallpaper [path] | --fixed | --toggle-wallpaper]"
+      echo "Usage: $0 [floating-purple|flat-blue|floating-blue|flat-purple|emerald-glass|crimson-glass|black-glass|black-theme] [--wallpaper [path] | --fixed | --toggle-wallpaper]"
       exit 0
       ;;
     *)
