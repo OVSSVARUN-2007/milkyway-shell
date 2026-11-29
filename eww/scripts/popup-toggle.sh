@@ -192,9 +192,9 @@ has_eww || exit 0
 eww update popup_x="$WIN_X" popup_arrow_x="$ARROW_X" active_popup="$TARGET" >/dev/null 2>&1 || true
 
 if [[ -n "$MON_NAME" ]]; then
-  eww open "$TARGET" --screen "$MON_NAME" --pos "${WIN_X}x6" >/dev/null 2>&1 || true
+  eww open "$TARGET" --screen "$MON_NAME" --pos "${WIN_X}x12" >/dev/null 2>&1 || true
 else
-  eww open "$TARGET" --pos "${WIN_X}x6" >/dev/null 2>&1 || true
+  eww open "$TARGET" --pos "${WIN_X}x12" >/dev/null 2>&1 || true
 fi
 
 if [[ "$TARGET" == "sysperf_popup" ]]; then
