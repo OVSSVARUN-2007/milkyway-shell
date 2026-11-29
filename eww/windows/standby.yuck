@@ -1,0 +1,48 @@
+;; iOS StandBy ambient desk dashboard (Clock + Agenda + Weather + Now Playing)
+
+(defwindow standby_overlay
+  :monitor 0
+  :geometry (geometry :x "0px" :y "0px" :width "100%" :height "100%" :anchor "top left")
+  :stacking "overlay"
+  :focusable false
+  :namespace "eww-popup"
+  (eventbox
+    :timeout "5s"
+    :class "standby-backdrop"
+    :onclick "setsid -f ~/.config/eww/scripts/standby.sh --close >/dev/null 2>&1"
+    (box :class "standby-center" :valign "center" :halign "center" :orientation "v" :spacing 18 :space-evenly false
+      (box :orientation "h" :spacing 18 :space-evenly false
+        ;; Left Clock & Next Event card
+        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :width 270
+          (label :class "standby-time" :halign "start" :text clock_time)
+          (label :class "clock-sub" :halign "start" :text clock_date)
+          (box :class "popup-divider")
+          (label :class "section-label" :halign "start" :text "Upcoming")
+          (label :visible {!cal_has_events} :class "muted-text" :halign "start" :text "Clear schedule")
+          (box :visible cal_has_events :orientation "v" :spacing 3
+            (for ev in cal_events_json
+              (label :class "event-item" :halign "start" :limit-width 28 :text ev))))
+
+        ;; Center Weather card
+        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :width 220
+          (label :class "section-label" :halign "start" :text {weather_city != "" ? weather_city : "Weather"})
+          (box :orientation "h" :space-evenly false :spacing 12
+            (label :class "weather-icon-lg" :text weather_icon)
+            (label :class "weather-temp-lg" :text weather_temp))
+          (label :class "muted-text" :halign "start" :text "${weather_desc} · Feels ${weather_feels}")
+          (label :class "muted-text" :halign "start" :text "Battery ${bat_pct}% (${bat_state})"))
+
+        ;; Right Now Playing card
+        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :width 270
+          (box :orientation "h" :space-evenly false :spacing 10
+            (box :class "expanded-art" :style "background-image: url('${media_art}');")
+            (box :orientation "v" :hexpand true :valign "center" :space-evenly false :spacing 3
+              (label :class "expanded-title" :halign "start" :limit-width 18 :text {media_active ? media_title : "Nothing Playing"})
+              (label :class "expanded-artist" :halign "start" :limit-width 20 :text {media_active ? media_artist : "Start media to control"})))
+          (box :class "cava-wrap" :orientation "h" :halign "center" :valign "center" :spacing 3 :space-evenly false
+            (for bar in cava_bars
+              (box :class "cava-bar" :valign "center" :style "min-height: ${media_status == 'Playing' ? bar : 4}px;")))))
+
+      (button :timeout "5s" :class "pill-btn"
+        :onclick "setsid -f ~/.config/eww/scripts/standby.sh --close >/dev/null 2>&1"
+        "Exit StandBy"))))

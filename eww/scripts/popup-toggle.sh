@@ -24,6 +24,7 @@ ALL_POPUPS=(
   sysperf_popup
   media_popup
   player_switcher
+  standby_overlay
 )
 
 has_eww() {
@@ -59,7 +60,7 @@ popup_width() {
     bluetooth_popup) echo 330 ;;
     battery_popup) echo 300 ;;
     notifications_popup) echo 360 ;;
-    quicksettings_popup) echo 350 ;;
+    quicksettings_popup) echo 360 ;;
     weather_popup) echo 340 ;;
     sysperf_popup) echo 350 ;;
     media_popup) echo 350 ;;

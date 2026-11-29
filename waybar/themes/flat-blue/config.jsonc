@@ -21,7 +21,8 @@
   ],
 
   "modules-center": [
-    "custom/flat-datetime"
+    "custom/flat-datetime",
+    "custom/live-activity"
   ],
 
   "modules-right": [

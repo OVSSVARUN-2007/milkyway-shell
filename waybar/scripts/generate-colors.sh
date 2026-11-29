@@ -308,14 +308,30 @@ apply_wallpaper_palette() {
     fi
   fi
 
-  # Recompute derived alpha colors from ACCENT
+  # Recompute derived alpha colors + wallpaper-luminance adaptive glass opacity
+  local glass_a="0.72"
+  local surf_a="0.78"
+  if command -v magick >/dev/null 2>&1; then
+    local lum
+    lum="$(magick "$img" -colorspace Gray -format "%[fx:mean]" info: 2>/dev/null || echo 0.35)"
+    if awk "BEGIN{exit !($lum > 0.55)}"; then
+      glass_a="0.86"
+      surf_a="0.90"
+    elif awk "BEGIN{exit !($lum < 0.25)}"; then
+      glass_a="0.62"
+      surf_a="0.70"
+    fi
+  fi
   if [[ "$ACCENT" =~ ^#[0-9a-fA-F]{6}$ ]]; then
     local ar ag ab
     ar=$((16#${ACCENT:1:2}))
     ag=$((16#${ACCENT:3:2}))
     ab=$((16#${ACCENT:5:2}))
+    BAR_BG="rgba(10, 10, 18, $glass_a)"
+    SURFACE="rgba(12, 12, 22, $surf_a)"
     BAR_BORDER="rgba($ar, $ag, $ab, 0.42)"
     BAR_GLOW="rgba($ar, $ag, $ab, 0.28)"
+    WATER_RIM="rgba($ar, $ag, $ab, 0.36)"
     BORDER_SUBTLE="rgba($ar, $ag, $ab, 0.30)"
     BORDER_ACTIVE="rgba($ar, $ag, $ab, 0.72)"
     ACCENT_SOFT="rgba($ar, $ag, $ab, 0.22)"

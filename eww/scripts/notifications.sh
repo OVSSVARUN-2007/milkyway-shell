@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# notifications.sh — swaync bar stream, notification history store, per-item dismiss, clear-all, and DND toggle.
+# notifications.sh — swaync bar stream, iOS-style App Stacks grouping, per-item/per-app dismiss, and DND.
 
 set -euo pipefail
 
@@ -10,15 +10,48 @@ HISTORY_FILE="$STATE_DIR/notifications.json"
 
 push_eww() {
   command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
-  local dnd="false" items="[]" cnt=0
+  local dnd="false"
   if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
     [[ "$(timeout 1 swaync-client -D -sw 2>/dev/null || echo false)" == "true" ]] && dnd="true"
   fi
-  if [[ -f "$HISTORY_FILE" ]]; then
-    items="$(cat "$HISTORY_FILE")"
-    cnt="$(jq 'length' "$HISTORY_FILE" 2>/dev/null || echo 0)"
-  fi
-  eww update notif_dnd="$dnd" notif_count="$cnt" notif_list_json="$items" >/dev/null 2>&1 || true
+  python3 - "$HISTORY_FILE" "$dnd" <<'PY'
+import json, subprocess, sys
+from pathlib import Path
+
+p = Path(sys.argv[1])
+dnd = sys.argv[2]
+try:
+    items = json.loads(p.read_text(encoding="utf-8"))
+except Exception:
+    items = []
+
+# Group into iOS-style App Stacks preserving most recent order
+stacks = []
+by_app = {}
+for it in items:
+    app = it.get("app") or "System"
+    if app not in by_app:
+        st = {
+            "app": app,
+            "count": 1,
+            "id": it.get("id", ""),
+            "summary": it.get("summary", ""),
+            "body": it.get("body", ""),
+            "time": it.get("time", ""),
+        }
+        by_app[app] = st
+        stacks.append(st)
+    else:
+        by_app[app]["count"] += 1
+
+subprocess.Popen([
+    "eww", "update",
+    f"notif_dnd={dnd}",
+    f"notif_count={len(items)}",
+    f"notif_list_json={json.dumps(items)}",
+    f"notif_stacks_json={json.dumps(stacks)}",
+], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PY
 }
 
 case "${1:-}" in
@@ -87,6 +120,22 @@ try:
 except Exception:
     items = []
 items = [x for x in items if str(x.get("id", "")) != tid]
+p.write_text(json.dumps(items), encoding="utf-8")
+PY
+    push_eww
+    ;;
+  --dismiss-app)
+    APP="${2:-}"
+    python3 - "$HISTORY_FILE" "$APP" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+target = sys.argv[2]
+try:
+    items = json.loads(p.read_text(encoding="utf-8"))
+except Exception:
+    items = []
+items = [x for x in items if (x.get("app") or "System") != target]
 p.write_text(json.dumps(items), encoding="utf-8")
 PY
     push_eww

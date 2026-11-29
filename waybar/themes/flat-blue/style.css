@@ -169,10 +169,24 @@ image#flat-art {
 }
 
 #custom-recording.hidden,
-#custom-weather.hidden {
+#custom-weather.hidden,
+#custom-live-activity.hidden {
+  background: transparent;
+  border: none;
   min-width: 0;
   padding: 0;
   margin: 0;
+}
+
+#custom-live-activity {
+  background: @surface_alt;
+  border: 1px solid @border_active;
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin: 4px 4px;
+  color: @accent_bright;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 #custom-battery.charging {

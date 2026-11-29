@@ -2,8 +2,18 @@
 {
   "custom/launcher": {
     "format": "󰣇",
-    "tooltip": false,
-    "on-click": "~/.config/waybar/scripts/launcher.sh"
+    "tooltip-format": "Spotlight Launcher (Left: Apps · Right: Quick Actions)",
+    "on-click": "~/.config/waybar/scripts/spotlight.sh",
+    "on-click-right": "~/.config/waybar/scripts/spotlight.sh --actions"
+  },
+
+  "custom/live-activity": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/live-activity.sh",
+    "interval": 2,
+    "return-type": "json",
+    "escape": true,
+    "on-click": "~/.config/eww/scripts/live-activity.sh --click"
   },
 
   "hyprland/workspaces": {

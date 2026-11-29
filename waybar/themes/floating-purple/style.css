@@ -240,10 +240,35 @@ image#island-art {
 
 #custom-brightness.hidden,
 #custom-recording.hidden,
-#custom-weather.hidden {
+#custom-weather.hidden,
+#custom-live-activity.hidden {
+  background: transparent;
+  border: none;
   min-width: 0;
   padding: 0;
   margin: 0;
+}
+
+#custom-live-activity {
+  background: @surface_alt;
+  border: 1px solid @border_active;
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin: 2px 4px;
+  color: @accent_bright;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#custom-live-activity.charging {
+  color: @green;
+  border-color: @green;
+}
+
+#custom-live-activity.recording {
+  color: @danger;
+  border-color: @danger;
+  background: @danger_soft;
 }
 
 #custom-battery {

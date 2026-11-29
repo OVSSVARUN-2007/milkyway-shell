@@ -111,12 +111,14 @@
 (defvar notif_dnd false)
 (defvar notif_count 0)
 (defvar notif_list_json "[]")
+(defvar notif_stacks_json "[]")
 
 ;; Quick settings & productivity state
 (defvar qs_tab "controls")
 (defvar qs_recording false)
 (defvar qs_caffeine false)
 (defvar prod_focus_mode false)
+(defvar prod_focus_profile "off")
 (defvar prod_tasks_json "[]")
 (defvar prod_task_input "")
 
@@ -184,3 +186,4 @@
 (include "./windows/weather.yuck")
 (include "./windows/sysperf.yuck")
 (include "./windows/media-popup.yuck")
+(include "./windows/standby.yuck")

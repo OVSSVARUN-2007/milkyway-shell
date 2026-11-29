@@ -21,7 +21,8 @@
   ],
 
   "modules-center": [
-    "group/island-pill"
+    "group/island-pill",
+    "custom/live-activity"
   ],
 
   "modules-right": [
