@@ -2,14 +2,14 @@
 
 (defwindow player_switcher
   :monitor 0
-  :geometry (geometry :x "0px" :y "56px" :width "250px" :anchor "top center")
+  :geometry (geometry :x "0px" :y "6px" :width "100%" :anchor "top left")
   :stacking "overlay"
-  :focusable "ondemand"
+  :focusable false
   :namespace "eww-popup"
-  (box :class "popup-wrapper" :orientation "v" :space-evenly false
-    (box :class "popup-arrow" :halign "start" :style "margin-left: ${popup_arrow_x}px;")
-    (box :class "popup-card" :orientation "v" :space-evenly false :spacing 6
-      (label :class "popup-title" :halign "start" :text "Select Media Player")
+  (popup_frame :width 260
+    (label :class "popup-title" :halign "start" :text "Select Media Player")
+    (box :class "popup-divider")
+    (box :orientation "v" :spacing 4
       (for p in media_players_json
         (button
           :class "list-row ${p.active ? 'active' : ''}"

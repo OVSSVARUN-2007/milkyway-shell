@@ -35,13 +35,13 @@ def get_focused_monitor_state():
         focused = next((m for m in mons if m.get("focused")), mons[0] if mons else None)
         if not focused:
             return "", False
-        mon_name = focused.get("name", "")
+        mon_id = str(focused.get("id", 0))
         ws_id = focused.get("activeWorkspace", {}).get("id")
         # Check if active workspace has a fullscreen window
         workspaces = json.loads(subprocess.check_output(["hyprctl", "workspaces", "-j"], text=True, stderr=subprocess.DEVNULL))
         ws = next((w for w in workspaces if w.get("id") == ws_id), None)
         is_fs = bool(ws and ws.get("hasfullscreen"))
-        return mon_name, is_fs
+        return mon_id, is_fs
     except Exception:
         return "", False
 
@@ -90,8 +90,12 @@ def sync_focus_and_fullscreen():
 
 def main():
     global STOP
-    signal.signal(signal.SIGTERM, lambda *_: globals().update(STOP=True))
-    signal.signal(signal.SIGINT, lambda *_: globals().update(STOP=True))
+    def handle_sig(*_):
+        global STOP
+        STOP = True
+        raise SystemExit(0)
+    signal.signal(signal.SIGTERM, handle_sig)
+    signal.signal(signal.SIGINT, handle_sig)
 
     sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
     runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
@@ -108,10 +112,14 @@ def main():
     while not STOP:
         try:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                s.settimeout(1.0)
                 s.connect(str(sock_path))
                 buf = ""
                 while not STOP:
-                    chunk = s.recv(4096)
+                    try:
+                        chunk = s.recv(4096)
+                    except socket.timeout:
+                        continue
                     if not chunk:
                         break
                     buf += chunk.decode("utf-8", errors="ignore")

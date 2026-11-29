@@ -41,9 +41,9 @@ def append_notification(app: str, summary: str, body: str):
 
     # Skip transient if swaync DND is enabled
     dnd = False
-    if shutil.which("swaync-client"):
+    if shutil.which("swaync-client") and subprocess.run(["pgrep", "-x", "swaync"], stdout=subprocess.DEVNULL).returncode == 0:
         try:
-            dnd = subprocess.check_output(["swaync-client", "-D"], text=True, stderr=subprocess.DEVNULL).strip() == "true"
+            dnd = subprocess.check_output(["swaync-client", "-D", "-sw"], text=True, stderr=subprocess.DEVNULL, timeout=1).strip() == "true"
         except Exception:
             pass
     if not dnd:

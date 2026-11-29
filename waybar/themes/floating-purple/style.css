@@ -1,9 +1,9 @@
 /* Theme A: floating-purple — uses only variables from ../../colors.css */
-@import "../../colors.css";
+@import "colors.css";
 
 * {
   font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 500;
   min-height: 0;
   border: none;
@@ -16,11 +16,11 @@ window#waybar {
 }
 
 window#waybar > box {
-  background: @bar_bg;
+  background: linear-gradient(180deg, @bar_bg, @bar_bg_alt);
   border: 1px solid @bar_border;
   border-radius: 999px;
-  box-shadow: 0 0 18px @bar_glow;
-  padding: 4px 10px;
+  box-shadow: inset 0 1px 0 @glass_highlight, 0 4px 20px @bar_glow;
+  padding: 3px 8px;
   transition: background 250ms ease, border-color 250ms ease;
 }
 
@@ -94,15 +94,16 @@ tooltip label {
   background: @surface_alt;
   border: 1px solid @border_subtle;
   border-radius: 999px;
-  padding: 4px 12px;
-  margin: 0 4px;
+  padding: 3px 9px;
+  margin: 0 3px;
   color: @text_primary;
+  box-shadow: inset 0 1px 0 @glass_highlight;
   transition: all 220ms ease;
 }
 
 #custom-date {
   border-color: @border_active;
-  box-shadow: 0 0 10px @bar_glow;
+  box-shadow: inset 0 1px 0 @glass_highlight, 0 0 10px @bar_glow;
 }
 
 #custom-date:hover,
@@ -116,12 +117,72 @@ tooltip label {
   color: @accent_bright;
 }
 
-#custom-island-spacer.active {
-  min-width: 290px;
+#island-pill {
+  background: @surface_alt;
+  border: 1px solid @border_active;
+  border-radius: 999px;
+  padding: 2px 8px 2px 4px;
+  margin: 0 4px;
+  box-shadow: inset 0 1px 0 @glass_highlight, 0 0 12px @bar_glow;
+  transition: all 220ms ease;
 }
 
-#custom-island-spacer.hidden {
-  min-width: 0px;
+#island-pill:hover {
+  background: @surface_hover;
+}
+
+image#island-art {
+  margin-right: 6px;
+  border-radius: 8px;
+}
+
+#custom-island-title {
+  color: @text_primary;
+  font-weight: 600;
+  font-size: 11px;
+  margin-right: 6px;
+}
+
+#custom-island-prev,
+#custom-island-next {
+  color: @text_secondary;
+  font-size: 12px;
+  padding: 0 3px;
+}
+
+#custom-island-prev:hover,
+#custom-island-next:hover {
+  color: @text_primary;
+}
+
+#custom-island-play {
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, @accent_alt, @accent);
+  color: @text_primary;
+  font-size: 11px;
+  margin: 0 3px;
+  box-shadow: 0 0 8px @accent_glow;
+}
+
+#custom-island-bars {
+  color: @accent_bright;
+  font-size: 12px;
+  margin-left: 5px;
+}
+
+#custom-island-bars.paused,
+#custom-island-title.paused {
+  color: @text_muted;
+}
+
+#custom-island-title.hidden,
+#custom-island-prev.hidden,
+#custom-island-play.hidden,
+#custom-island-next.hidden,
+#custom-island-bars.hidden {
+  min-width: 0;
   padding: 0;
   margin: 0;
 }
@@ -131,7 +192,7 @@ tooltip label {
 #custom-div-3,
 #custom-div {
   color: @border_subtle;
-  padding: 0 4px;
+  padding: 0 2px;
 }
 
 #custom-notifications,
@@ -144,7 +205,7 @@ tooltip label {
 #custom-battery,
 #custom-weather,
 #custom-quicksettings {
-  padding: 4px 7px;
+  padding: 3px 5px;
   margin: 0 1px;
   border-radius: 999px;
   color: @text_primary;

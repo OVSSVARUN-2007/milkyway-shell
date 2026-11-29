@@ -112,35 +112,23 @@ def eww_update(pairs: dict):
 
 
 def ensure_island_visibility(active: bool):
+    """Sync media state with eww; pill now lives inside Waybar while expanded card opens on click."""
     if not has_eww_daemon():
         return
-    theme = read_text(THEME_FILE, "floating-purple")
-    island_state = read_text(ISLAND_STATE_FILE, "pill")
-    if theme != "floating-purple":
-        return
-    if active:
-        if island_state == "hidden":
-            ISLAND_STATE_FILE.write_text("pill", encoding="utf-8")
-            eww_update({"island_state": "pill"})
-        # Open dynamic_island if not already open
-        wins = subprocess.run(["eww", "active-windows"], capture_output=True, text=True).stdout
-        if "dynamic_island" not in wins:
-            mon = read_text(STATE_DIR / "focused-monitor", "")
-            cmd = ["eww", "open", "dynamic_island"]
-            if mon:
-                cmd.extend(["--screen", mon])
-            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    else:
-        if island_state != "transient":
+    if not active:
+        island_state = read_text(ISLAND_STATE_FILE, "hidden")
+        if island_state == "expanded":
             ISLAND_STATE_FILE.write_text("hidden", encoding="utf-8")
             eww_update({"island_state": "hidden"})
-            subprocess.run(["eww", "close", "dynamic_island"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            subprocess.run(["eww", "close", "island_backdrop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            wins = subprocess.run(["eww", "active-windows"], capture_output=True, text=True).stdout
+            if "dynamic_island" in wins:
+                subprocess.run(["eww", "close", "dynamic_island"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def write_state_file(state: dict):
     STATE_JSON.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
     subprocess.run(["pkill", "-RTMIN+9", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["pkill", "-RTMIN+8", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def sync_lyrics_window(state: dict):
@@ -207,7 +195,7 @@ def apply_line(line: str):
     player, status, title, artist, album, art_url, length_us = parts[:7]
     players = get_players()
     followed = read_text(FOLLOWED_FILE, "")
-    if followed and followed in players and player != followed:
+    if followed and followed in players and not (player == followed or followed.startswith(player + ".")):
         return
     if followed and followed not in players:
         FOLLOWED_FILE.unlink(missing_ok=True)
@@ -231,7 +219,7 @@ def apply_line(line: str):
     likes = load_likes()
     liked = track_sig in likes
     player_items = [
-        {"name": p, "icon": player_icon(p), "active": (p == player)} for p in players
+        {"name": p, "icon": player_icon(p), "active": (p == player or p.startswith(player + "."))} for p in players
     ]
 
     with lock:
@@ -281,6 +269,8 @@ def apply_line(line: str):
 def set_inactive():
     global last_track_sig
     last_track_sig = ""
+    Path("/tmp/waybar-shell-island-thumb.png").unlink(missing_ok=True)
+    Path("/tmp/waybar-shell-flat-art.png").unlink(missing_ok=True)
     with lock:
         current_state.update(
             {

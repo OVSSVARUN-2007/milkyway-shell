@@ -7,6 +7,7 @@ ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
 [Service]
 Type=simple
 ExecStart=/usr/bin/python3 %h/.config/waybar/scripts/hypr-ipc-watcher.py
+TimeoutStopSec=3
 Restart=on-failure
 RestartSec=2
 

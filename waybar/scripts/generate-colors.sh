@@ -82,22 +82,23 @@ set_fixed_palette() {
   local t="$1"
   if [[ "$t" == "flat-blue" ]]; then
     THEME_STYLE="flat"
-    BAR_BG="rgba(11, 16, 34, 0.90)"
-    BAR_BG_ALT="rgba(22, 30, 58, 0.92)"
-    BAR_BORDER="rgba(79, 107, 255, 0.30)"
-    BAR_GLOW="rgba(79, 107, 255, 0.22)"
-    SURFACE="rgba(13, 18, 36, 0.90)"
-    SURFACE_ALT="rgba(25, 34, 64, 0.78)"
-    SURFACE_HOVER="rgba(42, 56, 98, 0.85)"
-    BORDER_SUBTLE="rgba(104, 130, 255, 0.26)"
-    BORDER_ACTIVE="rgba(124, 92, 255, 0.65)"
+    BAR_BG="rgba(8, 10, 18, 0.72)"
+    BAR_BG_ALT="rgba(14, 18, 34, 0.78)"
+    BAR_BORDER="rgba(104, 130, 255, 0.34)"
+    BAR_GLOW="rgba(79, 107, 255, 0.24)"
+    SURFACE="rgba(9, 11, 20, 0.76)"
+    SURFACE_ALT="rgba(22, 27, 46, 0.56)"
+    SURFACE_HOVER="rgba(40, 50, 84, 0.68)"
+    GLASS_HIGHLIGHT="rgba(255, 255, 255, 0.14)"
+    BORDER_SUBTLE="rgba(255, 255, 255, 0.10)"
+    BORDER_ACTIVE="rgba(124, 92, 255, 0.68)"
     TEXT_PRIMARY="#eef2ff"
     TEXT_SECONDARY="#a5b4fc"
-    TEXT_MUTED="#6b7aa6"
+    TEXT_MUTED="#7988b4"
     ACCENT="#4f6bff"
     ACCENT_ALT="#7c5cff"
     ACCENT_BRIGHT="#8b9eff"
-    ACCENT_SOFT="rgba(79, 107, 255, 0.20)"
+    ACCENT_SOFT="rgba(79, 107, 255, 0.24)"
     ACCENT_GLOW="rgba(124, 92, 255, 0.45)"
     GREEN="#22c55e"
     WARNING="#f59e0b"
@@ -105,22 +106,23 @@ set_fixed_palette() {
     DANGER_SOFT="rgba(239, 68, 68, 0.20)"
   else
     THEME_STYLE="floating"
-    BAR_BG="rgba(15, 12, 30, 0.82)"
-    BAR_BG_ALT="rgba(26, 20, 48, 0.88)"
-    BAR_BORDER="rgba(139, 92, 246, 0.38)"
+    BAR_BG="rgba(8, 8, 14, 0.70)"
+    BAR_BG_ALT="rgba(16, 13, 28, 0.76)"
+    BAR_BORDER="rgba(168, 130, 255, 0.36)"
     BAR_GLOW="rgba(139, 92, 246, 0.28)"
-    SURFACE="rgba(17, 14, 34, 0.90)"
-    SURFACE_ALT="rgba(30, 24, 56, 0.78)"
-    SURFACE_HOVER="rgba(48, 38, 86, 0.85)"
-    BORDER_SUBTLE="rgba(139, 92, 246, 0.28)"
-    BORDER_ACTIVE="rgba(168, 85, 247, 0.68)"
+    SURFACE="rgba(10, 10, 16, 0.76)"
+    SURFACE_ALT="rgba(24, 20, 40, 0.54)"
+    SURFACE_HOVER="rgba(44, 34, 76, 0.68)"
+    GLASS_HIGHLIGHT="rgba(255, 255, 255, 0.14)"
+    BORDER_SUBTLE="rgba(255, 255, 255, 0.10)"
+    BORDER_ACTIVE="rgba(168, 85, 247, 0.70)"
     TEXT_PRIMARY="#f3f0ff"
     TEXT_SECONDARY="#c4b5fd"
-    TEXT_MUTED="#8478a8"
+    TEXT_MUTED="#8e82b4"
     ACCENT="#8b5cf6"
     ACCENT_ALT="#a855f7"
     ACCENT_BRIGHT="#c084fc"
-    ACCENT_SOFT="rgba(139, 92, 246, 0.22)"
+    ACCENT_SOFT="rgba(139, 92, 246, 0.24)"
     ACCENT_GLOW="rgba(168, 85, 247, 0.48)"
     GREEN="#22c55e"
     WARNING="#f59e0b"
@@ -221,6 +223,7 @@ cat > "$WAYBAR_DIR/colors.css" <<EOF
 @define-color surface $SURFACE;
 @define-color surface_alt $SURFACE_ALT;
 @define-color surface_hover $SURFACE_HOVER;
+@define-color glass_highlight $GLASS_HIGHLIGHT;
 @define-color border_subtle $BORDER_SUBTLE;
 @define-color border_active $BORDER_ACTIVE;
 @define-color text_primary $TEXT_PRIMARY;
@@ -249,6 +252,7 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$surface: $SURFACE;
 \$surface-alt: $SURFACE_ALT;
 \$surface-hover: $SURFACE_HOVER;
+\$glass-highlight: $GLASS_HIGHLIGHT;
 \$border-subtle: $BORDER_SUBTLE;
 \$border-active: $BORDER_ACTIVE;
 \$text-primary: $TEXT_PRIMARY;

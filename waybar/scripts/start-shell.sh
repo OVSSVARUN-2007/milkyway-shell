@@ -5,6 +5,10 @@ set -euo pipefail
 
 [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || exit 0
 
+if command -v swaync >/dev/null 2>&1 && ! pgrep -x swaync >/dev/null 2>&1; then
+  nohup swaync >/dev/null 2>&1 &
+fi
+
 WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"

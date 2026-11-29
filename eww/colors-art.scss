@@ -1,4 +1,4 @@
-// Dynamic album-art tint
-$art-accent: #5173a5;
-$art-accent-glow: rgba(81, 115, 165, 0.50);
-$art-accent-soft: rgba(81, 115, 165, 0.24);
+// Dynamic album-art tint (fallback to theme accent)
+$art-accent: $accent;
+$art-accent-glow: $accent-glow;
+$art-accent-soft: $accent-soft;

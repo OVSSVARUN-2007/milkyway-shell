@@ -52,11 +52,66 @@
     "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar"
   },
 
-  "custom/island-spacer": {
+  "group/island-pill": {
+    "orientation": "horizontal",
+    "modules": [
+      "image#island-art",
+      "custom/island-title",
+      "custom/island-prev",
+      "custom/island-play",
+      "custom/island-next",
+      "custom/island-bars"
+    ]
+  },
+
+  "image#island-art": {
+    "path": "/tmp/waybar-shell-island-thumb.png",
+    "size": 24,
+    "signal": 8,
+    "tooltip": false,
+    "on-click": "~/.config/eww/scripts/island-ctl.sh toggle",
+    "on-click-middle": "~/.config/eww/scripts/media.sh --play-pause",
+    "on-click-right": "~/.config/eww/scripts/island-ctl.sh player-switcher"
+  },
+
+  "custom/island-title": {
     "format": "{}",
-    "exec": "~/.config/eww/scripts/media-spacer.sh",
+    "exec": "~/.config/eww/scripts/media-bar.sh --island-title",
     "return-type": "json",
-    "tooltip": false
+    "on-click": "~/.config/eww/scripts/island-ctl.sh toggle",
+    "on-click-middle": "~/.config/eww/scripts/media.sh --play-pause",
+    "on-click-right": "~/.config/eww/scripts/island-ctl.sh player-switcher",
+    "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
+    "on-scroll-down": "~/.config/eww/scripts/audio.sh --step -5"
+  },
+
+  "custom/island-prev": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/media-bar.sh --island-prev",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/media.sh --prev"
+  },
+
+  "custom/island-play": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/media-bar.sh --island-play",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/media.sh --play-pause"
+  },
+
+  "custom/island-next": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/media-bar.sh --island-next",
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/media.sh --next"
+  },
+
+  "custom/island-bars": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/media-bar.sh --island-bars",
+    "return-type": "json",
+    "tooltip": false,
+    "on-click": "~/.config/eww/scripts/island-ctl.sh toggle"
   },
 
   "group/flat-media": {

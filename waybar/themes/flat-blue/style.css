@@ -1,5 +1,5 @@
 /* Theme B: flat-blue — uses only variables from ../../colors.css */
-@import "../../colors.css";
+@import "colors.css";
 
 * {
   font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;

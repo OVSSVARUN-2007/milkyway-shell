@@ -15,6 +15,7 @@ mkdir -p "$ART_CACHE"
 PLACEHOLDER="$ART_CACHE/placeholder.png"
 FLAT_ART="/tmp/waybar-shell-flat-art.png"
 ISLAND_ART="/tmp/waybar-shell-island-art.png"
+ISLAND_THUMB="/tmp/waybar-shell-island-thumb.png"
 
 ensure_placeholder() {
   if [[ -f "$PLACEHOLDER" ]]; then
@@ -65,13 +66,17 @@ fi
 
 cp -f "$ACTIVE_ART" "$ISLAND_ART" 2>/dev/null || true
 
-# Build circular 48x48 PNG for Theme B Waybar image module
+# Build circular 48x48 PNG for Theme B Waybar image module & 48x48 rounded-square for Theme A pill
 if command -v magick >/dev/null 2>&1 && [[ -f "$ACTIVE_ART" ]]; then
   magick "$ACTIVE_ART" -resize 48x48^ -gravity center -extent 48x48 \
     \( -size 48x48 xc:none -fill white -draw "circle 24,24 24,0" \) \
     -compose CopyOpacity -composite "$FLAT_ART" 2>/dev/null || cp -f "$ACTIVE_ART" "$FLAT_ART"
+  magick "$ACTIVE_ART" -resize 48x48^ -gravity center -extent 48x48 \
+    \( -size 48x48 xc:none -fill white -draw "roundrectangle 0,0 47,47 10,10" \) \
+    -compose CopyOpacity -composite "$ISLAND_THUMB" 2>/dev/null || cp -f "$ACTIVE_ART" "$ISLAND_THUMB"
 else
   cp -f "$ACTIVE_ART" "$FLAT_ART" 2>/dev/null || true
+  cp -f "$ACTIVE_ART" "$ISLAND_THUMB" 2>/dev/null || true
 fi
 
 # Extract dominant saturated color and write colors-art.scss

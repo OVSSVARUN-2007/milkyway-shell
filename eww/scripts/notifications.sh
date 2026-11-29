@@ -11,8 +11,8 @@ HISTORY_FILE="$STATE_DIR/notifications.json"
 push_eww() {
   command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
   local dnd="false" items="[]" cnt=0
-  if command -v swaync-client >/dev/null 2>&1; then
-    [[ "$(swaync-client -D 2>/dev/null || echo false)" == "true" ]] && dnd="true"
+  if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+    [[ "$(timeout 1 swaync-client -D -sw 2>/dev/null || echo false)" == "true" ]] && dnd="true"
   fi
   if [[ -f "$HISTORY_FILE" ]]; then
     items="$(cat "$HISTORY_FILE")"
@@ -27,8 +27,14 @@ case "${1:-}" in
       echo '{"text":"󰂚","class":"none","tooltip":"Notifications"}'
       sleep infinity
     fi
-    swaync-client -swb 2>/dev/null | while IFS= read -r line; do
-      python3 - "$line" "$HISTORY_FILE" <<'PY'
+    while true; do
+      if ! pgrep -x swaync >/dev/null 2>&1; then
+        echo '{"text":"󰂚","class":"none","tooltip":"Notifications"}'
+        sleep 2
+        continue
+      fi
+      swaync-client -swb 2>/dev/null | while IFS= read -r line; do
+        python3 - "$line" "$HISTORY_FILE" <<'PY'
 import json, sys
 from pathlib import Path
 try:
@@ -51,7 +57,9 @@ if cnt == 0:
     Path(sys.argv[2]).write_text("[]", encoding="utf-8")
 print(json.dumps({"text": icon, "class": out_cls, "tooltip": f"Notifications: {cnt}"}), flush=True)
 PY
-      push_eww
+        push_eww
+      done
+      sleep 2
     done
     ;;
   --refresh)

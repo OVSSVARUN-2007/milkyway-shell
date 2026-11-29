@@ -10,6 +10,7 @@ ACTIVE_POPUP_FILE="$STATE_DIR/active-popup"
 ISLAND_STATE_FILE="$STATE_DIR/island-state"
 
 ALL_POPUPS=(
+  dynamic_island
   calendar_popup
   clock_popup
   volume_popup
@@ -31,12 +32,25 @@ has_eww() {
 
 close_all_popups() {
   echo "" > "$ACTIVE_POPUP_FILE"
+  echo "pill" > "$ISLAND_STATE_FILE"
   has_eww || return 0
-  eww close popup_backdrop "${ALL_POPUPS[@]}" >/dev/null 2>&1 || true
+  local active_wins
+  active_wins="$(eww active-windows 2>/dev/null || true)"
+  local to_close=()
+  for w in popup_backdrop "${ALL_POPUPS[@]}"; do
+    if grep -q "$w" <<<"$active_wins"; then
+      to_close+=("$w")
+    fi
+  done
+  if [[ ${#to_close[@]} -gt 0 ]]; then
+    eww close "${to_close[@]}" >/dev/null 2>&1 || true
+  fi
+  eww update island_state="pill" active_popup="" >/dev/null 2>&1 || true
 }
 
 popup_width() {
   case "$1" in
+    dynamic_island) echo 360 ;;
     calendar_popup) echo 300 ;;
     clock_popup) echo 310 ;;
     volume_popup) echo 320 ;;
@@ -56,6 +70,7 @@ popup_width() {
 
 map_name() {
   case "$1" in
+    island|dynamic_island) echo "dynamic_island" ;;
     calendar) echo "calendar_popup" ;;
     clock) echo "clock_popup" ;;
     volume) echo "volume_popup" ;;
@@ -75,6 +90,7 @@ map_name() {
 
 refresh_popup_data() {
   case "$1" in
+    dynamic_island) echo "expanded" > "$ISLAND_STATE_FILE"; eww update island_state="expanded" >/dev/null 2>&1 || true ;;
     calendar_popup) "$SCRIPTS_DIR/calendar.sh" --refresh >/dev/null 2>&1 || true ;;
     clock_popup) "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true ;;
     volume_popup) "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true ;;
@@ -110,13 +126,13 @@ try:
         mw = float(m.get("width", 1920)) / scale
         mh = float(m.get("height", 1080)) / scale
         if mx <= cx <= mx + mw and my <= cy <= my + mh:
-            chosen = (m.get("name", ""), mw, cx - mx)
+            chosen = (str(m.get("id", 0)), mw, cx - mx)
             break
     if not chosen and mons:
         m = next((x for x in mons if x.get("focused")), mons[0])
         scale = float(m.get("scale", 1.0)) or 1.0
         mw = float(m.get("width", 1920)) / scale
-        chosen = (m.get("name", ""), mw, mw / 2.0)
+        chosen = (str(m.get("id", 0)), mw, mw / 2.0)
     if chosen:
         mon_name, mon_w, rel_x = chosen[0], int(round(chosen[1])), int(round(chosen[2]))
 except Exception:

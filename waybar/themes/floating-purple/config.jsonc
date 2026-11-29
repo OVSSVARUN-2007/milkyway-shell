@@ -3,26 +3,25 @@
   "include": ["~/.config/waybar/config.jsonc"],
   "layer": "top",
   "position": "top",
-  "height": 42,
+  "height": 40,
   "margin-top": 8,
   "margin-left": 14,
   "margin-right": 14,
   "margin-bottom": 0,
-  "spacing": 4,
+  "spacing": 2,
   "exclusive": true,
   "gtk-layer-shell": true,
-  "fixed-center": true,
+  "fixed-center": false,
 
   "modules-left": [
     "custom/launcher",
     "hyprland/workspaces",
     "custom/date",
-    "custom/clock"
+    "custom/clock",
+    "group/island-pill"
   ],
 
-  "modules-center": [
-    "custom/island-spacer"
-  ],
+  "modules-center": [],
 
   "modules-right": [
     "custom/notifications",

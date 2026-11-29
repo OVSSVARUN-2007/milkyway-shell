@@ -10,6 +10,7 @@ Type=simple
 ExecStartPre=/bin/sh -c '[ -e "%h/.config/waybar/active-config.jsonc" ] || "%h/.config/waybar/switch-theme.sh" floating-purple'
 ExecStart=/usr/bin/waybar -c %h/.config/waybar/active-config.jsonc -s %h/.config/waybar/active-style.css
 ExecReload=/bin/kill -SIGUSR2 $MAINPID
+TimeoutStopSec=3
 Restart=on-failure
 RestartSec=2
 

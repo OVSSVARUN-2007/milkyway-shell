@@ -9,7 +9,7 @@ IDLE_BARS='[4,6,4,8,5,7,4,6,5,4]'
 
 cat > "$CAVA_CONF" <<'EOF'
 [general]
-framerate = 24
+framerate = 12
 bars = 10
 sensitivity = 100
 
