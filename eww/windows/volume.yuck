@@ -12,15 +12,15 @@
       (label :class "accent-text" :text "${audio_vol}%"))
 
     (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
-      (button :class "icon-btn" :onclick "~/.config/eww/scripts/audio.sh --toggle-mute"
+      (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/audio.sh --toggle-mute"
         {audio_muted ? "󰝟" : "󰕾"})
-      (scale :class "popup-slider" :hexpand true :min 0 :max 121 :value audio_vol
+      (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 121 :value audio_vol
         :onchange "~/.config/eww/scripts/audio.sh --set {}"))
 
     (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
-      (button :class "icon-btn" :onclick "~/.config/eww/scripts/audio.sh --mic-mute"
+      (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/audio.sh --mic-mute"
         {audio_mic_muted ? "󰍭" : "󰍬"})
-      (scale :class "popup-slider" :hexpand true :min 0 :max 101 :value audio_mic_vol
+      (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 101 :value audio_mic_vol
         :onchange "~/.config/eww/scripts/audio.sh --mic-set {}")
       (label :class "muted-text" :text "${audio_mic_vol}%"))
 
@@ -28,7 +28,7 @@
     (label :class "section-label" :halign "start" :text "Output Devices")
     (box :orientation "v" :spacing 4
       (for s in audio_sinks_json
-        (button
+        (button :timeout "5s"
           :class "list-row ${s.active ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/audio.sh --set-sink '${s.name}'"
           (box :orientation "h" :space-evenly false :spacing 10

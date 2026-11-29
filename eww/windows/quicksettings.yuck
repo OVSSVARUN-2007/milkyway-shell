@@ -1,4 +1,4 @@
-;; Quick Settings grid popup (reuses shared backend scripts)
+;; Quick Settings grid popup (toggles + power profile + theme & wallpaper switcher)
 
 (defwindow quicksettings_popup
   :monitor 0
@@ -6,47 +6,68 @@
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 330
+  (popup_frame :width 340
     (box :class "popup-header" :orientation "h" :space-evenly false
-      (label :class "popup-title" :hexpand true :halign "start" :text "Quick Settings"))
+      (label :class "popup-title" :hexpand true :halign "start" :text "Quick Settings")
+      (button :timeout "5s" :class "pill-btn ${wallpaper_mode ? 'primary' : ''}"
+        :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-wallpaper"
+        {wallpaper_mode ? "󰸉 Auto" : "󰸉 Fixed"}))
 
     (box :class "qs-grid" :orientation "v" :spacing 8
       (box :orientation "h" :space-evenly true :spacing 8
-        (button :class "qs-tile ${wifi_enabled ? 'active' : ''}"
+        (button :timeout "5s" :class "qs-tile ${wifi_enabled ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/network.sh --toggle-wifi"
           (box :orientation "v" :spacing 4
             (label :class "qs-icon" :text {wifi_enabled ? "󰤨" : "󰤭"})
             (label :class "qs-label" :text "Wi-Fi")))
-        (button :class "qs-tile ${bt_powered ? 'active' : ''}"
+        (button :timeout "5s" :class "qs-tile ${bt_powered ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/bluetooth.sh --toggle"
           (box :orientation "v" :spacing 4
             (label :class "qs-icon" :text {bt_powered ? "󰂯" : "󰂲"})
             (label :class "qs-label" :text "Bluetooth")))
-        (button :class "qs-tile ${notif_dnd ? 'active' : ''}"
+        (button :timeout "5s" :class "qs-tile ${notif_dnd ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/notifications.sh --toggle-dnd"
           (box :orientation "v" :spacing 4
             (label :class "qs-icon" :text {notif_dnd ? "󰂛" : "󰂚"})
             (label :class "qs-label" :text "DND"))))
 
       (box :orientation "h" :space-evenly true :spacing 8
-        (button :class "qs-tile ${nightlight_on ? 'active' : ''}"
+        (button :timeout "5s" :class "qs-tile ${nightlight_on ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/brightness.sh --toggle-nightlight"
           (box :orientation "v" :spacing 4
             (label :class "qs-icon" :text "󰖔")
             (label :class "qs-label" :text "Night Light")))
-        (button :class "qs-tile"
+        (button :timeout "5s" :class "qs-tile"
           :onclick "~/.config/eww/scripts/quicksettings.sh --screenshot"
           (box :orientation "v" :spacing 4
             (label :class "qs-icon" :text "󰄀")
             (label :class "qs-label" :text "Screenshot")))
-        (button :class "qs-tile ${qs_recording ? 'danger' : ''}"
+        (button :timeout "5s" :class "qs-tile ${qs_recording ? 'danger' : ''}"
           :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-record"
           (box :orientation "v" :spacing 4
             (label :class "qs-icon" :text "󰑊")
             (label :class "qs-label" :text {qs_recording ? "Stop Rec" : "Record"}))))
 
-      (button :class "list-row" :onclick "~/.config/eww/scripts/battery.sh --cycle-profile"
+      (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/battery.sh --cycle-profile"
         (box :orientation "h" :space-evenly false :spacing 10
           (label :class "row-icon" :text "󰾅")
           (label :class "row-label" :hexpand true :halign "start" :text "Power Profile")
-          (label :class "accent-text" :text bat_profile))))))
+          (label :class "accent-text" :text bat_profile))))
+
+    (box :class "popup-divider")
+    (label :class "section-label" :halign "start" :text "Bar Themes")
+    (box :orientation "v" :spacing 6
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${active_theme == 'floating-purple' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-purple" "Float Purple")
+        (button :timeout "5s" :class "pill-btn ${active_theme == 'flat-blue' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-blue" "Flat Blue")
+        (button :timeout "5s" :class "pill-btn ${active_theme == 'floating-blue' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-blue" "Float Blue"))
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${active_theme == 'flat-purple' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-purple" "Flat Purple")
+        (button :timeout "5s" :class "pill-btn ${active_theme == 'emerald-glass' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme emerald-glass" "Emerald")
+        (button :timeout "5s" :class "pill-btn ${active_theme == 'crimson-glass' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme crimson-glass" "Crimson")))))

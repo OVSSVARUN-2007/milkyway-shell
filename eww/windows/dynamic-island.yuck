@@ -7,14 +7,14 @@
   :focusable false
   :namespace "eww-island"
   (popup_frame :width 360
-    (eventbox
+    (eventbox :timeout "5s"
       :onhover "~/.config/eww/scripts/island-ctl.sh hover-enter"
       :onhoverlost "~/.config/eww/scripts/island-ctl.sh hover-leave"
       :onmiddleclick "~/.config/eww/scripts/media.sh --play-pause"
       :onrightclick "~/.config/eww/scripts/island-ctl.sh player-switcher"
       :onscroll "~/.config/eww/scripts/audio.sh --scroll {}"
       (box :class "island-expanded-body" :orientation "v" :space-evenly false :spacing 10
-        (eventbox
+        (eventbox :timeout "5s"
           :onclick "~/.config/eww/scripts/island-ctl.sh collapse"
           (box :class "expanded-header" :orientation "h" :space-evenly false :spacing 12
             (box
@@ -30,7 +30,7 @@
 
         (box :class "seek-row" :orientation "h" :space-evenly false :spacing 8
           (label :class "time-label" :text media_position_str)
-          (scale
+          (scale :timeout "5s"
             :class "media-slider"
             :hexpand true
             :min 0
@@ -40,13 +40,13 @@
           (label :class "time-label" :text media_duration_str))
 
         (box :class "expanded-controls" :orientation "h" :space-evenly true
-          (button :class "ctrl-btn-lg ${media_liked ? 'liked' : ''}" :onclick "~/.config/eww/scripts/media.sh --like"
+          (button :timeout "5s" :class "ctrl-btn-lg ${media_liked ? 'liked' : ''}" :onclick "~/.config/eww/scripts/media.sh --like"
             {media_liked ? "󰋑" : "󰋕"})
-          (button :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/media.sh --prev" "󰒮")
-          (button :class "ctrl-play-lg" :onclick "~/.config/eww/scripts/media.sh --play-pause"
+          (button :timeout "5s" :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/media.sh --prev" "󰒮")
+          (button :timeout "5s" :class "ctrl-play-lg" :onclick "~/.config/eww/scripts/media.sh --play-pause"
             {media_status == "Playing" ? "󰏤" : "󰐊"})
-          (button :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/media.sh --next" "󰒭")
-          (button :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/island-ctl.sh collapse" "󰅃"))
+          (button :timeout "5s" :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/media.sh --next" "󰒭")
+          (button :timeout "5s" :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/island-ctl.sh collapse" "󰅃"))
 
         (box
           :visible {lyrics_mode != "none"}

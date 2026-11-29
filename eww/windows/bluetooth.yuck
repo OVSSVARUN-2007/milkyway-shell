@@ -9,9 +9,9 @@
   (popup_frame :width 330
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "popup-title" :hexpand true :halign "start" :text "Bluetooth")
-      (button :class "pill-btn" :visible bt_powered :onclick "~/.config/eww/scripts/bluetooth.sh --scan"
+      (button :timeout "5s" :class "pill-btn" :visible bt_powered :onclick "~/.config/eww/scripts/bluetooth.sh --scan"
         {bt_scanning ? "Scanning…" : "Scan"})
-      (button :class "pill-btn ${bt_powered ? 'primary' : ''}"
+      (button :timeout "5s" :class "pill-btn ${bt_powered ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/bluetooth.sh --toggle"
         {bt_powered ? "On" : "Off"}))
 
@@ -20,7 +20,7 @@
     (scroll :visible bt_powered :vscroll true :hscroll false :height 180
       (box :orientation "v" :spacing 4
         (for dev in bt_devices_json
-          (button
+          (button :timeout "5s"
             :class "list-row ${dev.connected ? 'active' : ''}"
             :onclick "~/.config/eww/scripts/bluetooth.sh --toggle-device '${dev.mac}'"
             (box :orientation "h" :space-evenly false :spacing 10

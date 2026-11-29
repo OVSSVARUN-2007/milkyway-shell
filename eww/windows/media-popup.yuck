@@ -20,7 +20,7 @@
 
     (box :class "seek-row" :orientation "h" :space-evenly false :spacing 8 :style "margin-top: 10px;"
       (label :class "time-label" :text media_position_str)
-      (scale
+      (scale :timeout "5s"
         :class "media-slider"
         :hexpand true
         :min 0
@@ -30,11 +30,11 @@
       (label :class "time-label" :text media_duration_str))
 
     (box :class "expanded-controls" :orientation "h" :space-evenly true :style "margin-top: 8px;"
-      (button :class "ctrl-btn-lg ${media_liked ? 'liked' : ''}"
+      (button :timeout "5s" :class "ctrl-btn-lg ${media_liked ? 'liked' : ''}"
         :onclick "~/.config/eww/scripts/media.sh --like"
         {media_liked ? "󰋑" : "󰋕"})
-      (button :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/media.sh --prev" "󰒮")
-      (button :class "ctrl-play-lg" :onclick "~/.config/eww/scripts/media.sh --play-pause"
+      (button :timeout "5s" :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/media.sh --prev" "󰒮")
+      (button :timeout "5s" :class "ctrl-play-lg" :onclick "~/.config/eww/scripts/media.sh --play-pause"
         {media_status == "Playing" ? "󰏤" : "󰐊"})
-      (button :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/media.sh --next" "󰒭")
-      (button :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/popup-toggle.sh volume" "󰓃"))))
+      (button :timeout "5s" :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/media.sh --next" "󰒭")
+      (button :timeout "5s" :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/popup-toggle.sh volume" "󰓃"))))

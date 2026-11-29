@@ -16,12 +16,16 @@ STATE_DIR.mkdir(parents=True, exist_ok=True)
 STATE_FILE = STATE_DIR / "clock-state.json"
 
 
+CONFIG_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell" / "config.json"
+
+
 def load_shell_cfg() -> dict:
     try:
-        out = subprocess.check_output([str(SCRIPTS_DIR / "shell-config.py")], text=True)
-        return json.loads(out)
+        if CONFIG_FILE.exists():
+            return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
     except Exception:
-        return {}
+        pass
+    return {}
 
 
 def default_state() -> dict:
@@ -67,8 +71,6 @@ def fmt_mmss(sec: float) -> str:
 def push_eww(st: dict):
     if not shutil.which("eww"):
         return
-    if subprocess.run(["pgrep", "-x", "eww"], stdout=subprocess.DEVNULL).returncode != 0:
-        return
     cfg = load_shell_cfg()
     fmt24 = cfg.get("clock", {}).get("format_24h", False)
     now = datetime.datetime.now()
@@ -81,7 +83,7 @@ def push_eww(st: dict):
     sw = st["stopwatch"]
 
     phase_labels = {"focus": "Focus", "short_break": "Short Break", "long_break": "Long Break"}
-    subprocess.run(
+    subprocess.Popen(
         [
             "eww",
             "update",

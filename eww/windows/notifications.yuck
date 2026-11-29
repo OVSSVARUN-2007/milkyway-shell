@@ -9,10 +9,10 @@
   (popup_frame :width 360
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "popup-title" :hexpand true :halign "start" :text "Notifications")
-      (button :class "pill-btn ${notif_dnd ? 'primary' : ''}"
+      (button :timeout "5s" :class "pill-btn ${notif_dnd ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/notifications.sh --toggle-dnd"
         {notif_dnd ? "󰂛 DND On" : "󰂚 DND"})
-      (button :class "pill-btn" :onclick "~/.config/eww/scripts/notifications.sh --clear-all" "Clear All"))
+      (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/notifications.sh --clear-all" "Clear All"))
 
     (box :class "popup-divider")
     (label :visible {notif_count == 0} :class "muted-text" :text "No recent notifications")
@@ -26,4 +26,4 @@
                 (label :class "muted-text" :text {n.time}))
               (label :class "notif-summary" :halign "start" :limit-width 34 :text {n.summary})
               (label :visible {n.body != ""} :class "notif-body" :halign "start" :limit-width 40 :text {n.body}))
-            (button :class "icon-btn" :onclick "~/.config/eww/scripts/notifications.sh --dismiss '${n.id}'" "󰅖")))))))
+            (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/notifications.sh --dismiss '${n.id}'" "󰅖")))))))

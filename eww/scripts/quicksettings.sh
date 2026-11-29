@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# quicksettings.sh — Quick settings toggles (Wi-Fi, BT, DND, night-light, screenshot, screen recorder, power profile).
+# quicksettings.sh — Quick settings toggles, screenshot, screen recorder, and theme/wallpaper switcher.
 
 set -euo pipefail
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
+STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 REC_PID_FILE="/tmp/waybar-shell-rec.pid"
 
 is_recording() {
@@ -25,9 +27,11 @@ refresh_all() {
   "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true
-  local rec="false"
+  local rec="false" theme="floating-purple" wp_bool="false"
   is_recording && rec="true"
-  eww update qs_recording="$rec" >/dev/null 2>&1 || true
+  [[ -f "$STATE_DIR/theme" ]] && theme="$(<"$STATE_DIR/theme")"
+  [[ -f "$STATE_DIR/wallpaper-mode" && "$(<"$STATE_DIR/wallpaper-mode")" == "1" ]] && wp_bool="true"
+  eww update qs_recording="$rec" active_theme="$theme" wallpaper_mode="$wp_bool" >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in
@@ -43,20 +47,22 @@ case "${1:-}" in
     ;;
   --screenshot)
     "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
-    sleep 0.2
-    DIR="$HOME/Pictures/Screenshots"
-    mkdir -p "$DIR"
-    OUT="$DIR/screenshot-$(date +%Y%m%d-%H%M%S).png"
-    if command -v grim >/dev/null 2>&1 && command -v slurp >/dev/null 2>&1; then
-      GEOM="$(slurp 2>/dev/null || true)"
-      if [[ -n "$GEOM" ]]; then
-        grim -g "$GEOM" "$OUT"
-        command -v wl-copy >/dev/null 2>&1 && wl-copy < "$OUT" || true
-        notify-send -u normal "Screenshot Saved" "$OUT" >/dev/null 2>&1 || true
+    setsid -f bash -c '
+      sleep 0.25
+      DIR="$HOME/Pictures/Screenshots"
+      mkdir -p "$DIR"
+      OUT="$DIR/screenshot-$(date +%Y%m%d-%H%M%S).png"
+      if command -v grim >/dev/null 2>&1 && command -v slurp >/dev/null 2>&1; then
+        GEOM="$(slurp 2>/dev/null || true)"
+        if [[ -n "$GEOM" ]]; then
+          grim -g "$GEOM" "$OUT"
+          command -v wl-copy >/dev/null 2>&1 && wl-copy < "$OUT" || true
+          notify-send -u normal "Screenshot Saved" "$OUT" >/dev/null 2>&1 || true
+        fi
+      else
+        notify-send -u normal "Screenshot" "Install grim and slurp to take screenshots." >/dev/null 2>&1 || true
       fi
-    else
-      notify-send -u normal "Screenshot" "Install grim and slurp to take screenshots." >/dev/null 2>&1 || true
-    fi
+    ' >/dev/null 2>&1
     ;;
   --toggle-record)
     if is_recording; then
@@ -72,18 +78,27 @@ case "${1:-}" in
       mkdir -p "$DIR"
       OUT="$DIR/recording-$(date +%Y%m%d-%H%M%S).mp4"
       if command -v wf-recorder >/dev/null 2>&1; then
-        nohup wf-recorder -f "$OUT" >/dev/null 2>&1 &
-        echo $! > "$REC_PID_FILE"
+        setsid -f wf-recorder -f "$OUT" >/dev/null 2>&1
+        sleep 0.2
+        pgrep -n -x wf-recorder > "$REC_PID_FILE" 2>/dev/null || true
         notify-send -u normal "Screen Recording" "Started recording to $OUT" >/dev/null 2>&1 || true
       elif command -v wl-screenrec >/dev/null 2>&1; then
-        nohup wl-screenrec -f "$OUT" >/dev/null 2>&1 &
-        echo $! > "$REC_PID_FILE"
+        setsid -f wl-screenrec -f "$OUT" >/dev/null 2>&1
+        sleep 0.2
+        pgrep -n -x wl-screenrec > "$REC_PID_FILE" 2>/dev/null || true
         notify-send -u normal "Screen Recording" "Started recording to $OUT" >/dev/null 2>&1 || true
       else
         notify-send -u normal "Screen Recording" "Install wf-recorder or wl-screenrec." >/dev/null 2>&1 || true
       fi
     fi
-    sleep 0.2
     refresh_all
+    ;;
+  --theme)
+    TARGET="${2:-floating-purple}"
+    "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+    setsid -f "$WAYBAR_DIR/switch-theme.sh" "$TARGET" >/dev/null 2>&1
+    ;;
+  --toggle-wallpaper)
+    setsid -f "$WAYBAR_DIR/switch-theme.sh" --toggle-wallpaper >/dev/null 2>&1
     ;;
 esac

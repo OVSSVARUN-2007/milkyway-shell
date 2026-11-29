@@ -13,11 +13,11 @@
 
     (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
       (label :class "row-icon" :text "󰃠")
-      (scale :class "popup-slider" :hexpand true :min 1 :max 101 :value bright_pct
+      (scale :timeout "5s" :class "popup-slider" :hexpand true :min 1 :max 101 :value bright_pct
         :onchange "~/.config/eww/scripts/brightness.sh --set {}"))
 
     (box :class "popup-divider")
-    (button :class "list-row ${nightlight_on ? 'active' : ''}"
+    (button :timeout "5s" :class "list-row ${nightlight_on ? 'active' : ''}"
       :onclick "~/.config/eww/scripts/brightness.sh --toggle-nightlight"
       (box :orientation "h" :space-evenly false :spacing 10
         (label :class "row-icon" :text "󰖔")

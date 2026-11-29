@@ -20,9 +20,9 @@
     (box :class "popup-divider")
     (label :class "section-label" :halign "start" :text "Power Profile")
     (box :orientation "h" :space-evenly true :spacing 6
-      (button :class "pill-btn ${bat_profile == 'power-saver' ? 'primary' : ''}"
+      (button :timeout "5s" :class "pill-btn ${bat_profile == 'power-saver' ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/battery.sh --set-profile power-saver" "󰾆 Saver")
-      (button :class "pill-btn ${bat_profile == 'balanced' ? 'primary' : ''}"
+      (button :timeout "5s" :class "pill-btn ${bat_profile == 'balanced' ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/battery.sh --set-profile balanced" "󰾅 Balanced")
-      (button :class "pill-btn ${bat_profile == 'performance' ? 'primary' : ''}"
+      (button :timeout "5s" :class "pill-btn ${bat_profile == 'performance' ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/battery.sh --set-profile performance" "󰓅 Perf"))))

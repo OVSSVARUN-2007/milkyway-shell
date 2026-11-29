@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# switch-theme.sh — Switches between floating-purple and flat-blue themes and optionally wallpaper-color mode.
+# switch-theme.sh — Switches between floating/flat Waybar + eww themes and wallpaper-color mode.
 
 set -euo pipefail
 
 WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
-EWW_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 
@@ -12,15 +11,32 @@ THEME=""
 WALLPAPER_FLAG=""
 WALLPAPER_PATH=""
 
+layout_for_theme() {
+  case "$1" in
+    flat-blue|flat-purple) echo "flat-blue" ;;
+    *) echo "floating-purple" ;;
+  esac
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    floating-purple|flat-blue)
+    floating-purple|flat-blue|floating-blue|flat-purple|emerald-glass|crimson-glass)
       THEME="$1"
+      shift
+      ;;
+    --toggle-wallpaper)
+      CUR_WP="0"
+      [[ -f "$STATE_DIR/wallpaper-mode" ]] && CUR_WP="$(<"$STATE_DIR/wallpaper-mode")"
+      if [[ "$CUR_WP" == "1" ]]; then
+        echo "0" > "$STATE_DIR/wallpaper-mode"
+      else
+        WALLPAPER_FLAG="--wallpaper"
+      fi
       shift
       ;;
     --wallpaper)
       WALLPAPER_FLAG="--wallpaper"
-      if [[ $# -gt 1 && "${2:-}" != --* && "${2:-}" != "floating-purple" && "${2:-}" != "flat-blue" ]]; then
+      if [[ $# -gt 1 && "${2:-}" != --* ]]; then
         WALLPAPER_PATH="$2"
         shift 2
       else
@@ -32,7 +48,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      echo "Usage: $0 [floating-purple|flat-blue] [--wallpaper [path] | --fixed]"
+      echo "Usage: $0 [floating-purple|flat-blue|floating-blue|flat-purple|emerald-glass|crimson-glass] [--wallpaper [path] | --fixed | --toggle-wallpaper]"
       exit 0
       ;;
     *)
@@ -62,11 +78,12 @@ fi
 WP_MODE="$(<"$STATE_DIR/wallpaper-mode")"
 echo "$THEME" > "$STATE_DIR/theme"
 
-# Update active symlinks for systemd/launchers
-ln -sfn "$WAYBAR_DIR/themes/$THEME/config.jsonc" "$WAYBAR_DIR/active-config.jsonc"
-ln -sfn "$WAYBAR_DIR/themes/$THEME/style.css" "$WAYBAR_DIR/active-style.css"
+PREV_LAYOUT="$(layout_for_theme "${PREV_THEME:-floating-purple}")"
+NEW_LAYOUT="$(layout_for_theme "$THEME")"
 
-# Regenerate colors.css and colors.scss
+ln -sfn "$WAYBAR_DIR/themes/$NEW_LAYOUT/config.jsonc" "$WAYBAR_DIR/active-config.jsonc"
+ln -sfn "$WAYBAR_DIR/themes/$NEW_LAYOUT/style.css" "$WAYBAR_DIR/active-style.css"
+
 if [[ "$WP_MODE" == "1" ]]; then
   if [[ -n "$WALLPAPER_PATH" ]]; then
     "$WAYBAR_DIR/scripts/generate-colors.sh" --theme "$THEME" --wallpaper "$WALLPAPER_PATH"
@@ -77,18 +94,15 @@ else
   "$WAYBAR_DIR/scripts/generate-colors.sh" --theme "$THEME"
 fi
 
-# Update eww theme state and windows
 if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
-  eww update active_theme="$THEME" >/dev/null 2>&1 || true
-  if [[ "$THEME" == "flat-blue" ]]; then
-    eww close dynamic_island >/dev/null 2>&1 || true
-  fi
+  WP_BOOL="false"
+  [[ "$WP_MODE" == "1" ]] && WP_BOOL="true"
+  eww update active_theme="$THEME" wallpaper_mode="$WP_BOOL" >/dev/null 2>&1 || true
   eww reload >/dev/null 2>&1 || true
 fi
 
-# Restart Waybar only when switching bar layout (config changes), otherwise hot-reload CSS
 if pgrep -x waybar >/dev/null 2>&1; then
-  if [[ "$THEME" != "$PREV_THEME" ]]; then
+  if [[ "$NEW_LAYOUT" != "$PREV_LAYOUT" ]]; then
     if systemctl --user is-active --quiet waybar-shell.service 2>/dev/null; then
       systemctl --user restart waybar-shell.service
     else
@@ -101,6 +115,6 @@ if pgrep -x waybar >/dev/null 2>&1; then
   fi
 fi
 
-# Signal flat-art / spacer modules to refresh visibility
 pkill -RTMIN+8 -x waybar >/dev/null 2>&1 || true
-echo "Switched theme to: $THEME (wallpaper_mode=$WP_MODE)"
+pkill -RTMIN+9 -x waybar >/dev/null 2>&1 || true
+echo "Switched theme to: $THEME (layout=$NEW_LAYOUT, wallpaper_mode=$WP_MODE)"

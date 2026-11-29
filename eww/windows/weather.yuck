@@ -9,7 +9,7 @@
   (popup_frame :width 340
     (box :class "popup-header" :orientation "h" :space-evenly false
       (label :class "popup-title" :hexpand true :halign "start" :text {weather_city != "" ? weather_city : "Weather"})
-      (button :class "icon-btn" :onclick "~/.config/eww/scripts/weather.sh --force" "󰑐"))
+      (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/weather.sh --force" "󰑐"))
 
     (box :class "weather-hero" :orientation "h" :space-evenly false :spacing 14
       (label :class "weather-icon-lg" :text weather_icon)

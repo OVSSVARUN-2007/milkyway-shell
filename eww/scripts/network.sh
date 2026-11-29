@@ -190,9 +190,9 @@ case "${1:-}" in
   --settings)
     "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
     if command -v nm-connection-editor >/dev/null 2>&1; then
-      nohup nm-connection-editor >/dev/null 2>&1 &
+      setsid -f nm-connection-editor >/dev/null 2>&1
     elif command -v kitty >/dev/null 2>&1; then
-      nohup kitty -e nmtui >/dev/null 2>&1 &
+      setsid -f kitty -e nmtui >/dev/null 2>&1
     fi
     ;;
 esac

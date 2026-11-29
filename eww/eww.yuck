@@ -2,6 +2,7 @@
 
 ;; Theme & layout state
 (defvar active_theme "floating-purple")
+(defvar wallpaper_mode false)
 (defvar popup_x 120)
 (defvar popup_arrow_x 140)
 (defvar active_popup "")
@@ -131,6 +132,7 @@
       :class "popup-spacer"
       :hexpand false
       :style "min-width: ${popup_x}px;"
+      :timeout "5s"
       :onclick "~/.config/eww/scripts/popup-toggle.sh --close-all"
       (box))
     (box :class "popup-wrapper" :orientation "v" :space-evenly false :style "min-width: ${width}px;"
@@ -140,6 +142,7 @@
     (eventbox
       :class "popup-spacer"
       :hexpand true
+      :timeout "5s"
       :onclick "~/.config/eww/scripts/popup-toggle.sh --close-all"
       (box))))
 

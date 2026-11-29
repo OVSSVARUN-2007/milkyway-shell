@@ -8,9 +8,9 @@
   :namespace "eww-popup"
   (popup_frame :width 300
     (box :class "cal-header" :orientation "h" :space-evenly false
-      (button :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --prev" "󰅁")
+      (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --prev" "󰅁")
       (label :class "popup-title" :hexpand true :halign "center" :text cal_title)
-      (button :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --next" "󰅂"))
+      (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --next" "󰅂"))
 
     (box :class "cal-weekdays" :orientation "h" :space-evenly true
       (label :text "Sun") (label :text "Mon") (label :text "Tue")
@@ -31,7 +31,7 @@
         (label :class "event-item" :halign "start" :limit-width 36 :text ev)))
 
     (box :class "popup-divider")
-    (button :class "list-row" :onclick "~/.config/eww/scripts/calendar.sh --open"
+    (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/calendar.sh --open"
       (box :orientation "h" :space-evenly false :spacing 10
         (label :class "row-icon" :text "󰃭")
         (label :class "row-label" :hexpand true :halign "start" :text "Open Calendar")

@@ -66,12 +66,15 @@ Inside `waybar-eww.conf`:
 
 ### Theme Switching
 ```bash
-# Primary floating-purple theme (fixed palette)
+# Built-in themes (floating black-glass & flat full-width variants)
 ~/.config/waybar/switch-theme.sh floating-purple --fixed
-
-# Flat-blue theme (fixed palette)
 ~/.config/waybar/switch-theme.sh flat-blue --fixed
+~/.config/waybar/switch-theme.sh floating-blue --fixed
+~/.config/waybar/switch-theme.sh flat-purple --fixed
+~/.config/waybar/switch-theme.sh emerald-glass --fixed
+~/.config/waybar/switch-theme.sh crimson-glass --fixed
 ```
+You can also switch themes and toggle **Wallpaper Color Mode** directly from the **Quick Settings** popup!
 
 ### Wallpaper Color Mode
 ```bash

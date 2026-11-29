@@ -6,7 +6,7 @@
   :stacking "fg"
   :focusable false
   :namespace "eww-backdrop"
-  (eventbox
+  (eventbox :timeout "5s"
     :class "backdrop-hitbox"
     :onclick "~/.config/eww/scripts/popup-toggle.sh --close-all"
     (box)))

@@ -9,7 +9,7 @@
   (popup_frame :width 330
     (box :class "popup-header" :orientation "h" :space-evenly false
       (label :class "popup-title" :hexpand true :halign "start" :text "Network")
-      (button :class "pill-btn ${wifi_enabled ? 'primary' : ''}"
+      (button :timeout "5s" :class "pill-btn ${wifi_enabled ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/network.sh --toggle-wifi"
         {wifi_enabled ? "Wi-Fi On" : "Wi-Fi Off"}))
 
@@ -25,15 +25,15 @@
     ;; Inline password prompt for new secured networks
     (box :visible {wifi_prompt_ssid != ""} :class "tool-drawer" :orientation "v" :spacing 6
       (label :class "section-label" :halign "start" :text "Password for ${wifi_prompt_ssid}")
-      (input
+      (input :timeout "5s"
         :class "popup-input"
         :password true
         :value wifi_password
         :onchange "eww update wifi_password='{}'"
         :onaccept "~/.config/eww/scripts/network.sh --connect-password '${wifi_prompt_ssid}' '{}'")
       (box :orientation "h" :space-evenly true :spacing 6
-        (button :class "pill-btn" :onclick "~/.config/eww/scripts/network.sh --cancel-prompt" "Cancel")
-        (button :class "pill-btn primary"
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/network.sh --cancel-prompt" "Cancel")
+        (button :timeout "5s" :class "pill-btn primary"
           :onclick "~/.config/eww/scripts/network.sh --connect-password '${wifi_prompt_ssid}' '${wifi_password}'"
           "Connect")))
 
@@ -43,7 +43,7 @@
       (scroll :vscroll true :hscroll false :height 180
         (box :orientation "v" :spacing 4
           (for net in wifi_networks_json
-            (button
+            (button :timeout "5s"
               :class "list-row ${net.active ? 'active' : ''}"
               :onclick "~/.config/eww/scripts/network.sh --select '${net.ssid}' '${net.secured}' '${net.saved}' '${net.active}'"
               (box :orientation "h" :space-evenly false :spacing 10
@@ -53,7 +53,7 @@
                 (label :class "muted-text" :text "${net.signal}%")))))))
 
     (box :class "popup-divider")
-    (button :class "list-row" :onclick "~/.config/eww/scripts/network.sh --settings"
+    (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/network.sh --settings"
       (box :orientation "h" :space-evenly false :spacing 10
         (label :class "row-icon" :text "󰒓")
         (label :class "row-label" :hexpand true :halign "start" :text "Network Settings")

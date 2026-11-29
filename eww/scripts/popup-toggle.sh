@@ -59,7 +59,7 @@ popup_width() {
     bluetooth_popup) echo 330 ;;
     battery_popup) echo 300 ;;
     notifications_popup) echo 360 ;;
-    quicksettings_popup) echo 330 ;;
+    quicksettings_popup) echo 340 ;;
     weather_popup) echo 340 ;;
     sysperf_popup) echo 350 ;;
     media_popup) echo 350 ;;
