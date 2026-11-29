@@ -191,11 +191,13 @@ case "${1:-}" in
     eww update wifi_prompt_ssid="" wifi_password="" >/dev/null 2>&1 || true
     ;;
   --settings)
-    "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
-    if command -v nm-connection-editor >/dev/null 2>&1; then
-      setsid -f nm-connection-editor >/dev/null 2>&1
-    elif command -v kitty >/dev/null 2>&1; then
-      setsid -f kitty -e nmtui >/dev/null 2>&1
-    fi
+    setsid -f bash -c '
+      "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+      if command -v nm-connection-editor >/dev/null 2>&1; then
+        nm-connection-editor >/dev/null 2>&1
+      elif command -v kitty >/dev/null 2>&1; then
+        kitty -e nmtui >/dev/null 2>&1
+      fi
+    ' >/dev/null 2>&1
     ;;
 esac

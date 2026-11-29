@@ -15,7 +15,10 @@ window {
 }
 
 .backdrop-hitbox,
-.popup-spacer,
+.popup-spacer {
+  background: $hitbox-bg;
+}
+
 .popup-row-outer {
   background: transparent;
 }

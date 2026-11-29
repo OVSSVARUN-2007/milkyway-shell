@@ -247,16 +247,18 @@ PY
     shift_month 1
     ;;
   --open)
-    "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
-    CMD="$("$SCRIPTS_DIR/shell-config.py" --get calendar.open_cmd 2>/dev/null || true)"
-    if [[ -n "$CMD" ]]; then
-      setsid -f bash -c "$CMD" >/dev/null 2>&1
-    elif command -v gnome-calendar >/dev/null 2>&1; then
-      setsid -f gnome-calendar >/dev/null 2>&1
-    elif command -v khal >/dev/null 2>&1 && command -v kitty >/dev/null 2>&1; then
-      setsid -f kitty -e khal interactive >/dev/null 2>&1
-    else
-      setsid -f xdg-open "https://calendar.google.com" >/dev/null 2>&1
-    fi
+    setsid -f bash -c '
+      "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+      CMD="$("$HOME/.config/eww/scripts/shell-config.py" --get calendar.open_cmd 2>/dev/null || true)"
+      if [[ -n "$CMD" ]]; then
+        bash -c "$CMD" >/dev/null 2>&1
+      elif command -v gnome-calendar >/dev/null 2>&1; then
+        gnome-calendar >/dev/null 2>&1
+      elif command -v khal >/dev/null 2>&1 && command -v kitty >/dev/null 2>&1; then
+        kitty -e khal interactive >/dev/null 2>&1
+      else
+        xdg-open "https://calendar.google.com" >/dev/null 2>&1
+      fi
+    ' >/dev/null 2>&1
     ;;
 esac

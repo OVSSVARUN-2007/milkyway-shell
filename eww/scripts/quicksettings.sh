@@ -65,9 +65,9 @@ case "${1:-}" in
     fi
     ;;
   --screenshot)
-    "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
     setsid -f bash -c '
-      sleep 0.25
+      "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+      sleep 0.35
       DIR="$HOME/Pictures/Screenshots"
       mkdir -p "$DIR"
       OUT="$DIR/screenshot-$(date +%Y%m%d-%H%M%S).png"
@@ -92,23 +92,24 @@ case "${1:-}" in
       pkill -INT -x wf-recorder >/dev/null 2>&1 || pkill -INT -x wl-screenrec >/dev/null 2>&1 || true
       notify-send -u normal "Screen Recording" "Recording stopped and saved." >/dev/null 2>&1 || true
     else
-      "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
-      DIR="$HOME/Videos/Recordings"
-      mkdir -p "$DIR"
-      OUT="$DIR/recording-$(date +%Y%m%d-%H%M%S).mp4"
-      if command -v wf-recorder >/dev/null 2>&1; then
-        setsid -f wf-recorder -f "$OUT" >/dev/null 2>&1
-        sleep 0.2
-        pgrep -n -x wf-recorder > "$REC_PID_FILE" 2>/dev/null || true
-        notify-send -u normal "Screen Recording" "Started recording to $OUT" >/dev/null 2>&1 || true
-      elif command -v wl-screenrec >/dev/null 2>&1; then
-        setsid -f wl-screenrec -f "$OUT" >/dev/null 2>&1
-        sleep 0.2
-        pgrep -n -x wl-screenrec > "$REC_PID_FILE" 2>/dev/null || true
-        notify-send -u normal "Screen Recording" "Started recording to $OUT" >/dev/null 2>&1 || true
-      else
-        notify-send -u normal "Screen Recording" "Install wf-recorder or wl-screenrec." >/dev/null 2>&1 || true
-      fi
+      setsid -f bash -c '
+        "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+        sleep 0.35
+        DIR="$HOME/Videos/Recordings"
+        mkdir -p "$DIR"
+        OUT="$DIR/recording-$(date +%Y%m%d-%H%M%S).mp4"
+        if command -v wf-recorder >/dev/null 2>&1; then
+          wf-recorder -f "$OUT" >/dev/null 2>&1 &
+          echo $! > "'"$REC_PID_FILE"'"
+          notify-send -u normal "Screen Recording" "Started recording to $OUT" >/dev/null 2>&1 || true
+        elif command -v wl-screenrec >/dev/null 2>&1; then
+          wl-screenrec -f "$OUT" >/dev/null 2>&1 &
+          echo $! > "'"$REC_PID_FILE"'"
+          notify-send -u normal "Screen Recording" "Started recording to $OUT" >/dev/null 2>&1 || true
+        else
+          notify-send -u normal "Screen Recording" "Install wf-recorder or wl-screenrec." >/dev/null 2>&1 || true
+        fi
+      ' >/dev/null 2>&1
     fi
     refresh_all
     ;;
@@ -124,9 +125,9 @@ case "${1:-}" in
     refresh_all
     ;;
   --color-picker)
-    "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
     setsid -f bash -c '
-      sleep 0.25
+      "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+      sleep 0.35
       if command -v hyprpicker >/dev/null 2>&1; then
         COLOR="$(hyprpicker -a 2>/dev/null || true)"
         if [[ -n "$COLOR" ]]; then

@@ -94,11 +94,12 @@ PY
     push_tasks
     ;;
   --clipboard)
-    "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
     setsid -f python3 - "$CLIP_FILE" <<'PY' >/dev/null 2>&1
-import json, subprocess, sys
+import json, subprocess, sys, time
 from pathlib import Path
 
+subprocess.run([str(Path.home() / ".config/eww/scripts/popup-toggle.sh"), "--close-all"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(0.25)
 p = Path(sys.argv[1])
 try:
     items = json.loads(p.read_text(encoding="utf-8"))

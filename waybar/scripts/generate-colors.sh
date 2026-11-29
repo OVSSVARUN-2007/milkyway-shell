@@ -334,6 +334,7 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$water-sheen: $WATER_SHEEN;
 \$water-rim: $WATER_RIM;
 \$water-depth: $WATER_DEPTH;
+\$hitbox-bg: rgba(0, 0, 0, 0.005);
 \$border-subtle: $BORDER_SUBTLE;
 \$border-active: $BORDER_ACTIVE;
 \$text-primary: $TEXT_PRIMARY;

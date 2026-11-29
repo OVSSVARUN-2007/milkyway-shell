@@ -6,7 +6,8 @@
   :stacking "fg"
   :focusable false
   :namespace "eww-backdrop"
-  (eventbox :timeout "5s"
+  (eventbox
+    :timeout "5s"
     :class "backdrop-hitbox"
-    :onclick "~/.config/eww/scripts/popup-toggle.sh --close-all"
-    (box)))
+    :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1"
+    (box :hexpand true :vexpand true)))
