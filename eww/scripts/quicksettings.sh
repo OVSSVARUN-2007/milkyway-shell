@@ -42,12 +42,13 @@ refresh_all() {
   "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true
-  local rec="false" caf="false" theme="floating-islands" wp_bool="false"
+  local rec="false" caf="false" theme="floating-islands" palette="style-default" wp_bool="false"
   is_recording && rec="true"
   is_caffeine && caf="true"
   [[ -f "$STATE_DIR/theme" ]] && theme="$(<"$STATE_DIR/theme")"
+  [[ -f "$STATE_DIR/palette" ]] && palette="$(<"$STATE_DIR/palette")"
   [[ -f "$STATE_DIR/wallpaper-mode" && "$(<"$STATE_DIR/wallpaper-mode")" == "1" ]] && wp_bool="true"
-  eww update qs_recording="$rec" qs_caffeine="$caf" active_theme="$theme" wallpaper_mode="$wp_bool" >/dev/null 2>&1 || true
+  eww update qs_recording="$rec" qs_caffeine="$caf" active_theme="$theme" active_palette="$palette" wallpaper_mode="$wp_bool" >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in
@@ -140,6 +141,10 @@ case "${1:-}" in
   --theme)
     TARGET="${2:-floating-islands}"
     setsid -f "$WAYBAR_DIR/switch-theme.sh" "$TARGET" >/dev/null 2>&1
+    ;;
+  --palette)
+    PAL="${2:-style-default}"
+    setsid -f "$WAYBAR_DIR/switch-theme.sh" --palette "$PAL" >/dev/null 2>&1
     ;;
   --next-theme)
     setsid -f "$WAYBAR_DIR/switch-theme.sh" --next >/dev/null 2>&1

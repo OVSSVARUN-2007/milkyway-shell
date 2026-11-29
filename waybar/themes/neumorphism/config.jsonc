@@ -16,6 +16,7 @@
   "modules-left": [
     "custom/launcher",
     "hyprland/workspaces",
+    "custom/submap",
     "custom/date",
     "custom/clock"
   ],
@@ -35,6 +36,7 @@
     "custom/network",
     "custom/battery",
     "custom/weather",
+    "custom/updates",
     "custom/recording",
     "tray",
     "custom/quicksettings",

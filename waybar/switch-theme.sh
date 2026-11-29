@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# switch-theme.sh — Switches between the 7 Waybar + eww styles and wallpaper-color mode.
+# switch-theme.sh — Switches between the 7 Waybar bar styles, decoupled Color Palettes, and wallpaper-color mode.
 
 set -euo pipefail
 
@@ -8,6 +8,7 @@ STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 
 THEME=""
+PALETTE=""
 WALLPAPER_FLAG=""
 WALLPAPER_PATH=""
 
@@ -34,6 +35,11 @@ while [[ $# -gt 0 ]]; do
     glassmorphism|liquid-glass|floating-islands|neumorphism|cyberpunk-neon|minimal-flat|dock-center|floating-purple|flat-blue)
       THEME="$(normalize_theme "$1")"
       shift
+      ;;
+    --palette)
+      PALETTE="${2:-style-default}"
+      echo "0" > "$STATE_DIR/wallpaper-mode"
+      shift 2
       ;;
     --next)
       CUR="floating-islands"
@@ -71,7 +77,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      echo "Usage: $0 [glassmorphism|liquid-glass|floating-islands|neumorphism|cyberpunk-neon|minimal-flat|dock-center] [--wallpaper [path] | --fixed | --toggle-wallpaper | --next]"
+      echo "Usage: $0 [glassmorphism|liquid-glass|floating-islands|neumorphism|cyberpunk-neon|minimal-flat|dock-center] [--palette style-default|catppuccin|rose-pine|tokyo-night|nord|gruvbox|obsidian] [--wallpaper [path] | --fixed | --toggle-wallpaper | --next]"
       exit 0
       ;;
     *)
@@ -81,16 +87,24 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+PREV_THEME=""
+[[ -f "$STATE_DIR/theme" ]] && PREV_THEME="$(normalize_theme "$(<"$STATE_DIR/theme")")"
+
 if [[ -z "$THEME" ]]; then
-  if [[ -f "$STATE_DIR/theme" ]]; then
-    THEME="$(normalize_theme "$(<"$STATE_DIR/theme")")"
+  if [[ -n "$PREV_THEME" ]]; then
+    THEME="$PREV_THEME"
   else
     THEME="floating-islands"
   fi
 fi
 
-PREV_THEME=""
-[[ -f "$STATE_DIR/theme" ]] && PREV_THEME="$(normalize_theme "$(<"$STATE_DIR/theme")")"
+if [[ -z "$PALETTE" ]]; then
+  if [[ -f "$STATE_DIR/palette" ]]; then
+    PALETTE="$(<"$STATE_DIR/palette")"
+  else
+    PALETTE="style-default"
+  fi
+fi
 
 if [[ -n "$WALLPAPER_FLAG" ]]; then
   echo "1" > "$STATE_DIR/wallpaper-mode"
@@ -100,8 +114,8 @@ fi
 
 WP_MODE="$(<"$STATE_DIR/wallpaper-mode")"
 echo "$THEME" > "$STATE_DIR/theme"
+echo "$PALETTE" > "$STATE_DIR/palette"
 
-# Ensure theme dir symlinks exist
 mkdir -p "$WAYBAR_DIR/themes/$THEME"
 ln -sfn ../../colors.css "$WAYBAR_DIR/themes/$THEME/colors.css"
 ln -sfn ../../island-state.css "$WAYBAR_DIR/themes/$THEME/island-state.css"
@@ -111,12 +125,12 @@ ln -sfn "$WAYBAR_DIR/themes/$THEME/style.css" "$WAYBAR_DIR/active-style.css"
 
 if [[ "$WP_MODE" == "1" ]]; then
   if [[ -n "$WALLPAPER_PATH" ]]; then
-    "$WAYBAR_DIR/scripts/generate-colors.sh" --theme "$THEME" --wallpaper "$WALLPAPER_PATH"
+    "$WAYBAR_DIR/scripts/generate-colors.sh" --theme "$THEME" --palette "$PALETTE" --wallpaper "$WALLPAPER_PATH"
   else
-    "$WAYBAR_DIR/scripts/generate-colors.sh" --theme "$THEME" --wallpaper
+    "$WAYBAR_DIR/scripts/generate-colors.sh" --theme "$THEME" --palette "$PALETTE" --wallpaper
   fi
 else
-  "$WAYBAR_DIR/scripts/generate-colors.sh" --theme "$THEME"
+  "$WAYBAR_DIR/scripts/generate-colors.sh" --theme "$THEME" --palette "$PALETTE"
 fi
 
 python3 "${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/media-daemon.py" --sync-css >/dev/null 2>&1 || true
@@ -124,7 +138,7 @@ python3 "${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/media-daemon.py" --sync-c
 if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
   WP_BOOL="false"
   [[ "$WP_MODE" == "1" ]] && WP_BOOL="true"
-  eww update active_theme="$THEME" wallpaper_mode="$WP_BOOL" >/dev/null 2>&1 || true
+  eww update active_theme="$THEME" active_palette="$PALETTE" wallpaper_mode="$WP_BOOL" >/dev/null 2>&1 || true
   eww reload >/dev/null 2>&1 || true
 fi
 
@@ -141,4 +155,4 @@ else
   pkill -RTMIN+8 -x waybar >/dev/null 2>&1 || true
   pkill -RTMIN+9 -x waybar >/dev/null 2>&1 || true
 fi
-echo "Switched style to: $THEME (wallpaper_mode=$WP_MODE)"
+echo "Switched style to: $THEME (palette=$PALETTE, wallpaper_mode=$WP_MODE)"

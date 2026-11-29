@@ -182,10 +182,13 @@ def render_waybar_island_css(active: bool, theme: str) -> str:
     if theme == "cyberpunk-neon":
         island_css = (
             "#island-pill {\n"
-            "  background: @surface_alt;\n"
-            "  border: 1px solid @border_active;\n"
+            "  background: linear-gradient(175deg, @liquid_sheen 0%, @surface_alt 42%, @water_depth 100%);\n"
+            "  border-top: 1.5px solid @liquid_rim;\n"
+            "  border-left: 1px solid @border_active;\n"
+            "  border-right: 1px solid @border_active;\n"
+            "  border-bottom: 1px solid @border_active;\n"
             "  border-radius: 3px;\n"
-            "  box-shadow: 0 0 8px @accent_glow;\n"
+            "  box-shadow: inset 0 1px 0 @glass_highlight, 0 0 10px @liquid_glow;\n"
             "  padding: 2px 9px 2px 4px;\n"
             "  margin: 2px 4px;\n"
             "}\n"
@@ -193,10 +196,10 @@ def render_waybar_island_css(active: bool, theme: str) -> str:
     elif theme == "neumorphism":
         island_css = (
             "#island-pill {\n"
-            "  background: @bar_bg;\n"
-            "  border: none;\n"
+            "  background: linear-gradient(175deg, @liquid_sheen 0%, @bar_bg 42%, @water_depth 100%);\n"
+            "  border-top: 1px solid @liquid_rim;\n"
             "  border-radius: 14px;\n"
-            "  box-shadow: inset 2px 2px 4px @neu_dark, inset -1px -1px 3px @neu_light;\n"
+            "  box-shadow: inset 2px 2px 4px @neu_dark, inset -1px -1px 3px @neu_light, 0 0 10px @liquid_glow;\n"
             "  padding: 2px 10px 2px 4px;\n"
             "  margin: 2px 4px;\n"
             "}\n"
@@ -204,9 +207,13 @@ def render_waybar_island_css(active: bool, theme: str) -> str:
     elif theme in ("floating-islands", "floating-purple"):
         island_css = (
             "#island-pill {\n"
-            "  background: linear-gradient(155deg, @water_sheen 0%, @bar_bg 55%, @water_depth 100%);\n"
-            "  border: 1px solid @border_active;\n"
+            "  background: linear-gradient(175deg, @liquid_sheen 0%, @bar_bg 36%, @water_depth 100%);\n"
+            "  border-top: 1.5px solid @liquid_rim;\n"
+            "  border-left: 1px solid @water_rim;\n"
+            "  border-right: 1px solid @water_rim;\n"
+            "  border-bottom: 1px solid @border_subtle;\n"
             "  border-radius: 999px;\n"
+            "  box-shadow: inset 0 1px 0 @glass_highlight, inset 0 -1px 0 @water_sheen, 0 0 14px @liquid_glow;\n"
             "  padding: 2px 10px 2px 4px;\n"
             "  margin: 2px 0;\n"
             "}\n"
@@ -214,9 +221,13 @@ def render_waybar_island_css(active: bool, theme: str) -> str:
     else:
         island_css = (
             "#island-pill {\n"
-            "  background: @surface_alt;\n"
-            "  border: 1px solid @border_active;\n"
+            "  background: linear-gradient(175deg, @liquid_sheen 0%, @surface_alt 38%, @water_depth 100%);\n"
+            "  border-top: 1.5px solid @liquid_rim;\n"
+            "  border-left: 1px solid @water_rim;\n"
+            "  border-right: 1px solid @water_rim;\n"
+            "  border-bottom: 1px solid @border_subtle;\n"
             "  border-radius: 999px;\n"
+            "  box-shadow: inset 0 1px 0 @glass_highlight, inset 0 -1px 0 @water_sheen, 0 0 12px @liquid_glow;\n"
             "  padding: 2px 10px 2px 4px;\n"
             "  margin: 2px 6px;\n"
             "}\n"

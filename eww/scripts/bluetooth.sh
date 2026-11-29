@@ -1,11 +1,48 @@
 #!/usr/bin/env bash
-# bluetooth.sh — bluetoothctl power toggle, paired & discovered devices, live scan, and dynamic list sizing.
+# bluetooth.sh — bluetoothctl power toggle, paired & discovered devices, codec/battery/profile info & live scan.
 
 set -euo pipefail
 
 get_bt_json() {
   python3 - <<'PY'
 import json, re, shutil, subprocess
+
+def read_bluez_audio_meta():
+    meta = {}
+    try:
+        cards = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "cards"], text=True, stderr=subprocess.DEVNULL, timeout=2))
+        sinks = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sinks"], text=True, stderr=subprocess.DEVNULL, timeout=2))
+        codec_by_mac = {}
+        for sk in sinks:
+            sname = sk.get("name", "")
+            m = re.search(r"([0-9A-Fa-f]{2}(?:_[0-9A-Fa-f]{2}){5})", sname)
+            if m:
+                mac = m.group(1).replace("_", ":").upper()
+                c = sk.get("properties", {}).get("api.bluez5.codec") or ""
+                if c:
+                    codec_by_mac[mac] = c.upper().replace("_", "-")
+        for card in cards:
+            cname = card.get("name", "")
+            m = re.search(r"bluez_card\.([0-9A-Fa-f_]{17})", cname)
+            if not m:
+                continue
+            mac = m.group(1).replace("_", ":").upper()
+            ap = card.get("active_profile", "")
+            profs = card.get("profiles", {})
+            has_hfp = any("headset" in k for k in profs)
+            has_a2dp = any("a2dp" in k for k in profs)
+            mode = "Mic" if "headset" in ap else ("HiFi" if "a2dp" in ap else "")
+            meta[mac] = {
+                "codec": codec_by_mac.get(mac, ""),
+                "mode": mode,
+                "can_switch": has_hfp and has_a2dp,
+                "card": cname,
+                "a2dp": next((k for k in profs if "a2dp" in k), ""),
+                "hfp": next((k for k in profs if "headset" in k), ""),
+            }
+    except Exception:
+        pass
+    return meta
 
 out = {"powered": False, "has_adapter": False, "connected_count": 0, "devices": [], "list_h": 38}
 if not shutil.which("bluetoothctl"):
@@ -22,6 +59,7 @@ except Exception:
     raise SystemExit
 
 if out["powered"]:
+    audio_meta = read_bluez_audio_meta()
     try:
         devs = subprocess.check_output(["bluetoothctl", "devices"], text=True, stderr=subprocess.DEVNULL, timeout=3)
         for line in devs.splitlines():
@@ -29,7 +67,6 @@ if out["powered"]:
             if not m:
                 continue
             mac, name = m.group(1), m.group(2)
-            # Skip raw MAC-only anonymous BLE beacons unless paired
             info = subprocess.check_output(["bluetoothctl", "info", mac], text=True, stderr=subprocess.DEVNULL, timeout=2)
             conn = "Connected: yes" in info
             paired = "Paired: yes" in info
@@ -41,16 +78,20 @@ if out["powered"]:
                 bat = f"{bm.group(1)}%"
             if conn:
                 out["connected_count"] += 1
+            am = audio_meta.get(mac.upper(), {}) if conn else {}
             out["devices"].append({
                 "mac": mac,
                 "name": name,
                 "connected": conn,
                 "paired": paired,
                 "battery": bat,
+                "codec": am.get("codec", ""),
+                "mode": am.get("mode", ""),
+                "can_switch": bool(am.get("can_switch", False)),
             })
         out["devices"].sort(key=lambda d: (not d["connected"], not d["paired"], d["name"].lower()))
         out["devices"] = out["devices"][:12]
-        out["list_h"] = max(38, min(180, len(out["devices"]) * 38)) if out["devices"] else 30
+        out["list_h"] = max(38, min(200, len(out["devices"]) * 44)) if out["devices"] else 30
     except Exception:
         pass
 
@@ -75,7 +116,7 @@ emit_bar() {
   elif [[ "$cnt" -gt 0 ]]; then
     icon="󰂱"
     cls="connected"
-    tip="$(jq -r '[.devices[] | select(.connected) | .name + (if .battery != "" then " (" + .battery + ")" else "" end)] | join(", ")' <<<"$data")"
+    tip="$(jq -r '[.devices[] | select(.connected) | .name + (if .battery != "" then " (" + .battery + ")" else "" end) + (if .codec != "" then " [" + .codec + "]" else "" end)] | join(", ")' <<<"$data")"
   else
     icon="󰂯"
     cls="on"
@@ -133,17 +174,34 @@ case "${1:-}" in
       ' _ "$MAC" >/dev/null 2>&1
     fi
     ;;
+  --toggle-profile)
+    MAC="${2:-}"
+    if [[ -n "$MAC" ]]; then
+      python3 - "$MAC" <<'PY'
+import json, re, subprocess, sys
+mac = sys.argv[1].replace(":", "_").upper()
+cards = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "cards"], text=True, stderr=subprocess.DEVNULL))
+for card in cards:
+    cname = card.get("name", "")
+    if mac in cname.upper():
+        ap = card.get("active_profile", "")
+        profs = list(card.get("profiles", {}).keys())
+        target = next((k for k in profs if "headset" in k), "") if "a2dp" in ap else next((k for k in profs if "a2dp" in k), "")
+        if target:
+            subprocess.run(["pactl", "set-card-profile", cname, target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        break
+PY
+      push_eww
+    fi
+    ;;
   --scan)
     eww update bt_scanning=true >/dev/null 2>&1 || true
     setsid -f bash -c '
       bluetoothctl power on >/dev/null 2>&1 || true
       bluetoothctl --timeout 8 scan on >/dev/null 2>&1 &
       SCAN_PID=$!
-      for _ in 1 2 3 4; do
-        sleep 2
-        "'"$0"'" --refresh
-      done
-      wait "$SCAN_PID" 2>/dev/null || true
+      sleep 8
+      kill "$SCAN_PID" >/dev/null 2>&1 || true
       eww update bt_scanning=false >/dev/null 2>&1 || true
       "'"$0"'" --refresh
     ' >/dev/null 2>&1

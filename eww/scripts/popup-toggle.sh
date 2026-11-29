@@ -24,6 +24,10 @@ ALL_POPUPS=(
   sysperf_popup
   media_popup
   player_switcher
+  clipboard_popup
+  overview_popup
+  capture_popup
+  settings_popup
   standby_overlay
 )
 
@@ -51,21 +55,25 @@ close_all_popups() {
 
 popup_width() {
   case "$1" in
-    dynamic_island) echo 360 ;;
-    calendar_popup) echo 320 ;;
-    clock_popup) echo 316 ;;
-    volume_popup) echo 320 ;;
-    brightness_popup) echo 300 ;;
-    wifi_popup) echo 330 ;;
-    bluetooth_popup) echo 330 ;;
-    battery_popup) echo 300 ;;
-    notifications_popup) echo 360 ;;
-    quicksettings_popup) echo 360 ;;
-    weather_popup) echo 340 ;;
-    sysperf_popup) echo 360 ;;
-    media_popup) echo 350 ;;
-    player_switcher) echo 260 ;;
-    *) echo 320 ;;
+    dynamic_island) echo 396 ;;
+    calendar_popup) echo 336 ;;
+    clock_popup) echo 332 ;;
+    volume_popup) echo 356 ;;
+    brightness_popup) echo 316 ;;
+    wifi_popup) echo 346 ;;
+    bluetooth_popup) echo 366 ;;
+    battery_popup) echo 316 ;;
+    notifications_popup) echo 376 ;;
+    quicksettings_popup) echo 396 ;;
+    weather_popup) echo 356 ;;
+    sysperf_popup) echo 376 ;;
+    media_popup) echo 366 ;;
+    player_switcher) echo 276 ;;
+    clipboard_popup) echo 396 ;;
+    overview_popup) echo 396 ;;
+    capture_popup) echo 366 ;;
+    settings_popup) echo 416 ;;
+    *) echo 336 ;;
   esac
 }
 
@@ -85,6 +93,10 @@ map_name() {
     sysperf) echo "sysperf_popup" ;;
     media) echo "media_popup" ;;
     player_switcher) echo "player_switcher" ;;
+    clipboard) echo "clipboard_popup" ;;
+    overview) echo "overview_popup" ;;
+    capture) echo "capture_popup" ;;
+    settings) echo "settings_popup" ;;
     *) echo "$1" ;;
   esac
 }
@@ -103,6 +115,10 @@ refresh_popup_data() {
     quicksettings_popup) "$SCRIPTS_DIR/quicksettings.sh" --refresh >/dev/null 2>&1 || true ;;
     weather_popup) "$SCRIPTS_DIR/weather.sh" --refresh >/dev/null 2>&1 || true ;;
     sysperf_popup) "$SCRIPTS_DIR/sysperf.sh" --refresh >/dev/null 2>&1 || true ;;
+    clipboard_popup) "$SCRIPTS_DIR/clipboard.sh" --refresh >/dev/null 2>&1 || true ;;
+    overview_popup) "$SCRIPTS_DIR/overview.sh" --refresh >/dev/null 2>&1 || true ;;
+    capture_popup) "$SCRIPTS_DIR/capture.sh" --refresh >/dev/null 2>&1 || true ;;
+    settings_popup) "$SCRIPTS_DIR/settings-ui.sh" --refresh >/dev/null 2>&1 || true ;;
   esac
 }
 
@@ -149,6 +165,25 @@ PY
 case "${1:-}" in
   --close-all)
     close_all_popups
+    exit 0
+    ;;
+  --workspace-change)
+    PINNED="false"
+    [[ -f "$STATE_DIR/popup-pinned" ]] && PINNED="$(<"$STATE_DIR/popup-pinned")"
+    [[ "$PINNED" == "true" ]] && exit 0
+    close_all_popups
+    exit 0
+    ;;
+  --toggle-pin)
+    CUR_PIN="false"
+    [[ -f "$STATE_DIR/popup-pinned" ]] && CUR_PIN="$(<"$STATE_DIR/popup-pinned")"
+    if [[ "$CUR_PIN" == "true" ]]; then
+      echo "false" > "$STATE_DIR/popup-pinned"
+      eww update popup_pinned=false >/dev/null 2>&1 || true
+    else
+      echo "true" > "$STATE_DIR/popup-pinned"
+      eww update popup_pinned=true >/dev/null 2>&1 || true
+    fi
     exit 0
     ;;
   --escape)

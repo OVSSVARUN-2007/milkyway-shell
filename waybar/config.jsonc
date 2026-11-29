@@ -2,9 +2,28 @@
 {
   "custom/launcher": {
     "format": "󰣇",
-    "tooltip-format": "Spotlight Launcher (Left: Apps · Right: Quick Actions)",
+    "tooltip-format": "Spotlight (Left) · Open Windows (Right) · Quick Actions (Middle)",
     "on-click": "~/.config/waybar/scripts/spotlight.sh",
-    "on-click-right": "~/.config/waybar/scripts/spotlight.sh --actions"
+    "on-click-right": "~/.config/eww/scripts/popup-toggle.sh overview",
+    "on-click-middle": "~/.config/waybar/scripts/spotlight.sh --actions"
+  },
+
+  "custom/submap": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/submap.sh",
+    "interval": 2,
+    "signal": 12,
+    "return-type": "json"
+  },
+
+  "custom/updates": {
+    "format": "{}",
+    "exec": "~/.config/eww/scripts/updates.sh --bar",
+    "interval": 10800,
+    "signal": 11,
+    "return-type": "json",
+    "on-click": "~/.config/eww/scripts/updates.sh --run",
+    "on-click-right": "~/.config/eww/scripts/updates.sh --refresh"
   },
 
   "custom/live-activity": {

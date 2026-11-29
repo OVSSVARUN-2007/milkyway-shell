@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# live-activity.sh — iOS Live Activity pill for Waybar (Recording, Timer, Pomodoro, Stopwatch, Charging).
+# live-activity.sh — iOS Live Activity pill (Recording, Timer/Pomodoro/Stopwatch, Privacy Mic/Cam, Charging).
 
 set -euo pipefail
 
@@ -52,7 +52,48 @@ if clock_p.exists():
     except Exception:
         pass
 
-# 3. Fast Charging Live Activity (only when actively Charging or AC online < 99%)
+# 3. iOS/macOS Privacy Dots: Active Camera (/dev/video*) or Microphone (source-outputs)
+cam_apps = []
+for p in Path("/proc").iterdir():
+    if not p.name.isdigit():
+        continue
+    fd_dir = p / "fd"
+    try:
+        for fd in fd_dir.iterdir():
+            target = os.readlink(fd)
+            if target.startswith("/dev/video"):
+                comm = (p / "comm").read_text(encoding="utf-8", errors="ignore").strip()
+                if comm and comm not in cam_apps:
+                    cam_apps.append(comm)
+                break
+    except Exception:
+        continue
+
+mic_apps = []
+try:
+    sout = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "source-outputs"], text=True, stderr=subprocess.DEVNULL, timeout=1.5))
+    for so in sout:
+        props = so.get("properties", {})
+        aname = props.get("application.name") or props.get("media.name") or ""
+        low = aname.lower()
+        if any(skip in low for skip in ("cava", "pavucontrol", "peak detect", "pulseeffects", "easyeffects")):
+            continue
+        if aname and aname not in mic_apps:
+            mic_apps.append(aname)
+except Exception:
+    pass
+
+if cam_apps and mic_apps:
+    print(json.dumps({"text": "󰄀 󰍬", "class": "privacy-cam", "tooltip": f"Camera ({', '.join(cam_apps)}) & Mic ({', '.join(mic_apps)}) active"}))
+    raise SystemExit
+if cam_apps:
+    print(json.dumps({"text": "󰄀  Cam", "class": "privacy-cam", "tooltip": f"Camera in use: {', '.join(cam_apps)}"}))
+    raise SystemExit
+if mic_apps:
+    print(json.dumps({"text": "󰍬  Mic", "class": "privacy-mic", "tooltip": f"Microphone in use: {', '.join(mic_apps)}"}))
+    raise SystemExit
+
+# 4. Fast Charging Live Activity (only when actively Charging or AC online < 99%)
 ac_online = False
 for psy in Path("/sys/class/power_supply").iterdir():
     if psy.name.startswith("BAT"):

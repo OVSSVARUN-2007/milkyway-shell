@@ -1,12 +1,12 @@
-;; Bluetooth popup (bluetoothctl) — dynamic height, live scan, paired & nearby devices
+;; Bluetooth popup (bluetoothctl + PipeWire codec, battery & A2DP/Mic profile toggle)
 
 (defwindow bluetooth_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "330px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "12px" :width "350px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 330
+  (popup_frame :width 350
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "popup-title" :hexpand true :halign "start" :text "Bluetooth")
       (button :timeout "5s" :class "pill-btn ${bt_scanning ? 'primary' : ''}" :visible bt_powered
@@ -19,13 +19,18 @@
     (box :class "popup-divider")
     (label :visible {!bt_powered} :class "muted-text" :text "Bluetooth is turned off")
     (scroll :visible bt_powered :vscroll true :hscroll false :height bt_list_h
-      (box :orientation "v" :space-evenly false :spacing 4
+      (box :orientation "v" :space-evenly false :spacing 5
         (for dev in bt_devices_json
-          (button :timeout "5s"
-            :class "list-row ${dev.connected ? 'active' : ''}"
-            :onclick "~/.config/eww/scripts/bluetooth.sh --toggle-device '${dev.mac}'"
-            (box :orientation "h" :space-evenly false :spacing 10
-              (label :class "row-icon" :text {dev.connected ? "󰂱" : "󰂯"})
-              (label :class "row-label" :hexpand true :halign "start" :limit-width 20 :text {dev.name})
-              (label :visible {dev.battery != ""} :class "green-text" :text {dev.battery})
-              (label :class "muted-text" :text {dev.connected ? "Connected" : (dev.paired ? "Paired" : "Pair")}))))))))
+          (box :class "list-row ${dev.connected ? 'active' : ''}" :orientation "h" :space-evenly false :spacing 6
+            (button :timeout "5s" :hexpand true
+              :onclick "~/.config/eww/scripts/bluetooth.sh --toggle-device '${dev.mac}'"
+              (box :orientation "h" :space-evenly false :spacing 8
+                (label :class "row-icon" :text {dev.connected ? "󰂱" : "󰂯"})
+                (label :class "row-label" :hexpand true :halign "start" :limit-width 18 :text {dev.name})
+                (label :visible {dev.battery != ""} :class "green-text" :text {dev.battery})
+                (label :visible {dev.codec != ""} :class "stack-badge" :text {dev.codec})
+                (label :visible {!dev.can_switch} :class "muted-text" :text {dev.connected ? "Conn" : (dev.paired ? "Paired" : "Pair")})))
+            (button :timeout "5s" :visible {dev.can_switch} :class "pill-btn"
+              :tooltip "Switch A2DP HiFi / Mic profile"
+              :onclick "~/.config/eww/scripts/bluetooth.sh --toggle-profile '${dev.mac}'"
+              {dev.mode != "" ? dev.mode : "Profile"})))))))

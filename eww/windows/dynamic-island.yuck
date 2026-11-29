@@ -2,12 +2,13 @@
 
 (defwindow dynamic_island
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "360px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "380px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-island"
-  (popup_frame :width 360
-    (eventbox :timeout "5s"
+  (box :class "popup-wrapper" :orientation "v" :space-evenly false :style "min-width: 380px;"
+    (box :class "popup-card island-liquid-card" :orientation "v" :space-evenly false
+      (eventbox :timeout "5s"
       :onhover "~/.config/eww/scripts/island-ctl.sh hover-enter"
       :onhoverlost "~/.config/eww/scripts/island-ctl.sh hover-leave"
       :onmiddleclick "~/.config/eww/scripts/media.sh --play-pause"
@@ -58,7 +59,7 @@
           (label :visible {lyrics_mode == "synced" && lyric_prev1 != ""} :class "lyric-near" :limit-width 42 :text lyric_prev1)
           (label :class "lyric-active" :wrap true :text lyric_curr)
           (label :visible {lyrics_mode == "synced" && lyric_next1 != ""} :class "lyric-near" :limit-width 42 :text lyric_next1)
-          (label :visible {lyrics_mode == "synced" && lyric_next2 != ""} :class "lyric-far" :limit-width 42 :text lyric_next2))))))
+          (label :visible {lyrics_mode == "synced" && lyric_next2 != ""} :class "lyric-far" :limit-width 42 :text lyric_next2)))))))
 
 (defwindow transient_island
   :monitor 0

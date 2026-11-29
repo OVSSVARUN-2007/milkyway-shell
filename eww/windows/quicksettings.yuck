@@ -2,16 +2,24 @@
 
 (defwindow quicksettings_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "360px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "12px" :width "380px" :anchor "top left")
   :stacking "overlay"
   :focusable true
   :namespace "eww-popup"
-  (popup_frame :width 360
+  (popup_frame :width 380
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "popup-title" :hexpand true :halign "start" :text "Control Center")
+      (button :timeout "5s" :visible {updates_count > 0} :class "pill-btn primary"
+        :tooltip "Pending updates (click to upgrade)"
+        :onclick "~/.config/eww/scripts/updates.sh --run"
+        "󰏗 ${updates_count}")
+      (button :timeout "5s" :class "icon-btn" :tooltip "Shell Settings & Keybinds"
+        :onclick "~/.config/eww/scripts/popup-toggle.sh settings" "󰘔")
       (button :timeout "5s" :class "pill-btn ${wallpaper_mode ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-wallpaper"
-        {wallpaper_mode ? "󰸉 Auto" : "󰸉 Fixed"})
+        {wallpaper_mode ? "󰸉  Auto" : "󰸉  Fixed"})
+      (button :timeout "5s" :class "icon-btn ${popup_pinned ? 'active' : ''}" :tooltip "Pin popup across workspaces"
+        :onclick "~/.config/eww/scripts/popup-toggle.sh --toggle-pin" "󰐃")
       (button :timeout "5s" :class "icon-btn"
         :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1"
         "󰅖"))
@@ -76,43 +84,49 @@
           (label :class "muted-text" :width 34 :halign "end" :text "${bright_pct}%")))
 
       ;; Bottom Circular Utility Row
-      (box :orientation "h" :space-evenly true :spacing 6
+      (box :orientation "h" :space-evenly true :spacing 5
         (button :timeout "5s" :class "qs-tile ${qs_caffeine ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-caffeine"
           (box :orientation "v" :spacing 2
             (label :class "qs-icon" :text "󰅶")
-            (label :class "muted-text" :text "Awake")))
+            (label :class "qs-tile-label" :text "Awake")))
         (button :timeout "5s" :class "qs-tile"
           :onclick "~/.config/eww/scripts/quicksettings.sh --color-picker"
           (box :orientation "v" :spacing 2
             (label :class "qs-icon" :text "󰈊")
-            (label :class "muted-text" :text "Pick")))
+            (label :class "qs-tile-label" :text "Pick")))
         (button :timeout "5s" :class "qs-tile"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --screenshot"
+          :onclick "~/.config/eww/scripts/popup-toggle.sh capture"
           (box :orientation "v" :spacing 2
             (label :class "qs-icon" :text "󰄀")
-            (label :class "muted-text" :text "Shot")))
+            (label :class "qs-tile-label" :text "Capture")))
         (button :timeout "5s" :class "qs-tile ${qs_recording ? 'danger' : ''}"
           :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-record"
           (box :orientation "v" :spacing 2
             (label :class "qs-icon" :text "󰑊")
-            (label :class "muted-text" :text {qs_recording ? "Stop" : "Rec"})))
+            (label :class "qs-tile-label" :text {qs_recording ? "Stop" : "Rec"})))
         (button :timeout "5s" :class "qs-tile"
           :onclick "~/.config/eww/scripts/productivity.sh --clipboard"
           (box :orientation "v" :spacing 2
             (label :class "qs-icon" :text "󰅍")
-            (label :class "muted-text" :text "Clip")))
+            (label :class "qs-tile-label" :text "Clip")))
         (button :timeout "5s" :class "qs-tile"
           :onclick "setsid -f ~/.config/eww/scripts/standby.sh --toggle >/dev/null 2>&1"
           (box :orientation "v" :spacing 2
             (label :class "qs-icon" :text "󰐥")
-            (label :class "muted-text" :text "StandBy"))))
+            (label :class "qs-tile-label" :text "StandBy"))))
 
-      (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/battery.sh --cycle-profile"
-        (box :orientation "h" :space-evenly false :spacing 10
-          (label :class "row-icon" :text "󰾅")
-          (label :class "row-label" :hexpand true :halign "start" :text "Power Profile")
-          (label :class "accent-text" :text bat_profile))))
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/battery.sh --cycle-profile"
+          (box :orientation "h" :space-evenly false :spacing 6
+            (label :class "row-icon" :text "󰾅")
+            (label :class "row-label" :hexpand true :halign "start" :text "Profile")
+            (label :class "accent-text" :text bat_profile)))
+        (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/popup-toggle.sh overview"
+          (box :orientation "h" :space-evenly false :spacing 6
+            (label :class "row-icon" :text "󱂬")
+            (label :class "row-label" :hexpand true :halign "start" :text "Windows")
+            (label :class "muted-text" :text "All")))))
 
     ;; Focus Profiles & Quick Tasks tab
     (box :visible {qs_tab == "focus"} :orientation "v" :space-evenly false :spacing 8
@@ -153,8 +167,9 @@
                 (label :class "${t.done ? 'green-text' : 'accent-text'}" :text {t.done ? "󰄲" : "󰄱"})
                 (label :class "row-label ${t.done ? 'muted-text' : ''}" :hexpand true :halign "start" :limit-width 30 :text {t.text})))))))
 
-    ;; Styles tab
-    (box :visible {qs_tab == "themes"} :orientation "v" :space-evenly false :spacing 8
+    ;; Styles & Palettes tab
+    (box :visible {qs_tab == "themes"} :orientation "v" :space-evenly false :spacing 7
+      (label :class "section-label" :halign "start" :text "Bar Layout Style")
       (box :orientation "h" :space-evenly true :spacing 8
         (button :timeout "5s" :class "theme-card ${active_theme == 'glassmorphism' ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/quicksettings.sh --theme glassmorphism"
@@ -194,6 +209,25 @@
           (box :orientation "h" :space-evenly false :spacing 8
             (box :class "swatch sw-dock")
             (label :class "qs-label" :text "Dock Center"))))
+
+      (label :class "section-label" :halign "start" :text "Color Palette (Mix with any Style)")
+      (box :orientation "h" :space-evenly true :spacing 5
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'style-default' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette style-default" "Default")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'catppuccin' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette catppuccin" "Mocha")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'rose-pine' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette rose-pine" "Rosé")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'tokyo-night' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette tokyo-night" "Tokyo"))
+      (box :orientation "h" :space-evenly true :spacing 5
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'nord' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette nord" "Nord")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'gruvbox' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette gruvbox" "Gruvbox")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'obsidian' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette obsidian" "Obsidian"))
+
       (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --next-theme" "Cycle Next")
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --next-theme" "Cycle Style")
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --reload" "Reload CSS")))))

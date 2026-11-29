@@ -92,6 +92,14 @@ tooltip label {
   color: @text_primary;
 }
 
+#workspaces button.empty {
+  color: @text_muted;
+}
+
+#workspaces button:not(.empty):not(.active) {
+  color: @text_primary;
+}
+
 #workspaces button.urgent {
   background: @danger_soft;
   color: @danger;
@@ -221,12 +229,48 @@ image#island-art {
 }
 
 #custom-recording.hidden,
+#custom-updates.hidden,
+#custom-submap.hidden,
 #custom-live-activity.hidden {
   background: transparent;
   border: none;
   min-width: 0;
   padding: 0;
   margin: 0;
+}
+
+#custom-submap.submap {
+  background: @accent_soft;
+  border: 1px solid @border_active;
+  border-radius: 999px;
+  padding: 1px 7px;
+  color: @accent_bright;
+  font-weight: 700;
+}
+
+#custom-submap.capslock {
+  background: @surface_alt;
+  border: 1px solid @warning;
+  border-radius: 999px;
+  padding: 1px 6px;
+  color: @warning;
+  font-weight: 700;
+}
+
+#custom-updates.pending {
+  color: @accent_bright;
+  padding: 2px 5px;
+  font-weight: 600;
+}
+
+#custom-live-activity.privacy-mic {
+  color: @warning;
+  border-color: @warning;
+}
+
+#custom-live-activity.privacy-cam {
+  color: @green;
+  border-color: @green;
 }
 
 #custom-live-activity {

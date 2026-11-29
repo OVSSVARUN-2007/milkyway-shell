@@ -2,10 +2,12 @@
 
 ;; Theme & layout state
 (defvar active_theme "floating-islands")
+(defvar active_palette "style-default")
 (defvar wallpaper_mode false)
 (defvar popup_x 120)
 (defvar popup_arrow_x 140)
 (defvar active_popup "")
+(defvar popup_pinned false)
 
 ;; Dynamic island & media state
 (defvar island_state "hidden")
@@ -77,6 +79,7 @@
 (defvar audio_mic_vol 50)
 (defvar audio_mic_muted false)
 (defvar audio_sinks_json "[]")
+(defvar audio_apps_json "[]")
 
 ;; Brightness state
 (defvar bright_pct 60)
@@ -150,6 +153,25 @@
 (defvar perf_ram_svg "/tmp/waybar-shell-ram-spark-0.svg")
 (defvar perf_procs_json "[]")
 
+;; v4.1 Productivity, Clipboard, Overview, Capture & Settings state
+(defvar updates_count 0)
+(defvar clip_query "")
+(defvar clip_items_json "[]")
+(defvar clip_shots_json "[]")
+(defvar overview_wins_json "[]")
+(defvar cap_audio false)
+(defvar cap_last_shot "")
+(defvar cfg_tab "general")
+(defvar cfg_clock_24h false)
+(defvar cfg_weather_unit "celsius")
+(defvar cfg_pomo_focus 25)
+(defvar cfg_pomo_short 5)
+(defvar cfg_trans_vol true)
+(defvar cfg_trans_bright true)
+(defvar cfg_trans_chg true)
+(defvar cfg_trans_notif true)
+(defvar cfg_keybinds_json "[]")
+
 ;; Shared compact floating popup frame (positioned via eww open --pos)
 (defwidget popup_frame [width]
   (box :class "popup-wrapper" :orientation "v" :space-evenly false :style "min-width: ${width}px;"
@@ -172,3 +194,7 @@
 (include "./windows/sysperf.yuck")
 (include "./windows/media-popup.yuck")
 (include "./windows/standby.yuck")
+(include "./windows/clipboard.yuck")
+(include "./windows/overview.yuck")
+(include "./windows/capture.yuck")
+(include "./windows/settings.yuck")

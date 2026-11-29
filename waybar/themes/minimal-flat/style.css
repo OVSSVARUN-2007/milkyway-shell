@@ -79,6 +79,14 @@ tooltip label {
   border-bottom: 2px solid @accent_bright;
 }
 
+#workspaces button.empty {
+  color: @text_muted;
+}
+
+#workspaces button:not(.empty):not(.active) {
+  color: @text_primary;
+}
+
 #workspaces button.urgent {
   color: @danger;
   border-bottom: 2px solid @danger;
@@ -203,12 +211,44 @@ image#flat-art {
 #custom-brightness.hidden,
 #custom-recording.hidden,
 #custom-weather.hidden,
+#custom-updates.hidden,
+#custom-submap.hidden,
 #custom-live-activity.hidden {
   background: transparent;
   border: none;
   min-width: 0;
   padding: 0;
   margin: 0;
+}
+
+#custom-submap.submap {
+  color: @accent_bright;
+  border-bottom: 2px solid @accent_bright;
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+#custom-submap.capslock {
+  color: @warning;
+  border-bottom: 2px solid @warning;
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+#custom-updates.pending {
+  color: @accent_bright;
+  padding: 0 5px;
+  font-weight: 600;
+}
+
+#custom-live-activity.privacy-mic {
+  color: @warning;
+  border-color: @warning;
+}
+
+#custom-live-activity.privacy-cam {
+  color: @green;
+  border-color: @green;
 }
 
 #custom-live-activity {

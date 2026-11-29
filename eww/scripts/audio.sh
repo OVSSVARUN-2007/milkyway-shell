@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# audio.sh — PipeWire/PulseAudio control via pactl/wpctl, output sink switcher, and pactl-subscribe bar stream.
+# audio.sh — PipeWire/PulseAudio control, output sink switcher, per-app stream mixer, and pactl-subscribe bar stream.
 
 set -euo pipefail
 
@@ -21,20 +21,33 @@ def icon_for_sink(s):
         return "󰡁"
     return "󰓃"
 
-out = {"vol": 0, "muted": False, "mic_vol": 0, "mic_muted": False, "sinks": [], "sink_name": ""}
+def icon_for_app(name: str):
+    n = name.lower()
+    if any(k in n for k in ("chrom", "firefox", "brave", "zen")):
+        return "󰈹"
+    if "spotify" in n:
+        return "󰓇"
+    if "discord" in n or "vesktop" in n:
+        return "󰙯"
+    if any(k in n for k in ("mpv", "vlc", "celluloid")):
+        return "󰕼"
+    return "󰎆"
+
+def extract_vol(vol_dict):
+    for ch in (vol_dict or {}).values():
+        vp = str(ch.get("value_percent", "0%")).rstrip("%")
+        if vp.isdigit():
+            return int(vp)
+    return 0
+
+out = {"vol": 0, "muted": False, "mic_vol": 0, "mic_muted": False, "sinks": [], "apps": [], "sink_name": ""}
 try:
     def_sink = subprocess.check_output(["pactl", "get-default-sink"], text=True, stderr=subprocess.DEVNULL).strip()
     def_src = subprocess.check_output(["pactl", "get-default-source"], text=True, stderr=subprocess.DEVNULL).strip()
     sinks = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sinks"], text=True, stderr=subprocess.DEVNULL))
     sources = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sources"], text=True, stderr=subprocess.DEVNULL))
     for s in sinks:
-        vols = s.get("volume", {})
-        pct = 0
-        for ch in vols.values():
-            vp = str(ch.get("value_percent", "0%")).rstrip("%")
-            if vp.isdigit():
-                pct = int(vp)
-                break
+        pct = extract_vol(s.get("volume", {}))
         is_def = (s.get("name") == def_sink)
         out["sinks"].append({
             "name": s.get("name", ""),
@@ -48,14 +61,25 @@ try:
             out["sink_name"] = s.get("description", "")
     for src in sources:
         if src.get("name") == def_src:
-            vols = src.get("volume", {})
-            for ch in vols.values():
-                vp = str(ch.get("value_percent", "0%")).rstrip("%")
-                if vp.isdigit():
-                    out["mic_vol"] = int(vp)
-                    break
+            out["mic_vol"] = extract_vol(src.get("volume", {}))
             out["mic_muted"] = bool(src.get("mute", False))
             break
+    try:
+        inputs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sink-inputs"], text=True, stderr=subprocess.DEVNULL))
+        for inp in inputs:
+            props = inp.get("properties", {})
+            app_name = props.get("application.name") or props.get("media.name") or "App Stream"
+            if app_name.lower() in ("cava", "pulseeffects", "easyeffects"):
+                continue
+            out["apps"].append({
+                "index": inp.get("index"),
+                "name": app_name,
+                "icon": icon_for_app(app_name),
+                "vol": extract_vol(inp.get("volume", {})),
+                "muted": bool(inp.get("mute", False)),
+            })
+    except Exception:
+        pass
 except Exception:
     pass
 print(json.dumps(out))
@@ -94,7 +118,8 @@ push_eww() {
     audio_muted="$(jq -r '.muted' <<<"$data")" \
     audio_mic_vol="$(jq -r '.mic_vol' <<<"$data")" \
     audio_mic_muted="$(jq -r '.mic_muted' <<<"$data")" \
-    audio_sinks_json="$(jq -c '.sinks' <<<"$data")" >/dev/null 2>&1 || true
+    audio_sinks_json="$(jq -c '.sinks' <<<"$data")" \
+    audio_apps_json="$(jq -c '.apps' <<<"$data")" >/dev/null 2>&1 || true
 }
 
 notify_transient() {
@@ -165,6 +190,17 @@ case "${1:-}" in
     ;;
   --mic-mute)
     pactl set-source-mute @DEFAULT_SOURCE@ toggle >/dev/null 2>&1 || true
+    push_eww
+    ;;
+  --app-vol)
+    IDX="${2:-}"
+    VAL="${3:-50}"
+    [[ -n "$IDX" ]] && pactl set-sink-input-volume "$IDX" "${VAL}%" >/dev/null 2>&1 || true
+    push_eww
+    ;;
+  --app-mute)
+    IDX="${2:-}"
+    [[ -n "$IDX" ]] && pactl set-sink-input-mute "$IDX" toggle >/dev/null 2>&1 || true
     push_eww
     ;;
   --set-sink)

@@ -1,12 +1,12 @@
-;; Volume & Audio Devices popup
+;; Volume, Per-App Stream Mixer & Audio Devices popup
 
 (defwindow volume_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "320px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "12px" :width "340px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 320
+  (popup_frame :width 340
     (box :class "popup-header" :orientation "h" :space-evenly false
       (label :class "popup-title" :hexpand true :halign "start" :text "Audio")
       (label :class "accent-text" :text "${audio_vol}%"))
@@ -23,6 +23,19 @@
       (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 101 :value audio_mic_vol
         :onchange "~/.config/eww/scripts/audio.sh --mic-set {}")
       (label :class "muted-text" :text "${audio_mic_vol}%"))
+
+    (box :visible {arraylength(audio_apps_json) > 0} :orientation "v" :space-evenly false :spacing 6
+      (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "App Mixer")
+      (for app in audio_apps_json
+        (box :class "slider-row" :orientation "h" :space-evenly false :spacing 8
+          (button :timeout "5s" :class "icon-btn"
+            :onclick "~/.config/eww/scripts/audio.sh --app-mute ${app.index}"
+            {app.muted ? "󰝟" : app.icon})
+          (label :class "row-label" :width 72 :halign "start" :limit-width 10 :text {app.name})
+          (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 121 :value {app.vol}
+            :onchange "~/.config/eww/scripts/audio.sh --app-vol ${app.index} {}")
+          (label :class "muted-text" :width 32 :halign "end" :text "${app.vol}%"))))
 
     (box :class "popup-divider")
     (label :class "section-label" :halign "start" :text "Output Devices")

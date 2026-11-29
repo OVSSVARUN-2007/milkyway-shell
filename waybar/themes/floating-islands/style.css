@@ -90,6 +90,15 @@ tooltip label {
   box-shadow: 0 0 8px @accent_glow;
 }
 
+#workspaces button.empty {
+  color: @text_muted;
+}
+
+#workspaces button:not(.empty):not(.active) {
+  color: @text_primary;
+  background: @surface_alt;
+}
+
 #workspaces button.urgent {
   background: @danger_soft;
   color: @danger;
@@ -154,9 +163,10 @@ image#island-art {
   min-width: 22px;
   min-height: 22px;
   padding: 0;
-  margin: 2px 3px;
+  margin: 5px 3px;
   border-radius: 999px;
   background: linear-gradient(135deg, @accent_alt, @accent);
+  box-shadow: inset 0 1px 0 @glass_highlight;
   color: @text_primary;
   font-size: 11px;
 }
@@ -250,12 +260,53 @@ image#island-art {
 #custom-brightness.hidden,
 #custom-recording.hidden,
 #custom-weather.hidden,
+#custom-updates.hidden,
+#custom-submap.hidden,
 #custom-live-activity.hidden {
   background: transparent;
   border: none;
   min-width: 0;
   padding: 0;
   margin: 0;
+}
+
+#custom-submap.submap {
+  background: @accent_soft;
+  border: 1px solid @border_active;
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin: 2px 0;
+  color: @accent_bright;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#custom-submap.capslock {
+  background: @surface_alt;
+  border: 1px solid @warning;
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin: 2px 0;
+  color: @warning;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+#custom-updates.pending {
+  color: @accent_bright;
+  padding: 2px 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#custom-live-activity.privacy-mic {
+  color: @warning;
+  border-color: @warning;
+}
+
+#custom-live-activity.privacy-cam {
+  color: @green;
+  border-color: @green;
 }
 
 #custom-live-activity {

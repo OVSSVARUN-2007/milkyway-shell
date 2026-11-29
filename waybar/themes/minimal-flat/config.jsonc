@@ -16,6 +16,7 @@
   "modules-left": [
     "custom/launcher",
     "hyprland/workspaces",
+    "custom/submap",
     "custom/div#1",
     "hyprland/window"
   ],
@@ -36,6 +37,7 @@
     "custom/cpu-icon",
     "custom/battery",
     "custom/weather",
+    "custom/updates",
     "custom/recording",
     "tray",
     "custom/quicksettings",

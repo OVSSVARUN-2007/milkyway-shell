@@ -1,0 +1,47 @@
+;; Smart Capture Toolbar popup (Region / Window / Screen shot + Screen Recorder w/ audio toggle)
+
+(defwindow capture_popup
+  :monitor 0
+  :geometry (geometry :x "0px" :y "12px" :width "350px" :anchor "top left")
+  :stacking "overlay"
+  :focusable false
+  :namespace "eww-popup"
+  (popup_frame :width 350
+    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
+      (label :class "row-icon" :text "󰄀")
+      (label :class "popup-title" :hexpand true :halign "start" :text "Capture Studio")
+      (button :timeout "5s" :class "icon-btn"
+        :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1" "󰅖"))
+
+    (label :class "section-label" :halign "start" :text "Screenshot")
+    (box :orientation "h" :space-evenly true :spacing 8
+      (button :timeout "5s" :class "theme-card" :onclick "~/.config/eww/scripts/capture.sh --shot-region"
+        (box :orientation "v" :spacing 3
+          (label :class "qs-icon" :text "󰩭")
+          (label :class "muted-text" :text "Region")))
+      (button :timeout "5s" :class "theme-card" :onclick "~/.config/eww/scripts/capture.sh --shot-window"
+        (box :orientation "v" :spacing 3
+          (label :class "qs-icon" :text "󰖯")
+          (label :class "muted-text" :text "Window")))
+      (button :timeout "5s" :class "theme-card" :onclick "~/.config/eww/scripts/capture.sh --shot-screen"
+        (box :orientation "v" :spacing 3
+          (label :class "qs-icon" :text "󰍹")
+          (label :class "muted-text" :text "Screen"))))
+
+    (box :class "popup-divider")
+    (label :class "section-label" :halign "start" :text "Screen Recording")
+    (box :orientation "h" :space-evenly false :spacing 8
+      (button :timeout "5s" :class "pill-btn ${cap_audio ? 'primary' : ''}"
+        :onclick "~/.config/eww/scripts/capture.sh --toggle-audio"
+        {cap_audio ? "󰕾  Audio On" : "󰝟  Audio Off"})
+      (button :timeout "5s" :hexpand true :class "pill-btn ${qs_recording ? 'primary' : ''}"
+        :onclick "~/.config/eww/scripts/capture.sh --toggle-record"
+        {qs_recording ? "󰓛 Stop Recording" : "󰑊 Start Recording"}))
+
+    (box :visible {cap_last_shot != ""} :orientation "v" :space-evenly false :spacing 4
+      (box :class "popup-divider")
+      (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/capture.sh --open-last"
+        (box :orientation "h" :space-evenly false :spacing 8
+          (label :class "row-icon" :text "󰋩")
+          (label :class "row-label" :hexpand true :halign "start" :text "Open Last Screenshot")
+          (label :class "accent-text" :text "󰏌"))))))

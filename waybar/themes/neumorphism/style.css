@@ -90,6 +90,14 @@ tooltip label {
   box-shadow: 2px 2px 5px @neu_dark, -1px -1px 3px @neu_light, inset 1px 1px 2px @neu_light;
 }
 
+#workspaces button.empty {
+  color: @text_muted;
+}
+
+#workspaces button:not(.empty):not(.active) {
+  color: @text_primary;
+}
+
 #workspaces button.urgent {
   background: @danger_soft;
   color: @danger;
@@ -234,6 +242,8 @@ image#island-art {
 #custom-brightness.hidden,
 #custom-recording.hidden,
 #custom-weather.hidden,
+#custom-updates.hidden,
+#custom-submap.hidden,
 #custom-live-activity.hidden {
   background: transparent;
   border: none;
@@ -241,6 +251,40 @@ image#island-art {
   min-width: 0;
   padding: 0;
   margin: 0;
+}
+
+#custom-submap.submap {
+  background: @bar_bg;
+  box-shadow: inset 2px 2px 4px @neu_dark, inset -1px -1px 3px @neu_light;
+  border-radius: 12px;
+  padding: 2px 8px;
+  margin: 2px 3px;
+  color: @accent;
+  font-weight: 700;
+}
+
+#custom-submap.capslock {
+  background: @bar_bg;
+  box-shadow: 2px 2px 4px @neu_dark, -1px -1px 3px @neu_light;
+  border-radius: 12px;
+  padding: 2px 7px;
+  margin: 2px 3px;
+  color: @warning;
+  font-weight: 700;
+}
+
+#custom-updates.pending {
+  color: @accent;
+  padding: 2px 5px;
+  font-weight: 600;
+}
+
+#custom-live-activity.privacy-mic {
+  color: @warning;
+}
+
+#custom-live-activity.privacy-cam {
+  color: @green;
 }
 
 #custom-live-activity {

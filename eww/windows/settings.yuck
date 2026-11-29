@@ -1,0 +1,63 @@
+;; In-Shell Settings & Hyprland Keybinds Cheatsheet popup
+
+(defwindow settings_popup
+  :monitor 0
+  :geometry (geometry :x "0px" :y "12px" :width "400px" :anchor "top left")
+  :stacking "overlay"
+  :focusable true
+  :namespace "eww-popup"
+  (popup_frame :width 400
+    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
+      (label :class "row-icon" :text "󰘔")
+      (label :class "popup-title" :hexpand true :halign "start" :text "Shell Settings & Keys")
+      (button :timeout "5s" :class "icon-btn"
+        :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1" "󰅖"))
+
+    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
+      (button :timeout "5s" :class "tab-btn ${cfg_tab == 'general' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/settings-ui.sh --tab general" "General")
+      (button :timeout "5s" :class "tab-btn ${cfg_tab == 'keybinds' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/settings-ui.sh --tab keybinds" "Keybinds"))
+
+    (box :visible {cfg_tab == "general"} :orientation "v" :space-evenly false :spacing 6
+      (label :class "section-label" :halign "start" :text "Clock & Weather")
+      (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/settings-ui.sh --toggle clock.format_24h"
+        (box :orientation "h" :space-evenly false :spacing 8
+          (label :class "row-label" :hexpand true :halign "start" :text "24-Hour Clock")
+          (label :class "${cfg_clock_24h ? 'green-text' : 'muted-text'}" :text {cfg_clock_24h ? "On" : "Off"})))
+      (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/weather.sh --toggle-unit; ~/.config/eww/scripts/settings-ui.sh --refresh"
+        (box :orientation "h" :space-evenly false :spacing 8
+          (label :class "row-label" :hexpand true :halign "start" :text "Temperature Unit")
+          (label :class "accent-text" :text {cfg_weather_unit == "fahrenheit" ? "°F (Imperial)" : "°C (Metric)"})))
+
+      (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "Pomodoro Durations")
+      (box :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+        (label :class "row-label" :hexpand true :halign "start" :text "Focus (min)")
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo focus -5" "-")
+        (label :class "accent-text" :width 28 :text cfg_pomo_focus)
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo focus 5" "+"))
+      (box :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+        (label :class "row-label" :hexpand true :halign "start" :text "Short Break (min)")
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo short -1" "-")
+        (label :class "accent-text" :width 28 :text cfg_pomo_short)
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo short 1" "+"))
+
+      (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "Dynamic Island Toasts")
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${cfg_trans_vol ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.volume" "Volume")
+        (button :timeout "5s" :class "pill-btn ${cfg_trans_bright ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.brightness" "Bright")
+        (button :timeout "5s" :class "pill-btn ${cfg_trans_chg ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.charger" "Charger")
+        (button :timeout "5s" :class "pill-btn ${cfg_trans_notif ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.notification" "Alerts")))
+
+    (scroll :visible {cfg_tab == "keybinds"} :vscroll true :hscroll false :height 280
+      (box :orientation "v" :space-evenly false :spacing 4
+        (for kb in cfg_keybinds_json
+          (box :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+            (label :class "stack-badge" :width 115 :halign "start" :limit-width 18 :text {kb.keys})
+            (label :class "row-label" :hexpand true :halign "start" :limit-width 32 :text {kb.action})))))))

@@ -133,31 +133,6 @@ PY
     apply_focus_profile "${2:-off}"
     ;;
   --clipboard)
-    setsid -f python3 - "$CLIP_FILE" <<'PY' >/dev/null 2>&1
-import json, subprocess, sys, time
-from pathlib import Path
-
-subprocess.run([str(Path.home() / ".config/eww/scripts/popup-toggle.sh"), "--close-all"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-time.sleep(0.25)
-p = Path(sys.argv[1])
-try:
-    items = json.loads(p.read_text(encoding="utf-8"))
-except Exception:
-    items = []
-if not items:
-    subprocess.run(["notify-send", "-u", "normal", "Clipboard", "History is empty yet."])
-    raise SystemExit
-
-labels = [item.replace("\n", " ")[:75] for item in items]
-proc = subprocess.run(
-    ["rofi", "-dmenu", "-i", "-p", "Clipboard", "-format", "i"],
-    input="\n".join(labels),
-    text=True,
-    capture_output=True,
-)
-idx = proc.stdout.strip()
-if idx.isdigit() and 0 <= int(idx) < len(items):
-    subprocess.run(["wl-copy"], input=items[int(idx)], text=True)
-PY
+    exec "$SCRIPTS_DIR/popup-toggle.sh" clipboard
     ;;
 esac
