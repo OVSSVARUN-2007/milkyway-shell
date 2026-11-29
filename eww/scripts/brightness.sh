@@ -89,17 +89,20 @@ case "${1:-}" in
     ;;
   --toggle-nightlight)
     if nightlight_on; then
-      pkill -x hyprsunset wlsunset gammastep >/dev/null 2>&1 || true
+      pkill -x hyprsunset >/dev/null 2>&1 || true
+      pkill -x wlsunset >/dev/null 2>&1 || true
+      pkill -x gammastep >/dev/null 2>&1 || true
+      hyprctl hyprsunset identity >/dev/null 2>&1 || true
     else
       if command -v hyprsunset >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
-        nohup hyprsunset -t 4200 >/dev/null 2>&1 &
+        setsid -f hyprsunset -t 4200 >/dev/null 2>&1
       elif command -v wlsunset >/dev/null 2>&1; then
-        nohup wlsunset -T 4500 >/dev/null 2>&1 &
+        setsid -f wlsunset -T 4500 >/dev/null 2>&1
       elif command -v gammastep >/dev/null 2>&1; then
-        nohup gammastep -O 4200 >/dev/null 2>&1 &
+        setsid -f gammastep -O 4200 >/dev/null 2>&1
       fi
     fi
-    sleep 0.2
+    sleep 0.25
     push_eww
     ;;
 esac
