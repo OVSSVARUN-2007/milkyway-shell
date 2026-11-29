@@ -306,7 +306,7 @@ image#island-art {
 #custom-power {
   min-width: 26px;
   min-height: 26px;
-  padding: 0;
+  padding: 2px 0 0 2px;
   margin: 3px 2px 3px 4px;
   border-radius: 10px;
   border: 1px solid @danger;

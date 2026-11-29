@@ -2,7 +2,7 @@
 
 (defwindow player_switcher
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "100%" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "260px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"

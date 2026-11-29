@@ -2,7 +2,7 @@
 
 (defwindow weather_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "100%" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "340px" :anchor "top left")
   :stacking "overlay"
   :focusable true
   :namespace "eww-popup"

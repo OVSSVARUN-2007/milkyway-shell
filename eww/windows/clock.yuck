@@ -2,7 +2,7 @@
 
 (defwindow clock_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "100%" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "316px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
