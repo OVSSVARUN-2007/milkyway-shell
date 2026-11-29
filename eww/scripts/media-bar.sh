@@ -33,7 +33,7 @@ emit() {
     --island-title)
       local combined="$title"
       [[ -n "$artist" ]] && combined="$title — $artist"
-      [[ ${#combined} -gt 20 ]] && combined="${combined:0:19}…"
+      [[ ${#combined} -gt 16 ]] && combined="${combined:0:15}…"
       jq -cn --arg text "$combined" --arg cls "$cls" --arg tip "$title — $artist" \
         '{text: $text, class: $cls, tooltip: $tip}'
       ;;
@@ -54,7 +54,7 @@ emit() {
         local idx=$(( $(date +%s) % 4 ))
         echo "{\"text\":\"${frames[$idx]}\",\"class\":\"playing\"}"
       else
-        echo '{"text":"▁▁▁▁","class":"paused"}'
+        echo '{"text":"▁▂▃▂","class":"paused"}'
       fi
       ;;
   esac

@@ -163,7 +163,7 @@
   },
 
   "custom/cpu": {
-    "format": "󰍛 CPU {}%",
+    "format": "󰍛  CPU {}%",
     "exec": "~/.config/eww/scripts/sysperf.sh --bar-cpu",
     "interval": 2,
     "return-type": "json",
@@ -171,7 +171,7 @@
   },
 
   "custom/ram": {
-    "format": "󰘚 RAM {}%",
+    "format": "󰘚  RAM {}%",
     "exec": "~/.config/eww/scripts/sysperf.sh --bar-ram",
     "interval": 2,
     "return-type": "json",

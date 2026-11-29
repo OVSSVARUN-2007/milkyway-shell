@@ -165,6 +165,10 @@ def sync_lyrics_window(state: dict):
 
 def async_track_assets(title: str, artist: str, album: str, art_url: str, duration: float):
     def worker():
+        if art_url.startswith("file://"):
+            p = Path(art_url[7:])
+            if not p.exists():
+                time.sleep(0.3)
         track_sig = f"{title}|{artist}|{album}"
         art_proc = subprocess.run(
             [str(EWW_SCRIPTS / "media-art.sh"), art_url, track_sig],

@@ -3,7 +3,7 @@
   "include": ["~/.config/waybar/config.jsonc"],
   "layer": "top",
   "position": "top",
-  "height": 40,
+  "height": 44,
   "margin-top": 8,
   "margin-left": 14,
   "margin-right": 14,
@@ -17,11 +17,12 @@
     "custom/launcher",
     "hyprland/workspaces",
     "custom/date",
-    "custom/clock",
-    "group/island-pill"
+    "custom/clock"
   ],
 
-  "modules-center": [],
+  "modules-center": [
+    "group/island-pill"
+  ],
 
   "modules-right": [
     "custom/notifications",

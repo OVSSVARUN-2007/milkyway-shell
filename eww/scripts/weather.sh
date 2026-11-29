@@ -146,7 +146,7 @@ case "${1:-}" in
     if [[ "$(jq -r '.ok' <<<"$DATA")" != "true" && "$(jq -r '.temp' <<<"$DATA")" == "--" ]]; then
       echo '{"text":"󰖐 --","class":"muted","tooltip":"Weather unavailable"}'
     else
-      jq -cn --arg text "$(jq -r '.icon + " " + .temp' <<<"$DATA")" \
+      jq -cn --arg text "$(jq -r '.icon + "  " + .temp' <<<"$DATA")" \
         --arg tip "$(jq -r '(.city // "") + " — " + .desc' <<<"$DATA")" \
         '{text: $text, class: "normal", tooltip: $tip}'
     fi
