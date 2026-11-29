@@ -41,7 +41,7 @@ current_state = {
     "liked": False,
 }
 last_track_sig = ""
-last_css_active = None
+last_css_state = None
 stop_event = threading.Event()
 
 
@@ -146,21 +146,30 @@ def ensure_island_visibility(active: bool):
                 subprocess.run(["eww", "close", "dynamic_island"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def sync_waybar_island_css(active: bool):
-    global last_css_active
-    if last_css_active is active:
-        return
-    last_css_active = active
-    if active:
-        css = (
+def render_waybar_island_css(active: bool, theme: str) -> str:
+    """Return theme-aware #island-pill / #flat-media CSS for Waybar."""
+    if not active:
+        return (
             "/* Managed automatically by media-daemon.py */\n"
-            "#island-pill {\n"
-            "  background: @surface_alt;\n"
-            "  border: 1px solid @border_active;\n"
-            "  border-radius: 999px;\n"
-            "  padding: 2px 10px 2px 4px;\n"
-            "  margin: 2px 6px;\n"
+            "#island-pill,\n"
+            "#flat-media {\n"
+            "  background: transparent;\n"
+            "  border: none;\n"
+            "  box-shadow: none;\n"
+            "  padding: 0;\n"
+            "  margin: 0;\n"
             "}\n"
+        )
+    flat_css = (
+        "#flat-media {\n"
+        "  background: transparent;\n"
+        "  border: none;\n"
+        "  border-radius: 0;\n"
+        "  padding: 0 6px;\n"
+        "  margin: 0;\n"
+        "}\n"
+        if theme in ("minimal-flat", "flat-blue")
+        else (
             "#flat-media {\n"
             "  background: @surface_alt;\n"
             "  border: 1px solid @border_active;\n"
@@ -169,24 +178,68 @@ def sync_waybar_island_css(active: bool):
             "  margin: 4px 4px;\n"
             "}\n"
         )
-    else:
-        css = (
-            "/* Managed automatically by media-daemon.py */\n"
-            "#island-pill,\n"
-            "#flat-media {\n"
-            "  background: transparent;\n"
-            "  border: none;\n"
-            "  padding: 0;\n"
-            "  margin: 0;\n"
+    )
+    if theme == "cyberpunk-neon":
+        island_css = (
+            "#island-pill {\n"
+            "  background: @surface_alt;\n"
+            "  border: 1px solid @border_active;\n"
+            "  border-radius: 3px;\n"
+            "  box-shadow: 0 0 8px @accent_glow;\n"
+            "  padding: 2px 9px 2px 4px;\n"
+            "  margin: 2px 4px;\n"
             "}\n"
         )
-    ISLAND_CSS.write_text(css, encoding="utf-8")
-    subprocess.run(["pkill", "-SIGUSR2", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif theme == "neumorphism":
+        island_css = (
+            "#island-pill {\n"
+            "  background: @bar_bg;\n"
+            "  border: none;\n"
+            "  border-radius: 14px;\n"
+            "  box-shadow: inset 2px 2px 4px @neu_dark, inset -1px -1px 3px @neu_light;\n"
+            "  padding: 2px 10px 2px 4px;\n"
+            "  margin: 2px 4px;\n"
+            "}\n"
+        )
+    elif theme in ("floating-islands", "floating-purple"):
+        island_css = (
+            "#island-pill {\n"
+            "  background: linear-gradient(155deg, @water_sheen 0%, @bar_bg 55%, @water_depth 100%);\n"
+            "  border: 1px solid @border_active;\n"
+            "  border-radius: 999px;\n"
+            "  padding: 2px 10px 2px 4px;\n"
+            "  margin: 2px 0;\n"
+            "}\n"
+        )
+    else:
+        island_css = (
+            "#island-pill {\n"
+            "  background: @surface_alt;\n"
+            "  border: 1px solid @border_active;\n"
+            "  border-radius: 999px;\n"
+            "  padding: 2px 10px 2px 4px;\n"
+            "  margin: 2px 6px;\n"
+            "}\n"
+        )
+    return "/* Managed automatically by media-daemon.py */\n" + island_css + flat_css
+
+
+def sync_waybar_island_css(active: bool, reload_waybar: bool = True):
+    global last_css_state
+    theme = read_text(THEME_FILE, "floating-islands")
+    target_state = (bool(active), theme)
+    if last_css_state == target_state:
+        return
+    last_css_state = target_state
+    ISLAND_CSS.write_text(render_waybar_island_css(bool(active), theme), encoding="utf-8")
+    if reload_waybar:
+        subprocess.run(["pkill", "-SIGUSR2", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def write_state_file(state: dict):
     STATE_JSON.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
-    changed = last_css_active is not bool(state.get("active"))
+    theme = read_text(THEME_FILE, "floating-islands")
+    changed = last_css_state != (bool(state.get("active")), theme)
     sync_waybar_island_css(bool(state.get("active")))
     if changed:
         time.sleep(0.12)
@@ -450,4 +503,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "--sync-css":
+        active = False
+        try:
+            if STATE_JSON.exists():
+                active = bool(json.loads(STATE_JSON.read_text(encoding="utf-8")).get("active"))
+        except Exception:
+            active = False
+        sync_waybar_island_css(active, reload_waybar=False)
+    else:
+        main()

@@ -42,7 +42,7 @@ refresh_all() {
   "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true
-  local rec="false" caf="false" theme="floating-purple" wp_bool="false"
+  local rec="false" caf="false" theme="floating-islands" wp_bool="false"
   is_recording && rec="true"
   is_caffeine && caf="true"
   [[ -f "$STATE_DIR/theme" ]] && theme="$(<"$STATE_DIR/theme")"
@@ -138,7 +138,7 @@ case "${1:-}" in
     ' >/dev/null 2>&1
     ;;
   --theme)
-    TARGET="${2:-floating-purple}"
+    TARGET="${2:-floating-islands}"
     setsid -f "$WAYBAR_DIR/switch-theme.sh" "$TARGET" >/dev/null 2>&1
     ;;
   --next-theme)

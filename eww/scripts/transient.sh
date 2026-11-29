@@ -18,9 +18,9 @@ PROGRESS="${5:--1}"
 
 [[ -n "$KIND" ]] || exit 0
 
-THEME="floating-purple"
+THEME="floating-islands"
 [[ -f "$THEME_FILE" ]] && THEME="$(<"$THEME_FILE")"
-[[ "$THEME" == "floating-purple" ]] || exit 0
+[[ "$THEME" != "minimal-flat" && "$THEME" != "flat-blue" ]] || exit 0
 
 ENABLED="$("$SCRIPTS_DIR/shell-config.py" --get "transients.$KIND" 2>/dev/null || echo true)"
 [[ "$ENABLED" == "true" ]] || exit 0

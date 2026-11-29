@@ -1,0 +1,298 @@
+/* Style 7: dock-center — Small centered dock pill with modules grouped tight */
+@import "colors.css";
+@import "island-state.css";
+
+* {
+  font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  min-height: 0;
+  border: none;
+  box-shadow: none;
+}
+
+window#waybar {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: @text_primary;
+}
+
+window#waybar > box {
+  background: transparent;
+}
+
+window#waybar.hidden {
+  opacity: 0;
+}
+
+.modules-center {
+  background: linear-gradient(155deg, @water_sheen 0%, @bar_bg 45%, @water_depth 100%);
+  border: 1px solid @bar_border;
+  border-radius: 999px;
+  padding: 3px 10px;
+  box-shadow: inset 0 1px 0 @glass_highlight, 0 8px 22px @bar_glow;
+  transition: background 240ms ease, border-color 240ms ease;
+}
+
+tooltip {
+  background: @surface;
+  border: 1px solid @border_active;
+  border-radius: 12px;
+  color: @text_primary;
+}
+
+tooltip label {
+  padding: 4px 8px;
+}
+
+#custom-launcher {
+  font-size: 15px;
+  color: @text_primary;
+  background: transparent;
+  padding: 0 7px 0 4px;
+  border-radius: 999px;
+  transition: color 180ms ease, background 180ms ease;
+}
+
+#custom-launcher:hover {
+  background: @accent_soft;
+  color: @accent_bright;
+}
+
+#workspaces {
+  background: @surface_alt;
+  border: 1px solid @border_subtle;
+  border-radius: 999px;
+  padding: 2px 4px;
+  margin: 2px 3px;
+}
+
+#workspaces button {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0 1px;
+  border-radius: 999px;
+  background: transparent;
+  color: @text_secondary;
+  font-weight: 600;
+  transition: all 200ms ease;
+}
+
+#workspaces button:hover {
+  background: @accent_soft;
+  color: @text_primary;
+}
+
+#workspaces button.active {
+  background: linear-gradient(135deg, @accent_alt, @accent);
+  color: @text_primary;
+}
+
+#workspaces button.urgent {
+  background: @danger_soft;
+  color: @danger;
+}
+
+#custom-clock {
+  padding: 2px 7px;
+  margin: 2px 2px;
+  border-radius: 999px;
+  color: @text_primary;
+  font-weight: 600;
+  transition: background 180ms ease;
+}
+
+#custom-clock:hover {
+  background: @surface_hover;
+}
+
+#custom-clock.pomodoro {
+  color: @accent_bright;
+}
+
+#island-pill:hover {
+  background: @surface_hover;
+}
+
+image#island-art {
+  margin-right: 6px;
+  border-radius: 999px;
+}
+
+#custom-island-title {
+  color: @text_primary;
+  font-weight: 600;
+  font-size: 11px;
+  margin-right: 5px;
+}
+
+#custom-island-prev,
+#custom-island-next {
+  color: @text_secondary;
+  font-size: 12px;
+  padding: 0 3px;
+}
+
+#custom-island-prev:hover,
+#custom-island-next:hover {
+  color: @text_primary;
+}
+
+#custom-island-play {
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 2px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, @accent_alt, @accent);
+  color: @text_primary;
+  font-size: 10px;
+}
+
+#custom-island-bars {
+  color: @accent_bright;
+  font-size: 10px;
+  letter-spacing: 1px;
+  margin-left: 5px;
+}
+
+#custom-island-bars.paused,
+#custom-island-title.paused {
+  color: @text_muted;
+}
+
+#custom-island-title.hidden,
+#custom-island-prev.hidden,
+#custom-island-play.hidden,
+#custom-island-next.hidden,
+#custom-island-bars.hidden {
+  background: transparent;
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+#custom-div-1,
+#custom-div-2,
+#custom-div-3,
+#custom-div {
+  color: @border_subtle;
+  padding: 0 3px;
+}
+
+#custom-notifications,
+#custom-volume,
+#custom-network,
+#custom-battery,
+#custom-quicksettings {
+  padding: 3px 5px;
+  margin: 2px 1px;
+  border-radius: 999px;
+  color: @text_primary;
+  transition: all 180ms ease;
+}
+
+#custom-notifications:hover,
+#custom-volume:hover,
+#custom-network:hover,
+#custom-battery:hover,
+#custom-quicksettings:hover {
+  background: @accent_soft;
+  color: @accent_bright;
+}
+
+#custom-notifications.unread {
+  color: @accent_bright;
+}
+
+#custom-notifications.dnd {
+  color: @text_muted;
+}
+
+#custom-volume.muted,
+#custom-network.disconnected {
+  color: @text_muted;
+}
+
+#custom-recording.hidden,
+#custom-live-activity.hidden {
+  background: transparent;
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+#custom-live-activity {
+  background: @surface_alt;
+  border: 1px solid @border_active;
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin: 2px 3px;
+  color: @accent_bright;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+#custom-live-activity.charging {
+  color: @green;
+  border-color: @green;
+}
+
+#custom-live-activity.recording {
+  color: @danger;
+  border-color: @danger;
+  background: @danger_soft;
+}
+
+#custom-battery {
+  color: @green;
+}
+
+#custom-battery.warning {
+  color: @warning;
+}
+
+#custom-battery.critical {
+  color: @danger;
+}
+
+#custom-recording.active {
+  color: @danger;
+  background: @danger_soft;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+#tray {
+  padding: 0 3px;
+}
+
+#tray > .passive {
+  -gtk-icon-effect: dim;
+}
+
+#tray > .needs-attention {
+  -gtk-icon-effect: highlight;
+}
+
+#custom-power {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  margin: 2px 0 2px 3px;
+  border-radius: 999px;
+  border: 1px solid @danger;
+  color: @danger;
+  background: @danger_soft;
+  font-size: 12px;
+  transition: all 180ms ease;
+}
+
+#custom-power:hover {
+  background: @danger;
+  color: @text_primary;
+}

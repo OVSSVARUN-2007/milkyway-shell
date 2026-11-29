@@ -2,12 +2,18 @@
 
 Liquid water-glass **Waybar + eww** desktop shell (v4) for Arch Linux + Hyprland, sharing one modular backend of event-driven scripts, Google Calendar `.ics` integration, productivity tools, and systemd user services.
 
-## Themes
+## Bar Styles
 
-Switch between 6 built-in themes from **Quick Settings (`󰒓`) → `Themes` tab** or via CLI (`~/.config/waybar/switch-theme.sh <theme>`):
-- **`floating-purple`** (primary): Floating pill water-glass bar (`rgba(8, 10, 18, 0.56)` + liquid sheen) with purple glow (`#8b5cf6`), workspaces 1–5 with active dot, date/clock pills, integrated **Dynamic Island** media pill (clicks open the expanded card with seekbar, synced LRCLIB lyrics, live cava bars, and album-art color tinting), notification bell, CPU/RAM, volume, brightness, Bluetooth, Wi-Fi, battery, Open-Meteo weather, tray, quick settings, and red-ring power button.
-- **`flat-blue`**: Full-width dark water-glass bar (`#4f6bff` -> `#7c5cff`), workspaces 1–5, active window with app icon, centered `Date | Time` pill, right-aligned media pill (circular album art, track title, green bars) opening the **Media Popup**, CPU icon opening live **System Performance**, and all shared popups restyled via theme variables.
-- Additional palettes: **`floating-blue`**, **`flat-purple`**, **`emerald-glass`**, **`crimson-glass`**, **`black-glass`** (smoked translucent black glass), and **`black-theme`** (deep matte black).
+Switch between 7 distinct Waybar + eww bar styles from **Quick Settings (`󰒓`) → `Styles` tab** or via CLI (`~/.config/waybar/switch-theme.sh <style>`):
+- **`glassmorphism`**: Translucent frosted pills, soft blur, and thin light borders (`Catppuccin` / `Tokyo Night`).
+- **`liquid-glass`**: Apple-style Liquid Glass with specular top-edge highlight, soft inner glow, and rounded capsule pills (`Rosé Pine` / `Dracula`).
+- **`floating-islands`** (default): Separate grouped floating pills on a completely transparent bar (`Dynamic Island` center, grouped sys & status islands).
+- **`neumorphism`**: Soft inner and outer tactile bevel shadows on a same-color `Nord` surface.
+- **`cyberpunk-neon`**: Dark sharp-edged bar with neon cyan-magenta borders and HUD glow (`Dracula` / `Tokyo Night`).
+- **`minimal-flat`**: Thin `32px` full-width flat bar with crisp text and icons only — no pill boxes (`Gruvbox` / `Nord`).
+- **`dock-center`**: Compact centered dock pill with essential modules grouped tight (`Catppuccin`).
+
+Backward-compatible aliases (`floating-purple` -> `floating-islands`, `flat-blue` -> `minimal-flat`) are preserved in `switch-theme.sh`.
 
 ---
 
@@ -66,25 +72,26 @@ Inside `waybar-eww.conf`:
 
 ## Usage
 
-### Theme Switching
+### Style Switching
 ```bash
-# Built-in themes (floating black-glass & flat full-width variants)
-~/.config/waybar/switch-theme.sh floating-purple --fixed
-~/.config/waybar/switch-theme.sh flat-blue --fixed
-~/.config/waybar/switch-theme.sh floating-blue --fixed
-~/.config/waybar/switch-theme.sh flat-purple --fixed
-~/.config/waybar/switch-theme.sh emerald-glass --fixed
-~/.config/waybar/switch-theme.sh crimson-glass --fixed
+# 7 Built-in Bar Styles
+~/.config/waybar/switch-theme.sh glassmorphism --fixed
+~/.config/waybar/switch-theme.sh liquid-glass --fixed
+~/.config/waybar/switch-theme.sh floating-islands --fixed
+~/.config/waybar/switch-theme.sh neumorphism --fixed
+~/.config/waybar/switch-theme.sh cyberpunk-neon --fixed
+~/.config/waybar/switch-theme.sh minimal-flat --fixed
+~/.config/waybar/switch-theme.sh dock-center --fixed
 ```
-You can also switch themes and toggle **Wallpaper Color Mode** directly from the **Quick Settings** popup!
+You can also switch styles and toggle **Wallpaper Color Mode** directly from **Quick Settings → `Styles` tab**!
 
 ### Wallpaper Color Mode
 ```bash
 # Enable dynamic colors from current hyprpaper/cached wallpaper (uses matugen -> pywal -> ImageMagick/Pillow)
-~/.config/waybar/switch-theme.sh floating-purple --wallpaper
+~/.config/waybar/switch-theme.sh glassmorphism --wallpaper
 
 # Or specify a wallpaper path explicitly
-~/.config/waybar/switch-theme.sh flat-blue --wallpaper /path/to/wallpaper.jpg
+~/.config/waybar/switch-theme.sh liquid-glass --wallpaper /path/to/wallpaper.jpg
 ```
 To auto-update colors whenever your wallpaper setter changes the wallpaper, call:
 ```bash
@@ -156,9 +163,7 @@ Created automatically on first run with these defaults:
   config.jsonc                 # Shared Waybar module definitions
   colors.css                   # Generated shared CSS variables
   switch-theme.sh              # Theme & wallpaper-palette switcher
-  themes/
-    floating-purple/           # Theme A config.jsonc + style.css
-    flat-blue/                 # Theme B config.jsonc + style.css
+  themes/                      # 7 Bar Styles (glassmorphism, liquid-glass, floating-islands, neumorphism, cyberpunk-neon, minimal-flat, dock-center)
   scripts/                     # generate-colors, extract-accent, launcher, power-menu, reload, hypr-ipc-watcher, start-shell, wallpaper-hook
 
 ~/.config/eww/

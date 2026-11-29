@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# generate-colors.sh — Generates shared colors.css (Waybar) and colors.scss (eww)
-# from fixed theme palettes or from a wallpaper via matugen / pywal / fallback.
+# generate-colors.sh — Generates shared colors.css (Waybar) and colors.scss (eww) for the 7 bar styles
+# and optional --wallpaper adaptive palette (with wallpaper-luminance glass adaptation).
 
 set -euo pipefail
 
@@ -16,7 +16,7 @@ WALLPAPER_PATH=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --theme)
-      THEME="${2:-floating-purple}"
+      THEME="${2:-floating-islands}"
       shift 2
       ;;
     --wallpaper)
@@ -38,11 +38,16 @@ if [[ -z "$THEME" ]]; then
   if [[ -f "$STATE_DIR/theme" ]]; then
     THEME="$(<"$STATE_DIR/theme")"
   else
-    THEME="floating-purple"
+    THEME="floating-islands"
   fi
 fi
 
-# Detect current wallpaper if --wallpaper was passed without an explicit path
+# Backward-compatible aliases
+case "$THEME" in
+  floating-purple) THEME="floating-islands" ;;
+  flat-blue) THEME="minimal-flat" ;;
+esac
+
 detect_wallpaper() {
   if [[ -n "$WALLPAPER_PATH" && -f "$WALLPAPER_PATH" ]]; then
     echo "$WALLPAPER_PATH"
@@ -77,166 +82,204 @@ detect_wallpaper() {
   return 1
 }
 
-# Set fixed palette defaults per theme (floating-* and flat-* share layouts with distinct palettes)
 set_fixed_palette() {
   local t="$1"
-  BAR_BG="rgba(12, 10, 24, 0.80)"
-  BAR_BG_ALT="rgba(18, 14, 34, 0.86)"
-  SURFACE="rgba(13, 11, 26, 0.86)"
-  SURFACE_ALT="rgba(255, 255, 255, 0.05)"
-  SURFACE_HOVER="rgba(255, 255, 255, 0.11)"
-  GLASS_HIGHLIGHT="rgba(255, 255, 255, 0.12)"
-  WATER_SHEEN="rgba(28, 22, 52, 0.72)"
-  WATER_RIM="rgba(155, 118, 255, 0.34)"
-  WATER_DEPTH="rgba(8, 7, 18, 0.88)"
-  BORDER_SUBTLE="rgba(255, 255, 255, 0.10)"
-  GREEN="#22c55e"
-  WARNING="#f59e0b"
-  DANGER="#ef4444"
-  DANGER_SOFT="rgba(239, 68, 68, 0.20)"
+  GREEN="#a6e3a1"
+  WARNING="#f9e2af"
+  DANGER="#f38ba8"
+  DANGER_SOFT="rgba(243, 139, 168, 0.20)"
+  GLASS_HIGHLIGHT="rgba(255, 255, 255, 0.16)"
+  WATER_SHEEN="rgba(255, 255, 255, 0.08)"
+  WATER_RIM="rgba(255, 255, 255, 0.18)"
+  WATER_DEPTH="rgba(12, 14, 24, 0.80)"
+  CARD_RADIUS="20px"
+  NEU_LIGHT="rgba(255, 255, 255, 0.07)"
+  NEU_DARK="rgba(0, 0, 0, 0.45)"
 
   case "$t" in
-    flat-blue)
-      THEME_STYLE="flat"
-      BAR_BG="rgba(9, 12, 24, 0.84)"
-      BAR_BG_ALT="rgba(14, 19, 38, 0.90)"
-      BAR_BORDER="rgba(104, 130, 255, 0.32)"
-      BAR_GLOW="rgba(79, 107, 255, 0.22)"
-      SURFACE="rgba(10, 13, 26, 0.88)"
-      SURFACE_ALT="rgba(255, 255, 255, 0.05)"
-      SURFACE_HOVER="rgba(255, 255, 255, 0.11)"
-      WATER_SHEEN="rgba(18, 25, 52, 0.78)"
-      WATER_RIM="rgba(104, 130, 255, 0.30)"
-      WATER_DEPTH="rgba(7, 9, 20, 0.92)"
-      BORDER_ACTIVE="rgba(124, 92, 255, 0.68)"
-      TEXT_PRIMARY="#eef2ff"
-      TEXT_SECONDARY="#a5b4fc"
-      TEXT_MUTED="#7988b4"
-      ACCENT="#4f6bff"
-      ACCENT_ALT="#7c5cff"
-      ACCENT_BRIGHT="#8b9eff"
-      ACCENT_SOFT="rgba(79, 107, 255, 0.24)"
-      ACCENT_GLOW="rgba(124, 92, 255, 0.45)"
+    glassmorphism)
+      # Catppuccin Mocha / Tokyo Night translucent glass
+      THEME_STYLE="glassmorphism"
+      BAR_BG="rgba(24, 24, 37, 0.58)"
+      BAR_BG_ALT="rgba(30, 30, 46, 0.68)"
+      BAR_BORDER="rgba(205, 214, 244, 0.18)"
+      BAR_GLOW="rgba(137, 180, 250, 0.20)"
+      SURFACE="rgba(24, 24, 37, 0.72)"
+      SURFACE_ALT="rgba(205, 214, 244, 0.07)"
+      SURFACE_HOVER="rgba(205, 214, 244, 0.14)"
+      WATER_SHEEN="rgba(205, 214, 244, 0.10)"
+      WATER_RIM="rgba(205, 214, 244, 0.20)"
+      WATER_DEPTH="rgba(17, 17, 27, 0.78)"
+      BORDER_SUBTLE="rgba(205, 214, 244, 0.14)"
+      BORDER_ACTIVE="rgba(137, 180, 250, 0.65)"
+      TEXT_PRIMARY="#cdd6f4"
+      TEXT_SECONDARY="#bac2de"
+      TEXT_MUTED="#7f849c"
+      ACCENT="#89b4fa"
+      ACCENT_ALT="#b4befe"
+      ACCENT_BRIGHT="#cba6f7"
+      ACCENT_SOFT="rgba(137, 180, 250, 0.22)"
+      ACCENT_GLOW="rgba(180, 190, 254, 0.42)"
+      CARD_RADIUS="18px"
       ;;
-    flat-purple)
-      THEME_STYLE="flat"
-      BAR_BORDER="rgba(168, 130, 255, 0.36)"
-      BAR_GLOW="rgba(139, 92, 246, 0.28)"
-      BORDER_ACTIVE="rgba(168, 85, 247, 0.70)"
-      TEXT_PRIMARY="#f3f0ff"
-      TEXT_SECONDARY="#c4b5fd"
-      TEXT_MUTED="#8e82b4"
-      ACCENT="#8b5cf6"
-      ACCENT_ALT="#a855f7"
-      ACCENT_BRIGHT="#c084fc"
-      ACCENT_SOFT="rgba(139, 92, 246, 0.24)"
-      ACCENT_GLOW="rgba(168, 85, 247, 0.48)"
+    liquid-glass)
+      # Apple-style Liquid Glass — Rosé Pine / Dracula luminous specular edge
+      THEME_STYLE="liquid-glass"
+      BAR_BG="rgba(25, 23, 36, 0.52)"
+      BAR_BG_ALT="rgba(31, 29, 46, 0.64)"
+      BAR_BORDER="rgba(255, 255, 255, 0.26)"
+      BAR_GLOW="rgba(235, 188, 186, 0.24)"
+      SURFACE="rgba(25, 23, 36, 0.66)"
+      SURFACE_ALT="rgba(255, 255, 255, 0.08)"
+      SURFACE_HOVER="rgba(255, 255, 255, 0.16)"
+      GLASS_HIGHLIGHT="rgba(255, 255, 255, 0.34)"
+      WATER_SHEEN="rgba(255, 255, 255, 0.16)"
+      WATER_RIM="rgba(255, 255, 255, 0.30)"
+      WATER_DEPTH="rgba(18, 16, 28, 0.72)"
+      BORDER_SUBTLE="rgba(255, 255, 255, 0.18)"
+      BORDER_ACTIVE="rgba(235, 188, 186, 0.78)"
+      TEXT_PRIMARY="#e0def4"
+      TEXT_SECONDARY="#c4a7e7"
+      TEXT_MUTED="#908caa"
+      ACCENT="#c4a7e7"
+      ACCENT_ALT="#ebbcba"
+      ACCENT_BRIGHT="#f6c177"
+      ACCENT_SOFT="rgba(196, 167, 231, 0.24)"
+      ACCENT_GLOW="rgba(235, 188, 186, 0.45)"
+      CARD_RADIUS="24px"
       ;;
-    floating-blue)
-      THEME_STYLE="floating"
-      BAR_BG="rgba(8, 12, 22, 0.56)"
-      BAR_BG_ALT="rgba(14, 20, 36, 0.68)"
-      BAR_BORDER="rgba(56, 189, 248, 0.36)"
-      BAR_GLOW="rgba(59, 130, 246, 0.28)"
-      SURFACE="rgba(9, 13, 24, 0.68)"
-      SURFACE_ALT="rgba(255, 255, 255, 0.06)"
-      SURFACE_HOVER="rgba(255, 255, 255, 0.13)"
-      BORDER_ACTIVE="rgba(56, 189, 248, 0.70)"
-      TEXT_PRIMARY="#eff6ff"
-      TEXT_SECONDARY="#93c5fd"
-      TEXT_MUTED="#7390b8"
-      ACCENT="#3b82f6"
-      ACCENT_ALT="#06b6d4"
-      ACCENT_BRIGHT="#38bdf8"
-      ACCENT_SOFT="rgba(59, 130, 246, 0.24)"
-      ACCENT_GLOW="rgba(56, 189, 248, 0.45)"
+    neumorphism)
+      # Nord soft same-color tactile surface with light/dark bevel shadows
+      THEME_STYLE="neumorphism"
+      BAR_BG="#2e3440"
+      BAR_BG_ALT="#323946"
+      BAR_BORDER="#3b4252"
+      BAR_GLOW="rgba(0, 0, 0, 0.45)"
+      SURFACE="#2e3440"
+      SURFACE_ALT="#343b48"
+      SURFACE_HOVER="#3b4252"
+      GLASS_HIGHLIGHT="rgba(255, 255, 255, 0.08)"
+      WATER_SHEEN="#343b48"
+      WATER_RIM="#3b4252"
+      WATER_DEPTH="#292e39"
+      NEU_LIGHT="rgba(255, 255, 255, 0.07)"
+      NEU_DARK="rgba(15, 18, 24, 0.65)"
+      BORDER_SUBTLE="rgba(255, 255, 255, 0.05)"
+      BORDER_ACTIVE="#88c0d0"
+      TEXT_PRIMARY="#eceff4"
+      TEXT_SECONDARY="#d8dee9"
+      TEXT_MUTED="#81a1c1"
+      ACCENT="#88c0d0"
+      ACCENT_ALT="#81a1c1"
+      ACCENT_BRIGHT="#8fbcbb"
+      ACCENT_SOFT="rgba(136, 192, 208, 0.20)"
+      ACCENT_GLOW="rgba(136, 192, 208, 0.35)"
+      GREEN="#a3be8c"
+      WARNING="#ebcb8b"
+      DANGER="#bf616a"
+      DANGER_SOFT="rgba(191, 97, 106, 0.22)"
+      CARD_RADIUS="18px"
       ;;
-    emerald-glass)
-      THEME_STYLE="floating"
-      BAR_BG="rgba(7, 14, 13, 0.56)"
-      BAR_BG_ALT="rgba(12, 22, 20, 0.68)"
-      BAR_BORDER="rgba(52, 211, 153, 0.36)"
-      BAR_GLOW="rgba(16, 185, 129, 0.26)"
-      SURFACE="rgba(8, 15, 14, 0.68)"
-      SURFACE_ALT="rgba(255, 255, 255, 0.06)"
-      SURFACE_HOVER="rgba(255, 255, 255, 0.13)"
-      BORDER_ACTIVE="rgba(52, 211, 153, 0.70)"
-      TEXT_PRIMARY="#ecfdf5"
-      TEXT_SECONDARY="#a7f3d0"
-      TEXT_MUTED="#6fa390"
-      ACCENT="#10b981"
-      ACCENT_ALT="#059669"
-      ACCENT_BRIGHT="#34d399"
-      ACCENT_SOFT="rgba(16, 185, 129, 0.24)"
-      ACCENT_GLOW="rgba(52, 211, 153, 0.45)"
+    cyberpunk-neon)
+      # Tokyo Night / Dracula sharp neon edges & cyan-magenta glow
+      THEME_STYLE="cyberpunk-neon"
+      BAR_BG="rgba(10, 11, 22, 0.90)"
+      BAR_BG_ALT="rgba(18, 16, 36, 0.94)"
+      BAR_BORDER="#00f0ff"
+      BAR_GLOW="rgba(0, 240, 255, 0.35)"
+      SURFACE="rgba(11, 12, 24, 0.92)"
+      SURFACE_ALT="rgba(24, 20, 48, 0.85)"
+      SURFACE_HOVER="rgba(44, 24, 72, 0.90)"
+      GLASS_HIGHLIGHT="rgba(0, 240, 255, 0.35)"
+      WATER_SHEEN="rgba(255, 42, 133, 0.14)"
+      WATER_RIM="#00f0ff"
+      WATER_DEPTH="rgba(8, 8, 18, 0.96)"
+      BORDER_SUBTLE="rgba(0, 240, 255, 0.35)"
+      BORDER_ACTIVE="#ff2a85"
+      TEXT_PRIMARY="#e6faff"
+      TEXT_SECONDARY="#7dcfff"
+      TEXT_MUTED="#7a82aa"
+      ACCENT="#00f0ff"
+      ACCENT_ALT="#ff2a85"
+      ACCENT_BRIGHT="#ff79c6"
+      ACCENT_SOFT="rgba(0, 240, 255, 0.18)"
+      ACCENT_GLOW="rgba(255, 42, 133, 0.55)"
+      GREEN="#50fa7b"
+      WARNING="#f1fa8c"
+      DANGER="#ff5555"
+      DANGER_SOFT="rgba(255, 85, 85, 0.22)"
+      CARD_RADIUS="6px"
       ;;
-    crimson-glass)
-      THEME_STYLE="floating"
-      BAR_BG="rgba(14, 8, 12, 0.56)"
-      BAR_BG_ALT="rgba(24, 12, 18, 0.68)"
-      BAR_BORDER="rgba(251, 113, 133, 0.38)"
-      BAR_GLOW="rgba(244, 63, 94, 0.28)"
-      SURFACE="rgba(16, 9, 13, 0.68)"
-      SURFACE_ALT="rgba(255, 255, 255, 0.06)"
-      SURFACE_HOVER="rgba(255, 255, 255, 0.13)"
-      BORDER_ACTIVE="rgba(251, 113, 133, 0.72)"
-      TEXT_PRIMARY="#fff1f2"
-      TEXT_SECONDARY="#fecdd3"
-      TEXT_MUTED="#a67582"
-      ACCENT="#f43f5e"
-      ACCENT_ALT="#e11d48"
-      ACCENT_BRIGHT="#fb7185"
-      ACCENT_SOFT="rgba(244, 63, 94, 0.24)"
-      ACCENT_GLOW="rgba(251, 113, 133, 0.45)"
+    minimal-flat)
+      # Gruvbox / Nord ultra-clean thin flat bar, text & icons only
+      THEME_STYLE="minimal-flat"
+      BAR_BG="rgba(29, 32, 33, 0.92)"
+      BAR_BG_ALT="rgba(40, 40, 40, 0.94)"
+      BAR_BORDER="rgba(235, 219, 178, 0.12)"
+      BAR_GLOW="rgba(0, 0, 0, 0.30)"
+      SURFACE="rgba(34, 37, 38, 0.94)"
+      SURFACE_ALT="rgba(60, 56, 54, 0.72)"
+      SURFACE_HOVER="rgba(80, 73, 69, 0.85)"
+      GLASS_HIGHLIGHT="rgba(235, 219, 178, 0.08)"
+      WATER_SHEEN="rgba(40, 40, 40, 0.92)"
+      WATER_RIM="rgba(235, 219, 178, 0.14)"
+      WATER_DEPTH="rgba(29, 32, 33, 0.96)"
+      BORDER_SUBTLE="rgba(235, 219, 178, 0.12)"
+      BORDER_ACTIVE="#83a598"
+      TEXT_PRIMARY="#ebdbb2"
+      TEXT_SECONDARY="#d5c4a1"
+      TEXT_MUTED="#928374"
+      ACCENT="#83a598"
+      ACCENT_ALT="#8ec07c"
+      ACCENT_BRIGHT="#fabd2f"
+      ACCENT_SOFT="rgba(131, 165, 152, 0.20)"
+      ACCENT_GLOW="rgba(131, 165, 152, 0.35)"
+      GREEN="#b8bb26"
+      WARNING="#fabd2f"
+      DANGER="#fb4934"
+      DANGER_SOFT="rgba(251, 73, 52, 0.20)"
+      CARD_RADIUS="10px"
       ;;
-    black-glass)
-      THEME_STYLE="floating"
-      BAR_BG="rgba(4, 4, 7, 0.58)"
-      BAR_BG_ALT="rgba(10, 10, 14, 0.70)"
-      BAR_BORDER="rgba(255, 255, 255, 0.20)"
-      BAR_GLOW="rgba(255, 255, 255, 0.12)"
-      SURFACE="rgba(6, 6, 10, 0.70)"
-      SURFACE_ALT="rgba(255, 255, 255, 0.07)"
-      SURFACE_HOVER="rgba(255, 255, 255, 0.14)"
-      WATER_SHEEN="rgba(255, 255, 255, 0.10)"
-      WATER_RIM="rgba(255, 255, 255, 0.22)"
-      WATER_DEPTH="rgba(3, 3, 6, 0.78)"
-      BORDER_ACTIVE="rgba(244, 244, 245, 0.55)"
-      TEXT_PRIMARY="#fafafa"
-      TEXT_SECONDARY="#d4d4d8"
-      TEXT_MUTED="#8c8c96"
-      ACCENT="#a1a1aa"
-      ACCENT_ALT="#e4e4e7"
-      ACCENT_BRIGHT="#ffffff"
-      ACCENT_SOFT="rgba(255, 255, 255, 0.14)"
-      ACCENT_GLOW="rgba(255, 255, 255, 0.25)"
-      ;;
-    black-theme|black)
-      THEME_STYLE="floating"
-      BAR_BG="rgba(4, 4, 6, 0.94)"
-      BAR_BG_ALT="rgba(8, 8, 10, 0.96)"
-      BAR_BORDER="rgba(255, 255, 255, 0.14)"
-      BAR_GLOW="rgba(0, 0, 0, 0.50)"
-      SURFACE="rgba(6, 6, 8, 0.95)"
-      SURFACE_ALT="rgba(20, 20, 24, 0.88)"
-      SURFACE_HOVER="rgba(34, 34, 40, 0.92)"
-      WATER_SHEEN="rgba(12, 12, 16, 0.94)"
-      WATER_RIM="rgba(255, 255, 255, 0.15)"
-      WATER_DEPTH="rgba(3, 3, 5, 0.98)"
-      BORDER_ACTIVE="rgba(228, 228, 231, 0.48)"
-      TEXT_PRIMARY="#f4f4f5"
-      TEXT_SECONDARY="#a1a1aa"
-      TEXT_MUTED="#71717a"
-      ACCENT="#71717a"
-      ACCENT_ALT="#d4d4d8"
-      ACCENT_BRIGHT="#f4f4f5"
-      ACCENT_SOFT="rgba(255, 255, 255, 0.11)"
-      ACCENT_GLOW="rgba(255, 255, 255, 0.18)"
+    dock-center)
+      # Catppuccin Mocha tight centered dock pill
+      THEME_STYLE="dock-center"
+      BAR_BG="rgba(24, 24, 37, 0.84)"
+      BAR_BG_ALT="rgba(30, 30, 46, 0.90)"
+      BAR_BORDER="rgba(203, 166, 247, 0.34)"
+      BAR_GLOW="rgba(203, 166, 247, 0.24)"
+      SURFACE="rgba(24, 24, 37, 0.88)"
+      SURFACE_ALT="rgba(49, 50, 68, 0.65)"
+      SURFACE_HOVER="rgba(69, 71, 90, 0.80)"
+      WATER_SHEEN="rgba(49, 50, 68, 0.72)"
+      WATER_RIM="rgba(203, 166, 247, 0.36)"
+      WATER_DEPTH="rgba(17, 17, 27, 0.92)"
+      BORDER_SUBTLE="rgba(205, 214, 244, 0.12)"
+      BORDER_ACTIVE="#cba6f7"
+      TEXT_PRIMARY="#cdd6f4"
+      TEXT_SECONDARY="#bac2de"
+      TEXT_MUTED="#7f849c"
+      ACCENT="#cba6f7"
+      ACCENT_ALT="#89b4fa"
+      ACCENT_BRIGHT="#f5c2e7"
+      ACCENT_SOFT="rgba(203, 166, 247, 0.22)"
+      ACCENT_GLOW="rgba(203, 166, 247, 0.42)"
+      CARD_RADIUS="20px"
       ;;
     *)
-      THEME_STYLE="floating"
-      BAR_BORDER="rgba(168, 130, 255, 0.36)"
-      BAR_GLOW="rgba(139, 92, 246, 0.28)"
+      # floating-islands (default — separate grouped pills on a transparent bar)
+      THEME_STYLE="floating-islands"
+      BAR_BG="rgba(14, 12, 26, 0.82)"
+      BAR_BG_ALT="rgba(22, 18, 40, 0.88)"
+      BAR_BORDER="rgba(139, 92, 246, 0.38)"
+      BAR_GLOW="rgba(139, 92, 246, 0.26)"
+      SURFACE="rgba(14, 12, 26, 0.86)"
+      SURFACE_ALT="rgba(28, 22, 52, 0.76)"
+      SURFACE_HOVER="rgba(46, 36, 82, 0.86)"
+      GLASS_HIGHLIGHT="rgba(255, 255, 255, 0.14)"
+      WATER_SHEEN="rgba(30, 24, 56, 0.78)"
+      WATER_RIM="rgba(155, 118, 255, 0.36)"
+      WATER_DEPTH="rgba(10, 8, 20, 0.90)"
+      BORDER_SUBTLE="rgba(255, 255, 255, 0.10)"
       BORDER_ACTIVE="rgba(168, 85, 247, 0.70)"
       TEXT_PRIMARY="#f3f0ff"
       TEXT_SECONDARY="#c4b5fd"
@@ -246,6 +289,11 @@ set_fixed_palette() {
       ACCENT_BRIGHT="#c084fc"
       ACCENT_SOFT="rgba(139, 92, 246, 0.24)"
       ACCENT_GLOW="rgba(168, 85, 247, 0.48)"
+      GREEN="#22c55e"
+      WARNING="#f59e0b"
+      DANGER="#ef4444"
+      DANGER_SOFT="rgba(239, 68, 68, 0.20)"
+      CARD_RADIUS="20px"
       ;;
   esac
 }
@@ -273,32 +321,10 @@ apply_wallpaper_palette() {
       r=$((16#${b:1:2}))
       g=$((16#${b:3:2}))
       bl=$((16#${b:5:2}))
-      BAR_BG="rgba($r, $g, $bl, 0.84)"
-      SURFACE="rgba($r, $g, $bl, 0.90)"
-    fi
-  elif command -v wal >/dev/null 2>&1; then
-    wal -i "$img" -n -s -t -q 2>/dev/null || true
-    if [[ -f "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json" ]] && command -v jq >/dev/null 2>&1; then
-      local wbg wacc walt
-      wbg="$(jq -r '.special.background // empty' "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json")"
-      wacc="$(jq -r '.colors.color4 // .colors.color5 // empty' "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json")"
-      walt="$(jq -r '.colors.color5 // .colors.color6 // empty' "${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json")"
-      if [[ "$wacc" =~ ^#[0-9a-fA-F]{6}$ ]]; then
-        ACCENT="$wacc"
-        ACCENT_ALT="${walt:-$wacc}"
-        ACCENT_BRIGHT="$wacc"
-      fi
-      if [[ "$wbg" =~ ^#[0-9a-fA-F]{6}$ ]]; then
-        local r g bl
-        r=$((16#${wbg:1:2}))
-        g=$((16#${wbg:3:2}))
-        bl=$((16#${wbg:5:2}))
-        BAR_BG="rgba($r, $g, $bl, 0.84)"
-        SURFACE="rgba($r, $g, $bl, 0.90)"
-      fi
+      BAR_BG="rgba($r, $g, $bl, 0.78)"
+      SURFACE="rgba($r, $g, $bl, 0.86)"
     fi
   elif [[ -x "$WAYBAR_DIR/scripts/extract-accent.py" ]]; then
-    # Vibrant HSV-filtered palette extraction fallback (Pillow or ImageMagick)
     local hex
     hex="$("$WAYBAR_DIR/scripts/extract-accent.py" "$img" 2>/dev/null || true)"
     if [[ "$hex" =~ ^#[0-9a-fA-F]{6}$ ]]; then
@@ -308,7 +334,6 @@ apply_wallpaper_palette() {
     fi
   fi
 
-  # Recompute derived alpha colors + wallpaper-luminance adaptive glass opacity
   local glass_a="0.72"
   local surf_a="0.78"
   if command -v magick >/dev/null 2>&1; then
@@ -318,17 +343,18 @@ apply_wallpaper_palette() {
       glass_a="0.86"
       surf_a="0.90"
     elif awk "BEGIN{exit !($lum < 0.25)}"; then
-      glass_a="0.62"
-      surf_a="0.70"
+      glass_a="0.60"
+      surf_a="0.68"
     fi
   fi
+
   if [[ "$ACCENT" =~ ^#[0-9a-fA-F]{6}$ ]]; then
     local ar ag ab
     ar=$((16#${ACCENT:1:2}))
     ag=$((16#${ACCENT:3:2}))
     ab=$((16#${ACCENT:5:2}))
-    BAR_BG="rgba(10, 10, 18, $glass_a)"
-    SURFACE="rgba(12, 12, 22, $surf_a)"
+    BAR_BG="rgba(14, 14, 24, $glass_a)"
+    SURFACE="rgba(16, 16, 28, $surf_a)"
     BAR_BORDER="rgba($ar, $ag, $ab, 0.42)"
     BAR_GLOW="rgba($ar, $ag, $ab, 0.28)"
     WATER_RIM="rgba($ar, $ag, $ab, 0.36)"
@@ -348,9 +374,8 @@ if [[ "$WALLPAPER_MODE" -eq 1 ]]; then
   fi
 fi
 
-# Write Waybar colors.css
 cat > "$WAYBAR_DIR/colors.css" <<EOF
-/* Generated by generate-colors.sh — theme: $THEME (wallpaper_mode=$WALLPAPER_MODE) */
+/* Generated by generate-colors.sh — style: $THEME (wallpaper_mode=$WALLPAPER_MODE) */
 @define-color bar_bg $BAR_BG;
 @define-color bar_bg_alt $BAR_BG_ALT;
 @define-color bar_border $BAR_BORDER;
@@ -362,6 +387,8 @@ cat > "$WAYBAR_DIR/colors.css" <<EOF
 @define-color water_sheen $WATER_SHEEN;
 @define-color water_rim $WATER_RIM;
 @define-color water_depth $WATER_DEPTH;
+@define-color neu_light $NEU_LIGHT;
+@define-color neu_dark $NEU_DARK;
 @define-color border_subtle $BORDER_SUBTLE;
 @define-color border_active $BORDER_ACTIVE;
 @define-color text_primary $TEXT_PRIMARY;
@@ -378,11 +405,11 @@ cat > "$WAYBAR_DIR/colors.css" <<EOF
 @define-color danger_soft $DANGER_SOFT;
 EOF
 
-# Write eww colors.scss
 cat > "$EWW_DIR/colors.scss" <<EOF
-// Generated by generate-colors.sh — theme: $THEME (wallpaper_mode=$WALLPAPER_MODE)
+// Generated by generate-colors.sh — style: $THEME (wallpaper_mode=$WALLPAPER_MODE)
 \$theme-name: "$THEME";
 \$theme-style: "$THEME_STYLE";
+\$card-radius: $CARD_RADIUS;
 \$bar-bg: $BAR_BG;
 \$bar-bg-alt: $BAR_BG_ALT;
 \$bar-border: $BAR_BORDER;
@@ -409,19 +436,17 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$warning: $WARNING;
 \$danger: $DANGER;
 \$danger-soft: $DANGER_SOFT;
-\$swatch-purple: #8b5cf6;
-\$swatch-blue: #4f6bff;
-\$swatch-cyan: #38bdf8;
-\$swatch-emerald: #10b981;
-\$swatch-crimson: #f43f5e;
-\$swatch-black-glass: #d4d4d8;
-\$swatch-black: #18181b;
+\$swatch-glass: #89b4fa;
+\$swatch-liquid: #ebbcba;
+\$swatch-islands: #8b5cf6;
+\$swatch-neu: #88c0d0;
+\$swatch-cyber: #00f0ff;
+\$swatch-minimal: #fabd2f;
+\$swatch-dock: #cba6f7;
 EOF
 
-# Ensure dynamic album-art tint file exists so SCSS import never fails
 if [[ ! -f "$EWW_DIR/colors-art.scss" ]]; then
   cat > "$EWW_DIR/colors-art.scss" <<EOF
-// Dynamic album-art tint (updated automatically on track change)
 \$art-accent: \$accent;
 \$art-accent-glow: \$accent-glow;
 \$art-accent-soft: \$accent-soft;

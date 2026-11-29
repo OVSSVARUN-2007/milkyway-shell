@@ -41,7 +41,7 @@ window {
 .popup-card {
   background: linear-gradient(145deg, $water-sheen 0%, $surface 32%, $water-depth 100%);
   border: 1px solid $water-rim;
-  border-radius: 22px;
+  border-radius: $card-radius;
   padding: 14px;
   box-shadow: inset 0 1px 0 $glass-highlight, inset 0 -1px 0 $border-subtle, 0 14px 36px $bar-glow;
   transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -436,13 +436,13 @@ window {
   min-width: 12px;
   min-height: 12px;
   border-radius: 999px;
-  &.sw-purple { background: $swatch-purple; }
-  &.sw-blue { background: $swatch-blue; }
-  &.sw-cyan { background: $swatch-cyan; }
-  &.sw-emerald { background: $swatch-emerald; }
-  &.sw-crimson { background: $swatch-crimson; }
-  &.sw-black-glass { background: $swatch-black-glass; }
-  &.sw-black { background: $swatch-black; border: 1px solid $border-subtle; }
+  &.sw-glass { background: $swatch-glass; }
+  &.sw-liquid { background: $swatch-liquid; }
+  &.sw-islands { background: $swatch-islands; }
+  &.sw-neu { background: $swatch-neu; }
+  &.sw-cyber { background: $swatch-cyber; }
+  &.sw-minimal { background: $swatch-minimal; }
+  &.sw-dock { background: $swatch-dock; }
 }
 
 // iOS Control Center Bento & Notification Stacks & StandBy

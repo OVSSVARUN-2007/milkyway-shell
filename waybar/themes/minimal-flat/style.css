@@ -1,0 +1,261 @@
+/* Style 6: minimal-flat — One thin flat bar, no pill boxes, text and icons only */
+@import "colors.css";
+@import "island-state.css";
+
+* {
+  font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  min-height: 0;
+  border: none;
+  box-shadow: none;
+}
+
+window#waybar {
+  background: @bar_bg;
+  border-bottom: 1px solid @border_subtle;
+  border-radius: 0;
+  color: @text_primary;
+  transition: background 220ms ease;
+}
+
+window#waybar > box {
+  background: transparent;
+  padding: 0 8px;
+}
+
+window#waybar.hidden {
+  opacity: 0;
+}
+
+tooltip {
+  background: @surface;
+  border: 1px solid @border_active;
+  border-radius: 8px;
+  color: @text_primary;
+}
+
+tooltip label {
+  padding: 4px 8px;
+}
+
+#custom-launcher {
+  font-size: 15px;
+  color: @text_primary;
+  background: transparent;
+  padding: 0 10px 0 4px;
+  transition: color 180ms ease;
+}
+
+#custom-launcher:hover {
+  color: @accent_bright;
+}
+
+#workspaces {
+  background: transparent;
+  padding: 0 2px;
+}
+
+#workspaces button {
+  min-width: 22px;
+  min-height: 28px;
+  padding: 0 5px;
+  margin: 0 1px;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 2px solid transparent;
+  color: @text_muted;
+  font-weight: 600;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+#workspaces button:hover {
+  color: @text_primary;
+}
+
+#workspaces button.active {
+  color: @accent_bright;
+  border-bottom: 2px solid @accent_bright;
+}
+
+#workspaces button.urgent {
+  color: @danger;
+  border-bottom: 2px solid @danger;
+}
+
+#custom-div-1,
+#custom-div-2,
+#custom-div-3,
+#custom-div {
+  color: @border_subtle;
+  padding: 0 4px;
+}
+
+#window {
+  color: @text_secondary;
+  padding: 0 6px;
+}
+
+#custom-flat-datetime {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 8px;
+  color: @text_primary;
+  font-weight: 600;
+  transition: color 180ms ease;
+}
+
+#custom-flat-datetime:hover {
+  color: @accent_bright;
+}
+
+#flat-media {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 6px;
+  margin: 0;
+}
+
+#flat-media:hover {
+  background: transparent;
+}
+
+image#flat-art {
+  margin-right: 6px;
+  border-radius: 4px;
+}
+
+#custom-flat-media-title {
+  color: @text_primary;
+  font-weight: 500;
+  margin-right: 6px;
+}
+
+#custom-flat-media-bars {
+  color: @accent;
+  font-size: 11px;
+}
+
+#custom-flat-media-bars.paused,
+#custom-flat-media-title.paused {
+  color: @text_muted;
+}
+
+#custom-flat-media-title.hidden,
+#custom-flat-media-bars.hidden {
+  background: transparent;
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+#custom-notifications,
+#custom-volume,
+#custom-brightness,
+#custom-bluetooth,
+#custom-network,
+#custom-cpu-icon,
+#custom-battery,
+#custom-weather,
+#custom-quicksettings,
+#custom-power {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 5px;
+  margin: 0 1px;
+  color: @text_primary;
+  transition: color 180ms ease;
+}
+
+#custom-notifications:hover,
+#custom-volume:hover,
+#custom-brightness:hover,
+#custom-bluetooth:hover,
+#custom-network:hover,
+#custom-cpu-icon:hover,
+#custom-battery:hover,
+#custom-weather:hover,
+#custom-quicksettings:hover {
+  color: @accent_bright;
+}
+
+#custom-notifications.unread {
+  color: @accent_bright;
+}
+
+#custom-notifications.dnd {
+  color: @text_muted;
+}
+
+#custom-volume.muted,
+#custom-bluetooth.off,
+#custom-network.disconnected {
+  color: @text_muted;
+}
+
+#custom-brightness.hidden,
+#custom-recording.hidden,
+#custom-weather.hidden,
+#custom-live-activity.hidden {
+  background: transparent;
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+#custom-live-activity {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid @accent;
+  border-radius: 0;
+  padding: 0 6px;
+  margin: 0 4px;
+  color: @accent_bright;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#custom-live-activity.charging {
+  color: @green;
+  border-color: @green;
+}
+
+#custom-live-activity.recording {
+  color: @danger;
+  border-color: @danger;
+}
+
+#custom-battery {
+  color: @green;
+}
+
+#custom-battery.warning {
+  color: @warning;
+}
+
+#custom-battery.critical {
+  color: @danger;
+}
+
+#custom-recording.active {
+  color: @danger;
+  padding: 0 5px;
+}
+
+#tray {
+  padding: 0 4px;
+}
+
+#custom-power {
+  color: @text_secondary;
+  padding: 0 4px;
+}
+
+#custom-power:hover {
+  color: @danger;
+}

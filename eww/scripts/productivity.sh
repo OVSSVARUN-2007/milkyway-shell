@@ -50,8 +50,8 @@ apply_focus_profile() {
         "$SCRIPTS_DIR/clock-tools.py" --pomo-reset >/dev/null 2>&1 || true
         "$SCRIPTS_DIR/clock-tools.py" --pomo-toggle >/dev/null 2>&1 || true
         "$SCRIPTS_DIR/battery.sh" --set-profile balanced >/dev/null 2>&1 || true
-        setsid -f "$WAYBAR_DIR/switch-theme.sh" black-glass >/dev/null 2>&1
-        notify-send -u normal "Focus: Work" "DND + Pomodoro + Balanced + Black Glass" >/dev/null 2>&1 || true
+        setsid -f "$WAYBAR_DIR/switch-theme.sh" minimal-flat >/dev/null 2>&1
+        notify-send -u normal "Focus: Work" "DND + Pomodoro + Balanced + Minimal Flat" >/dev/null 2>&1 || true
         ;;
       deep)
         "$SCRIPTS_DIR/clock-tools.py" --pomo-reset >/dev/null 2>&1 || true
@@ -63,8 +63,8 @@ apply_focus_profile() {
       gaming)
         [[ ! -f /tmp/waybar-shell-caffeine.pid ]] && "$SCRIPTS_DIR/quicksettings.sh" --toggle-caffeine >/dev/null 2>&1 || true
         "$SCRIPTS_DIR/battery.sh" --set-profile performance >/dev/null 2>&1 || true
-        setsid -f "$WAYBAR_DIR/switch-theme.sh" crimson-glass >/dev/null 2>&1
-        notify-send -u normal "Focus: Gaming" "DND + Caffeine + Performance + Crimson Glass" >/dev/null 2>&1 || true
+        setsid -f "$WAYBAR_DIR/switch-theme.sh" cyberpunk-neon >/dev/null 2>&1
+        notify-send -u normal "Focus: Gaming" "DND + Caffeine + Performance + Cyberpunk Neon" >/dev/null 2>&1 || true
         ;;
     esac
   fi

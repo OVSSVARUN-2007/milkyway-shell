@@ -57,8 +57,8 @@ def set_bar_hidden(hide: bool):
         subprocess.run(["pkill", "-SIGUSR1", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         subprocess.run(["pkill", "-SIGUSR1", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        # Re-open dynamic island on focused monitor if Theme A & media active
-        if read_text(THEME_FILE, "floating-purple") == "floating-purple":
+        # Re-open dynamic island on focused monitor if island-pill style & media active
+        if read_text(THEME_FILE, "floating-islands") not in ("minimal-flat", "flat-blue"):
             try:
                 st = json.loads(Path("/tmp/waybar-shell-media.json").read_text())
                 if st.get("active"):
@@ -80,7 +80,7 @@ def sync_focus_and_fullscreen():
     set_bar_hidden(is_fs)
 
     # Move dynamic island to newly focused monitor when focus changes
-    if not is_fs and mon and mon != prev_mon and read_text(THEME_FILE, "floating-purple") == "floating-purple":
+    if not is_fs and mon and mon != prev_mon and read_text(THEME_FILE, "floating-islands") not in ("minimal-flat", "flat-blue"):
         if shutil.which("eww"):
             wins = subprocess.run(["eww", "active-windows"], capture_output=True, text=True).stdout
             if "dynamic_island" in wins:

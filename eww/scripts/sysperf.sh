@@ -130,16 +130,19 @@ hist["cpu"] = (hist.get("cpu", []) + [cpu_pct])[-24:]
 hist["ram"] = (hist.get("ram", []) + [ram_pct])[-24:]
 hist_file.write_text(json.dumps(hist))
 
-theme = "floating-purple"
+theme = "floating-islands"
 if (state_dir / "theme").exists():
     theme = (state_dir / "theme").read_text().strip()
 PALETTES = {
-    "flat-blue": ("#637bff", "79, 107, 255"),
-    "floating-blue": ("#38bdf8", "56, 189, 248"),
-    "emerald-glass": ("#34d399", "16, 185, 129"),
-    "crimson-glass": ("#fb7185", "244, 63, 94"),
-    "black-glass": ("#e4e4e7", "228, 228, 231"),
-    "black-theme": ("#d4d4d8", "212, 212, 216"),
+    "glassmorphism": ("#89b4fa", "137, 180, 250"),
+    "liquid-glass": ("#ebbcba", "235, 188, 186"),
+    "floating-islands": ("#a855f7", "168, 85, 247"),
+    "floating-purple": ("#a855f7", "168, 85, 247"),
+    "neumorphism": ("#88c0d0", "136, 192, 208"),
+    "cyberpunk-neon": ("#00f0ff", "0, 240, 255"),
+    "minimal-flat": ("#83a598", "131, 165, 152"),
+    "flat-blue": ("#83a598", "131, 165, 152"),
+    "dock-center": ("#cba6f7", "203, 166, 247"),
 }
 stroke, fill_rgb = PALETTES.get(theme, ("#a855f7", "168, 85, 247"))
 

@@ -1,0 +1,43 @@
+// Style 4: neumorphism — Soft inner and outer shadows, same-color Nord surface
+{
+  "include": ["~/.config/waybar/config.jsonc"],
+  "layer": "top",
+  "position": "top",
+  "height": 46,
+  "margin-top": 8,
+  "margin-left": 14,
+  "margin-right": 14,
+  "margin-bottom": 0,
+  "spacing": 4,
+  "exclusive": true,
+  "gtk-layer-shell": true,
+  "fixed-center": false,
+
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/workspaces",
+    "custom/date",
+    "custom/clock"
+  ],
+
+  "modules-center": [
+    "group/island-pill",
+    "custom/live-activity"
+  ],
+
+  "modules-right": [
+    "custom/notifications",
+    "custom/cpu",
+    "custom/ram",
+    "custom/volume",
+    "custom/brightness",
+    "custom/bluetooth",
+    "custom/network",
+    "custom/battery",
+    "custom/weather",
+    "custom/recording",
+    "tray",
+    "custom/quicksettings",
+    "custom/power"
+  ]
+}

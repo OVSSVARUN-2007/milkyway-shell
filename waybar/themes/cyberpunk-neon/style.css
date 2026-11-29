@@ -1,0 +1,338 @@
+/* Style 5: cyberpunk-neon — Sharp HUD corners, neon borders and cyan-magenta glow */
+@import "colors.css";
+@import "island-state.css";
+
+* {
+  font-family: "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", "Inter", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  min-height: 0;
+  border: none;
+  box-shadow: none;
+}
+
+window#waybar {
+  background: linear-gradient(90deg, @water_depth 0%, @bar_bg 50%, @bar_bg_alt 100%);
+  border: 1.5px solid @bar_border;
+  border-radius: 3px;
+  box-shadow: 0 0 12px @bar_glow, inset 0 1px 0 @glass_highlight;
+  color: @text_primary;
+  transition: background 220ms ease, border-color 220ms ease;
+}
+
+window#waybar > box {
+  background: transparent;
+  padding: 2px 8px;
+}
+
+window#waybar.hidden {
+  opacity: 0;
+}
+
+tooltip {
+  background: @surface;
+  border: 1.5px solid @bar_border;
+  border-radius: 4px;
+  box-shadow: 0 0 10px @bar_glow;
+  color: @text_primary;
+}
+
+tooltip label {
+  padding: 4px 8px;
+}
+
+#custom-launcher {
+  font-size: 15px;
+  color: @accent;
+  background: @surface_alt;
+  border: 1px solid @border_subtle;
+  border-radius: 3px;
+  padding: 0 9px;
+  margin: 2px 4px 2px 0;
+  transition: all 180ms ease;
+}
+
+#custom-launcher:hover {
+  background: @accent_soft;
+  border-color: @border_active;
+  color: @accent_bright;
+  box-shadow: 0 0 8px @accent_glow;
+}
+
+#workspaces {
+  background: @surface_alt;
+  border: 1px solid @border_subtle;
+  border-radius: 3px;
+  padding: 2px 4px;
+  margin: 2px 4px 2px 0;
+}
+
+#workspaces button {
+  min-width: 24px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0 2px;
+  border-radius: 2px;
+  background: transparent;
+  color: @text_muted;
+  font-weight: 700;
+  transition: all 180ms ease;
+}
+
+#workspaces button:hover {
+  background: @accent_soft;
+  color: @text_primary;
+}
+
+#workspaces button.active {
+  background: @accent_soft;
+  border: 1px solid @border_active;
+  color: @accent_bright;
+  box-shadow: 0 0 8px @accent_glow;
+}
+
+#workspaces button.urgent {
+  background: @danger_soft;
+  border: 1px solid @danger;
+  color: @danger;
+}
+
+#custom-date,
+#custom-clock {
+  background: @surface_alt;
+  border: 1px solid @border_subtle;
+  border-radius: 3px;
+  padding: 3px 9px;
+  margin: 2px 3px;
+  color: @text_secondary;
+  transition: all 180ms ease;
+}
+
+#custom-clock {
+  color: @accent;
+  border-color: @border_subtle;
+}
+
+#custom-date:hover,
+#custom-clock:hover {
+  background: @surface_hover;
+  border-color: @border_active;
+  color: @text_primary;
+}
+
+#custom-clock.pomodoro {
+  border-color: @border_active;
+  color: @accent_bright;
+  box-shadow: 0 0 8px @accent_glow;
+}
+
+#island-pill {
+  border-radius: 3px;
+}
+
+#island-pill:hover {
+  background: @surface_hover;
+}
+
+image#island-art {
+  margin-right: 7px;
+  border-radius: 3px;
+}
+
+#custom-island-title {
+  color: @text_primary;
+  font-weight: 600;
+  font-size: 11px;
+  margin-right: 6px;
+}
+
+#custom-island-prev,
+#custom-island-next {
+  color: @text_secondary;
+  font-size: 12px;
+  padding: 0 4px;
+}
+
+#custom-island-prev:hover,
+#custom-island-next:hover {
+  color: @accent_bright;
+}
+
+#custom-island-play {
+  min-width: 22px;
+  min-height: 20px;
+  padding: 0;
+  margin: 2px 3px;
+  border-radius: 2px;
+  border: 1px solid @border_active;
+  background: @accent_soft;
+  color: @accent_bright;
+  font-size: 11px;
+}
+
+#custom-island-bars {
+  color: @accent;
+  font-size: 11px;
+  letter-spacing: 1px;
+  margin-left: 6px;
+}
+
+#custom-island-bars.paused,
+#custom-island-title.paused {
+  color: @text_muted;
+}
+
+#custom-island-title.hidden,
+#custom-island-prev.hidden,
+#custom-island-play.hidden,
+#custom-island-next.hidden,
+#custom-island-bars.hidden {
+  background: transparent;
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+#custom-div-1,
+#custom-div-2,
+#custom-div-3,
+#custom-div {
+  color: @border_active;
+  padding: 0 3px;
+}
+
+#custom-notifications,
+#custom-cpu,
+#custom-ram,
+#custom-volume,
+#custom-brightness,
+#custom-bluetooth,
+#custom-network,
+#custom-battery,
+#custom-weather,
+#custom-quicksettings {
+  padding: 3px 5px;
+  margin: 2px 1px;
+  border-radius: 2px;
+  color: @text_primary;
+  transition: all 180ms ease;
+}
+
+#custom-notifications:hover,
+#custom-cpu:hover,
+#custom-ram:hover,
+#custom-volume:hover,
+#custom-brightness:hover,
+#custom-bluetooth:hover,
+#custom-network:hover,
+#custom-battery:hover,
+#custom-weather:hover,
+#custom-quicksettings:hover {
+  background: @surface_hover;
+  color: @accent;
+}
+
+#custom-notifications.unread {
+  color: @accent_bright;
+}
+
+#custom-notifications.dnd {
+  color: @text_muted;
+}
+
+#custom-cpu,
+#custom-ram {
+  color: @text_secondary;
+}
+
+#custom-volume.muted,
+#custom-bluetooth.off,
+#custom-network.disconnected {
+  color: @text_muted;
+}
+
+#custom-brightness.hidden,
+#custom-recording.hidden,
+#custom-weather.hidden,
+#custom-live-activity.hidden {
+  background: transparent;
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+#custom-live-activity {
+  background: @surface_alt;
+  border: 1px solid @border_active;
+  border-radius: 3px;
+  padding: 2px 9px;
+  margin: 2px 4px;
+  color: @accent_bright;
+  box-shadow: 0 0 8px @accent_glow;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#custom-live-activity.charging {
+  color: @green;
+  border-color: @green;
+}
+
+#custom-live-activity.recording {
+  color: @danger;
+  border-color: @danger;
+  background: @danger_soft;
+}
+
+#custom-battery {
+  color: @green;
+}
+
+#custom-battery.warning {
+  color: @warning;
+}
+
+#custom-battery.critical {
+  color: @danger;
+}
+
+#custom-recording.active {
+  color: @danger;
+  background: @danger_soft;
+  border: 1px solid @danger;
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+
+#tray {
+  padding: 0 4px;
+}
+
+#tray > .passive {
+  -gtk-icon-effect: dim;
+}
+
+#tray > .needs-attention {
+  -gtk-icon-effect: highlight;
+}
+
+#custom-power {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  margin: 3px 2px 3px 4px;
+  border-radius: 3px;
+  border: 1px solid @danger;
+  color: @danger;
+  background: @danger_soft;
+  font-size: 13px;
+  transition: all 180ms ease;
+}
+
+#custom-power:hover {
+  background: @danger;
+  color: @text_primary;
+  box-shadow: 0 0 8px @danger;
+}

@@ -1,0 +1,37 @@
+// Style 7: dock-center — Small centered pill with essential modules grouped tight
+{
+  "include": ["~/.config/waybar/config.jsonc"],
+  "layer": "top",
+  "position": "top",
+  "height": 42,
+  "margin-top": 8,
+  "margin-left": 14,
+  "margin-right": 14,
+  "margin-bottom": 0,
+  "spacing": 2,
+  "exclusive": true,
+  "gtk-layer-shell": true,
+  "fixed-center": true,
+
+  "modules-left": [],
+
+  "modules-center": [
+    "custom/launcher",
+    "hyprland/workspaces",
+    "custom/div#1",
+    "custom/clock",
+    "group/island-pill",
+    "custom/live-activity",
+    "custom/div#2",
+    "custom/notifications",
+    "custom/volume",
+    "custom/network",
+    "custom/battery",
+    "custom/recording",
+    "tray",
+    "custom/quicksettings",
+    "custom/power"
+  ],
+
+  "modules-right": []
+}

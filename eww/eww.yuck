@@ -1,7 +1,7 @@
 ;; eww.yuck — Shared state variables, listeners, reusable popup frame, and window includes.
 
 ;; Theme & layout state
-(defvar active_theme "floating-purple")
+(defvar active_theme "floating-islands")
 (defvar wallpaper_mode false)
 (defvar popup_x 120)
 (defvar popup_arrow_x 140)

@@ -13,7 +13,7 @@ WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 
-THEME="floating-purple"
+THEME="floating-islands"
 [[ -f "$STATE_DIR/theme" ]] && THEME="$(<"$STATE_DIR/theme")"
 [[ -e "$WAYBAR_DIR/active-config.jsonc" ]] || "$WAYBAR_DIR/switch-theme.sh" "$THEME" >/dev/null 2>&1 || true
 

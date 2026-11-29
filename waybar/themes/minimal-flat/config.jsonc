@@ -1,0 +1,45 @@
+// Style 6: minimal-flat — One thin full-width bar, no pills, crisp text and icons only
+{
+  "include": ["~/.config/waybar/config.jsonc"],
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "margin-bottom": 0,
+  "spacing": 4,
+  "exclusive": true,
+  "gtk-layer-shell": true,
+  "fixed-center": true,
+
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/workspaces",
+    "custom/div#1",
+    "hyprland/window"
+  ],
+
+  "modules-center": [
+    "custom/flat-datetime",
+    "custom/live-activity"
+  ],
+
+  "modules-right": [
+    "group/flat-media",
+    "custom/notifications",
+    "custom/div#2",
+    "custom/volume",
+    "custom/brightness",
+    "custom/bluetooth",
+    "custom/network",
+    "custom/cpu-icon",
+    "custom/battery",
+    "custom/weather",
+    "custom/recording",
+    "tray",
+    "custom/quicksettings",
+    "custom/div#3",
+    "custom/power"
+  ]
+}

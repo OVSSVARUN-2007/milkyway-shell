@@ -22,7 +22,7 @@
       (button :timeout "5s" :class "tab-btn ${qs_tab == 'focus' ? 'active' : ''}"
         :onclick "~/.config/eww/scripts/quicksettings.sh --tab focus" "Focus")
       (button :timeout "5s" :class "tab-btn ${qs_tab == 'themes' ? 'active' : ''}"
-        :onclick "~/.config/eww/scripts/quicksettings.sh --tab themes" "Themes"))
+        :onclick "~/.config/eww/scripts/quicksettings.sh --tab themes" "Styles"))
 
     ;; iOS Control Center Bento Layout
     (box :visible {qs_tab == "controls"} :orientation "v" :space-evenly false :spacing 10
@@ -153,52 +153,47 @@
                 (label :class "${t.done ? 'green-text' : 'accent-text'}" :text {t.done ? "󰄲" : "󰄱"})
                 (label :class "row-label ${t.done ? 'muted-text' : ''}" :hexpand true :halign "start" :limit-width 30 :text {t.text})))))))
 
-    ;; Themes tab
+    ;; Styles tab
     (box :visible {qs_tab == "themes"} :orientation "v" :space-evenly false :spacing 8
       (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "theme-card ${active_theme == 'floating-purple' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-purple"
+        (button :timeout "5s" :class "theme-card ${active_theme == 'glassmorphism' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme glassmorphism"
           (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-purple")
-            (label :class "qs-label" :text "Float Purple")))
-        (button :timeout "5s" :class "theme-card ${active_theme == 'flat-blue' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-blue"
+            (box :class "swatch sw-glass")
+            (label :class "qs-label" :text "Glassmorphism")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'liquid-glass' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme liquid-glass"
           (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-blue")
-            (label :class "qs-label" :text "Flat Blue"))))
+            (box :class "swatch sw-liquid")
+            (label :class "qs-label" :text "Liquid Glass"))))
       (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "theme-card ${active_theme == 'floating-blue' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-blue"
+        (button :timeout "5s" :class "theme-card ${active_theme == 'floating-islands' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-islands"
           (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-cyan")
-            (label :class "qs-label" :text "Float Blue")))
-        (button :timeout "5s" :class "theme-card ${active_theme == 'flat-purple' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-purple"
+            (box :class "swatch sw-islands")
+            (label :class "qs-label" :text "Floating Islands")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'neumorphism' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme neumorphism"
           (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-purple")
-            (label :class "qs-label" :text "Flat Purple"))))
+            (box :class "swatch sw-neu")
+            (label :class "qs-label" :text "Neumorphism"))))
       (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "theme-card ${active_theme == 'emerald-glass' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme emerald-glass"
+        (button :timeout "5s" :class "theme-card ${active_theme == 'cyberpunk-neon' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme cyberpunk-neon"
           (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-emerald")
-            (label :class "qs-label" :text "Emerald")))
-        (button :timeout "5s" :class "theme-card ${active_theme == 'crimson-glass' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme crimson-glass"
+            (box :class "swatch sw-cyber")
+            (label :class "qs-label" :text "Cyberpunk Neon")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'minimal-flat' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme minimal-flat"
           (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-crimson")
-            (label :class "qs-label" :text "Crimson"))))
+            (box :class "swatch sw-minimal")
+            (label :class "qs-label" :text "Minimal Flat"))))
       (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "theme-card ${active_theme == 'black-glass' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme black-glass"
+        (button :timeout "5s" :class "theme-card ${active_theme == 'dock-center' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme dock-center"
           (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-black-glass")
-            (label :class "qs-label" :text "Black Glass")))
-        (button :timeout "5s" :class "theme-card ${active_theme == 'black-theme' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme black-theme"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-black")
-            (label :class "qs-label" :text "Black"))))
+            (box :class "swatch sw-dock")
+            (label :class "qs-label" :text "Dock Center"))))
       (box :orientation "h" :space-evenly true :spacing 8
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --next-theme" "Cycle Next")
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --reload" "Reload CSS")))))
