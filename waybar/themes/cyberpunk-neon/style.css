@@ -173,9 +173,10 @@ image#island-art {
 }
 
 #custom-island-bars {
+  font-family: "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", monospace;
   color: @accent;
   font-size: 11px;
-  letter-spacing: 1px;
+  letter-spacing: 0px;
   margin-left: 6px;
 }
 
@@ -321,10 +322,11 @@ image#island-art {
 }
 
 #custom-power {
-  min-width: 24px;
-  min-height: 24px;
-  padding: 1px 0 0 1px;
-  margin: 3px 2px 3px 4px;
+  font-family: "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", monospace;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 1px 0 0 0;
+  margin: 4px 2px 4px 4px;
   border-radius: 3px;
   border: 1px solid @danger;
   color: @danger;

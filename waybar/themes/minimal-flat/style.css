@@ -135,8 +135,10 @@ image#flat-art {
 }
 
 #custom-flat-media-bars {
+  font-family: "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", monospace;
   color: @accent;
   font-size: 11px;
+  letter-spacing: 0px;
 }
 
 #custom-flat-media-bars.paused,

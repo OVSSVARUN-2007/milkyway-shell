@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# cava.sh — Streams JSON bar heights from cava ONLY while media is Playing using zero per-frame subprocesses.
+# cava.sh — Streams smooth 30 FPS JSON bar heights from cava while media is Playing.
 
 set -euo pipefail
 
 STATE_JSON="/tmp/waybar-shell-media.json"
 CAVA_CONF="/tmp/waybar-shell-cava.conf"
-IDLE_BARS='[4,6,4,8,5,7,4,6,5,4]'
+IDLE_BARS='[4,6,8,10,7,9,6,8,5,4]'
 
 cat > "$CAVA_CONF" <<'EOF'
 [general]
-framerate = 14
+framerate = 30
 bars = 10
 sensitivity = 100
 
@@ -26,8 +26,9 @@ bar_delimiter = 59
 frame_delimiter = 10
 
 [smoothing]
-monstercat = 1
-noise_reduction = 78
+monstercat = 1.5
+waves = 1
+noise_reduction = 86
 EOF
 
 is_playing() {
@@ -46,9 +47,22 @@ while true; do
   cava -p "$CAVA_CONF" 2>/dev/null | awk -F';' '
     {
       if (NF < 10) next;
+      maxv = 0;
+      for (i = 1; i <= 10; i++) {
+        raw = ($i + 0);
+        if (raw > maxv) maxv = raw;
+      }
+      t += 0.22;
       out = "[";
       for (i = 1; i <= 10; i++) {
-        v = ($i + 0) + 3;
+        target = ($i + 0) + 3;
+        if (maxv == 0) {
+          # Subtle flowing wave during silent breaks while track is Playing
+          target = int(6 + 4.5 * sin(t + i * 0.65) + 0.5);
+        }
+        if (s[i] == 0) s[i] = target;
+        s[i] = 0.42 * target + 0.58 * s[i];
+        v = int(s[i] + 0.5);
         if (v < 3) v = 3;
         if (v > 25) v = 25;
         out = out (i > 1 ? "," : "") v;
@@ -73,5 +87,5 @@ while true; do
   done
   wait "$AWK_PID" 2>/dev/null || true
   echo "$IDLE_BARS"
-  sleep 0.4
+  sleep 0.3
 done
