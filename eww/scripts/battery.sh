@@ -14,13 +14,27 @@ get_battery_json() {
 import json, shutil, subprocess
 from pathlib import Path
 
-out = {"present": False, "pct": 100, "state": "Unknown", "charging": False, "time_left": "", "profile": "balanced"}
+out = {"present": False, "pct": 100, "state": "Unknown", "charging": False, "plugged": False, "time_left": "", "profile": "balanced"}
 bats = sorted(Path("/sys/class/power_supply").glob("BAT*"))
 if not bats:
     print(json.dumps(out))
     raise SystemExit
 
+# Check if any Mains or USB charger is online (covers BAT1="Not charging" at 99% or charge-limit)
+ac_online = False
+for psy in Path("/sys/class/power_supply").iterdir():
+    if psy.name.startswith("BAT"):
+        continue
+    try:
+        online_f = psy / "online"
+        if online_f.exists() and online_f.read_text().strip() == "1":
+            ac_online = True
+            break
+    except Exception:
+        pass
+
 out["present"] = True
+out["plugged"] = ac_online
 bat = bats[0]
 try:
     out["pct"] = int((bat / "capacity").read_text().strip())
@@ -28,8 +42,8 @@ except Exception:
     pass
 try:
     st = (bat / "status").read_text().strip()
-    out["state"] = st
-    out["charging"] = st in ("Charging", "Full")
+    out["state"] = "Plugged In" if (ac_online and st == "Not charging") else st
+    out["charging"] = ac_online or (st in ("Charging", "Full"))
 except Exception:
     pass
 
@@ -147,7 +161,15 @@ push_eww() {
 case "${1:-}" in
   --bar)
     emit_bar
-    if command -v upower >/dev/null 2>&1; then
+    if command -v udevadm >/dev/null 2>&1; then
+      udevadm monitor --udev --subsystem-match=power_supply 2>/dev/null | while IFS= read -r line; do
+        if [[ "$line" == *"UDEV"* ]]; then
+          check_alerts
+          emit_bar
+          push_eww
+        fi
+      done
+    elif command -v upower >/dev/null 2>&1; then
       upower --monitor 2>/dev/null | while IFS= read -r line; do
         if [[ "$line" == *"device changed"* || "$line" == *"BAT"* || "$line" == *"AC"* ]]; then
           check_alerts

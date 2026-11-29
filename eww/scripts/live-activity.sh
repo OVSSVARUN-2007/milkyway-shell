@@ -52,12 +52,23 @@ if clock_p.exists():
     except Exception:
         pass
 
-# 3. Fast Charging Live Activity (only when actively Charging < 99%)
+# 3. Fast Charging Live Activity (only when actively Charging or AC online < 99%)
+ac_online = False
+for psy in Path("/sys/class/power_supply").iterdir():
+    if psy.name.startswith("BAT"):
+        continue
+    try:
+        if (psy / "online").exists() and (psy / "online").read_text().strip() == "1":
+            ac_online = True
+            break
+    except Exception:
+        pass
+
 for bat in sorted(Path("/sys/class/power_supply").glob("BAT*")):
     try:
         status = (bat / "status").read_text().strip()
         pct = int((bat / "capacity").read_text().strip())
-        if status == "Charging" and pct < 99:
+        if (status == "Charging" or ac_online) and pct < 99:
             print(json.dumps({"text": f"󰂄  Charging {pct}%", "class": "charging", "tooltip": f"Live Activity: Charging ({pct}%)"}))
             raise SystemExit
     except Exception:

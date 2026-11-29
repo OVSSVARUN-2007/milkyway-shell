@@ -93,6 +93,25 @@ def get_players() -> list:
         return []
 
 
+def any_active_player() -> bool:
+    """Return True if at least one player is Playing or Paused with metadata."""
+    try:
+        out = subprocess.check_output(
+            ["playerctl", "-a", "metadata", "--format", "{{status}}\x1f{{title}}"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        for line in out.splitlines():
+            parts = line.split("\x1f", 1)
+            st = parts[0].strip() if parts else ""
+            title = parts[1].strip() if len(parts) > 1 else ""
+            if st in ("Playing", "Paused") or title:
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def is_position_needed() -> bool:
     st = read_text(ISLAND_STATE_FILE, "pill")
     pop = read_text(ACTIVE_POPUP_FILE, "")
@@ -167,7 +186,10 @@ def sync_waybar_island_css(active: bool):
 
 def write_state_file(state: dict):
     STATE_JSON.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    changed = last_css_active is not bool(state.get("active"))
     sync_waybar_island_css(bool(state.get("active")))
+    if changed:
+        time.sleep(0.12)
     subprocess.run(["pkill", "-RTMIN+9", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.run(["pkill", "-RTMIN+8", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -268,9 +290,10 @@ def apply_line(line: str):
     ]
 
     with lock:
+        is_active = bool(players and title and (status != "Stopped" or bool(title)))
         current_state.update(
             {
-                "active": bool(players and title),
+                "active": is_active,
                 "player": player,
                 "status": status or "Stopped",
                 "title": title,
@@ -394,7 +417,7 @@ def main():
 
     while not stop_event.is_set():
         players = get_players()
-        if not players:
+        if not players or not any_active_player():
             set_inactive()
             time.sleep(2.0)
             continue
@@ -403,6 +426,8 @@ def main():
         cmd = ["playerctl"]
         if followed and followed in players:
             cmd.extend(["-p", followed])
+        else:
+            cmd.append("-a")
         cmd.extend(["--follow", "metadata", "--format", FMT])
 
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
@@ -413,15 +438,15 @@ def main():
                     break
                 if line.strip():
                     apply_line(line)
-                elif not get_players():
+                elif not any_active_player():
                     set_inactive()
                     break
         finally:
             proc.terminate()
             proc.wait()
-        if not get_players():
+        if not any_active_player():
             set_inactive()
-        time.sleep(0.5)
+        time.sleep(1.5)
 
 
 if __name__ == "__main__":
