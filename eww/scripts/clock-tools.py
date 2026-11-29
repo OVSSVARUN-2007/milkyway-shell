@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""clock-tools.py — Manages persistent Timer, Alarm, Stopwatch, and Pomodoro state + actions."""
+"""clock-tools.py — Persistent Timer, Alarm, Stopwatch (+laps), and Pomodoro (+live lengths) for v3."""
 
 import datetime
 import json
@@ -11,12 +11,10 @@ import time
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
+CONFIG_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell" / "config.json"
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
 STATE_DIR.mkdir(parents=True, exist_ok=True)
 STATE_FILE = STATE_DIR / "clock-state.json"
-
-
-CONFIG_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell" / "config.json"
 
 
 def load_shell_cfg() -> dict:
@@ -28,6 +26,11 @@ def load_shell_cfg() -> dict:
     return {}
 
 
+def save_shell_cfg(cfg: dict):
+    CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG_FILE.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+
+
 def default_state() -> dict:
     cfg = load_shell_cfg().get("pomodoro", {})
     focus_sec = int(cfg.get("focus_min", 25)) * 60
@@ -35,7 +38,7 @@ def default_state() -> dict:
         "active_tab": "menu",
         "timer": {"total": 300, "remaining": 300, "running": False, "last_tick": 0.0},
         "alarm": {"hour": 7, "minute": 30, "enabled": False, "fired_date": ""},
-        "stopwatch": {"elapsed": 0.0, "running": False, "last_tick": 0.0},
+        "stopwatch": {"elapsed": 0.0, "running": False, "last_tick": 0.0, "laps": []},
         "pomodoro": {
             "phase": "focus",
             "remaining": focus_sec,
@@ -52,7 +55,9 @@ def load_state() -> dict:
         save_state(st)
         return st
     try:
-        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        st = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        st.setdefault("stopwatch", {}).setdefault("laps", [])
+        return st
     except Exception:
         return default_state()
 
@@ -73,8 +78,12 @@ def push_eww(st: dict):
         return
     cfg = load_shell_cfg()
     fmt24 = cfg.get("clock", {}).get("format_24h", False)
+    pomo_cfg = cfg.get("pomodoro", {})
+    focus_min = int(pomo_cfg.get("focus_min", 25))
+    break_min = int(pomo_cfg.get("short_break_min", 5))
+
     now = datetime.datetime.now()
-    time_str = now.strftime("%H:%M") if fmt24 else now.strftime("%I:%M %p")
+    time_str = now.strftime("%H:%M:%S") if fmt24 else now.strftime("%I:%M:%S %p")
     date_str = now.strftime("%a, %d %b %Y")
 
     pomo = st["pomodoro"]
@@ -96,10 +105,13 @@ def push_eww(st: dict):
             f"alarm_enabled={'true' if alm['enabled'] else 'false'}",
             f"sw_str={fmt_mmss(sw['elapsed'])}",
             f"sw_running={'true' if sw['running'] else 'false'}",
+            f"sw_laps_json={json.dumps(sw.get('laps', [])[:4])}",
             f"pomo_str={fmt_mmss(pomo['remaining'])}",
             f"pomo_phase={phase_labels.get(pomo['phase'], 'Focus')}",
             f"pomo_cycle={pomo['cycle']}",
             f"pomo_running={'true' if pomo['running'] else 'false'}",
+            f"pomo_focus_min={focus_min}",
+            f"pomo_break_min={break_min}",
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -112,7 +124,8 @@ def main():
     cmd = sys.argv[1]
     st = load_state()
     now = time.time()
-    cfg = load_shell_cfg().get("pomodoro", {})
+    full_cfg = load_shell_cfg()
+    cfg = full_cfg.get("pomodoro", {})
 
     if cmd == "--refresh":
         push_eww(st)
@@ -146,11 +159,27 @@ def main():
     elif cmd == "--sw-toggle":
         st["stopwatch"]["running"] = not st["stopwatch"]["running"]
         st["stopwatch"]["last_tick"] = now
+    elif cmd == "--sw-lap":
+        laps = st["stopwatch"].setdefault("laps", [])
+        laps.insert(0, f"Lap {len(laps) + 1}: {fmt_mmss(st['stopwatch']['elapsed'])}")
+        st["stopwatch"]["laps"] = laps[:6]
     elif cmd == "--sw-reset":
-        st["stopwatch"] = {"elapsed": 0.0, "running": False, "last_tick": now}
+        st["stopwatch"] = {"elapsed": 0.0, "running": False, "last_tick": now, "laps": []}
     elif cmd == "--pomo-toggle":
         st["pomodoro"]["running"] = not st["pomodoro"]["running"]
         st["pomodoro"]["last_tick"] = now
+    elif cmd == "--pomo-adj-focus":
+        val = max(5, min(90, int(cfg.get("focus_min", 25)) + int(sys.argv[2])))
+        full_cfg.setdefault("pomodoro", {})["focus_min"] = val
+        save_shell_cfg(full_cfg)
+        if not st["pomodoro"]["running"] and st["pomodoro"]["phase"] == "focus":
+            st["pomodoro"]["remaining"] = val * 60
+    elif cmd == "--pomo-adj-break":
+        val = max(1, min(30, int(cfg.get("short_break_min", 5)) + int(sys.argv[2])))
+        full_cfg.setdefault("pomodoro", {})["short_break_min"] = val
+        save_shell_cfg(full_cfg)
+        if not st["pomodoro"]["running"] and st["pomodoro"]["phase"] == "short_break":
+            st["pomodoro"]["remaining"] = val * 60
     elif cmd == "--pomo-reset":
         st["pomodoro"] = {
             "phase": "focus",

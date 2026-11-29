@@ -1,4 +1,4 @@
-;; System Performance popup (shared by Theme A CPU/RAM & Theme B CPU icon)
+;; System Performance v3 popup — Live 1 Hz Overview + Sparklines & Top Processes tab
 
 (defwindow sysperf_popup
   :monitor 0
@@ -6,33 +6,60 @@
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 350
+  (popup_frame :width 360
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 8
       (label :class "row-icon" :text "󰍛")
-      (label :class "popup-title" :hexpand true :halign "start" :text "System Performance"))
+      (label :class "popup-title" :hexpand true :halign "start" :text "System Performance")
+      (label :class "accent-text" :text perf_temp))
 
-    (box :class "perf-bars" :orientation "v" :spacing 8
-      (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
-        (label :class "perf-lbl" :width 58 :halign "start" :text "CPU")
-        (progress :class "popup-progress" :hexpand true :value perf_cpu_pct)
-        (label :class "perf-val" :halign "end" :text "${perf_cpu_pct}%"))
-      (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
-        (label :class "perf-lbl" :width 58 :halign "start" :text "Memory")
-        (progress :class "popup-progress" :hexpand true :value perf_ram_pct)
-        (label :class "perf-val" :halign "end" :text perf_mem_str))
-      (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
-        (label :class "perf-lbl" :width 58 :halign "start" :text "Swap")
-        (progress :class "popup-progress" :hexpand true :value perf_swap_pct)
-        (label :class "perf-val" :halign "end" :text perf_swap_str)))
+    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
+      (button :timeout "5s" :class "tab-btn ${perf_tab == 'overview' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/sysperf.sh --tab overview" "Overview")
+      (button :timeout "5s" :class "tab-btn ${perf_tab == 'processes' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/sysperf.sh --tab processes" "Processes"))
 
-    (box :class "spark-row" :orientation "h" :space-evenly true :spacing 10
-      (box :class "spark-card" :orientation "v" :space-evenly false :spacing 4
-        (box :orientation "h" :space-evenly false
-          (label :class "muted-text" :hexpand true :halign "start" :text "CPU")
-          (label :class "perf-val" :text "${perf_cpu_pct}%"))
-        (image :path perf_cpu_svg :image-width 136 :image-height 36))
-      (box :class "spark-card" :orientation "v" :space-evenly false :spacing 4
-        (box :orientation "h" :space-evenly false
-          (label :class "muted-text" :hexpand true :halign "start" :text "RAM")
-          (label :class "perf-val" :text "${perf_ram_pct}%"))
-        (image :path perf_ram_svg :image-width 136 :image-height 36)))))
+    (box :visible {perf_tab == "overview"} :orientation "v" :space-evenly false :spacing 8
+      (box :class "perf-bars" :orientation "v" :spacing 7
+        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+          (label :class "perf-lbl" :width 54 :halign "start" :text "CPU")
+          (progress :class "popup-progress" :hexpand true :value perf_cpu_pct)
+          (label :class "perf-val" :halign "end" :text "${perf_cpu_pct}%"))
+        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+          (label :class "perf-lbl" :width 54 :halign "start" :text "Memory")
+          (progress :class "popup-progress" :hexpand true :value perf_ram_pct)
+          (label :class "perf-val" :halign "end" :text perf_mem_str))
+        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+          (label :class "perf-lbl" :width 54 :halign "start" :text "Swap")
+          (progress :class "popup-progress" :hexpand true :value perf_swap_pct)
+          (label :class "perf-val" :halign "end" :text perf_swap_str))
+        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+          (label :class "perf-lbl" :width 54 :halign "start" :text "Disk /")
+          (progress :class "popup-progress" :hexpand true :value perf_disk_pct)
+          (label :class "perf-val" :halign "end" :text perf_disk_str)))
+
+      (box :class "status-banner" :orientation "h" :space-evenly true
+        (label :class "muted-text" :text "󰁅 ${perf_net_down}")
+        (label :class "muted-text" :text "󰁝 ${perf_net_up}"))
+
+      (box :class "spark-row" :orientation "h" :space-evenly true :spacing 10
+        (box :class "spark-card" :orientation "v" :space-evenly false :spacing 4
+          (box :orientation "h" :space-evenly false
+            (label :class "muted-text" :hexpand true :halign "start" :text "CPU")
+            (label :class "perf-val" :text "${perf_cpu_pct}%"))
+          (image :path perf_cpu_svg :image-width 144 :image-height 40))
+        (box :class "spark-card" :orientation "v" :space-evenly false :spacing 4
+          (box :orientation "h" :space-evenly false
+            (label :class "muted-text" :hexpand true :halign "start" :text "RAM")
+            (label :class "perf-val" :text "${perf_ram_pct}%"))
+          (image :path perf_ram_svg :image-width 144 :image-height 40))))
+
+    (box :visible {perf_tab == "processes"} :orientation "v" :space-evenly false :spacing 6
+      (box :class "proc-head" :orientation "h" :space-evenly false
+        (label :class "section-label" :hexpand true :halign "start" :text "Process")
+        (label :class "section-label" :width 52 :halign "end" :text "CPU")
+        (label :class "section-label" :width 52 :halign "end" :text "MEM"))
+      (for proc in perf_procs_json
+        (box :class "status-banner" :orientation "h" :space-evenly false
+          (label :class "row-label" :hexpand true :halign "start" :limit-width 18 :text "${proc.name}")
+          (label :class "accent-text" :width 52 :halign "end" :text {proc.cpu})
+          (label :class "muted-text" :width 52 :halign "end" :text {proc.mem}))))))

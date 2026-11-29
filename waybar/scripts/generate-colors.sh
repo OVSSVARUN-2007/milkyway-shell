@@ -336,6 +336,11 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$warning: $WARNING;
 \$danger: $DANGER;
 \$danger-soft: $DANGER_SOFT;
+\$swatch-purple: #8b5cf6;
+\$swatch-blue: #4f6bff;
+\$swatch-cyan: #38bdf8;
+\$swatch-emerald: #10b981;
+\$swatch-crimson: #f43f5e;
 EOF
 
 # Ensure dynamic album-art tint file exists so SCSS import never fails

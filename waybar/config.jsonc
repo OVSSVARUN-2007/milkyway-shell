@@ -244,6 +244,13 @@
     "spacing": 6
   },
 
+  "custom/themes": {
+    "format": "󰏘",
+    "tooltip-format": "Switch Theme (Left: Menu · Right: Next)",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh themes",
+    "on-click-right": "~/.config/eww/scripts/quicksettings.sh --next-theme"
+  },
+
   "custom/quicksettings": {
     "format": "󰒓",
     "tooltip-format": "Quick Settings",

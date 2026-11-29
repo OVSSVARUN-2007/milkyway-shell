@@ -1,0 +1,55 @@
+;; Dedicated Themes Switcher popup opened directly from the Waybar Theme icon
+
+(defwindow themes_popup
+  :monitor 0
+  :geometry (geometry :x "0px" :y "6px" :width "100%" :anchor "top left")
+  :stacking "overlay"
+  :focusable false
+  :namespace "eww-popup"
+  (popup_frame :width 320
+    (box :class "popup-header" :orientation "h" :space-evenly false
+      (label :class "popup-title" :hexpand true :halign "start" :text "Shell Themes")
+      (button :timeout "5s" :class "pill-btn ${wallpaper_mode ? 'primary' : ''}"
+        :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-wallpaper"
+        {wallpaper_mode ? "󰸉 Wallpaper" : "󰸉 Fixed"}))
+
+    (box :class "popup-divider")
+    (box :orientation "v" :spacing 8
+      (box :orientation "h" :space-evenly true :spacing 8
+        (button :timeout "5s" :class "theme-card ${active_theme == 'floating-purple' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-purple"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-purple")
+            (label :class "qs-label" :text "Float Purple")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'flat-blue' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-blue"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-blue")
+            (label :class "qs-label" :text "Flat Blue"))))
+      (box :orientation "h" :space-evenly true :spacing 8
+        (button :timeout "5s" :class "theme-card ${active_theme == 'floating-blue' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-blue"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-cyan")
+            (label :class "qs-label" :text "Float Blue")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'flat-purple' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-purple"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-purple")
+            (label :class "qs-label" :text "Flat Purple"))))
+      (box :orientation "h" :space-evenly true :spacing 8
+        (button :timeout "5s" :class "theme-card ${active_theme == 'emerald-glass' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme emerald-glass"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-emerald")
+            (label :class "qs-label" :text "Emerald")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'crimson-glass' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme crimson-glass"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-crimson")
+            (label :class "qs-label" :text "Crimson")))))
+
+    (box :class "popup-divider")
+    (box :orientation "h" :space-evenly true :spacing 8
+      (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --next-theme" "Cycle Next")
+      (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --reload" "Hot Reload"))))

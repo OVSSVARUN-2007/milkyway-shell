@@ -24,6 +24,19 @@ while [[ $# -gt 0 ]]; do
       THEME="$1"
       shift
       ;;
+    --next)
+      THEMES=(floating-purple flat-blue floating-blue flat-purple emerald-glass crimson-glass)
+      CUR="floating-purple"
+      [[ -f "$STATE_DIR/theme" ]] && CUR="$(<"$STATE_DIR/theme")"
+      for i in "${!THEMES[@]}"; do
+        if [[ "${THEMES[$i]}" == "$CUR" ]]; then
+          THEME="${THEMES[$(( (i + 1) % ${#THEMES[@]} ))]}"
+          break
+        fi
+      done
+      [[ -n "$THEME" ]] || THEME="floating-purple"
+      shift
+      ;;
     --toggle-wallpaper)
       CUR_WP="0"
       [[ -f "$STATE_DIR/wallpaper-mode" ]] && CUR_WP="$(<"$STATE_DIR/wallpaper-mode")"

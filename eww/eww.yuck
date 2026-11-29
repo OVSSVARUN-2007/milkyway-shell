@@ -59,10 +59,13 @@
 (defvar alarm_enabled false)
 (defvar sw_str "00:00")
 (defvar sw_running false)
+(defvar sw_laps_json "[]")
 (defvar pomo_str "25:00")
 (defvar pomo_phase "Focus")
 (defvar pomo_cycle 1)
 (defvar pomo_running false)
+(defvar pomo_focus_min 25)
+(defvar pomo_break_min 5)
 
 ;; Audio state
 (defvar audio_vol 50)
@@ -104,7 +107,9 @@
 (defvar notif_list_json "[]")
 
 ;; Quick settings state
+(defvar qs_tab "controls")
 (defvar qs_recording false)
+(defvar qs_caffeine false)
 
 ;; Weather state
 (defvar weather_icon "󰖐")
@@ -117,13 +122,20 @@
 (defvar weather_forecast_json "[]")
 
 ;; System performance state
+(defvar perf_tab "overview")
 (defvar perf_cpu_pct 0)
 (defvar perf_ram_pct 0)
 (defvar perf_swap_pct 0)
+(defvar perf_disk_pct 0)
+(defvar perf_temp "--°C")
 (defvar perf_mem_str "0.0 / 0.0 GiB (0%)")
 (defvar perf_swap_str "0.0 / 0.0 GiB (0%)")
-(defvar perf_cpu_svg "/tmp/waybar-shell-cpu-spark.svg")
-(defvar perf_ram_svg "/tmp/waybar-shell-ram-spark.svg")
+(defvar perf_disk_str "0 / 0 GiB (0%)")
+(defvar perf_net_down "0 KB/s")
+(defvar perf_net_up "0 KB/s")
+(defvar perf_cpu_svg "/tmp/waybar-shell-cpu-spark-0.svg")
+(defvar perf_ram_svg "/tmp/waybar-shell-ram-spark-0.svg")
+(defvar perf_procs_json "[]")
 
 ;; Shared popup frame with click-outside lateral spacers and dynamic pointer arrow
 (defwidget popup_frame [width]
@@ -158,6 +170,7 @@
 (include "./windows/battery.yuck")
 (include "./windows/notifications.yuck")
 (include "./windows/quicksettings.yuck")
+(include "./windows/themes.yuck")
 (include "./windows/weather.yuck")
 (include "./windows/sysperf.yuck")
 (include "./windows/media-popup.yuck")

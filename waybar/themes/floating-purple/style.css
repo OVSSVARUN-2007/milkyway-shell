@@ -204,6 +204,7 @@ image#island-art {
 #custom-network,
 #custom-battery,
 #custom-weather,
+#custom-themes,
 #custom-quicksettings {
   padding: 3px 5px;
   margin: 0 1px;
@@ -221,6 +222,7 @@ image#island-art {
 #custom-network:hover,
 #custom-battery:hover,
 #custom-weather:hover,
+#custom-themes:hover,
 #custom-quicksettings:hover {
   background: @accent_soft;
   color: @accent_bright;

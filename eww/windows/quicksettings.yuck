@@ -1,4 +1,4 @@
-;; Quick Settings grid popup (toggles + power profile + theme & wallpaper switcher)
+;; Quick Settings v3 popup: minimalist tabbed Controls + External Tools + Themes
 
 (defwindow quicksettings_popup
   :monitor 0
@@ -8,12 +8,19 @@
   :namespace "eww-popup"
   (popup_frame :width 340
     (box :class "popup-header" :orientation "h" :space-evenly false
-      (label :class "popup-title" :hexpand true :halign "start" :text "Quick Settings")
+      (label :class "popup-title" :hexpand true :halign "start" :text "Control Center")
       (button :timeout "5s" :class "pill-btn ${wallpaper_mode ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-wallpaper"
         {wallpaper_mode ? "󰸉 Auto" : "󰸉 Fixed"}))
 
-    (box :class "qs-grid" :orientation "v" :spacing 8
+    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
+      (button :timeout "5s" :class "tab-btn ${qs_tab == 'controls' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/quicksettings.sh --tab controls" "Controls")
+      (button :timeout "5s" :class "tab-btn ${qs_tab == 'themes' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/quicksettings.sh --tab themes" "Themes"))
+
+    ;; Controls & External Tools tab
+    (box :visible {qs_tab == "controls"} :class "qs-grid" :orientation "v" :spacing 8
       (box :orientation "h" :space-evenly true :spacing 8
         (button :timeout "5s" :class "qs-tile ${wifi_enabled ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/network.sh --toggle-wifi"
@@ -37,6 +44,18 @@
           (box :orientation "v" :spacing 4
             (label :class "qs-icon" :text "󰖔")
             (label :class "qs-label" :text "Night Light")))
+        (button :timeout "5s" :class "qs-tile ${qs_caffeine ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-caffeine"
+          (box :orientation "v" :spacing 4
+            (label :class "qs-icon" :text "󰅶")
+            (label :class "qs-label" :text "Caffeine")))
+        (button :timeout "5s" :class "qs-tile"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --color-picker"
+          (box :orientation "v" :spacing 4
+            (label :class "qs-icon" :text "󰈊")
+            (label :class "qs-label" :text "Picker"))))
+
+      (box :orientation "h" :space-evenly true :spacing 8
         (button :timeout "5s" :class "qs-tile"
           :onclick "~/.config/eww/scripts/quicksettings.sh --screenshot"
           (box :orientation "v" :spacing 4
@@ -46,28 +65,48 @@
           :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-record"
           (box :orientation "v" :spacing 4
             (label :class "qs-icon" :text "󰑊")
-            (label :class "qs-label" :text {qs_recording ? "Stop Rec" : "Record"}))))
+            (label :class "qs-label" :text {qs_recording ? "Stop Rec" : "Record"})))
+        (button :timeout "5s" :class "qs-tile"
+          :onclick "~/.config/eww/scripts/battery.sh --cycle-profile"
+          (box :orientation "v" :spacing 4
+            (label :class "qs-icon" :text "󰾅")
+            (label :class "qs-label" :text bat_profile)))))
 
-      (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/battery.sh --cycle-profile"
-        (box :orientation "h" :space-evenly false :spacing 10
-          (label :class "row-icon" :text "󰾅")
-          (label :class "row-label" :hexpand true :halign "start" :text "Power Profile")
-          (label :class "accent-text" :text bat_profile))))
-
-    (box :class "popup-divider")
-    (label :class "section-label" :halign "start" :text "Bar Themes")
-    (box :orientation "v" :spacing 6
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${active_theme == 'floating-purple' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-purple" "Float Purple")
-        (button :timeout "5s" :class "pill-btn ${active_theme == 'flat-blue' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-blue" "Flat Blue")
-        (button :timeout "5s" :class "pill-btn ${active_theme == 'floating-blue' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-blue" "Float Blue"))
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${active_theme == 'flat-purple' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-purple" "Flat Purple")
-        (button :timeout "5s" :class "pill-btn ${active_theme == 'emerald-glass' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme emerald-glass" "Emerald")
-        (button :timeout "5s" :class "pill-btn ${active_theme == 'crimson-glass' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme crimson-glass" "Crimson")))))
+    ;; Themes tab
+    (box :visible {qs_tab == "themes"} :orientation "v" :spacing 8
+      (box :orientation "h" :space-evenly true :spacing 8
+        (button :timeout "5s" :class "theme-card ${active_theme == 'floating-purple' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-purple"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-purple")
+            (label :class "qs-label" :text "Float Purple")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'flat-blue' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-blue"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-blue")
+            (label :class "qs-label" :text "Flat Blue"))))
+      (box :orientation "h" :space-evenly true :spacing 8
+        (button :timeout "5s" :class "theme-card ${active_theme == 'floating-blue' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-blue"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-cyan")
+            (label :class "qs-label" :text "Float Blue")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'flat-purple' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme flat-purple"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-purple")
+            (label :class "qs-label" :text "Flat Purple"))))
+      (box :orientation "h" :space-evenly true :spacing 8
+        (button :timeout "5s" :class "theme-card ${active_theme == 'emerald-glass' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme emerald-glass"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-emerald")
+            (label :class "qs-label" :text "Emerald")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'crimson-glass' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme crimson-glass"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-crimson")
+            (label :class "qs-label" :text "Crimson"))))
+      (box :orientation "h" :space-evenly true :spacing 8
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --next-theme" "Cycle Next")
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --reload" "Reload CSS")))))

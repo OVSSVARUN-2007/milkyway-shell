@@ -14,7 +14,8 @@ mkdir -p "$ART_CACHE"
 
 PLACEHOLDER="$ART_CACHE/placeholder.png"
 FLAT_ART="/tmp/waybar-shell-flat-art.png"
-ISLAND_ART="/tmp/waybar-shell-island-art.png"
+HASH="$(printf '%s' "$TRACK_KEY|$ART_URL" | sha256sum | cut -c1-20)"
+ISLAND_ART="/tmp/waybar-shell-island-art-${HASH}.png"
 ISLAND_THUMB="/tmp/waybar-shell-island-thumb.png"
 
 ensure_placeholder() {
@@ -29,10 +30,11 @@ ensure_placeholder() {
   fi
 }
 
-HASH="$(printf '%s' "$TRACK_KEY|$ART_URL" | sha256sum | cut -c1-20)"
 CACHED="$ART_CACHE/$HASH.png"
 
 ensure_placeholder
+
+find /tmp -maxdepth 1 -name 'waybar-shell-island-art-*.png' ! -name "$(basename "$ISLAND_ART")" -delete 2>/dev/null || true
 
 if [[ ! -f "$CACHED" ]]; then
   if [[ "$ART_URL" == file://* ]]; then

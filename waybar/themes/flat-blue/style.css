@@ -137,6 +137,7 @@ image#flat-art {
 #custom-cpu-icon,
 #custom-battery,
 #custom-weather,
+#custom-themes,
 #custom-quicksettings,
 #custom-power {
   padding: 4px 7px;
@@ -152,6 +153,7 @@ image#flat-art {
 #custom-cpu-icon:hover,
 #custom-battery:hover,
 #custom-weather:hover,
+#custom-themes:hover,
 #custom-quicksettings:hover {
   background: @accent_soft;
   color: @accent_bright;

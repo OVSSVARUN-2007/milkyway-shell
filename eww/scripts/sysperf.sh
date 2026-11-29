@@ -1,24 +1,35 @@
 #!/usr/bin/env bash
-# sysperf.sh — CPU, Memory, Swap stats + rolling SVG sparklines for Theme A & Theme B.
+# sysperf.sh — Live CPU/RAM/Swap/Temp/Disk/Network stats, alternating SVG sparklines, and top processes.
 
 set -euo pipefail
 
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
+ACTIVE_POPUP_FILE="$STATE_DIR/active-popup"
 HIST_FILE="/tmp/waybar-shell-perf-history.json"
 CPU_STAT_FILE="/tmp/waybar-shell-cpu-prev"
-CPU_SVG="/tmp/waybar-shell-cpu-spark.svg"
-RAM_SVG="/tmp/waybar-shell-ram-spark.svg"
+NET_STAT_FILE="/tmp/waybar-shell-net-prev"
+TICK_FILE="/tmp/waybar-shell-perf-tick"
+WATCH_PID_FILE="/tmp/waybar-shell-sysperf-watch.pid"
 
 collect_json() {
-  python3 - "$STATE_DIR" "$HIST_FILE" "$CPU_STAT_FILE" "$CPU_SVG" "$RAM_SVG" <<'PY'
-import json, sys, time
+  python3 - "$STATE_DIR" "$HIST_FILE" "$CPU_STAT_FILE" "$NET_STAT_FILE" "$TICK_FILE" <<'PY'
+import json, shutil, subprocess, sys, time
 from pathlib import Path
 
 state_dir = Path(sys.argv[1])
 hist_file = Path(sys.argv[2])
 cpu_prev_file = Path(sys.argv[3])
-cpu_svg = Path(sys.argv[4])
-ram_svg = Path(sys.argv[5])
+net_prev_file = Path(sys.argv[4])
+tick_file = Path(sys.argv[5])
+
+# Alternating suffix (0/1) forces GTK3 image widget to reload SVG every tick
+try:
+    tick = (int(tick_file.read_text().strip()) + 1) % 2
+except Exception:
+    tick = 0
+tick_file.write_text(str(tick))
+cpu_svg = Path(f"/tmp/waybar-shell-cpu-spark-{tick}.svg")
+ram_svg = Path(f"/tmp/waybar-shell-ram-spark-{tick}.svg")
 
 # CPU percentage from /proc/stat delta
 with open("/proc/stat") as f:
@@ -36,12 +47,31 @@ if cpu_prev_file.exists():
         pass
 cpu_prev_file.write_text(f"{total} {idle}")
 
+# CPU temperature (x86_pkg_temp or first thermal_zone)
+temp_str = "--°C"
+try:
+    zones = sorted(Path("/sys/class/thermal").glob("thermal_zone*"))
+    chosen = None
+    for z in zones:
+        tname = (z / "type").read_text().strip().lower()
+        if any(k in tname for k in ("x86_pkg", "cpu", "core", "acpitz")):
+            chosen = z
+            if "x86_pkg" in tname:
+                break
+    if chosen is None and zones:
+        chosen = zones[0]
+    if chosen:
+        mc = int((chosen / "temp").read_text().strip())
+        temp_str = f"{round(mc / 1000)}°C"
+except Exception:
+    pass
+
 # Memory & Swap from /proc/meminfo
 mem = {}
 with open("/proc/meminfo") as f:
     for line in f:
         k, v = line.split(":", 1)
-        mem[k] = int(v.strip().split()[0])  # KiB
+        mem[k] = int(v.strip().split()[0])
 
 mem_total_kib = mem.get("MemTotal", 1)
 mem_avail_kib = mem.get("MemAvailable", mem.get("MemFree", 0))
@@ -57,7 +87,41 @@ gib = 1024 * 1024
 mem_str = f"{mem_used_kib / gib:.1f} / {mem_total_kib / gib:.1f} GiB ({ram_pct}%)"
 swap_str = f"{swap_used_kib / gib:.1f} / {swap_total_kib / gib:.1f} GiB ({swap_pct}%)" if swap_total_kib > 0 else "0.0 / 0.0 GiB (0%)"
 
-# Update rolling sparkline history (24 points)
+# Disk / usage
+du = shutil.disk_usage("/")
+disk_pct = int(round(100.0 * du.used / du.total))
+disk_str = f"{du.used / (1024**3):.0f} / {du.total / (1024**3):.0f} GiB ({disk_pct}%)"
+
+# Network throughput from /proc/net/dev
+rx_bytes = tx_bytes = 0
+with open("/proc/net/dev") as f:
+    for line in f.readlines()[2:]:
+        iface, rest = line.split(":", 1)
+        if iface.strip() == "lo":
+            continue
+        cols = rest.split()
+        if len(cols) >= 9:
+            rx_bytes += int(cols[0])
+            tx_bytes += int(cols[8])
+
+now = time.time()
+rx_rate = tx_rate = 0.0
+if net_prev_file.exists():
+    try:
+        pt, prx, ptx = map(float, net_prev_file.read_text().split())
+        dt = max(0.2, now - pt)
+        rx_rate = max(0.0, (rx_bytes - prx) / dt)
+        tx_rate = max(0.0, (tx_bytes - ptx) / dt)
+    except Exception:
+        pass
+net_prev_file.write_text(f"{now} {rx_bytes} {tx_bytes}")
+
+def fmt_rate(bps):
+    if bps >= 1024 * 1024:
+        return f"{bps / (1024*1024):.1f} MB/s"
+    return f"{bps / 1024:.0f} KB/s"
+
+# Rolling sparkline history (24 points)
 try:
     hist = json.loads(hist_file.read_text())
 except Exception:
@@ -66,15 +130,19 @@ hist["cpu"] = (hist.get("cpu", []) + [cpu_pct])[-24:]
 hist["ram"] = (hist.get("ram", []) + [ram_pct])[-24:]
 hist_file.write_text(json.dumps(hist))
 
-# Theme accent for sparkline stroke
 theme = "floating-purple"
 if (state_dir / "theme").exists():
     theme = (state_dir / "theme").read_text().strip()
-stroke = "#637bff" if theme == "flat-blue" else "#a855f7"
-fill_rgb = "79, 107, 255" if theme == "flat-blue" else "168, 85, 247"
+PALETTES = {
+    "flat-blue": ("#637bff", "79, 107, 255"),
+    "floating-blue": ("#38bdf8", "56, 189, 248"),
+    "emerald-glass": ("#34d399", "16, 185, 129"),
+    "crimson-glass": ("#fb7185", "244, 63, 94"),
+}
+stroke, fill_rgb = PALETTES.get(theme, ("#a855f7", "168, 85, 247"))
 
 def write_spark(vals, out_path: Path):
-    w, h = 136, 36
+    w, h = 144, 40
     if len(vals) < 2:
         vals = [vals[0] if vals else 0, vals[0] if vals else 0]
     step = w / (len(vals) - 1)
@@ -88,7 +156,7 @@ def write_spark(vals, out_path: Path):
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="rgb({fill_rgb})" stop-opacity="0.38"/>
+      <stop offset="0%" stop-color="rgb({fill_rgb})" stop-opacity="0.42"/>
       <stop offset="100%" stop-color="rgb({fill_rgb})" stop-opacity="0.02"/>
     </linearGradient>
   </defs>
@@ -100,43 +168,87 @@ def write_spark(vals, out_path: Path):
 write_spark(hist["cpu"], cpu_svg)
 write_spark(hist["ram"], ram_svg)
 
+# Top 5 processes by CPU%
+procs = []
+try:
+    ps_out = subprocess.check_output(
+        ["ps", "-eo", "pid,comm,%cpu,%mem", "--sort=-%cpu", "--no-headers"],
+        text=True, stderr=subprocess.DEVNULL
+    )
+    for line in ps_out.splitlines()[:5]:
+        cols = line.split(None, 3)
+        if len(cols) == 4:
+            procs.append({"pid": cols[0], "name": cols[1][:16], "cpu": f"{cols[2]}%", "mem": f"{cols[3]}%"})
+except Exception:
+    pass
+
 print(json.dumps({
     "cpu_pct": cpu_pct,
     "ram_pct": ram_pct,
     "swap_pct": swap_pct,
+    "disk_pct": disk_pct,
+    "temp": temp_str,
     "mem_str": mem_str,
     "swap_str": swap_str,
+    "disk_str": disk_str,
+    "net_down": fmt_rate(rx_rate),
+    "net_up": fmt_rate(tx_rate),
     "cpu_svg": str(cpu_svg),
     "ram_svg": str(ram_svg),
+    "procs": procs,
 }))
 PY
 }
 
 push_eww() {
   local data="$1"
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 || return 0
   eww update \
     perf_cpu_pct="$(jq -r '.cpu_pct' <<<"$data")" \
     perf_ram_pct="$(jq -r '.ram_pct' <<<"$data")" \
     perf_swap_pct="$(jq -r '.swap_pct' <<<"$data")" \
+    perf_disk_pct="$(jq -r '.disk_pct' <<<"$data")" \
+    perf_temp="$(jq -r '.temp' <<<"$data")" \
     perf_mem_str="$(jq -r '.mem_str' <<<"$data")" \
     perf_swap_str="$(jq -r '.swap_str' <<<"$data")" \
+    perf_disk_str="$(jq -r '.disk_str' <<<"$data")" \
+    perf_net_down="$(jq -r '.net_down' <<<"$data")" \
+    perf_net_up="$(jq -r '.net_up' <<<"$data")" \
     perf_cpu_svg="$(jq -r '.cpu_svg' <<<"$data")" \
-    perf_ram_svg="$(jq -r '.ram_svg' <<<"$data")" >/dev/null 2>&1 || true
+    perf_ram_svg="$(jq -r '.ram_svg' <<<"$data")" \
+    perf_procs_json="$(jq -c '.procs' <<<"$data")" >/dev/null 2>&1 || true
 }
 
-DATA="$(collect_json)"
 case "${1:-}" in
   --bar-cpu)
-    jq -cn --arg text "$(jq -r '.cpu_pct' <<<"$DATA")" --arg tip "CPU: $(jq -r '.cpu_pct' <<<"$DATA")%" '{text: $text, tooltip: $tip}'
+    DATA="$(collect_json)"
+    jq -cn --arg text "$(jq -r '.cpu_pct' <<<"$DATA")" --arg tip "CPU: $(jq -r '.cpu_pct' <<<"$DATA")% ($(jq -r '.temp' <<<"$DATA"))" '{text: $text, tooltip: $tip}'
     ;;
   --bar-ram)
+    DATA="$(collect_json)"
     jq -cn --arg text "$(jq -r '.ram_pct' <<<"$DATA")" --arg tip "Memory: $(jq -r '.mem_str' <<<"$DATA")" '{text: $text, tooltip: $tip}'
     ;;
   --bar-icon)
+    DATA="$(collect_json)"
     jq -cn --arg tip "System Performance — CPU $(jq -r '.cpu_pct' <<<"$DATA")% · RAM $(jq -r '.ram_pct' <<<"$DATA")%" '{text: "󰍛", tooltip: $tip}'
     ;;
+  --tab)
+    eww update perf_tab="${2:-overview}" >/dev/null 2>&1 || true
+    ;;
   --refresh)
+    DATA="$(collect_json)"
     push_eww "$DATA"
+    ;;
+  --watch)
+    if [[ -f "$WATCH_PID_FILE" ]] && kill -0 "$(<"$WATCH_PID_FILE")" 2>/dev/null; then
+      exit 0
+    fi
+    echo $$ > "$WATCH_PID_FILE"
+    trap 'rm -f "$WATCH_PID_FILE"' EXIT
+    while [[ -f "$ACTIVE_POPUP_FILE" && "$(<"$ACTIVE_POPUP_FILE")" == "sysperf_popup" ]]; do
+      DATA="$(collect_json)"
+      push_eww "$DATA"
+      sleep 1
+    done
     ;;
 esac

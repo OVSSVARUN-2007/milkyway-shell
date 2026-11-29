@@ -1,11 +1,12 @@
-# waybar-arch-V
+# waybar-arch-V (v3)
 
-Dual-theme **Waybar + eww** desktop shell for Arch Linux + Hyprland, sharing one modular backend of event-driven scripts, popups, and systemd user services.
+Minimalist black-glass **Waybar + eww** desktop shell (v3) for Arch Linux + Hyprland, sharing one modular backend of event-driven scripts, live-updating popups, and systemd user services.
 
 ## Themes
 
-- **`floating-purple`** (primary): Floating pill bar (`rgba(15, 12, 30, 0.82)`) with subtle purple glow (`#8b5cf6`), workspaces 1–5 with active purple dot indicator, date/clock pills, center **Dynamic Island** (hidden -> compact pill -> expanded with seekbar & synced LRCLIB lyrics -> transient system events), notification bell, CPU/RAM, volume, brightness, Bluetooth, Wi-Fi, battery, Open-Meteo weather, tray, quick settings, and red-ring power button.
-- **`flat-blue`**: Full-width gradient bar (`#4f6bff` -> `#7c5cff`), workspaces 1–5, active window with app icon, centered `Date | Time` pill, right-aligned media pill (circular album art, track title, green bars) opening the **Media Popup**, CPU icon opening **System Performance**, and all shared popups restyled via theme variables.
+- **`floating-purple`** (primary): Floating pill black-glass bar (`rgba(8, 8, 14, 0.70)`) with subtle purple glow (`#8b5cf6`), workspaces 1–5 with active pill + bottom dot, date/clock pills, integrated **Dynamic Island** media pill (clicks open the expanded card with seekbar, synced LRCLIB lyrics, live cava bars, and album-art color tinting), notification bell, CPU/RAM, volume, brightness, Bluetooth, Wi-Fi, battery, Open-Meteo weather, tray, **Themes switcher icon (`󰏘`)**, quick settings, and red-ring power button.
+- **`flat-blue`**: Full-width gradient dark-glass bar (`#4f6bff` -> `#7c5cff`), workspaces 1–5, active window with app icon, centered `Date | Time` pill, right-aligned media pill (circular album art, track title, green bars) opening the **Media Popup**, CPU icon opening live **System Performance**, and all shared popups restyled via theme variables.
+- Additional built-in palettes: **`floating-blue`**, **`flat-purple`**, **`emerald-glass`**, and **`crimson-glass`**.
 
 ---
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# quicksettings.sh — Quick settings toggles, screenshot, screen recorder, and theme/wallpaper switcher.
+# quicksettings.sh — Quick settings toggles, external tools (caffeine, color picker, screenshot, recorder), and theme switcher.
 
 set -euo pipefail
 
@@ -7,6 +7,7 @@ SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 REC_PID_FILE="/tmp/waybar-shell-rec.pid"
+CAFFEINE_PID_FILE="/tmp/waybar-shell-caffeine.pid"
 
 is_recording() {
   if [[ -f "$REC_PID_FILE" ]]; then
@@ -20,6 +21,18 @@ is_recording() {
   pgrep -x wf-recorder >/dev/null 2>&1 || pgrep -x wl-screenrec >/dev/null 2>&1
 }
 
+is_caffeine() {
+  if [[ -f "$CAFFEINE_PID_FILE" ]]; then
+    local pid
+    pid="$(<"$CAFFEINE_PID_FILE")"
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      return 0
+    fi
+    rm -f "$CAFFEINE_PID_FILE"
+  fi
+  return 1
+}
+
 refresh_all() {
   command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
   "$SCRIPTS_DIR/network.sh" --refresh >/dev/null 2>&1 || true
@@ -27,16 +40,20 @@ refresh_all() {
   "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true
-  local rec="false" theme="floating-purple" wp_bool="false"
+  local rec="false" caf="false" theme="floating-purple" wp_bool="false"
   is_recording && rec="true"
+  is_caffeine && caf="true"
   [[ -f "$STATE_DIR/theme" ]] && theme="$(<"$STATE_DIR/theme")"
   [[ -f "$STATE_DIR/wallpaper-mode" && "$(<"$STATE_DIR/wallpaper-mode")" == "1" ]] && wp_bool="true"
-  eww update qs_recording="$rec" active_theme="$theme" wallpaper_mode="$wp_bool" >/dev/null 2>&1 || true
+  eww update qs_recording="$rec" qs_caffeine="$caf" active_theme="$theme" wallpaper_mode="$wp_bool" >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in
   --refresh)
     refresh_all
+    ;;
+  --tab)
+    eww update qs_tab="${2:-controls}" >/dev/null 2>&1 || true
     ;;
   --recording-bar)
     if is_recording; then
@@ -93,12 +110,41 @@ case "${1:-}" in
     fi
     refresh_all
     ;;
+  --toggle-caffeine)
+    if is_caffeine; then
+      kill "$(<"$CAFFEINE_PID_FILE")" 2>/dev/null || true
+      rm -f "$CAFFEINE_PID_FILE"
+    else
+      setsid -f systemd-inhibit --what=idle --who="waybar-shell" --why="Caffeine mode enabled" sleep infinity >/dev/null 2>&1
+      sleep 0.1
+      pgrep -n -f "Caffeine mode enabled" > "$CAFFEINE_PID_FILE" 2>/dev/null || true
+    fi
+    refresh_all
+    ;;
+  --color-picker)
+    "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+    setsid -f bash -c '
+      sleep 0.25
+      if command -v hyprpicker >/dev/null 2>&1; then
+        COLOR="$(hyprpicker -a 2>/dev/null || true)"
+        if [[ -n "$COLOR" ]]; then
+          notify-send -u normal "Color Picked" "$COLOR copied to clipboard" >/dev/null 2>&1 || true
+          "$HOME/.config/eww/scripts/transient.sh" notification "󰈊" "Color Picked" "$COLOR copied" -1 >/dev/null 2>&1 || true
+        fi
+      fi
+    ' >/dev/null 2>&1
+    ;;
   --theme)
     TARGET="${2:-floating-purple}"
-    "$SCRIPTS_DIR/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
     setsid -f "$WAYBAR_DIR/switch-theme.sh" "$TARGET" >/dev/null 2>&1
+    ;;
+  --next-theme)
+    setsid -f "$WAYBAR_DIR/switch-theme.sh" --next >/dev/null 2>&1
     ;;
   --toggle-wallpaper)
     setsid -f "$WAYBAR_DIR/switch-theme.sh" --toggle-wallpaper >/dev/null 2>&1
+    ;;
+  --reload)
+    setsid -f "$WAYBAR_DIR/scripts/reload.sh" >/dev/null 2>&1
     ;;
 esac

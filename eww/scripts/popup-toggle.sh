@@ -20,6 +20,7 @@ ALL_POPUPS=(
   battery_popup
   notifications_popup
   quicksettings_popup
+  themes_popup
   weather_popup
   sysperf_popup
   media_popup
@@ -60,6 +61,7 @@ popup_width() {
     battery_popup) echo 300 ;;
     notifications_popup) echo 360 ;;
     quicksettings_popup) echo 340 ;;
+    themes_popup) echo 320 ;;
     weather_popup) echo 340 ;;
     sysperf_popup) echo 350 ;;
     media_popup) echo 350 ;;
@@ -80,6 +82,7 @@ map_name() {
     battery) echo "battery_popup" ;;
     notifications) echo "notifications_popup" ;;
     quicksettings) echo "quicksettings_popup" ;;
+    themes) echo "themes_popup" ;;
     weather) echo "weather_popup" ;;
     sysperf) echo "sysperf_popup" ;;
     media) echo "media_popup" ;;
@@ -100,6 +103,7 @@ refresh_popup_data() {
     battery_popup) "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true ;;
     notifications_popup) "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true ;;
     quicksettings_popup) "$SCRIPTS_DIR/quicksettings.sh" --refresh >/dev/null 2>&1 || true ;;
+    themes_popup) "$SCRIPTS_DIR/quicksettings.sh" --refresh >/dev/null 2>&1 || true ;;
     weather_popup) "$SCRIPTS_DIR/weather.sh" --refresh >/dev/null 2>&1 || true ;;
     sysperf_popup) "$SCRIPTS_DIR/sysperf.sh" --refresh >/dev/null 2>&1 || true ;;
   esac
@@ -196,4 +200,10 @@ if [[ -n "$MON_NAME" ]]; then
 else
   eww open popup_backdrop >/dev/null 2>&1 || true
   eww open "$TARGET" >/dev/null 2>&1 || true
+fi
+
+if [[ "$TARGET" == "sysperf_popup" ]]; then
+  setsid -f "$SCRIPTS_DIR/sysperf.sh" --watch >/dev/null 2>&1
+elif [[ "$TARGET" == "clock_popup" ]]; then
+  pkill -USR1 -f "clock-daemon.py" >/dev/null 2>&1 || true
 fi

@@ -380,6 +380,58 @@ window {
   padding: 8px 10px;
 }
 
+.tab-strip {
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 999px;
+  padding: 3px;
+  margin-bottom: 10px;
+}
+
+.tab-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: $text-muted;
+  transition: all 180ms ease;
+  &:hover {
+    color: $text-primary;
+  }
+  &.active {
+    background: linear-gradient(135deg, $accent-alt, $accent);
+    color: $text-primary;
+    box-shadow: 0 0 10px $accent-glow;
+  }
+}
+
+.theme-card {
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 12px;
+  padding: 10px 12px;
+  transition: all 180ms ease;
+  &:hover {
+    background: $surface-hover;
+  }
+  &.active {
+    background: $accent-soft;
+    border-color: $border-active;
+    box-shadow: 0 0 12px $accent-glow;
+  }
+}
+
+.swatch {
+  min-width: 12px;
+  min-height: 12px;
+  border-radius: 999px;
+  &.sw-purple { background: $swatch-purple; }
+  &.sw-blue { background: $swatch-blue; }
+  &.sw-cyan { background: $swatch-cyan; }
+  &.sw-emerald { background: $swatch-emerald; }
+  &.sw-crimson { background: $swatch-crimson; }
+}
+
 // =====================================
 // Dynamic Island (Theme A) & Media Popup (Theme B)
 // =====================================
