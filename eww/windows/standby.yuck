@@ -13,7 +13,7 @@
     (box :class "standby-center" :valign "center" :halign "center" :orientation "v" :spacing 18 :space-evenly false
       (box :orientation "h" :spacing 18 :space-evenly false
         ;; Left Clock & Next Event card
-        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :width 270
+        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :style "min-width: 270px;"
           (label :class "standby-time" :halign "start" :text clock_time)
           (label :class "clock-sub" :halign "start" :text clock_date)
           (box :class "popup-divider")
@@ -24,7 +24,7 @@
               (label :class "event-item" :halign "start" :limit-width 28 :text ev))))
 
         ;; Center Weather card
-        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :width 220
+        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :style "min-width: 220px;"
           (label :class "section-label" :halign "start" :text {weather_city != "" ? weather_city : "Weather"})
           (box :orientation "h" :space-evenly false :spacing 12
             (label :class "weather-icon-lg" :text weather_icon)
@@ -33,7 +33,7 @@
           (label :class "muted-text" :halign "start" :text "Battery ${bat_pct}% (${bat_state})"))
 
         ;; Right Now Playing card
-        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :width 270
+        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :style "min-width: 270px;"
           (box :orientation "h" :space-evenly false :spacing 10
             (box :class "expanded-art" :style "background-image: url('${media_art}');")
             (box :orientation "v" :hexpand true :valign "center" :space-evenly false :spacing 3
