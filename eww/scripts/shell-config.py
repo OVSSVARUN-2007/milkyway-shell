@@ -83,6 +83,14 @@ def main():
         cur[keys[-1]] = not bool(cur.get(keys[-1], False))
         CONFIG_FILE.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(cur[keys[-1]]))
+    elif len(sys.argv) > 3 and sys.argv[1] == "--set-json":
+        keys = sys.argv[2].split(".")
+        cur = cfg
+        for k in keys[:-1]:
+            cur = cur.setdefault(k, {})
+        cur[keys[-1]] = json.loads(sys.argv[3])
+        CONFIG_FILE.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(cur[keys[-1]]))
     else:
         print(json.dumps(cfg, indent=2))
 

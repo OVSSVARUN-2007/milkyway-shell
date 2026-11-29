@@ -20,22 +20,22 @@
 
     (box :visible {perf_tab == "overview"} :orientation "v" :space-evenly false :spacing 8
       (box :class "perf-bars" :orientation "v" :spacing 7
-        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 8
           (label :class "perf-lbl" :width 54 :halign "start" :text "CPU")
           (progress :class "popup-progress" :hexpand true :value perf_cpu_pct)
-          (label :class "perf-val" :halign "end" :text "${perf_cpu_pct}%"))
-        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+          (label :class "perf-val" :width 144 :halign "end" :text "${perf_cpu_pct}% · ${perf_temp}"))
+        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 8
           (label :class "perf-lbl" :width 54 :halign "start" :text "Memory")
           (progress :class "popup-progress" :hexpand true :value perf_ram_pct)
-          (label :class "perf-val" :halign "end" :text perf_mem_str))
-        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+          (label :class "perf-val" :width 144 :halign "end" :text perf_mem_str))
+        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 8
           (label :class "perf-lbl" :width 54 :halign "start" :text "Swap")
           (progress :class "popup-progress" :hexpand true :value perf_swap_pct)
-          (label :class "perf-val" :halign "end" :text perf_swap_str))
-        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 10
+          (label :class "perf-val" :width 144 :halign "end" :text perf_swap_str))
+        (box :class "perf-row" :orientation "h" :space-evenly false :spacing 8
           (label :class "perf-lbl" :width 54 :halign "start" :text "Disk /")
           (progress :class "popup-progress" :hexpand true :value perf_disk_pct)
-          (label :class "perf-val" :halign "end" :text perf_disk_str)))
+          (label :class "perf-val" :width 144 :halign "end" :text perf_disk_str)))
 
       (box :class "status-banner" :orientation "h" :space-evenly true
         (label :class "muted-text" :text "󰁅 ${perf_net_down}")

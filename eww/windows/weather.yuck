@@ -1,15 +1,29 @@
-;; Weather popup (Open-Meteo current conditions + 5-day forecast)
+;; Weather popup (Open-Meteo current conditions, location picker, & 5-day forecast)
 
 (defwindow weather_popup
   :monitor 0
   :geometry (geometry :x "0px" :y "6px" :width "100%" :anchor "top left")
   :stacking "overlay"
-  :focusable false
+  :focusable true
   :namespace "eww-popup"
   (popup_frame :width 340
-    (box :class "popup-header" :orientation "h" :space-evenly false
+    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "popup-title" :hexpand true :halign "start" :text {weather_city != "" ? weather_city : "Weather"})
-      (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/weather.sh --force" "󰑐"))
+      (button :timeout "5s" :class "icon-btn" :tooltip "Change City"
+        :onclick "~/.config/eww/scripts/weather.sh --toggle-edit" "󰍍")
+      (button :timeout "5s" :class "icon-btn" :tooltip "Toggle °C / °F"
+        :onclick "~/.config/eww/scripts/weather.sh --toggle-unit" "°")
+      (button :timeout "5s" :class "icon-btn" :tooltip "Refresh Weather"
+        :onclick "~/.config/eww/scripts/weather.sh --force" "󰑐"))
+
+    (box :visible weather_edit :orientation "h" :space-evenly false :spacing 6 :style "margin-bottom: 6px;"
+      (input :class "task-input" :hexpand true :value weather_city_input
+        :onchange "eww update weather_city_input='{}'"
+        :onaccept "~/.config/eww/scripts/weather.sh --set-city '{}'")
+      (button :timeout "5s" :class "pill-btn primary"
+        :onclick "~/.config/eww/scripts/weather.sh --set-city \"$(eww get weather_city_input)\"" "Set")
+      (button :timeout "5s" :class "pill-btn" :tooltip "Detect automatically from IP"
+        :onclick "~/.config/eww/scripts/weather.sh --auto-location" "Auto"))
 
     (box :class "weather-hero" :orientation "h" :space-evenly false :spacing 14
       (label :class "weather-icon-lg" :text weather_icon)

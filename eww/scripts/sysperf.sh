@@ -1,74 +1,254 @@
 #!/usr/bin/env bash
-# sysperf.sh — Live CPU/RAM/Swap/Temp/Disk/Network stats, alternating SVG sparklines, and top processes.
+# sysperf.sh — Accurate CPU/RAM/Swap/Temp/Disk/Network/Processes stats & SVG sparklines.
 
 set -euo pipefail
 
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 ACTIVE_POPUP_FILE="$STATE_DIR/active-popup"
 HIST_FILE="/tmp/waybar-shell-perf-history.json"
-CPU_STAT_FILE="/tmp/waybar-shell-cpu-prev"
-NET_STAT_FILE="/tmp/waybar-shell-net-prev"
+CPU_BAR_STAT_FILE="/tmp/waybar-shell-cpu-bar-prev"
+CPU_POPUP_STAT_FILE="/tmp/waybar-shell-cpu-popup-prev"
+NET_POPUP_STAT_FILE="/tmp/waybar-shell-net-popup-prev"
+PROC_POPUP_STAT_FILE="/tmp/waybar-shell-proc-popup-prev"
 TICK_FILE="/tmp/waybar-shell-perf-tick"
 WATCH_PID_FILE="/tmp/waybar-shell-sysperf-watch.pid"
 
+collect_bar_json() {
+  local mode="$1"
+  python3 - "$mode" "$CPU_BAR_STAT_FILE" <<'PY'
+import json, sys, time
+from pathlib import Path
+
+mode = sys.argv[1]
+cpu_prev_file = Path(sys.argv[2])
+
+def read_cpu_sample():
+    with open("/proc/stat", encoding="utf-8") as f:
+        # user, nice, system, idle, iowait, irq, softirq, steal
+        parts = [int(x) for x in f.readline().split()[1:9]]
+    total = sum(parts)
+    idle = parts[3] + parts[4]
+    return total, idle
+
+def get_cpu_pct():
+    now = time.time()
+    total, idle = read_cpu_sample()
+    prev = None
+    if cpu_prev_file.exists():
+        try:
+            pts = cpu_prev_file.read_text(encoding="utf-8").split()
+            if len(pts) == 3:
+                pt, pi, ptime = int(pts[0]), int(pts[1]), float(pts[2])
+                if 0.15 <= (now - ptime) <= 15.0 and total > pt:
+                    prev = (pt, pi)
+        except Exception:
+            prev = None
+    if prev is None:
+        time.sleep(0.15)
+        t2, i2 = read_cpu_sample()
+        dt = max(1, t2 - total)
+        di = max(0, i2 - idle)
+        cpu_prev_file.write_text(f"{t2} {i2} {time.time():.3f}", encoding="utf-8")
+        return max(0, min(100, int(round(100.0 * (dt - di) / dt))))
+    dt = max(1, total - prev[0])
+    di = max(0, idle - prev[1])
+    cpu_prev_file.write_text(f"{total} {idle} {now:.3f}", encoding="utf-8")
+    return max(0, min(100, int(round(100.0 * (dt - di) / dt))))
+
+def get_temp_str():
+    try:
+        zones = sorted(Path("/sys/class/thermal").glob("thermal_zone*"))
+        chosen = None
+        for z in zones:
+            tname = (z / "type").read_text(encoding="utf-8").strip().lower()
+            if any(k in tname for k in ("x86_pkg", "k10temp", "zenpower", "tcpu", "cpu", "core", "acpitz")):
+                chosen = z
+                if "x86_pkg" in tname or "k10temp" in tname or "tcpu" in tname:
+                    break
+        if chosen is None and zones:
+            chosen = zones[0]
+        if chosen:
+            mc = int((chosen / "temp").read_text(encoding="utf-8").strip())
+            return f"{round(mc / 1000)}°C"
+    except Exception:
+        pass
+    return "--°C"
+
+def get_mem_info():
+    mem = {}
+    with open("/proc/meminfo", encoding="utf-8") as f:
+        for line in f:
+            k, v = line.split(":", 1)
+            mem[k] = int(v.strip().split()[0])
+    total_kib = mem.get("MemTotal", 1)
+    avail_kib = mem.get("MemAvailable", mem.get("MemFree", 0))
+    used_kib = max(0, total_kib - avail_kib)
+    pct = max(0, min(100, int(round(100.0 * used_kib / total_kib))))
+    gib = 1024 * 1024
+    return {
+        "ram_pct": pct,
+        "used_gib": f"{used_kib / gib:.1f}",
+        "total_gib": f"{total_kib / gib:.1f}",
+        "avail_gib": f"{avail_kib / gib:.1f}",
+    }
+
+out = {}
+if mode in ("cpu", "icon"):
+    out["cpu_pct"] = get_cpu_pct()
+    out["temp"] = get_temp_str()
+if mode in ("ram", "icon"):
+    out.update(get_mem_info())
+print(json.dumps(out))
+PY
+}
+
 collect_json() {
-  python3 - "$STATE_DIR" "$HIST_FILE" "$CPU_STAT_FILE" "$NET_STAT_FILE" "$TICK_FILE" <<'PY'
-import json, shutil, subprocess, sys, time
+  python3 - "$STATE_DIR" "$HIST_FILE" "$CPU_POPUP_STAT_FILE" "$NET_POPUP_STAT_FILE" "$PROC_POPUP_STAT_FILE" "$TICK_FILE" <<'PY'
+import json, os, shutil, sys, time
 from pathlib import Path
 
 state_dir = Path(sys.argv[1])
 hist_file = Path(sys.argv[2])
 cpu_prev_file = Path(sys.argv[3])
 net_prev_file = Path(sys.argv[4])
-tick_file = Path(sys.argv[5])
+proc_prev_file = Path(sys.argv[5])
+tick_file = Path(sys.argv[6])
 
-# Alternating suffix (0/1) forces GTK3 image widget to reload SVG every tick
+# Alternating suffix (0/1) forces GTK3 image widget to reload SVG cleanly
 try:
-    tick = (int(tick_file.read_text().strip()) + 1) % 2
+    tick = (int(tick_file.read_text(encoding="utf-8").strip()) + 1) % 2
 except Exception:
     tick = 0
-tick_file.write_text(str(tick))
+tick_file.write_text(str(tick), encoding="utf-8")
 cpu_svg = Path(f"/tmp/waybar-shell-cpu-spark-{tick}.svg")
 ram_svg = Path(f"/tmp/waybar-shell-ram-spark-{tick}.svg")
 
-# CPU percentage from /proc/stat delta
-with open("/proc/stat") as f:
-    parts = [int(x) for x in f.readline().split()[1:8]]
-total = sum(parts)
-idle = parts[3] + parts[4]
-cpu_pct = 0
+def read_cpu_sample():
+    with open("/proc/stat", encoding="utf-8") as f:
+        parts = [int(x) for x in f.readline().split()[1:9]]
+    return sum(parts), parts[3] + parts[4]
+
+def read_net_sample():
+    rx_bytes = tx_bytes = 0
+    with open("/proc/net/dev", encoding="utf-8") as f:
+        for line in f.readlines()[2:]:
+            iface, rest = line.split(":", 1)
+            if iface.strip() == "lo":
+                continue
+            cols = rest.split()
+            if len(cols) >= 9:
+                rx_bytes += int(cols[0])
+                tx_bytes += int(cols[8])
+    return rx_bytes, tx_bytes
+
+def read_proc_ticks():
+    ticks = {}
+    self_pid = str(os.getpid())
+    for p in Path("/proc").iterdir():
+        pid = p.name
+        if not pid.isdigit() or pid == self_pid:
+            continue
+        try:
+            st = (p / "stat").read_text(encoding="utf-8")
+            rparen = st.rfind(")")
+            if rparen == -1:
+                continue
+            name = st[st.find("(") + 1:rparen]
+            fields = st[rparen + 2:].split()
+            # fields[11]=utime, fields[12]=stime, fields[21]=rss pages
+            if len(fields) > 22:
+                ticks[pid] = (name, int(fields[11]) + int(fields[12]), int(fields[21]))
+        except Exception:
+            continue
+    return ticks
+
+now = time.time()
+need_baseline = True
+prev_cpu = None
 if cpu_prev_file.exists():
     try:
-        pt, pi = map(int, cpu_prev_file.read_text().split())
-        dt = max(1, total - pt)
-        di = idle - pi
-        cpu_pct = max(0, min(100, int(round(100.0 * (dt - di) / dt))))
+        pts = cpu_prev_file.read_text(encoding="utf-8").split()
+        if len(pts) == 3 and 0.2 <= (now - float(pts[2])) <= 10.0:
+            prev_cpu = (int(pts[0]), int(pts[1]), float(pts[2]))
+            need_baseline = False
     except Exception:
         pass
-cpu_prev_file.write_text(f"{total} {idle}")
 
-# CPU temperature (x86_pkg_temp or first thermal_zone)
+if need_baseline:
+    c_t1, c_i1 = read_cpu_sample()
+    n_r1, n_t1 = read_net_sample()
+    p_s1 = read_proc_ticks()
+    t1 = time.time()
+    time.sleep(0.20)
+    now = time.time()
+    c_t2, c_i2 = read_cpu_sample()
+    n_r2, n_t2 = read_net_sample()
+    p_s2 = read_proc_ticks()
+    dt_sec = max(0.05, now - t1)
+    dt_cpu = max(1, c_t2 - c_t1)
+    di_cpu = max(0, c_i2 - c_i1)
+    cpu_pct = max(0, min(100, int(round(100.0 * (dt_cpu - di_cpu) / dt_cpu))))
+    rx_rate = max(0.0, (n_r2 - n_r1) / dt_sec)
+    tx_rate = max(0.0, (n_t2 - n_t1) / dt_sec)
+    cpu_prev_file.write_text(f"{c_t2} {c_i2} {now:.3f}", encoding="utf-8")
+    net_prev_file.write_text(f"{now:.3f} {n_r2} {n_t2}", encoding="utf-8")
+    proc_prev_dt = dt_sec
+    proc_prev_map = {pid: vals[1] for pid, vals in p_s1.items()}
+    proc_cur_map = p_s2
+    proc_prev_file.write_text(json.dumps({"ts": now, "ticks": {pid: vals[1] for pid, vals in p_s2.items()}}), encoding="utf-8")
+else:
+    c_t2, c_i2 = read_cpu_sample()
+    dt_cpu = max(1, c_t2 - prev_cpu[0])
+    di_cpu = max(0, c_i2 - prev_cpu[1])
+    cpu_pct = max(0, min(100, int(round(100.0 * (dt_cpu - di_cpu) / dt_cpu))))
+    cpu_prev_file.write_text(f"{c_t2} {c_i2} {now:.3f}", encoding="utf-8")
+
+    n_r2, n_t2 = read_net_sample()
+    rx_rate = tx_rate = 0.0
+    if net_prev_file.exists():
+        try:
+            pt, prx, ptx = map(float, net_prev_file.read_text(encoding="utf-8").split())
+            dt_net = max(0.2, now - pt)
+            rx_rate = max(0.0, (n_r2 - prx) / dt_net)
+            tx_rate = max(0.0, (n_t2 - ptx) / dt_net)
+        except Exception:
+            pass
+    net_prev_file.write_text(f"{now:.3f} {n_r2} {n_t2}", encoding="utf-8")
+
+    proc_cur_map = read_proc_ticks()
+    proc_prev_map = {}
+    proc_prev_dt = 1.0
+    if proc_prev_file.exists():
+        try:
+            pdata = json.loads(proc_prev_file.read_text(encoding="utf-8"))
+            proc_prev_dt = max(0.2, now - float(pdata.get("ts", now - 1.0)))
+            proc_prev_map = pdata.get("ticks", {})
+        except Exception:
+            pass
+    proc_prev_file.write_text(json.dumps({"ts": now, "ticks": {pid: vals[1] for pid, vals in proc_cur_map.items()}}), encoding="utf-8")
+
+# CPU temperature (prefer x86_pkg_temp / k10temp / TCPU)
 temp_str = "--°C"
 try:
     zones = sorted(Path("/sys/class/thermal").glob("thermal_zone*"))
     chosen = None
     for z in zones:
-        tname = (z / "type").read_text().strip().lower()
-        if any(k in tname for k in ("x86_pkg", "cpu", "core", "acpitz")):
+        tname = (z / "type").read_text(encoding="utf-8").strip().lower()
+        if any(k in tname for k in ("x86_pkg", "k10temp", "zenpower", "tcpu", "cpu", "core", "acpitz")):
             chosen = z
-            if "x86_pkg" in tname:
+            if "x86_pkg" in tname or "k10temp" in tname or "tcpu" in tname:
                 break
     if chosen is None and zones:
         chosen = zones[0]
     if chosen:
-        mc = int((chosen / "temp").read_text().strip())
+        mc = int((chosen / "temp").read_text(encoding="utf-8").strip())
         temp_str = f"{round(mc / 1000)}°C"
 except Exception:
     pass
 
 # Memory & Swap from /proc/meminfo
 mem = {}
-with open("/proc/meminfo") as f:
+with open("/proc/meminfo", encoding="utf-8") as f:
     for line in f:
         k, v = line.split(":", 1)
         mem[k] = int(v.strip().split()[0])
@@ -76,12 +256,12 @@ with open("/proc/meminfo") as f:
 mem_total_kib = mem.get("MemTotal", 1)
 mem_avail_kib = mem.get("MemAvailable", mem.get("MemFree", 0))
 mem_used_kib = max(0, mem_total_kib - mem_avail_kib)
-ram_pct = int(round(100.0 * mem_used_kib / mem_total_kib))
+ram_pct = max(0, min(100, int(round(100.0 * mem_used_kib / mem_total_kib))))
 
 swap_total_kib = mem.get("SwapTotal", 0)
 swap_free_kib = mem.get("SwapFree", 0)
 swap_used_kib = max(0, swap_total_kib - swap_free_kib)
-swap_pct = int(round(100.0 * swap_used_kib / swap_total_kib)) if swap_total_kib > 0 else 0
+swap_pct = max(0, min(100, int(round(100.0 * swap_used_kib / swap_total_kib)))) if swap_total_kib > 0 else 0
 
 gib = 1024 * 1024
 mem_str = f"{mem_used_kib / gib:.1f} / {mem_total_kib / gib:.1f} GiB ({ram_pct}%)"
@@ -89,50 +269,26 @@ swap_str = f"{swap_used_kib / gib:.1f} / {swap_total_kib / gib:.1f} GiB ({swap_p
 
 # Disk / usage
 du = shutil.disk_usage("/")
-disk_pct = int(round(100.0 * du.used / du.total))
+disk_pct = max(0, min(100, int(round(100.0 * du.used / du.total))))
 disk_str = f"{du.used / (1024**3):.0f} / {du.total / (1024**3):.0f} GiB ({disk_pct}%)"
-
-# Network throughput from /proc/net/dev
-rx_bytes = tx_bytes = 0
-with open("/proc/net/dev") as f:
-    for line in f.readlines()[2:]:
-        iface, rest = line.split(":", 1)
-        if iface.strip() == "lo":
-            continue
-        cols = rest.split()
-        if len(cols) >= 9:
-            rx_bytes += int(cols[0])
-            tx_bytes += int(cols[8])
-
-now = time.time()
-rx_rate = tx_rate = 0.0
-if net_prev_file.exists():
-    try:
-        pt, prx, ptx = map(float, net_prev_file.read_text().split())
-        dt = max(0.2, now - pt)
-        rx_rate = max(0.0, (rx_bytes - prx) / dt)
-        tx_rate = max(0.0, (tx_bytes - ptx) / dt)
-    except Exception:
-        pass
-net_prev_file.write_text(f"{now} {rx_bytes} {tx_bytes}")
 
 def fmt_rate(bps):
     if bps >= 1024 * 1024:
         return f"{bps / (1024*1024):.1f} MB/s"
     return f"{bps / 1024:.0f} KB/s"
 
-# Rolling sparkline history (24 points)
+# Rolling sparkline history (24 points, updated strictly by popup monitor)
 try:
-    hist = json.loads(hist_file.read_text())
+    hist = json.loads(hist_file.read_text(encoding="utf-8"))
 except Exception:
     hist = {"cpu": [], "ram": []}
 hist["cpu"] = (hist.get("cpu", []) + [cpu_pct])[-24:]
 hist["ram"] = (hist.get("ram", []) + [ram_pct])[-24:]
-hist_file.write_text(json.dumps(hist))
+hist_file.write_text(json.dumps(hist), encoding="utf-8")
 
 theme = "floating-islands"
 if (state_dir / "theme").exists():
-    theme = (state_dir / "theme").read_text().strip()
+    theme = (state_dir / "theme").read_text(encoding="utf-8").strip()
 PALETTES = {
     "glassmorphism": ("#89b4fa", "137, 180, 250"),
     "liquid-glass": ("#ebbcba", "235, 188, 186"),
@@ -173,19 +329,25 @@ def write_spark(vals, out_path: Path):
 write_spark(hist["cpu"], cpu_svg)
 write_spark(hist["ram"], ram_svg)
 
-# Top 5 processes by CPU%
-procs = []
-try:
-    ps_out = subprocess.check_output(
-        ["ps", "-eo", "pid,comm,%cpu,%mem", "--sort=-%cpu", "--no-headers"],
-        text=True, stderr=subprocess.DEVNULL
-    )
-    for line in ps_out.splitlines()[:5]:
-        cols = line.split(None, 3)
-        if len(cols) == 4:
-            procs.append({"pid": cols[0], "name": cols[1][:16], "cpu": f"{cols[2]}%", "mem": f"{cols[3]}%"})
-except Exception:
-    pass
+# Top 5 processes by live delta CPU% (normalized to total system CPU capacity 0-100%)
+clk_tck = os.sysconf(os.sysconf_names["SC_CLK_TCK"])
+page_kib = os.sysconf("SC_PAGE_SIZE") // 1024
+ncpu = os.cpu_count() or 1
+proc_rows = []
+for pid, (name, tot_ticks, rss_pages) in proc_cur_map.items():
+    pticks = proc_prev_map.get(pid)
+    if pticks is None:
+        continue
+    dticks = max(0, tot_ticks - pticks)
+    pcpu = min(100.0, 100.0 * (dticks / clk_tck) / (proc_prev_dt * ncpu))
+    pmem = min(100.0, 100.0 * (rss_pages * page_kib) / mem_total_kib)
+    proc_rows.append((pcpu, pmem, pid, name))
+
+proc_rows.sort(key=lambda x: (x[0], x[1]), reverse=True)
+procs = [
+    {"pid": pid, "name": name[:16], "cpu": f"{pcpu:.1f}%", "mem": f"{pmem:.1f}%"}
+    for pcpu, pmem, pid, name in proc_rows[:5]
+]
 
 print(json.dumps({
     "cpu_pct": cpu_pct,
@@ -226,16 +388,22 @@ push_eww() {
 
 case "${1:-}" in
   --bar-cpu)
-    DATA="$(collect_json)"
-    jq -cn --arg text "$(jq -r '.cpu_pct' <<<"$DATA")" --arg tip "CPU: $(jq -r '.cpu_pct' <<<"$DATA")% ($(jq -r '.temp' <<<"$DATA"))" '{text: $text, tooltip: $tip}'
+    DATA="$(collect_bar_json cpu)"
+    jq -cn --arg text "$(jq -r '.cpu_pct' <<<"$DATA")" \
+      --arg tip "CPU: $(jq -r '.cpu_pct' <<<"$DATA")% ($(jq -r '.temp' <<<"$DATA"))" \
+      '{text: $text, tooltip: $tip}'
     ;;
   --bar-ram)
-    DATA="$(collect_json)"
-    jq -cn --arg text "$(jq -r '.ram_pct' <<<"$DATA")" --arg tip "Memory: $(jq -r '.mem_str' <<<"$DATA")" '{text: $text, tooltip: $tip}'
+    DATA="$(collect_bar_json ram)"
+    jq -cn --arg text "$(jq -r '.ram_pct' <<<"$DATA")" \
+      --arg tip "Memory: $(jq -r '.used_gib' <<<"$DATA") / $(jq -r '.total_gib' <<<"$DATA") GiB ($(jq -r '.ram_pct' <<<"$DATA")% · Avail $(jq -r '.avail_gib' <<<"$DATA") GiB)" \
+      '{text: $text, tooltip: $tip}'
     ;;
   --bar-icon)
-    DATA="$(collect_json)"
-    jq -cn --arg tip "System Performance — CPU $(jq -r '.cpu_pct' <<<"$DATA")% · RAM $(jq -r '.ram_pct' <<<"$DATA")%" '{text: "󰍛", tooltip: $tip}'
+    DATA="$(collect_bar_json icon)"
+    jq -cn \
+      --arg tip "System Performance — CPU $(jq -r '.cpu_pct' <<<"$DATA")% ($(jq -r '.temp' <<<"$DATA")) · RAM $(jq -r '.ram_pct' <<<"$DATA")% ($(jq -r '.used_gib' <<<"$DATA")/$(jq -r '.total_gib' <<<"$DATA") GiB)" \
+      '{text: "󰍛", tooltip: $tip}'
     ;;
   --tab)
     eww update perf_tab="${2:-overview}" >/dev/null 2>&1 || true

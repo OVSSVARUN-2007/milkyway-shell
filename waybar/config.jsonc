@@ -239,7 +239,8 @@
   "custom/weather": {
     "format": "{}",
     "exec": "~/.config/eww/scripts/weather.sh --bar",
-    "interval": 1800,
+    "interval": 180,
+    "signal": 10,
     "return-type": "json",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh weather"
   },

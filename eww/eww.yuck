@@ -131,6 +131,8 @@
 (defvar weather_humidity "--")
 (defvar weather_wind "--")
 (defvar weather_forecast_json "[]")
+(defvar weather_edit false)
+(defvar weather_city_input "")
 
 ;; System performance state
 (defvar perf_tab "overview")

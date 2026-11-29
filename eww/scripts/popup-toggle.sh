@@ -62,7 +62,7 @@ popup_width() {
     notifications_popup) echo 360 ;;
     quicksettings_popup) echo 360 ;;
     weather_popup) echo 340 ;;
-    sysperf_popup) echo 350 ;;
+    sysperf_popup) echo 360 ;;
     media_popup) echo 350 ;;
     player_switcher) echo 260 ;;
     *) echo 320 ;;
