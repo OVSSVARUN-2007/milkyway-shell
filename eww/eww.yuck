@@ -90,12 +90,14 @@
 (defvar eth_connected false)
 (defvar eth_iface "")
 (defvar wifi_networks_json "[]")
+(defvar wifi_list_h 120)
 (defvar wifi_prompt_ssid "")
 (defvar wifi_password "")
 
 ;; Bluetooth state
 (defvar bt_powered false)
 (defvar bt_scanning false)
+(defvar bt_list_h 38)
 (defvar bt_devices_json "[]")
 
 ;; Battery state

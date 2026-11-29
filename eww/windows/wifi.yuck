@@ -1,4 +1,4 @@
-;; Wi-Fi & Ethernet popup (nmcli)
+;; Wi-Fi & Ethernet popup (nmcli) — compact dynamic sizing with zero empty space
 
 (defwindow wifi_popup
   :monitor 0
@@ -23,9 +23,10 @@
       (label :class "muted-text" :text "${wifi_signal}%"))
 
     ;; Inline password prompt for new secured networks
-    (box :visible {wifi_prompt_ssid != ""} :class "tool-drawer" :orientation "v" :spacing 6
+    (box :visible {wifi_prompt_ssid != ""} :class "tool-drawer" :orientation "v" :space-evenly false :spacing 6
       (label :class "section-label" :halign "start" :text "Password for ${wifi_prompt_ssid}")
-      (input :timeout "5s"
+      (input
+        :timeout "5s"
         :class "popup-input"
         :password true
         :value wifi_password
@@ -37,18 +38,18 @@
           :onclick "~/.config/eww/scripts/network.sh --connect-password '${wifi_prompt_ssid}' '${wifi_password}'"
           "Connect")))
 
-    (box :visible wifi_enabled :orientation "v" :spacing 4
+    (box :visible wifi_enabled :orientation "v" :space-evenly false :spacing 4
       (box :class "popup-divider")
       (label :class "section-label" :halign "start" :text "Nearby Networks")
-      (scroll :vscroll true :hscroll false :height 180
-        (box :orientation "v" :spacing 4
+      (scroll :vscroll true :hscroll false :height wifi_list_h
+        (box :orientation "v" :space-evenly false :spacing 4
           (for net in wifi_networks_json
             (button :timeout "5s"
               :class "list-row ${net.active ? 'active' : ''}"
               :onclick "~/.config/eww/scripts/network.sh --select '${net.ssid}' '${net.secured}' '${net.saved}' '${net.active}'"
               (box :orientation "h" :space-evenly false :spacing 10
                 (label :class "row-icon" :text {net.icon})
-                (label :class "row-label" :hexpand true :halign "start" :limit-width 24 :text {net.ssid})
+                (label :class "row-label" :hexpand true :halign "start" :limit-width 22 :text {net.ssid})
                 (label :visible {net.secured} :class "muted-text" :text "󰌾")
                 (label :class "muted-text" :text "${net.signal}%")))))))
 

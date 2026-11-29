@@ -17,6 +17,7 @@ out = {
     "eth_connected": False,
     "eth_iface": "",
     "networks": [],
+    "list_h": 38,
 }
 if not shutil.which("nmcli"):
     print(json.dumps(out))
@@ -78,7 +79,8 @@ if out["wifi_enabled"]:
                 "saved": (ssid in saved),
             })
         out["networks"].sort(key=lambda x: (not x["active"], -x["signal"]))
-        out["networks"] = out["networks"][:12]
+        out["networks"] = out["networks"][:10]
+        out["list_h"] = max(36, min(180, len(out["networks"]) * 36)) if out["networks"] else 30
     except Exception:
         pass
 
@@ -130,6 +132,7 @@ push_eww() {
     wifi_signal="$(jq -r '.signal' <<<"$data")" \
     eth_connected="$(jq -r '.eth_connected' <<<"$data")" \
     eth_iface="$(jq -r '.eth_iface' <<<"$data")" \
+    wifi_list_h="$(jq -r '.list_h' <<<"$data")" \
     wifi_networks_json="$(jq -c '.networks' <<<"$data")" >/dev/null 2>&1 || true
 }
 

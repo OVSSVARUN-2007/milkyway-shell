@@ -1,4 +1,4 @@
-;; Bluetooth popup (bluetoothctl)
+;; Bluetooth popup (bluetoothctl) — dynamic height, live scan, paired & nearby devices
 
 (defwindow bluetooth_popup
   :monitor 0
@@ -9,7 +9,8 @@
   (popup_frame :width 330
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "popup-title" :hexpand true :halign "start" :text "Bluetooth")
-      (button :timeout "5s" :class "pill-btn" :visible bt_powered :onclick "~/.config/eww/scripts/bluetooth.sh --scan"
+      (button :timeout "5s" :class "pill-btn ${bt_scanning ? 'primary' : ''}" :visible bt_powered
+        :onclick "~/.config/eww/scripts/bluetooth.sh --scan"
         {bt_scanning ? "Scanning…" : "Scan"})
       (button :timeout "5s" :class "pill-btn ${bt_powered ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/bluetooth.sh --toggle"
@@ -17,14 +18,14 @@
 
     (box :class "popup-divider")
     (label :visible {!bt_powered} :class "muted-text" :text "Bluetooth is turned off")
-    (scroll :visible bt_powered :vscroll true :hscroll false :height 180
-      (box :orientation "v" :spacing 4
+    (scroll :visible bt_powered :vscroll true :hscroll false :height bt_list_h
+      (box :orientation "v" :space-evenly false :spacing 4
         (for dev in bt_devices_json
           (button :timeout "5s"
             :class "list-row ${dev.connected ? 'active' : ''}"
             :onclick "~/.config/eww/scripts/bluetooth.sh --toggle-device '${dev.mac}'"
             (box :orientation "h" :space-evenly false :spacing 10
               (label :class "row-icon" :text {dev.connected ? "󰂱" : "󰂯"})
-              (label :class "row-label" :hexpand true :halign "start" :limit-width 22 :text {dev.name})
+              (label :class "row-label" :hexpand true :halign "start" :limit-width 20 :text {dev.name})
               (label :visible {dev.battery != ""} :class "green-text" :text {dev.battery})
-              (label :class "muted-text" :text {dev.connected ? "Connected" : "Pair"}))))))))
+              (label :class "muted-text" :text {dev.connected ? "Connected" : (dev.paired ? "Paired" : "Pair")}))))))))

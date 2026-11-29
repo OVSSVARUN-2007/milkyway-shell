@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bluetooth.sh — bluetoothctl power toggle, paired devices with battery %, connect/disconnect, and scan.
+# bluetooth.sh — bluetoothctl power toggle, paired & discovered devices, live scan, and dynamic list sizing.
 
 set -euo pipefail
 
@@ -7,7 +7,7 @@ get_bt_json() {
   python3 - <<'PY'
 import json, re, shutil, subprocess
 
-out = {"powered": False, "has_adapter": False, "connected_count": 0, "devices": []}
+out = {"powered": False, "has_adapter": False, "connected_count": 0, "devices": [], "list_h": 38}
 if not shutil.which("bluetoothctl"):
     print(json.dumps(out))
     raise SystemExit
@@ -23,16 +23,18 @@ except Exception:
 
 if out["powered"]:
     try:
-        devs = subprocess.check_output(["bluetoothctl", "devices", "Paired"], text=True, stderr=subprocess.DEVNULL, timeout=3)
-        if not devs.strip():
-            devs = subprocess.check_output(["bluetoothctl", "devices"], text=True, stderr=subprocess.DEVNULL, timeout=3)
+        devs = subprocess.check_output(["bluetoothctl", "devices"], text=True, stderr=subprocess.DEVNULL, timeout=3)
         for line in devs.splitlines():
             m = re.match(r"Device\s+([0-9A-Fa-f:]{17})\s+(.+)$", line.strip())
             if not m:
                 continue
             mac, name = m.group(1), m.group(2)
+            # Skip raw MAC-only anonymous BLE beacons unless paired
             info = subprocess.check_output(["bluetoothctl", "info", mac], text=True, stderr=subprocess.DEVNULL, timeout=2)
             conn = "Connected: yes" in info
+            paired = "Paired: yes" in info
+            if not paired and re.fullmatch(r"[0-9A-Fa-f:-]{17}", name.strip()):
+                continue
             bat = ""
             bm = re.search(r"Battery Percentage:.*\((\d+)\)", info)
             if bm:
@@ -43,9 +45,12 @@ if out["powered"]:
                 "mac": mac,
                 "name": name,
                 "connected": conn,
+                "paired": paired,
                 "battery": bat,
             })
-        out["devices"].sort(key=lambda d: (not d["connected"], d["name"].lower()))
+        out["devices"].sort(key=lambda d: (not d["connected"], not d["paired"], d["name"].lower()))
+        out["devices"] = out["devices"][:12]
+        out["list_h"] = max(38, min(180, len(out["devices"]) * 38)) if out["devices"] else 30
     except Exception:
         pass
 
@@ -85,6 +90,7 @@ push_eww() {
   data="$(get_bt_json)"
   eww update \
     bt_powered="$(jq -r '.powered' <<<"$data")" \
+    bt_list_h="$(jq -r '.list_h' <<<"$data")" \
     bt_devices_json="$(jq -c '.devices' <<<"$data")" >/dev/null 2>&1 || true
 }
 
@@ -111,21 +117,35 @@ case "${1:-}" in
   --toggle-device)
     MAC="${2:-}"
     if [[ -n "$MAC" ]]; then
-      if bluetoothctl info "$MAC" 2>/dev/null | grep -q "Connected: yes"; then
-        bluetoothctl disconnect "$MAC" >/dev/null 2>&1 || true
-      else
-        bluetoothctl connect "$MAC" >/dev/null 2>&1 || true
-      fi
-      sleep 0.4
-      push_eww
+      setsid -f bash -c '
+        MAC="$1"
+        INFO="$(bluetoothctl info "$MAC" 2>/dev/null || true)"
+        if grep -q "Connected: yes" <<<"$INFO"; then
+          bluetoothctl disconnect "$MAC" >/dev/null 2>&1 || true
+        elif grep -q "Paired: yes" <<<"$INFO"; then
+          bluetoothctl connect "$MAC" >/dev/null 2>&1 || true
+        else
+          bluetoothctl pair "$MAC" >/dev/null 2>&1 || true
+          bluetoothctl trust "$MAC" >/dev/null 2>&1 || true
+          bluetoothctl connect "$MAC" >/dev/null 2>&1 || true
+        fi
+        "'"$0"'" --refresh
+      ' _ "$MAC" >/dev/null 2>&1
     fi
     ;;
   --scan)
     eww update bt_scanning=true >/dev/null 2>&1 || true
-    (
-      bluetoothctl --timeout 8 scan on >/dev/null 2>&1 || true
+    setsid -f bash -c '
+      bluetoothctl power on >/dev/null 2>&1 || true
+      bluetoothctl --timeout 8 scan on >/dev/null 2>&1 &
+      SCAN_PID=$!
+      for _ in 1 2 3 4; do
+        sleep 2
+        "'"$0"'" --refresh
+      done
+      wait "$SCAN_PID" 2>/dev/null || true
       eww update bt_scanning=false >/dev/null 2>&1 || true
-      push_eww
-    ) &
+      "'"$0"'" --refresh
+    ' >/dev/null 2>&1
     ;;
 esac
