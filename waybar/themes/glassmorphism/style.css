@@ -198,13 +198,13 @@ image#island-art {
 }
 
 #custom-notifications,
-#custom-cpu,
-#custom-ram,
-#custom-volume,
-#custom-brightness,
-#custom-bluetooth,
-#custom-network,
-#custom-battery,
+#cpu,
+#memory,
+#pulseaudio,
+#backlight,
+#bluetooth,
+#network,
+#battery,
 #custom-weather,
 #idle_inhibitor,
 #custom-quicksettings {
@@ -216,13 +216,13 @@ image#island-art {
 }
 
 #custom-notifications:hover,
-#custom-cpu:hover,
-#custom-ram:hover,
-#custom-volume:hover,
-#custom-brightness:hover,
-#custom-bluetooth:hover,
-#custom-network:hover,
-#custom-battery:hover,
+#cpu:hover,
+#memory:hover,
+#pulseaudio:hover,
+#backlight:hover,
+#bluetooth:hover,
+#network:hover,
+#battery:hover,
 #custom-weather:hover,
 #idle_inhibitor:hover,
 #custom-quicksettings:hover {
@@ -247,19 +247,20 @@ image#island-art {
   color: @text_muted;
 }
 
-#custom-cpu,
-#custom-ram {
+#cpu,
+#memory {
   color: @text_secondary;
   font-size: 11px;
 }
 
-#custom-volume.muted,
-#custom-bluetooth.off,
-#custom-network.disconnected {
+#pulseaudio.muted,
+#bluetooth.off,
+#bluetooth.disabled,
+#network.disconnected {
   color: @text_muted;
 }
 
-#custom-brightness.hidden,
+#backlight.hidden,
 #custom-recording.hidden,
 #custom-weather.hidden,
 #custom-updates.hidden,
@@ -330,15 +331,15 @@ image#island-art {
   background: @danger_soft;
 }
 
-#custom-battery.charging {
+#battery.charging {
   color: @green;
 }
 
-#custom-battery.warning {
+#battery.warning {
   color: @warning;
 }
 
-#custom-battery.critical {
+#battery.critical {
   color: @danger;
 }
 

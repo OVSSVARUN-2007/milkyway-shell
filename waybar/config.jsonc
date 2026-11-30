@@ -59,17 +59,17 @@
 
   "custom/date": {
     "format": "󰃭  {}",
-    "exec": "~/.config/eww/scripts/calendar.sh --bar-date",
-    "interval": 30,
-    "return-type": "json",
-    "escape": true,
+    "exec": "date '+%a, %d %b %Y'",
+    "interval": 60,
+    "tooltip-format": "Click to open Calendar",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar"
   },
 
   "custom/clock": {
     "format": "󰥔  {}",
     "exec": "~/.config/eww/scripts/clock-bar.sh --clock",
-    "interval": 2,
+    "interval": 15,
+    "signal": 7,
     "return-type": "json",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh clock"
   },
@@ -77,7 +77,8 @@
   "custom/flat-datetime": {
     "format": "󰃭  {}",
     "exec": "~/.config/eww/scripts/clock-bar.sh --flat",
-    "interval": 2,
+    "interval": 15,
+    "signal": 7,
     "return-type": "json",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar"
   },
@@ -107,6 +108,8 @@
   "custom/island-title": {
     "format": "{}",
     "exec": "~/.config/eww/scripts/media-bar.sh --island-title",
+    "interval": "once",
+    "signal": 9,
     "return-type": "json",
     "escape": true,
     "on-click": "~/.config/eww/scripts/island-ctl.sh toggle",
@@ -119,6 +122,8 @@
   "custom/island-prev": {
     "format": "{}",
     "exec": "~/.config/eww/scripts/media-bar.sh --island-prev",
+    "interval": "once",
+    "signal": 9,
     "return-type": "json",
     "on-click": "~/.config/eww/scripts/media.sh --prev"
   },
@@ -126,6 +131,8 @@
   "custom/island-play": {
     "format": "{}",
     "exec": "~/.config/eww/scripts/media-bar.sh --island-play",
+    "interval": "once",
+    "signal": 9,
     "return-type": "json",
     "on-click": "~/.config/eww/scripts/media.sh --play-pause"
   },
@@ -133,6 +140,8 @@
   "custom/island-next": {
     "format": "{}",
     "exec": "~/.config/eww/scripts/media-bar.sh --island-next",
+    "interval": "once",
+    "signal": 9,
     "return-type": "json",
     "on-click": "~/.config/eww/scripts/media.sh --next"
   },
@@ -166,6 +175,8 @@
   "custom/flat-media-title": {
     "format": "{}",
     "exec": "~/.config/eww/scripts/media-bar.sh --title",
+    "interval": "once",
+    "signal": 9,
     "return-type": "json",
     "escape": true,
     "on-click": "~/.config/eww/scripts/popup-toggle.sh media",
@@ -191,67 +202,88 @@
     "on-click-right": "swaync-client -d -sw"
   },
 
-  "custom/cpu": {
-    "format": "󰍛  CPU {}%",
-    "exec": "~/.config/eww/scripts/sysperf.sh --bar-cpu",
-    "interval": 2,
-    "return-type": "json",
+  "cpu": {
+    "interval": 3,
+    "format": "󰍛  CPU {usage}%",
+    "tooltip": true,
     "on-click": "~/.config/eww/scripts/popup-toggle.sh sysperf"
   },
 
-  "custom/ram": {
-    "format": "󰘚  RAM {}%",
-    "exec": "~/.config/eww/scripts/sysperf.sh --bar-ram",
-    "interval": 2,
-    "return-type": "json",
+  "memory": {
+    "interval": 5,
+    "format": "󰘚  RAM {percentage}%",
+    "tooltip-format": "Memory: {used:0.1f} / {total:0.1f} GiB ({percentage}% · Avail {avail:0.1f} GiB)",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh sysperf"
   },
 
-  "custom/cpu-icon": {
+  "cpu#icon": {
+    "interval": 5,
     "format": "󰍛",
-    "exec": "~/.config/eww/scripts/sysperf.sh --bar-icon",
-    "interval": 2,
-    "return-type": "json",
+    "tooltip-format": "System Performance — CPU {usage}%",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh sysperf"
   },
 
-  "custom/volume": {
-    "format": "{}",
-    "exec": "~/.config/eww/scripts/audio.sh --bar",
-    "return-type": "json",
+  "pulseaudio": {
+    "format": "{icon}",
+    "format-muted": "󰝟",
+    "format-icons": {
+      "headphone": "󰋋",
+      "hands-free": "󰋎",
+      "headset": "󰋎",
+      "bluetooth": "󰂰",
+      "default": ["󰕿", "󰖀", "󰕾"]
+    },
+    "tooltip-format": "{desc}: {volume}%",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh volume",
     "on-click-middle": "~/.config/eww/scripts/audio.sh --toggle-mute",
     "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
     "on-scroll-down": "~/.config/eww/scripts/audio.sh --step -5"
   },
 
-  "custom/brightness": {
-    "format": "{}",
-    "exec": "~/.config/eww/scripts/brightness.sh --bar",
-    "return-type": "json",
+  "backlight": {
+    "format": "{icon}",
+    "format-icons": ["󰃞", "󰃟", "󰃠"],
+    "tooltip-format": "Brightness: {percent}%",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh brightness",
     "on-scroll-up": "~/.config/eww/scripts/brightness.sh --step +5",
     "on-scroll-down": "~/.config/eww/scripts/brightness.sh --step -5"
   },
 
-  "custom/bluetooth": {
-    "format": "{}",
-    "exec": "~/.config/eww/scripts/bluetooth.sh --bar",
-    "return-type": "json",
+  "bluetooth": {
+    "format": "󰂯",
+    "format-off": "󰂲",
+    "format-disabled": "󰂲",
+    "format-connected": "󰂱",
+    "format-no-controller": "",
+    "tooltip-format": "Bluetooth: {status}",
+    "tooltip-format-off": "Bluetooth: Off",
+    "tooltip-format-connected": "{device_enumerate}",
+    "tooltip-format-enumerate-connected": "{device_alias} ({device_battery_percentage}%)",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh bluetooth"
   },
 
-  "custom/network": {
-    "format": "{}",
-    "exec": "~/.config/eww/scripts/network.sh --bar",
-    "return-type": "json",
+  "network": {
+    "format-wifi": "{icon}",
+    "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰤭",
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)",
+    "tooltip-format-ethernet": "{ifname}: {ipaddr}",
+    "tooltip-format-disconnected": "Wi-Fi Disconnected",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh wifi"
   },
 
-  "custom/battery": {
-    "format": "{}",
-    "exec": "~/.config/eww/scripts/battery.sh --bar",
-    "return-type": "json",
+  "battery": {
+    "interval": 15,
+    "states": {
+      "warning": 25,
+      "critical": 12
+    },
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-plugged": "󰚥 {capacity}%",
+    "format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
+    "tooltip-format": "{timeTo} · {power:.1f}W",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh battery"
   },
 

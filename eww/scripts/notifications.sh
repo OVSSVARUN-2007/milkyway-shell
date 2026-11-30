@@ -63,35 +63,40 @@ case "${1:-}" in
     while true; do
       if ! pgrep -x swaync >/dev/null 2>&1; then
         echo '{"text":"󰂚","class":"none","tooltip":"Notifications"}'
-        sleep 2
+        sleep 3
         continue
       fi
-      swaync-client -swb 2>/dev/null | while IFS= read -r line; do
-        python3 - "$line" "$HISTORY_FILE" <<'PY'
-import json, sys
-from pathlib import Path
-try:
-    ev = json.loads(sys.argv[1])
-except Exception:
-    raise SystemExit
-cls = ev.get("class", "none")
-text = ev.get("text", "0")
-cnt = int(text) if str(text).isdigit() else 0
-if "dnd" in cls:
-    icon = "󰂛"
-    out_cls = "dnd"
-elif "notification" in cls or cnt > 0:
-    icon = "󱅫"
-    out_cls = "unread"
-else:
-    icon = "󰂚"
-    out_cls = "none"
-if cnt == 0:
-    Path(sys.argv[2]).write_text("[]", encoding="utf-8")
-print(json.dumps({"text": icon, "class": out_cls, "tooltip": f"Notifications: {cnt}"}), flush=True)
-PY
-        push_eww
-      done
+      swaync-client -swb 2>/dev/null | awk -v hist="$HISTORY_FILE" '
+        {
+          cls = "none"; text = "0";
+          if (match($0, /"class"[[:space:]]*:[[:space:]]*"[^"]*"/)) {
+            s = substr($0, RSTART, RLENGTH);
+            sub(/.*"class"[[:space:]]*:[[:space:]]*"/, "", s);
+            sub(/"$/, "", s);
+            cls = s;
+          }
+          if (match($0, /"text"[[:space:]]*:[[:space:]]*"[^"]*"/)) {
+            s = substr($0, RSTART, RLENGTH);
+            sub(/.*"text"[[:space:]]*:[[:space:]]*"/, "", s);
+            sub(/"$/, "", s);
+            text = s;
+          }
+          cnt = (text ~ /^[0-9]+$/) ? int(text) : 0;
+          if (index(cls, "dnd") > 0) {
+            icon = "󰂛"; out_cls = "dnd";
+          } else if (index(cls, "notification") > 0 || cnt > 0) {
+            icon = "󱅫"; out_cls = "unread";
+          } else {
+            icon = "󰂚"; out_cls = "none";
+          }
+          if (cnt == 0) {
+            printf "[]" > hist;
+            close(hist);
+          }
+          printf "{\"text\":\"%s\",\"class\":\"%s\",\"tooltip\":\"Notifications: %d\"}\n", icon, out_cls, cnt;
+          fflush();
+        }
+      '
       sleep 2
     done
     ;;

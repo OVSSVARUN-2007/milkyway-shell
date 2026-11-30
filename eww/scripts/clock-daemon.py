@@ -123,8 +123,8 @@ def main():
 
         if changed:
             STATE_FILE.write_text(json.dumps(st), encoding="utf-8")
-            subprocess.run([str(SCRIPTS_DIR / "clock-tools.py"), "--refresh"], stdout=subprocess.DEVNULL)
-        elif active_pop == "clock_popup":
+            subprocess.run(["pkill", "-RTMIN+7", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if active_pop == "clock_popup":
             subprocess.run([str(SCRIPTS_DIR / "clock-tools.py"), "--refresh"], stdout=subprocess.DEVNULL)
 
         time.sleep(1.0 if (any_active or active_pop == "clock_popup") else 5.0)

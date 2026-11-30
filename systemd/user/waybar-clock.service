@@ -6,6 +6,8 @@ ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
 
 [Service]
 Type=simple
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONOPTIMIZE=1
 ExecStart=/usr/bin/python3 %h/.config/eww/scripts/clock-daemon.py
 TimeoutStopSec=3
 Restart=on-failure

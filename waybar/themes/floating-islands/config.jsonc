@@ -17,19 +17,19 @@
     "orientation": "horizontal",
     "modules": [
       "custom/notifications",
-      "custom/cpu",
-      "custom/ram"
+      "cpu",
+      "memory"
     ]
   },
 
   "group/islands-status": {
     "orientation": "horizontal",
     "modules": [
-      "custom/volume",
-      "custom/brightness",
-      "custom/bluetooth",
-      "custom/network",
-      "custom/battery",
+      "pulseaudio",
+      "backlight",
+      "bluetooth",
+      "network",
+      "battery",
       "custom/weather",
       "custom/updates",
       "custom/recording",

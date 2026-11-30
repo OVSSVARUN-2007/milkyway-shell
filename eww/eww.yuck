@@ -178,7 +178,6 @@
     (box :class "popup-card" :orientation "v" :space-evenly false
       (children))))
 
-(include "./windows/popup-backdrop.yuck")
 (include "./windows/dynamic-island.yuck")
 (include "./windows/player-switcher.yuck")
 (include "./windows/calendar.yuck")

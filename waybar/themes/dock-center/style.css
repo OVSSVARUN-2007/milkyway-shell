@@ -195,9 +195,9 @@ image#island-art {
 }
 
 #custom-notifications,
-#custom-volume,
-#custom-network,
-#custom-battery,
+#pulseaudio,
+#network,
+#battery,
 #idle_inhibitor,
 #custom-quicksettings {
   padding: 3px 5px;
@@ -208,9 +208,9 @@ image#island-art {
 }
 
 #custom-notifications:hover,
-#custom-volume:hover,
-#custom-network:hover,
-#custom-battery:hover,
+#pulseaudio:hover,
+#network:hover,
+#battery:hover,
 #idle_inhibitor:hover,
 #custom-quicksettings:hover {
   background: @accent_soft;
@@ -234,8 +234,8 @@ image#island-art {
   color: @text_muted;
 }
 
-#custom-volume.muted,
-#custom-network.disconnected {
+#pulseaudio.muted,
+#network.disconnected {
   color: @text_muted;
 }
 
@@ -306,15 +306,15 @@ image#island-art {
   background: @danger_soft;
 }
 
-#custom-battery {
+#battery {
   color: @green;
 }
 
-#custom-battery.warning {
+#battery.warning {
   color: @warning;
 }
 
-#custom-battery.critical {
+#battery.critical {
   color: @danger;
 }
 
