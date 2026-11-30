@@ -50,8 +50,20 @@ case "${1:-}" in
   --seek)
     PCT="${2:-0}"
     DUR="$(jq -r '.duration // 0' "$STATE_JSON" 2>/dev/null || echo 0)"
-    TARGET="$(python3 -c "print(round(float('$DUR') * float('$PCT') / 100.0, 2))" 2>/dev/null || echo 0)"
+    IFS=$'\t' read -r TARGET POS_STR < <(
+      python3 - "$DUR" "$PCT" <<'PY' 2>/dev/null || echo "0	0:00"
+import sys
+dur = float(sys.argv[1] or 0)
+pct = max(0.0, min(100.0, float(sys.argv[2] or 0)))
+t = round(dur * pct / 100.0, 2) if dur > 0 else 0.0
+s = max(0, int(t))
+print(f"{t}\t{s // 60}:{s % 60:02d}")
+PY
+    )
     run_pctl position "$TARGET"
+    if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+      eww update media_position="${TARGET%.*}" media_position_str="$POS_STR" media_progress="$PCT" >/dev/null 2>&1 || true
+    fi
     ;;
   --like)
     python3 - "$STATE_JSON" "$LIKES_FILE" <<'PY'

@@ -107,9 +107,7 @@
 
   "custom/island-title": {
     "format": "{}",
-    "exec": "~/.config/eww/scripts/media-bar.sh --island-title",
-    "interval": "once",
-    "signal": 9,
+    "exec": "~/.config/eww/scripts/media-bar.sh --island-title-stream",
     "return-type": "json",
     "escape": true,
     "on-click": "~/.config/eww/scripts/island-ctl.sh toggle",
@@ -174,9 +172,7 @@
 
   "custom/flat-media-title": {
     "format": "{}",
-    "exec": "~/.config/eww/scripts/media-bar.sh --title",
-    "interval": "once",
-    "signal": 9,
+    "exec": "~/.config/eww/scripts/media-bar.sh --title-stream",
     "return-type": "json",
     "escape": true,
     "on-click": "~/.config/eww/scripts/popup-toggle.sh media",

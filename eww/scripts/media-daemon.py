@@ -16,6 +16,7 @@ STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "wa
 STATE_DIR.mkdir(parents=True, exist_ok=True)
 
 STATE_JSON = Path("/tmp/waybar-shell-media.json")
+STATE_TSV = Path("/tmp/waybar-shell-media.tsv")
 ISLAND_CSS = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar" / "island-state.css"
 FOLLOWED_FILE = STATE_DIR / "followed-player"
 LIKES_FILE = STATE_DIR / "likes.json"
@@ -115,7 +116,7 @@ def any_active_player() -> bool:
 def is_position_needed() -> bool:
     st = read_text(ISLAND_STATE_FILE, "pill")
     pop = read_text(ACTIVE_POPUP_FILE, "")
-    return st == "expanded" or pop == "media"
+    return st == "expanded" or pop in ("media", "media_popup", "dynamic_island", "standby_overlay")
 
 
 def eww_update(pairs: dict):
@@ -247,15 +248,44 @@ def sync_waybar_island_css(active: bool, reload_waybar: bool = True):
         subprocess.run(["pkill", "-SIGUSR2", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def write_state_file(state: dict):
-    STATE_JSON.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+def _clean_tsv(val: str) -> str:
+    return (val or "").replace("\t", " ").replace("\n", " ").replace("\r", "")
+
+
+def write_state_file(state: dict, notify_waybar: bool = True):
+    dur = float(state.get("duration") or 0.0)
+    pos = float(state.get("position") or 0.0)
+    pct = round((pos / dur) * 100.0, 2) if dur > 0 else 0.0
+    enriched = dict(state)
+    enriched["progress"] = pct
+    enriched["position_str"] = fmt_time(pos)
+    enriched["duration_str"] = fmt_time(dur)
+
+    tmp_json = STATE_JSON.with_suffix(".json.tmp")
+    tmp_json.write_text(json.dumps(enriched, ensure_ascii=False), encoding="utf-8")
+    tmp_json.replace(STATE_JSON)
+
+    tsv_line = "\t".join([
+        "true" if enriched.get("active") else "false",
+        _clean_tsv(enriched.get("status", "Stopped")),
+        enriched["position_str"],
+        enriched["duration_str"],
+        str(pct),
+        _clean_tsv(enriched.get("title", "")),
+        _clean_tsv(enriched.get("artist", "")),
+    ]) + "\n"
+    tmp_tsv = STATE_TSV.with_suffix(".tsv.tmp")
+    tmp_tsv.write_text(tsv_line, encoding="utf-8")
+    tmp_tsv.replace(STATE_TSV)
+
     theme = read_text(THEME_FILE, "floating-islands")
     changed = last_css_state != (bool(state.get("active")), theme)
     sync_waybar_island_css(bool(state.get("active")))
     if changed:
         time.sleep(0.12)
-    subprocess.run(["pkill", "-RTMIN+9", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    subprocess.run(["pkill", "-RTMIN+8", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if notify_waybar or changed:
+        subprocess.run(["pkill", "-RTMIN+9", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["pkill", "-RTMIN+8", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def sync_lyrics_window(state: dict):
@@ -318,16 +348,49 @@ def async_track_assets(title: str, artist: str, album: str, art_url: str, durati
     threading.Thread(target=worker, daemon=True).start()
 
 
-def apply_line(line: str):
+def pick_best_snapshot():
+    """Return prioritized MPRIS metadata line (followed -> Playing -> Paused) or None."""
+    try:
+        out = subprocess.check_output(
+            ["playerctl", "-a", "metadata", "--format", FMT],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        return None
+    lines = [ln for ln in out.splitlines() if ln.strip()]
+    if not lines:
+        return None
+    followed = read_text(FOLLOWED_FILE, "")
+    playing_cand = None
+    paused_cand = None
+    for ln in lines:
+        parts = ln.split("\x1f")
+        if len(parts) < 7:
+            continue
+        p, st, title = parts[0].strip(), parts[1].strip(), parts[2].strip()
+        if followed and (p == followed or followed.startswith(p + ".") or p.startswith(followed + ".")):
+            if st in ("Playing", "Paused") or title:
+                return ln
+        if st == "Playing" and playing_cand is None:
+            playing_cand = ln
+        elif (st == "Paused" or title) and paused_cand is None:
+            paused_cand = ln
+    return playing_cand or paused_cand
+
+
+def apply_line(line: str, force_best: bool = True):
     global last_track_sig
+    if force_best:
+        best = pick_best_snapshot()
+        if best:
+            line = best
     parts = line.rstrip("\n").split("\x1f")
     if len(parts) < 7:
         return
     player, status, title, artist, album, art_url, length_us = parts[:7]
     players = get_players()
     followed = read_text(FOLLOWED_FILE, "")
-    if followed and followed in players and not (player == followed or followed.startswith(player + ".")):
-        return
     if followed and followed not in players:
         FOLLOWED_FILE.unlink(missing_ok=True)
 
@@ -350,11 +413,13 @@ def apply_line(line: str):
     likes = load_likes()
     liked = track_sig in likes
     player_items = [
-        {"name": p, "icon": player_icon(p), "active": (p == player or p.startswith(player + "."))} for p in players
+        {"name": p, "icon": player_icon(p), "active": (p == player or p.startswith(player + ".") or player.startswith(p + "."))} for p in players
     ]
 
     with lock:
         is_active = bool(players and title and (status != "Stopped" or bool(title)))
+        prev_status = current_state.get("status")
+        prev_active = current_state.get("active")
         current_state.update(
             {
                 "active": is_active,
@@ -370,7 +435,7 @@ def apply_line(line: str):
                 "liked": liked,
             }
         )
-        pct = int((pos / dur) * 100) if dur > 0 else 0
+        pct = round((pos / dur) * 100.0, 2) if dur > 0 else 0.0
         display = f"{title} — {artist}" if artist else title
         eww_update(
             {
@@ -380,7 +445,7 @@ def apply_line(line: str):
                 "media_title": title or "Nothing Playing",
                 "media_artist": artist or "",
                 "media_display": display or "Nothing Playing",
-                "media_duration": int(dur),
+                "media_duration": int(round(dur)),
                 "media_duration_str": fmt_time(dur),
                 "media_position": int(pos),
                 "media_position_str": fmt_time(pos),
@@ -390,7 +455,8 @@ def apply_line(line: str):
                 "media_player_count": len(players),
             }
         )
-        write_state_file(current_state)
+        notify = (track_sig != last_track_sig) or (prev_status != current_state["status"]) or (prev_active != is_active)
+        write_state_file(current_state, notify_waybar=notify)
         ensure_island_visibility(current_state["active"])
 
     if current_state["active"] and track_sig != last_track_sig:
@@ -435,36 +501,73 @@ def set_inactive():
 
 
 def position_loop():
-    """Poll position at 1 Hz ONLY while expanded island or Theme B media popup is open."""
+    """Poll position every 1s while Playing and reconcile background player changes smoothly."""
     while not stop_event.is_set():
-        time.sleep(1.0)
-        if not is_position_needed():
-            continue
         with lock:
-            active = current_state["active"]
-            player = current_state["player"]
-            status = current_state["status"]
-            dur = current_state["duration"]
-        if not active or not player or status != "Playing":
+            is_playing = current_state["active"] and current_state["status"] == "Playing"
+        time.sleep(1.0 if is_playing else 2.0)
+        best = pick_best_snapshot()
+        if best is None:
+            with lock:
+                was_active = current_state["active"]
+            if was_active:
+                set_inactive()
             continue
+
+        parts = best.split("\x1f")
+        if len(parts) < 7:
+            continue
+        b_player, b_status, b_title, b_artist, b_album = parts[0], parts[1], parts[2], parts[3], parts[4]
+        b_sig = f"{b_title}|{b_artist}|{b_album}"
+
+        with lock:
+            cur_player = current_state["player"]
+            cur_status = current_state["status"]
+            cur_sig = f"{current_state['title']}|{current_state['artist']}|{current_state['album']}"
+            dur = float(current_state["duration"] or 0.0)
+
+        # If another player started in background, track changed, or status flipped, apply full metadata snapshot
+        if b_sig != cur_sig or b_player != cur_player or b_status != cur_status or (dur <= 0 and parts[6].strip()):
+            apply_line(best, force_best=False)
+            continue
+
+        if b_status != "Playing" or not b_player:
+            continue
+
         try:
             pos_out = subprocess.check_output(
-                ["playerctl", "-p", player, "position"], text=True, stderr=subprocess.DEVNULL
+                ["playerctl", "-p", b_player, "position"], text=True, stderr=subprocess.DEVNULL
             ).strip()
             pos = float(pos_out) if pos_out else 0.0
         except Exception:
             continue
-        pct = int((pos / dur) * 100) if dur > 0 else 0
+
+        if dur <= 0:
+            try:
+                len_out = subprocess.check_output(
+                    ["playerctl", "-p", b_player, "metadata", "mpris:length"], text=True, stderr=subprocess.DEVNULL
+                ).strip()
+                if len_out:
+                    dur = int(len_out) / 1_000_000.0
+            except Exception:
+                pass
+
+        pct = round((pos / dur) * 100.0, 2) if dur > 0 else 0.0
         with lock:
+            current_state["duration"] = dur
             current_state["position"] = pos
-            eww_update(
-                {
-                    "media_position": int(pos),
-                    "media_position_str": fmt_time(pos),
-                    "media_progress": pct,
-                }
-            )
-            sync_lyrics_window(current_state)
+            write_state_file(current_state, notify_waybar=False)
+            if is_position_needed():
+                eww_update(
+                    {
+                        "media_duration": int(round(dur)),
+                        "media_duration_str": fmt_time(dur),
+                        "media_position": int(pos),
+                        "media_position_str": fmt_time(pos),
+                        "media_progress": pct,
+                    }
+                )
+                sync_lyrics_window(current_state)
 
 
 def main():

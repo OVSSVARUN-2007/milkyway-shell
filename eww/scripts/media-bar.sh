@@ -6,7 +6,86 @@ set -euo pipefail
 
 MODE="${1:---title}"
 STATE_JSON="/tmp/waybar-shell-media.json"
+STATE_TSV="/tmp/waybar-shell-media.tsv"
 CAVA_BAR_CONF="/tmp/waybar-shell-cava-bar.conf"
+
+if [[ "$MODE" == "--title-stream" || "$MODE" == "--island-title-stream" ]]; then
+  IS_ISLAND=0
+  [[ "$MODE" == "--island-title-stream" ]] && IS_ISLAND=1
+  MAX_W=18
+  [[ "$IS_ISLAND" -eq 1 ]] && MAX_W=16
+  OFFSET=0
+  LAST_SIG=""
+  LAST_JSON=""
+
+  json_esc() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\t'/ }"
+    printf '%s' "$s"
+  }
+
+  trap 'exit 0' TERM INT
+  while true; do
+    active="false" status="Stopped" pos_str="0:00" dur_str="0:00" title="" artist=""
+    if [[ -f "$STATE_TSV" ]]; then
+      IFS=$'\t' read -r active status pos_str dur_str _pct title artist < "$STATE_TSV" || true
+    elif [[ -f "$STATE_JSON" ]] && command -v jq >/dev/null 2>&1; then
+      IFS=$'\t' read -r active status pos_str dur_str title artist < <(
+        jq -r '[(.active//false|tostring),(.status//"Stopped"),(.position_str//"0:00"),(.duration_str//"0:00"),(.title//""),(.artist//"")] | @tsv' "$STATE_JSON" 2>/dev/null || printf 'false\tStopped\t0:00\t0:00\t\t\n'
+      )
+    fi
+
+    if [[ "$active" != "true" || -z "$title" ]]; then
+      OUT='{"text":"","class":"hidden"}'
+      if [[ "$OUT" != "$LAST_JSON" ]]; then
+        printf '%s\n' "$OUT"
+        LAST_JSON="$OUT"
+      fi
+      OFFSET=0
+      LAST_SIG=""
+      sleep 1 &
+      wait $! || true
+      continue
+    fi
+
+    full="$title"
+    [[ "$IS_ISLAND" -eq 1 && -n "$artist" ]] && full="$title — $artist"
+    sig="$title|$artist|$status"
+    if [[ "$sig" != "$LAST_SIG" ]]; then
+      OFFSET=0
+      LAST_SIG="$sig"
+    fi
+
+    len=${#full}
+    if [[ "$len" -gt "$MAX_W" ]]; then
+      if [[ "$status" == "Playing" ]]; then
+        padded="$full   •   $full"
+        win="${padded:$OFFSET:$MAX_W}"
+        cycle=$((len + 7))
+        OFFSET=$(( (OFFSET + 1) % cycle ))
+      else
+        win="${full:0:$((MAX_W - 1))}…"
+      fi
+    else
+      win="$full"
+    fi
+
+    tip="$title"
+    [[ -n "$artist" ]] && tip="$title — $artist"
+    [[ "$dur_str" != "0:00" ]] && tip="$tip ($pos_str / $dur_str)"
+
+    cls="${status,,}"
+    OUT="{\"text\":\"$(json_esc "$win")\",\"class\":\"$(json_esc "$cls")\",\"tooltip\":\"$(json_esc "$tip")\"}"
+    if [[ "$OUT" != "$LAST_JSON" ]]; then
+      printf '%s\n' "$OUT"
+      LAST_JSON="$OUT"
+    fi
+    sleep 1 &
+    wait $! || true
+  done
+fi
 
 if [[ "$MODE" == "--bars" || "$MODE" == "--island-bars" ]]; then
   cat > "$CAVA_BAR_CONF" <<'EOF'
