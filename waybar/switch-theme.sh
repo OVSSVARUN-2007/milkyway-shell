@@ -135,11 +135,16 @@ fi
 
 python3 "${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/media-daemon.py" --sync-css >/dev/null 2>&1 || true
 
+[[ -x "$HOME/.config/lock/scripts/apply-config.sh" ]] && setsid -f "$HOME/.config/lock/scripts/apply-config.sh" >/dev/null 2>&1 || true
+
 if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
   WP_BOOL="false"
   [[ "$WP_MODE" == "1" ]] && WP_BOOL="true"
-  eww update active_theme="$THEME" active_palette="$PALETTE" wallpaper_mode="$WP_BOOL" >/dev/null 2>&1 || true
-  eww reload >/dev/null 2>&1 || true
+  (
+    flock -w 2 9 || exit 0
+    eww update active_theme="$THEME" active_palette="$PALETTE" wallpaper_mode="$WP_BOOL" >/dev/null 2>&1 || true
+    eww reload >/dev/null 2>&1 || true
+  ) 9>/tmp/waybar-shell-reload.lock
 fi
 
 if [[ "$THEME" != "$PREV_THEME" ]] || ! pgrep -x waybar >/dev/null 2>&1; then

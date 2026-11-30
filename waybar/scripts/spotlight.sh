@@ -9,7 +9,7 @@ WAYBAR_DIR="$HOME/.config/waybar"
 run_action() {
   local choice="$1"
   case "$choice" in
-    *"Lock Screen"*) setsid -f bash -c 'command -v hyprlock >/dev/null && hyprlock || loginctl lock-session' >/dev/null 2>&1 ;;
+    *"Lock Screen"*) setsid -f bash -c '"$HOME/.config/lock/lock.sh"' >/dev/null 2>&1 ;;
     *"StandBy"*) setsid -f "$SCRIPTS_DIR/standby.sh" --toggle >/dev/null 2>&1 ;;
     *"Next Theme"*) setsid -f "$WAYBAR_DIR/switch-theme.sh" --next >/dev/null 2>&1 ;;
     *"Do Not Disturb"*) setsid -f "$SCRIPTS_DIR/notifications.sh" --toggle-dnd >/dev/null 2>&1 ;;

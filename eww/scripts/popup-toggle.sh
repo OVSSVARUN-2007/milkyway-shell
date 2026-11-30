@@ -39,11 +39,12 @@ close_all_popups() {
   echo "" > "$ACTIVE_POPUP_FILE"
   echo "pill" > "$ISLAND_STATE_FILE"
   has_eww || return 0
-  local active_wins
+  local active_wins win_ids
   active_wins="$(eww active-windows 2>/dev/null || true)"
+  win_ids="$(awk -F: '{gsub(/^[[:space:]]+|[[:space:]]+$/,"",$1); print $1}' <<<"$active_wins")"
   local to_close=()
   for w in popup_backdrop "${ALL_POPUPS[@]}"; do
-    if grep -q "$w" <<<"$active_wins"; then
+    if grep -Fxq "$w" <<<"$win_ids"; then
       to_close+=("$w")
     fi
   done

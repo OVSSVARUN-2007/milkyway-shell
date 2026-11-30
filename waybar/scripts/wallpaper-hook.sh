@@ -19,3 +19,4 @@ else
 fi
 
 ~/.config/waybar/scripts/reload.sh
+[[ -x "$HOME/.config/lock/scripts/wallpaper-hook.sh" ]] && "$HOME/.config/lock/scripts/wallpaper-hook.sh" || true

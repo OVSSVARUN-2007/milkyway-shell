@@ -71,8 +71,8 @@ case "${1:-}" in
     CNT="$(jq -r '.count' <<<"$DATA")"
     push_eww "$DATA"
     if [[ "$CNT" -gt 0 ]]; then
-      TIP="$(jq -r '("Updates: " + (.repo|tostring) + " repo, " + (.aur|tostring) + " AUR\n" + (.preview | join("\n")))' <<<"$DATA")"
-      jq -cn --arg text "󰏗 $CNT" --arg tip "$TIP" '{text: $text, class: "pending", tooltip: $tip}'
+      TIP="$(jq -r '("Updates: " + (.repo|tostring) + " repo, " + (.aur|tostring) + " AUR\n" + (.preview | join("\n")))' <<<"$DATA" 2>/dev/null || echo "Updates: $CNT")"
+      jq -cn --arg text "󰏗 $CNT" --arg tip "$TIP" '{text: $text, class: "pending", tooltip: $tip}' 2>/dev/null || true
     else
       echo '{"text":"","class":"hidden"}'
     fi

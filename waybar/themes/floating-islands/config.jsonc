@@ -3,7 +3,7 @@
   "include": ["~/.config/waybar/config.jsonc"],
   "layer": "top",
   "position": "top",
-  "height": 44,
+  "height": 47,
   "margin-top": 6,
   "margin-left": 44,
   "margin-right": 44,

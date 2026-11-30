@@ -17,8 +17,8 @@ CHOICE=$(printf "󰌾  Lock\n󰍃  Logout\n󰤄  Suspend\n󰜉  Reboot\n⏻  Shu
 
 case "$CHOICE" in
   *Lock*)
-    if command -v hyprlock >/dev/null 2>&1; then
-      hyprlock
+    if [[ -x "$HOME/.config/lock/lock.sh" ]]; then
+      "$HOME/.config/lock/lock.sh"
     else
       loginctl lock-session
     fi

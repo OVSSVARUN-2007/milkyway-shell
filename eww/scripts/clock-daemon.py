@@ -7,13 +7,14 @@ import os
 import shutil
 import signal
 import subprocess
+import threading
 import time
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
 STATE_FILE = STATE_DIR / "clock-state.json"
-STOP = False
+STOP_EVT = threading.Event()
 
 
 def play_alert(title: str, body: str):
@@ -33,21 +34,19 @@ def play_alert(title: str, body: str):
 
 
 def main():
-    global STOP
-    signal.signal(signal.SIGTERM, lambda *_: globals().update(STOP=True))
-    signal.signal(signal.SIGINT, lambda *_: globals().update(STOP=True))
+    signal.signal(signal.SIGTERM, lambda *_: STOP_EVT.set())
+    signal.signal(signal.SIGINT, lambda *_: STOP_EVT.set())
 
-    sys_path_added = False
-    while not STOP:
+    while not STOP_EVT.is_set():
         if not STATE_FILE.exists():
             subprocess.run([str(SCRIPTS_DIR / "clock-tools.py"), "--refresh"], stdout=subprocess.DEVNULL)
-            time.sleep(2)
+            STOP_EVT.wait(2.0)
             continue
 
         try:
             st = json.loads(STATE_FILE.read_text(encoding="utf-8"))
         except Exception:
-            time.sleep(2)
+            STOP_EVT.wait(2.0)
             continue
 
         now = time.time()
@@ -127,7 +126,7 @@ def main():
         if active_pop == "clock_popup":
             subprocess.run([str(SCRIPTS_DIR / "clock-tools.py"), "--refresh"], stdout=subprocess.DEVNULL)
 
-        time.sleep(1.0 if (any_active or active_pop == "clock_popup") else 5.0)
+        STOP_EVT.wait(1.0 if (any_active or active_pop == "clock_popup") else 5.0)
 
 
 if __name__ == "__main__":

@@ -8,12 +8,15 @@ EWW_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 
 reload_once() {
-  if pgrep -x waybar >/dev/null 2>&1; then
-    pkill -SIGUSR2 -x waybar || true
-  fi
-  if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
-    eww reload >/dev/null 2>&1 || true
-  fi
+  (
+    flock -w 2 9 || return 0
+    if pgrep -x waybar >/dev/null 2>&1; then
+      pkill -SIGUSR2 -x waybar || true
+    fi
+    if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+      eww reload >/dev/null 2>&1 || true
+    fi
+  ) 9>/tmp/waybar-shell-reload.lock
 }
 
 if [[ "${1:-}" == "--watch" ]]; then
