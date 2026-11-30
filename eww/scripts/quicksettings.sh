@@ -117,11 +117,14 @@ case "${1:-}" in
   --toggle-caffeine)
     if is_caffeine; then
       kill "$(<"$CAFFEINE_PID_FILE")" 2>/dev/null || true
+      pkill -f "Caffeine mode enabled" >/dev/null 2>&1 || true
       rm -f "$CAFFEINE_PID_FILE"
+      notify-send -u low "Screen Always On" "Allowed normal idle/sleep." >/dev/null 2>&1 || true
     else
-      setsid -f systemd-inhibit --what=idle --who="waybar-shell" --why="Caffeine mode enabled" sleep infinity >/dev/null 2>&1
+      setsid -f systemd-inhibit --what=idle:sleep --who="waybar-shell" --why="Caffeine mode enabled" sleep infinity >/dev/null 2>&1
       sleep 0.1
       pgrep -n -f "Caffeine mode enabled" > "$CAFFEINE_PID_FILE" 2>/dev/null || true
+      notify-send -u low "Screen Always On" "Screen and system kept awake." >/dev/null 2>&1 || true
     fi
     refresh_all
     ;;

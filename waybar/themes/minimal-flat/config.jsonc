@@ -39,6 +39,7 @@
     "custom/weather",
     "custom/updates",
     "custom/recording",
+    "idle_inhibitor",
     "tray",
     "custom/quicksettings",
     "custom/div#3",

@@ -195,6 +195,7 @@ image#island-art {
 #custom-network,
 #custom-battery,
 #custom-weather,
+#idle_inhibitor,
 #custom-quicksettings {
   background: @bar_bg;
   padding: 4px 6px;
@@ -214,9 +215,19 @@ image#island-art {
 #custom-network:hover,
 #custom-battery:hover,
 #custom-weather:hover,
+#idle_inhibitor:hover,
 #custom-quicksettings:hover {
   box-shadow: inset 2px 2px 4px @neu_dark, inset -1px -1px 3px @neu_light;
   color: @accent;
+}
+
+#idle_inhibitor.deactivated {
+  color: @text_muted;
+}
+
+#idle_inhibitor.activated {
+  color: @warning;
+  box-shadow: inset 2px 2px 4px @neu_dark, inset -1px -1px 3px @neu_light;
 }
 
 #custom-notifications.unread {

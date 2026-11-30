@@ -272,6 +272,17 @@
     "on-click": "~/.config/eww/scripts/quicksettings.sh --toggle-record"
   },
 
+  "idle_inhibitor": {
+    "format": "{icon}",
+    "format-icons": {
+      "activated": "󰅶",
+      "deactivated": "󰅶"
+    },
+    "tooltip-format-activated": "Screen Always On: Active (won't turn off)",
+    "tooltip-format-deactivated": "Screen Always On: Off (Click to keep screen awake)",
+    "on-click-right": "~/.config/eww/scripts/quicksettings.sh --toggle-caffeine"
+  },
+
   "tray": {
     "icon-size": 15,
     "spacing": 6

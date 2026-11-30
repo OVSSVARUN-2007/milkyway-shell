@@ -198,6 +198,7 @@ image#island-art {
 #custom-volume,
 #custom-network,
 #custom-battery,
+#idle_inhibitor,
 #custom-quicksettings {
   padding: 3px 5px;
   margin: 2px 1px;
@@ -210,9 +211,19 @@ image#island-art {
 #custom-volume:hover,
 #custom-network:hover,
 #custom-battery:hover,
+#idle_inhibitor:hover,
 #custom-quicksettings:hover {
   background: @accent_soft;
   color: @accent_bright;
+}
+
+#idle_inhibitor.deactivated {
+  color: @text_muted;
+}
+
+#idle_inhibitor.activated {
+  color: @warning;
+  background: @accent_soft;
 }
 
 #custom-notifications.unread {

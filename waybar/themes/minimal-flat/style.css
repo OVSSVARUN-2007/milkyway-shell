@@ -171,6 +171,7 @@ image#flat-art {
 #custom-cpu-icon,
 #custom-battery,
 #custom-weather,
+#idle_inhibitor,
 #custom-quicksettings,
 #custom-power {
   background: transparent;
@@ -190,8 +191,17 @@ image#flat-art {
 #custom-cpu-icon:hover,
 #custom-battery:hover,
 #custom-weather:hover,
+#idle_inhibitor:hover,
 #custom-quicksettings:hover {
   color: @accent_bright;
+}
+
+#idle_inhibitor.deactivated {
+  color: @text_muted;
+}
+
+#idle_inhibitor.activated {
+  color: @warning;
 }
 
 #custom-notifications.unread {

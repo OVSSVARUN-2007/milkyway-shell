@@ -30,6 +30,7 @@
     "custom/battery",
     "custom/updates",
     "custom/recording",
+    "idle_inhibitor",
     "tray",
     "custom/quicksettings",
     "custom/power"
