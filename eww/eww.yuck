@@ -62,6 +62,16 @@
 (defvar cal_day_items_json "[]")
 (defvar cal_event_input "")
 (defvar cal_next_label "")
+(defvar cal_holidays_india true)
+(defvar cal_holidays_telugu true)
+(defvar cal_hol_us false)
+(defvar cal_hol_gb false)
+(defvar cal_hol_ca false)
+(defvar cal_hol_au false)
+(defvar cal_hol_de false)
+(defvar cal_hol_jp false)
+(defvar cal_hol_sg false)
+(defvar cal_extra_countries_json "[]")
 
 ;; Clock tools state
 (defvar clock_time "00:00 AM")

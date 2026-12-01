@@ -37,9 +37,9 @@
                 :onclick "~/.config/eww/scripts/calendar.sh --select-day '${day.date}'"
                 (box :orientation "v" :space-evenly false :valign "center"
                   (label
-                    :class "cal-day ${day.is_today ? 'today' : ''} ${day.in_month ? '' : 'dim'}"
+                    :class "cal-day ${day.is_today ? 'today' : ''} ${day.is_holiday ? 'holiday' : ''} ${day.in_month ? '' : 'dim'}"
                     :text {day.day})
-                  (box :visible {day.has_event} :class "cal-event-dot" :halign "center")))))))
+                  (box :visible {day.has_event} :class "cal-event-dot ${day.is_holiday ? 'holiday' : ''}" :halign "center")))))))
 
       ;; Selected Day Details & Quick Add Local Event
       (box :class "popup-divider")
@@ -88,7 +88,7 @@
 
       (label :visible {cal_sync_status != ""} :class "muted-text" :halign "start" :wrap true :text cal_sync_status)
 
-      (scroll :visible cal_has_events :vscroll true :hscroll false :height 155
+      (scroll :visible cal_has_events :vscroll true :hscroll false :height 124
         (box :orientation "v" :spacing 6
           (for ev in cal_agenda_json
             (box :class "status-banner" :orientation "h" :space-evenly false :spacing 6
@@ -100,9 +100,48 @@
                 :onclick "~/.config/eww/scripts/calendar.sh --open-url '${ev.url}'" "󰍫 Join")))))
 
       (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "Public & Regional Holidays")
+      (box :orientation "h" :space-evenly true :spacing 5
+        (button :timeout "5s" :class "pill-btn ${cal_holidays_india ? 'primary' : ''}"
+          :tooltip "India Public Holidays"
+          :onclick "~/.config/eww/scripts/calendar.sh --toggle-country IN" "🇮🇳 India")
+        (button :timeout "5s" :class "pill-btn ${cal_holidays_telugu ? 'primary' : ''}"
+          :tooltip "Telugu Festivals & AP/TS Holidays"
+          :onclick "~/.config/eww/scripts/calendar.sh --toggle-telugu" "🪔 Telugu")
+        (button :timeout "5s" :class "pill-btn ${cal_hol_us ? 'primary' : ''}"
+          :tooltip "United States Public Holidays"
+          :onclick "~/.config/eww/scripts/calendar.sh --toggle-country US" "🇺🇸 US"))
+      (box :orientation "h" :space-evenly true :spacing 5
+        (button :timeout "5s" :class "pill-btn ${cal_hol_gb ? 'primary' : ''}"
+          :tooltip "United Kingdom Public Holidays"
+          :onclick "~/.config/eww/scripts/calendar.sh --toggle-country GB" "🇬🇧 UK")
+        (button :timeout "5s" :class "pill-btn ${cal_hol_ca ? 'primary' : ''}"
+          :tooltip "Canada Public Holidays"
+          :onclick "~/.config/eww/scripts/calendar.sh --toggle-country CA" "🇨🇦 CA")
+        (button :timeout "5s" :class "pill-btn ${cal_hol_au ? 'primary' : ''}"
+          :tooltip "Australia Public Holidays"
+          :onclick "~/.config/eww/scripts/calendar.sh --toggle-country AU" "🇦🇺 AU"))
+      (box :orientation "h" :space-evenly true :spacing 5
+        (button :timeout "5s" :class "pill-btn ${cal_hol_de ? 'primary' : ''}"
+          :tooltip "Germany Public Holidays"
+          :onclick "~/.config/eww/scripts/calendar.sh --toggle-country DE" "🇩🇪 DE")
+        (button :timeout "5s" :class "pill-btn ${cal_hol_jp ? 'primary' : ''}"
+          :tooltip "Japan Public Holidays"
+          :onclick "~/.config/eww/scripts/calendar.sh --toggle-country JP" "🇯🇵 JP")
+        (button :timeout "5s" :class "pill-btn ${cal_hol_sg ? 'primary' : ''}"
+          :tooltip "Singapore Public Holidays"
+          :onclick "~/.config/eww/scripts/calendar.sh --toggle-country SG" "🇸🇬 SG"))
+
+      (box :visible {arraylength(cal_extra_countries_json) > 0} :orientation "h" :space-evenly false :spacing 5
+        (for c in cal_extra_countries_json
+          (button :timeout "5s" :class "pill-btn primary" :tooltip "Remove ${c.code} holidays"
+            :onclick "~/.config/eww/scripts/calendar.sh --toggle-country '${c.code}'"
+            "${c.code} ✕")))
+
       (label :class "section-label" :halign "start" :text "Connected Calendars")
-      (label :visible {arraylength(cal_sources_json) == 0} :class "muted-text" :halign "start"
-        :text "No external .ics sources configured (khal/vdirsyncer also auto-detected).")
+      (label :visible {arraylength(cal_sources_json) == 0 && !cal_holidays_india && !cal_holidays_telugu && arraylength(cal_extra_countries_json) == 0 && !cal_hol_us && !cal_hol_gb && !cal_hol_ca && !cal_hol_au && !cal_hol_de && !cal_hol_jp && !cal_hol_sg}
+        :class "muted-text" :halign "start"
+        :text "No external .ics sources or holidays enabled.")
       (box :visible {arraylength(cal_sources_json) > 0} :orientation "v" :spacing 4
         (for src in cal_sources_json
           (box :class "list-row" :orientation "h" :space-evenly false :spacing 6
@@ -110,7 +149,7 @@
             (button :timeout "5s" :class "icon-btn" :tooltip "Remove source"
               :onclick "~/.config/eww/scripts/calendar.sh --remove-ics '${src.url}'" "󰅖"))))
 
-      (label :class "section-label" :halign "start" :text "Add .ics / WebCal / File Path")
+      (label :class "section-label" :halign "start" :text "Add .ics URL or Country Code (e.g. SG, FR)")
       (box :orientation "h" :space-evenly false :spacing 6
         (input
           :timeout "5s"

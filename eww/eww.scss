@@ -304,6 +304,10 @@ window {
     color: $text-muted;
     opacity: 0.45;
   }
+  &.holiday {
+    color: $warning;
+    font-weight: 600;
+  }
   &.today {
     background: linear-gradient(135deg, $accent-alt, $accent);
     color: $on-accent;
@@ -318,6 +322,9 @@ window {
   border-radius: 999px;
   background: $accent-bright;
   margin-top: 1px;
+  &.holiday {
+    background: $warning;
+  }
 }
 
 .event-item {

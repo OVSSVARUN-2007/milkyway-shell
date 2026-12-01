@@ -29,6 +29,8 @@ DEFAULTS = {
         "source": "auto",
         "open_cmd": "",
         "ics_urls": [],
+        "holiday_countries": ["IN"],
+        "holidays_telugu": True,
     },
     "transients": {
         "volume": True,

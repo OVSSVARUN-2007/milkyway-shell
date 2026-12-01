@@ -64,12 +64,109 @@ except Exception:
 
 now_local = datetime.datetime.now().astimezone()
 start_win = now_local - datetime.timedelta(hours=2)
-# Cache events across the displayed month plus next 7 days
+# Cache events across ~20 months so month browsing shows holidays & recurring events immediately
 month_first = datetime.date(year, month, 1)
 month_last = datetime.date(year, month, calendar.monthrange(year, month)[1])
-grid_start_dt = datetime.datetime.combine(month_first - datetime.timedelta(days=7), datetime.time(0, 0), tzinfo=now_local.tzinfo)
-grid_end_dt = datetime.datetime.combine(max(month_last + datetime.timedelta(days=7), today + datetime.timedelta(days=14)), datetime.time(23, 59), tzinfo=now_local.tzinfo)
+grid_start_dt = datetime.datetime.combine(min(month_first - datetime.timedelta(days=7), today - datetime.timedelta(days=180)), datetime.time(0, 0), tzinfo=now_local.tzinfo)
+grid_end_dt = datetime.datetime.combine(max(month_last + datetime.timedelta(days=7), today + datetime.timedelta(days=420)), datetime.time(23, 59), tzinfo=now_local.tzinfo)
 end_dt = now_local + datetime.timedelta(days=7)
+
+COUNTRY_ICS_URLS = {
+    "IN": ("India", "https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+    "US": ("United States", "https://calendar.google.com/calendar/ical/en.usa%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+    "GB": ("United Kingdom", "https://calendar.google.com/calendar/ical/en.uk%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+    "CA": ("Canada", "https://calendar.google.com/calendar/ical/en.canadian%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+    "AU": ("Australia", "https://calendar.google.com/calendar/ical/en.australian%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+    "DE": ("Germany", "https://calendar.google.com/calendar/ical/en.german%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+    "JP": ("Japan", "https://calendar.google.com/calendar/ical/en.japanese%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+    "SG": ("Singapore", "https://calendar.google.com/calendar/ical/en.singapore%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+    "AE": ("UAE", "https://calendar.google.com/calendar/ical/en.ae%23holiday%40group.v.calendar.google.com/public/basic.ics"),
+}
+PRESET_COUNTRIES = {"IN", "US", "GB", "CA", "AU", "DE", "JP", "SG"}
+OFFLINE_COUNTRY_FIXED = {
+    "IN": [(1, 1, "New Year's Day"), (1, 26, "Republic Day"), (8, 15, "Independence Day"), (10, 2, "Gandhi Jayanti"), (12, 25, "Christmas")],
+    "US": [(1, 1, "New Year's Day"), (7, 4, "Independence Day"), (11, 11, "Veterans Day"), (12, 25, "Christmas Day")],
+    "GB": [(1, 1, "New Year's Day"), (12, 25, "Christmas Day"), (12, 26, "Boxing Day")],
+}
+TELUGU_FESTIVALS = [
+    # 2026 Telugu & AP/Telangana Regional Holidays
+    ("2026-01-14", "Bhogi"),
+    ("2026-01-15", "Makara Sankranti"),
+    ("2026-01-16", "Kanuma"),
+    ("2026-01-25", "Ratha Saptami"),
+    ("2026-02-15", "Maha Shivaratri"),
+    ("2026-03-19", "Ugadi (Telugu New Year)"),
+    ("2026-03-27", "Sri Rama Navami"),
+    ("2026-05-20", "Hanuman Jayanti (Telugu)"),
+    ("2026-06-02", "Telangana Formation Day"),
+    ("2026-08-10", "Bonalu (Telangana)"),
+    ("2026-08-28", "Varalakshmi Vratham"),
+    ("2026-09-14", "Vinayaka Chavithi"),
+    ("2026-10-18", "Saddula Bathukamma"),
+    ("2026-10-20", "Dussehra / Vijayadashami"),
+    ("2026-10-28", "Atla Tadde"),
+    ("2026-11-01", "Andhra Pradesh Formation Day"),
+    ("2026-11-08", "Deepavali"),
+    ("2026-11-13", "Nagula Chavithi"),
+    ("2026-11-24", "Karthika Pournami"),
+    ("2026-12-20", "Vaikunta Ekadashi"),
+    # 2027 Telugu & AP/Telangana Regional Holidays
+    ("2027-01-14", "Bhogi"),
+    ("2027-01-15", "Makara Sankranti"),
+    ("2027-01-16", "Kanuma"),
+    ("2027-02-13", "Ratha Saptami"),
+    ("2027-03-06", "Maha Shivaratri"),
+    ("2027-04-07", "Ugadi (Telugu New Year)"),
+    ("2027-04-15", "Sri Rama Navami"),
+    ("2027-05-31", "Hanuman Jayanti (Telugu)"),
+    ("2027-06-02", "Telangana Formation Day"),
+    ("2027-08-02", "Bonalu (Telangana)"),
+    ("2027-08-13", "Varalakshmi Vratham"),
+    ("2027-09-04", "Vinayaka Chavithi"),
+    ("2027-10-07", "Saddula Bathukamma"),
+    ("2027-10-09", "Dussehra / Vijayadashami"),
+    ("2027-10-17", "Atla Tadde"),
+    ("2027-10-29", "Deepavali"),
+    ("2027-11-01", "Andhra Pradesh Formation Day"),
+    ("2027-11-02", "Nagula Chavithi"),
+    ("2027-11-14", "Karthika Pournami"),
+    # 2028 Telugu & AP/Telangana Regional Holidays
+    ("2028-01-08", "Vaikunta Ekadashi"),
+    ("2028-01-14", "Bhogi"),
+    ("2028-01-15", "Makara Sankranti"),
+    ("2028-01-16", "Kanuma"),
+    ("2028-03-27", "Ugadi (Telugu New Year)"),
+    ("2028-06-02", "Telangana Formation Day"),
+    ("2028-08-23", "Vinayaka Chavithi"),
+    ("2028-09-27", "Dussehra / Vijayadashami"),
+    ("2028-10-17", "Deepavali"),
+    ("2028-11-01", "Andhra Pradesh Formation Day"),
+    ("2028-12-27", "Vaikunta Ekadashi"),
+]
+TE_ALIAS_PREFIXES = {
+    "ugadi": "ugadi",
+    "maha shivaratri": "maha shivaratri",
+    "rama navami": "sri rama navami",
+    "ganesh chaturthi": "vinayaka chavithi",
+    "dussehra": "dussehra",
+    "diwali": "deepavali",
+    "makar sankranti": "makara sankranti",
+}
+# Filter minor/observance Islamic entries from Google India feed (keeps major Eid holidays: Ramzan Id, Bakrid)
+IN_SKIP_MUSLIM_OBSERVANCES = (
+    "hazarat ali",
+    "ramadan start",
+    "jamat ul-vida",
+    "jumat-ul-wida",
+    "shab-e-barat",
+    "shab e",
+    "milad un-nabi",
+    "eid-e-milad",
+    "muharram",
+    "ashura",
+    "chehlum",
+    "ghadir",
+)
 
 WIN_TZ_MAP = {
     "India Standard Time": "Asia/Kolkata",
@@ -94,19 +191,37 @@ def normalize_url(u: str) -> str:
         u = "https://" + u[len("webcal://"):]
     return u
 
-def load_ics_urls():
+def norm_country(code: str) -> str:
+    c = str(code).strip().upper()
+    if c == "UK":
+        c = "GB"
+    return c if re.fullmatch(r"[A-Z]{2}", c) else ""
+
+def load_calendar_settings():
     try:
         cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-        urls = cfg.get("calendar", {}).get("ics_urls", [])
+        cal_cfg = cfg.get("calendar", {})
+        urls = cal_cfg.get("ics_urls", [])
         out = []
         for u in urls:
             if isinstance(u, str) and u.strip():
                 nu = normalize_url(u)
                 if nu not in out:
                     out.append(nu)
-        return out
+
+        if "holiday_countries" in cal_cfg and isinstance(cal_cfg["holiday_countries"], list):
+            countries = []
+            for c in cal_cfg["holiday_countries"]:
+                nc = norm_country(c)
+                if nc and nc not in countries:
+                    countries.append(nc)
+        else:
+            countries = ["IN"] if cal_cfg.get("holidays_india", True) else []
+
+        holidays_te = bool(cal_cfg.get("holidays_telugu", True))
+        return out, countries, holidays_te
     except Exception:
-        return []
+        return [], ["IN"], True
 
 def label_for_source(u: str) -> str:
     if u.startswith(("http://", "https://")):
@@ -239,11 +354,111 @@ def extract_meeting_url(text: str) -> str:
     m2 = re.search(r"https?://[^\s\\<>\"']+", text)
     return m2.group(0) if m2 else ""
 
-def fetch_ics_events(urls):
+def append_holiday_item(found, seen_ev, te_dates, occ, title: str, tag: str, loc_name: str, is_te: bool = False):
+    d_iso = occ.strftime("%Y-%m-%d")
+    t_low = title.strip().lower()
+    if not is_te and tag == "IN":
+        if any(tok in t_low for tok in IN_SKIP_MUSLIM_OBSERVANCES):
+            return
+        # Skip duplicate generic Indian title if Telugu calendar already added that festival on the same date
+        for k, mapped in TE_ALIAS_PREFIXES.items():
+            if k in t_low and (d_iso, mapped) in te_dates:
+                return
+    ev_key = (d_iso, t_low, tag)
+    if ev_key in seen_ev:
+        return
+    seen_ev.add(ev_key)
+    if is_te:
+        for base in ("ugadi", "maha shivaratri", "sri rama navami", "vinayaka chavithi", "dussehra", "deepavali", "makara sankranti"):
+            if base in t_low:
+                te_dates.add((d_iso, base))
+    when = f"{occ.strftime('%a %d')} · {tag}"
+    found.append({
+        "id": f"hol:{tag}:{d_iso}:{title}",
+        "kind": "holiday",
+        "ts": occ.timestamp(),
+        "date": d_iso,
+        "time_str": f"Holiday · {tag}",
+        "when": when,
+        "title": title,
+        "loc": loc_name,
+        "url": "",
+        "all_day": True,
+        "line": f"{occ.strftime('%a %d')} — {title}",
+    })
+
+def add_telugu_holidays(found, seen_ev, te_dates):
+    cnt = 0
+    for d_iso, title in TELUGU_FESTIVALS:
+        try:
+            d_obj = datetime.date.fromisoformat(d_iso)
+        except Exception:
+            continue
+        occ = datetime.datetime.combine(d_obj, datetime.time(0, 0), tzinfo=now_local.tzinfo)
+        if not (grid_start_dt <= occ <= grid_end_dt):
+            continue
+        append_holiday_item(found, seen_ev, te_dates, occ, title, "Telugu", "AP / Telangana", is_te=True)
+        cnt += 1
+    return cnt
+
+def add_offline_country_holidays(found, seen_ev, te_dates, cc: str):
+    added = 0
+    for mm, dd, title in OFFLINE_COUNTRY_FIXED.get(cc, []):
+        for y in range(grid_start_dt.year, grid_end_dt.year + 1):
+            d_obj = datetime.date(y, mm, dd)
+            occ = datetime.datetime.combine(d_obj, datetime.time(0, 0), tzinfo=now_local.tzinfo)
+            if grid_start_dt <= occ <= grid_end_dt:
+                append_holiday_item(found, seen_ev, te_dates, occ, title, cc, COUNTRY_ICS_URLS.get(cc, (cc,))[0])
+                added += 1
+    return added
+
+def fetch_nager_holidays(found, seen_ev, te_dates, cc: str):
+    ok = False
+    for y in range(grid_start_dt.year, grid_end_dt.year + 1):
+        try:
+            req = urllib.request.Request(f"https://date.nager.at/api/v3/PublicHolidays/{y}/{cc}", headers={"User-Agent": "waybar-arch-shell/5.0"})
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                items = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            if isinstance(items, list):
+                ok = True
+                for it in items:
+                    d_s = str(it.get("date", "")).strip()
+                    ttl = str(it.get("name") or it.get("localName") or "").strip()
+                    if not (d_s and ttl):
+                        continue
+                    occ = datetime.datetime.combine(datetime.date.fromisoformat(d_s), datetime.time(0, 0), tzinfo=now_local.tzinfo)
+                    if grid_start_dt <= occ <= grid_end_dt:
+                        append_holiday_item(found, seen_ev, te_dates, occ, ttl, cc, cc)
+        except Exception:
+            continue
+    return ok
+
+def fetch_ics_events(urls, countries, holidays_telugu: bool):
     found = []
     errors = []
     ok_sources = 0
-    for url in urls:
+    seen_ev = set()
+    te_dates = set()
+
+    if holidays_telugu:
+        if add_telugu_holidays(found, seen_ev, te_dates) > 0:
+            ok_sources += 1
+
+    sources = []
+    for u in urls:
+        sources.append((u, "ics", "", ""))
+    for cc in countries:
+        if cc in COUNTRY_ICS_URLS:
+            cname, curl = COUNTRY_ICS_URLS[cc]
+            if curl not in urls:
+                sources.append((curl, "holiday", cc, cname))
+        else:
+            if fetch_nager_holidays(found, seen_ev, te_dates, cc):
+                ok_sources += 1
+            else:
+                errors.append(f"No holiday feed found for {cc}")
+
+    for url, src_kind, tag, loc_label in sources:
         raw = ""
         try:
             if url.startswith(("http://", "https://")):
@@ -254,7 +469,11 @@ def fetch_ics_events(urls):
                 fp = Path(url[7:] if url.startswith("file://") else url).expanduser()
                 raw = fp.read_text(encoding="utf-8", errors="ignore")
             if "BEGIN:VCALENDAR" not in raw:
-                errors.append(f"{label_for_source(url)}: Invalid .ics data")
+                if src_kind == "holiday":
+                    if add_offline_country_holidays(found, seen_ev, te_dates, tag) > 0:
+                        ok_sources += 1
+                else:
+                    errors.append(f"{label_for_source(url)}: Invalid .ics data")
                 continue
             ok_sources += 1
             raw = re.sub(r"\r?\n[ \t]", "", raw)
@@ -278,11 +497,19 @@ def fetch_ics_events(urls):
                 desc_m = re.search(r"^DESCRIPTION(?:;[^:]*)?:(.*)$", block, flags=re.M)
                 desc = desc_m.group(1).strip().replace("\\n", " ") if desc_m else ""
                 url_m = re.search(r"^URL(?:;[^:]*)?:(.*)$", block, flags=re.M)
-                meet_url = url_m.group(1).strip() if url_m else extract_meeting_url(f"{loc} {desc}")
+                meet_url = url_m.group(1).strip() if url_m else ("" if src_kind == "holiday" else extract_meeting_url(f"{loc} {desc}"))
                 rrule_m = re.search(r"^RRULE:(.*)$", block, flags=re.M)
                 exdates = parse_exdates(block)
 
                 for occ in expand_rrule_dates(dt, rrule_m.group(1).strip() if rrule_m else "", exdates):
+                    if src_kind == "holiday":
+                        append_holiday_item(found, seen_ev, te_dates, occ, summary, tag, loc_label)
+                        continue
+                    d_iso = occ.strftime("%Y-%m-%d")
+                    ev_key = (d_iso, summary.lower(), src_kind)
+                    if ev_key in seen_ev:
+                        continue
+                    seen_ev.add(ev_key)
                     if all_day:
                         when = occ.strftime("%a %d")
                         time_str = "All day"
@@ -294,7 +521,7 @@ def fetch_ics_events(urls):
                         "id": f"ics:{hash((summary, occ.timestamp()))}",
                         "kind": "ics",
                         "ts": occ.timestamp(),
-                        "date": occ.strftime("%Y-%m-%d"),
+                        "date": d_iso,
                         "time_str": time_str,
                         "when": when,
                         "title": summary,
@@ -304,12 +531,19 @@ def fetch_ics_events(urls):
                         "line": f"{when} — {summary}",
                     })
         except urllib.error.HTTPError as e:
-            if e.code == 404 and "/public/basic.ics" in url:
+            if src_kind == "holiday":
+                if add_offline_country_holidays(found, seen_ev, te_dates, tag) > 0:
+                    ok_sources += 1
+            elif e.code == 404 and "/public/basic.ics" in url:
                 errors.append("HTTP 404: Public iCal disabled. Use Google Calendar 'Secret address in iCal format' or make calendar public.")
             else:
                 errors.append(f"HTTP {e.code} on calendar source")
         except Exception as e:
-            errors.append(f"Sync failed: {str(e)[:60]}")
+            if src_kind == "holiday":
+                if add_offline_country_holidays(found, seen_ev, te_dates, tag) > 0:
+                    ok_sources += 1
+            else:
+                errors.append(f"Sync failed: {str(e)[:60]}")
     found.sort(key=lambda x: x["ts"])
     return found, errors, ok_sources
 
@@ -401,17 +635,27 @@ def load_local_items():
     out.sort(key=lambda x: x["ts"])
     return out
 
-ics_urls = load_ics_urls()
+ics_urls, holiday_countries, holidays_telugu = load_calendar_settings()
+holidays_active = bool(holiday_countries) or holidays_telugu
 sources_ui = [{"url": u, "label": label_for_source(u)} for u in ics_urls]
 remote_events = []
-has_source = bool(ics_urls)
+has_source = bool(ics_urls) or holidays_active
 sync_status = ""
 
 use_cache = False
 if cache_path.exists() and not force_fetch:
     try:
         cached = json.loads(cache_path.read_text(encoding="utf-8"))
-        if skip_fetch or (time.time() - cached.get("ts", 0) < 900 and cached.get("urls") == ics_urls):
+        same_cfg = (
+            cached.get("urls") == ics_urls
+            and cached.get("holiday_countries") == holiday_countries
+            and bool(cached.get("holidays_telugu", False)) == holidays_telugu
+        )
+        in_win = (
+            cached.get("window_start", "") <= month_first.strftime("%Y-%m-%d")
+            and cached.get("window_end", "") >= month_last.strftime("%Y-%m-%d")
+        )
+        if same_cfg and in_win and (skip_fetch or time.time() - cached.get("ts", 0) < 900):
             remote_events = cached.get("all_items", cached.get("items", []))
             has_source = bool(cached.get("has_source", has_source))
             sync_status = str(cached.get("sync_status", ""))
@@ -427,8 +671,8 @@ if not use_cache:
             subprocess.run(["vdirsyncer", "sync"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4)
         except Exception:
             pass
-    if ics_urls:
-        remote_events, errors, ok_sources = fetch_ics_events(ics_urls)
+    if ics_urls or holidays_active:
+        remote_events, errors, ok_sources = fetch_ics_events(ics_urls, holiday_countries, holidays_telugu)
     if not remote_events and shutil.which("khal") and (Path.home() / ".config/khal/config").exists():
         try:
             out = subprocess.check_output(["khal", "list", "--format", "{start-date}\x1f{start-time}\x1f{title}", "today", "14d"], text=True, stderr=subprocess.DEVNULL, timeout=2)
@@ -483,19 +727,29 @@ if not use_cache:
         except Exception:
             pass
 
+    hol_cnt = sum(1 for e in remote_events if e.get("kind") == "holiday")
+    ev_cnt = len(remote_events) - hol_cnt
+    hol_labels = list(holiday_countries) + (["Telugu"] if holidays_telugu else [])
+    hol_tag = "+".join(hol_labels)
     if errors and ok_sources == 0:
         sync_status = errors[0]
     elif errors:
         sync_status = f"Partial sync · {errors[0]}"
     elif ok_sources > 0:
-        sync_status = f"Synced · {len(remote_events)} event(s) in range"
-    elif not ics_urls:
-        sync_status = "Add an .ics URL (Google Secret iCal, webcal://) or local .ics path"
+        if holidays_active and ev_cnt == 0:
+            sync_status = f"Holidays ({hol_tag}) · {hol_cnt} loaded"
+        elif holidays_active:
+            sync_status = f"Synced · {ev_cnt} event(s), {hol_cnt} holiday(s) ({hol_tag})"
+        else:
+            sync_status = f"Synced · {ev_cnt} event(s) in range"
+    elif not ics_urls and not holidays_active:
+        sync_status = "Enable country/Telugu holidays or add an .ics URL below"
 
 local_items = load_local_items()
 all_events = sorted(remote_events + local_items, key=lambda x: x["ts"])
 upcoming_7d = [e for e in all_events if start_win.timestamp() <= e["ts"] <= end_dt.timestamp()][:12]
 event_dates = {e["date"] for e in all_events}
+holiday_dates = {e["date"] for e in all_events if e.get("kind") == "holiday"}
 
 sel_iso = sel_date.strftime("%Y-%m-%d")
 day_items = [e for e in all_events if e["date"] == sel_iso][:12]
@@ -521,11 +775,16 @@ try:
     cache_path.write_text(json.dumps({
         "ts": time.time() if not use_cache else json.loads(cache_path.read_text(encoding="utf-8")).get("ts", time.time()),
         "urls": ics_urls,
+        "holiday_countries": holiday_countries,
+        "holidays_telugu": holidays_telugu,
+        "window_start": grid_start_dt.strftime("%Y-%m-%d"),
+        "window_end": grid_end_dt.strftime("%Y-%m-%d"),
         "has_source": has_source or bool(local_items),
         "sync_status": sync_status,
         "all_items": remote_events,
         "items": upcoming_7d,
         "dates": sorted(event_dates),
+        "holiday_dates": sorted(holiday_dates),
         "next_ts": next_ts,
         "next_in_min": next_in_min,
         "next_title": next_ev["title"] if next_ev else "",
@@ -547,11 +806,14 @@ for week in cal.monthdatescalendar(year, month):
             "is_today": (d == today),
             "is_selected": (d == sel_date),
             "has_event": (d_iso in event_dates),
+            "is_holiday": (d_iso in holiday_dates),
         })
     weeks.append(row)
 
 title = f"{calendar.month_name[month]} {year}"
 lines_only = [e.get("line", "") for e in upcoming_7d[:4]]
+extra_countries = [{"code": c} for c in holiday_countries if c not in PRESET_COUNTRIES]
+cset = set(holiday_countries)
 
 if shutil.which("eww"):
     subprocess.Popen([
@@ -564,7 +826,17 @@ if shutil.which("eww"):
         f"cal_events_json={json.dumps(lines_only)}",
         f"cal_agenda_json={json.dumps(upcoming_7d)}",
         f"cal_has_events={'true' if bool(upcoming_7d) else 'false'}",
-        f"cal_google_configured={'true' if bool(ics_urls) else 'false'}",
+        f"cal_google_configured={'true' if (bool(ics_urls) or holidays_active) else 'false'}",
+        f"cal_holidays_india={'true' if 'IN' in cset else 'false'}",
+        f"cal_holidays_telugu={'true' if holidays_telugu else 'false'}",
+        f"cal_hol_us={'true' if 'US' in cset else 'false'}",
+        f"cal_hol_gb={'true' if 'GB' in cset else 'false'}",
+        f"cal_hol_ca={'true' if 'CA' in cset else 'false'}",
+        f"cal_hol_au={'true' if 'AU' in cset else 'false'}",
+        f"cal_hol_de={'true' if 'DE' in cset else 'false'}",
+        f"cal_hol_jp={'true' if 'JP' in cset else 'false'}",
+        f"cal_hol_sg={'true' if 'SG' in cset else 'false'}",
+        f"cal_extra_countries_json={json.dumps(extra_countries)}",
         f"cal_sync_status={sync_status}",
         f"cal_sources_json={json.dumps(sources_ui)}",
         f"cal_next_label={next_label}",
@@ -710,10 +982,41 @@ PY
   refresh_calendar 1 0
 }
 
+toggle_country() {
+  local cc="${1:-IN}"
+  python3 - "$CONFIG_FILE" "$cc" <<'PY'
+import json, re, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+cc = sys.argv[2].strip().upper()
+if cc == "UK":
+    cc = "GB"
+if not re.fullmatch(r"[A-Z]{2}", cc):
+    raise SystemExit
+p.parent.mkdir(parents=True, exist_ok=True)
+try:
+    cfg = json.loads(p.read_text(encoding="utf-8"))
+except Exception:
+    cfg = {}
+cal = cfg.setdefault("calendar", {})
+cur = cal.get("holiday_countries")
+if not isinstance(cur, list):
+    cur = ["IN"] if cal.get("holidays_india", True) else []
+cur = [str(x).strip().upper() for x in cur if str(x).strip()]
+if cc in cur:
+    cur = [x for x in cur if x != cc]
+else:
+    cur.append(cc)
+cal["holiday_countries"] = cur
+p.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+PY
+  refresh_calendar 0 1
+}
+
 save_ics_url() {
   local url="${1:-}"
   python3 - "$CONFIG_FILE" "$url" <<'PY'
-import json, sys
+import json, re, sys
 from pathlib import Path
 cfg_p = Path(sys.argv[1])
 url = sys.argv[2].strip()
@@ -727,10 +1030,20 @@ try:
 except Exception:
     cfg = {}
 cal = cfg.setdefault("calendar", {})
-existing = [u for u in cal.get("ics_urls", []) if isinstance(u, str) and u.strip()]
-if url not in existing:
-    existing.append(url)
-cal["ics_urls"] = existing
+if re.fullmatch(r"[A-Za-z]{2}", url):
+    cc = "GB" if url.upper() == "UK" else url.upper()
+    cur = cal.get("holiday_countries")
+    if not isinstance(cur, list):
+        cur = ["IN"] if cal.get("holidays_india", True) else []
+    cur = [str(x).strip().upper() for x in cur if str(x).strip()]
+    if cc not in cur:
+        cur.append(cc)
+    cal["holiday_countries"] = cur
+else:
+    existing = [u for u in cal.get("ics_urls", []) if isinstance(u, str) and u.strip()]
+    if url not in existing:
+        existing.append(url)
+    cal["ics_urls"] = existing
 cfg_p.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
 PY
   : > "$ICS_DRAFT_FILE"
@@ -795,6 +1108,28 @@ PY
     check_reminders
     ;;
   --sync)
+    refresh_calendar 0 1
+    ;;
+  --toggle-holidays)
+    toggle_country "IN"
+    ;;
+  --toggle-country)
+    toggle_country "${2:-IN}"
+    ;;
+  --toggle-telugu)
+    python3 - "$CONFIG_FILE" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+p.parent.mkdir(parents=True, exist_ok=True)
+try:
+    cfg = json.loads(p.read_text(encoding="utf-8"))
+except Exception:
+    cfg = {}
+cal = cfg.setdefault("calendar", {})
+cal["holidays_telugu"] = not bool(cal.get("holidays_telugu", True))
+p.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+PY
     refresh_calendar 0 1
     ;;
   --draft-ics)
