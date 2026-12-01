@@ -8,6 +8,7 @@ WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 TASKS_FILE="$STATE_DIR/tasks.json"
+TASK_DRAFT_FILE="$STATE_DIR/task-draft"
 CLIP_FILE="$STATE_DIR/clipboard.json"
 FOCUS_FILE="$STATE_DIR/focus-profile"
 PREV_THEME_FILE="$STATE_DIR/focus-prev-theme"
@@ -76,6 +77,14 @@ case "${1:-}" in
   --refresh)
     push_tasks
     ;;
+  --task-draft)
+    printf '%s' "${2:-}" > "$TASK_DRAFT_FILE"
+    ;;
+  --task-add-draft)
+    TEXT=""
+    [[ -f "$TASK_DRAFT_FILE" ]] && TEXT="$(<"$TASK_DRAFT_FILE")"
+    "$0" --task-add "$TEXT"
+    ;;
   --task-add)
     TEXT="${2:-}"
     python3 - "$TASKS_FILE" "$TEXT" <<'PY'
@@ -90,9 +99,26 @@ try:
 except Exception:
     items = []
 items.insert(0, {"id": str(int(time.time() * 1000)), "text": txt, "done": False})
-p.write_text(json.dumps(items[:20], ensure_ascii=False), encoding="utf-8")
+p.write_text(json.dumps(items[:30], ensure_ascii=False), encoding="utf-8")
 PY
+    : > "$TASK_DRAFT_FILE"
+    eww update prod_task_input=" " >/dev/null 2>&1 || true
     eww update prod_task_input="" >/dev/null 2>&1 || true
+    push_tasks
+    ;;
+  --task-delete)
+    TID="${2:-}"
+    python3 - "$TASKS_FILE" "$TID" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+tid = sys.argv[2]
+try:
+    items = [x for x in json.loads(p.read_text(encoding="utf-8")) if str(x.get("id", "")) != tid]
+except Exception:
+    items = []
+p.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+PY
     push_tasks
     ;;
   --task-toggle)

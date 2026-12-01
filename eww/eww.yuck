@@ -54,6 +54,8 @@
 (defvar cal_has_events false)
 (defvar cal_google_configured false)
 (defvar cal_ics_input "")
+(defvar cal_sync_status "")
+(defvar cal_sources_json "[]")
 
 ;; Clock tools state
 (defvar clock_time "00:00 AM")

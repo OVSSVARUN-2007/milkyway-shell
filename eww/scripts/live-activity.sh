@@ -82,14 +82,21 @@ emit() {
 
 case "${1:-}" in
   --click)
-    if pgrep -x wf-recorder >/dev/null 2>&1 || [[ -f "$REC_PID_FILE" ]]; then
+    if pgrep -x wf-recorder >/dev/null 2>&1 || pgrep -x wl-screenrec >/dev/null 2>&1 || [[ -f "$REC_PID_FILE" ]]; then
       exec "$(dirname "$0")/quicksettings.sh" --toggle-record
     fi
+    if [[ -f "$CLOCK_FILE" ]] && grep -q '"running": *true' "$CLOCK_FILE" 2>/dev/null; then
+      exec "$(dirname "$0")/popup-toggle.sh" clock
+    fi
+    for psy in /sys/class/power_supply/*; do
+      [[ "${psy##*/}" == BAT* ]] && continue
+      if [[ -f "$psy/online" && "$(<"$psy/online")" == "1" ]]; then
+        exec "$(dirname "$0")/popup-toggle.sh" battery
+      fi
+    done
     for bat in /sys/class/power_supply/BAT*; do
       if [[ -f "$bat/status" && "$(<"$bat/status")" == "Charging" ]]; then
-        if ! grep -q '"running": *true' "$CLOCK_FILE" 2>/dev/null; then
-          exec "$(dirname "$0")/popup-toggle.sh" battery
-        fi
+        exec "$(dirname "$0")/popup-toggle.sh" battery
       fi
       break
     done

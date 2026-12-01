@@ -153,19 +153,22 @@
           :class "popup-input"
           :hexpand true
           :value prod_task_input
-          :onchange "eww update prod_task_input='{}'"
+          :onchange "~/.config/eww/scripts/productivity.sh --task-draft '{}'"
           :onaccept "~/.config/eww/scripts/productivity.sh --task-add '{}'")
         (button :timeout "5s" :class "pill-btn primary"
-          :onclick "~/.config/eww/scripts/productivity.sh --task-add '${prod_task_input}'" "+"))
+          :onclick "~/.config/eww/scripts/productivity.sh --task-add-draft" "+"))
 
       (scroll :vscroll true :hscroll false :height 145
         (box :orientation "v" :spacing 4
           (for t in prod_tasks_json
-            (button :timeout "5s" :class "list-row ${t.done ? '' : 'active'}"
-              :onclick "~/.config/eww/scripts/productivity.sh --task-toggle '${t.id}'"
-              (box :orientation "h" :space-evenly false :spacing 8
-                (label :class "${t.done ? 'green-text' : 'accent-text'}" :text {t.done ? "󰄲" : "󰄱"})
-                (label :class "row-label ${t.done ? 'muted-text' : ''}" :hexpand true :halign "start" :limit-width 30 :text {t.text})))))))
+            (box :class "list-row ${t.done ? '' : 'active'}" :orientation "h" :space-evenly false :spacing 6
+              (button :timeout "5s" :hexpand true
+                :onclick "~/.config/eww/scripts/productivity.sh --task-toggle '${t.id}'"
+                (box :orientation "h" :space-evenly false :spacing 8
+                  (label :class "${t.done ? 'green-text' : 'accent-text'}" :text {t.done ? "󰄲" : "󰄱"})
+                  (label :class "row-label ${t.done ? 'muted-text' : ''}" :hexpand true :halign "start" :limit-width 26 :text {t.text})))
+              (button :timeout "5s" :class "icon-btn" :tooltip "Delete task"
+                :onclick "~/.config/eww/scripts/productivity.sh --task-delete '${t.id}'" "󰅖"))))))
 
     ;; Styles & Palettes tab
     (box :visible {qs_tab == "themes"} :orientation "v" :space-evenly false :spacing 7

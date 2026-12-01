@@ -95,6 +95,7 @@ tooltip label {
 #custom-div-1,
 #custom-div-2,
 #custom-div-3,
+#custom-div-center,
 #custom-div {
   color: @border_subtle;
   padding: 0 4px;
@@ -105,16 +106,20 @@ tooltip label {
   padding: 0 6px;
 }
 
+#custom-date,
+#custom-clock,
 #custom-flat-datetime {
   background: transparent;
   border: none;
   border-radius: 0;
-  padding: 0 8px;
+  padding: 0 6px;
   color: @text_primary;
   font-weight: 600;
   transition: color 180ms ease;
 }
 
+#custom-date:hover,
+#custom-clock:hover,
 #custom-flat-datetime:hover {
   color: @accent_bright;
 }

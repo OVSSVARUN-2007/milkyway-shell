@@ -105,7 +105,7 @@ map_name() {
 refresh_popup_data() {
   case "$1" in
     dynamic_island) echo "expanded" > "$ISLAND_STATE_FILE"; eww update island_state="expanded" >/dev/null 2>&1 || true ;;
-    calendar_popup) "$SCRIPTS_DIR/calendar.sh" --refresh >/dev/null 2>&1 || true ;;
+    calendar_popup) "$SCRIPTS_DIR/calendar.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 || true ;;
     clock_popup) "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true ;;
     volume_popup) "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true ;;
     brightness_popup) "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 || true ;;

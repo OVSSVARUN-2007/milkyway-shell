@@ -61,8 +61,9 @@
     "format": "󰃭  {}",
     "exec": "date '+%a, %d %b %Y'",
     "interval": 60,
-    "tooltip-format": "Click to open Calendar",
-    "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar"
+    "tooltip-format": "Click: Calendar & Tasks · Right-click: Clock Tools",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar",
+    "on-click-right": "~/.config/eww/scripts/popup-toggle.sh clock"
   },
 
   "custom/clock": {
@@ -71,7 +72,8 @@
     "interval": 15,
     "signal": 7,
     "return-type": "json",
-    "on-click": "~/.config/eww/scripts/popup-toggle.sh clock"
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh clock",
+    "on-click-right": "~/.config/eww/scripts/popup-toggle.sh calendar"
   },
 
   "custom/flat-datetime": {
@@ -80,7 +82,8 @@
     "interval": 15,
     "signal": 7,
     "return-type": "json",
-    "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar"
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar",
+    "on-click-right": "~/.config/eww/scripts/popup-toggle.sh clock"
   },
 
   "group/island-pill": {
@@ -330,5 +333,6 @@
 
   "custom/div#1": { "format": "|", "tooltip": false },
   "custom/div#2": { "format": "|", "tooltip": false },
-  "custom/div#3": { "format": "|", "tooltip": false }
+  "custom/div#3": { "format": "|", "tooltip": false },
+  "custom/div#center": { "format": "|", "tooltip": false }
 }

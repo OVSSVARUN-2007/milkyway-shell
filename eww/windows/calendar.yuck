@@ -1,17 +1,19 @@
-;; Date & Calendar v4 popup — Month Grid + Google Calendar (.ics / khal / gcalcli) 7-day Agenda
+;; Date & Calendar v5 popup — Month Grid | Calendar Sync (.ics/webcal/local/khal) | Tasks
 
 (defwindow calendar_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "320px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "336px" :anchor "top left")
   :stacking "overlay"
   :focusable true
   :namespace "eww-popup"
-  (popup_frame :width 320
+  (popup_frame :width 336
     (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
       (button :timeout "5s" :class "tab-btn ${cal_tab == 'month' ? 'active' : ''}"
         :onclick "~/.config/eww/scripts/calendar.sh --tab month" "Month")
       (button :timeout "5s" :class "tab-btn ${cal_tab == 'agenda' ? 'active' : ''}"
-        :onclick "~/.config/eww/scripts/calendar.sh --tab agenda" "Google Agenda"))
+        :onclick "~/.config/eww/scripts/calendar.sh --tab agenda" "Agenda & Sync")
+      (button :timeout "5s" :class "tab-btn ${cal_tab == 'tasks' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/calendar.sh --tab tasks" "Tasks"))
 
     ;; Month Tab
     (box :visible {cal_tab == "month"} :orientation "v" :space-evenly false
@@ -41,37 +43,83 @@
           (label :class "event-item" :halign "start" :limit-width 36 :text ev)))
 
       (box :class "popup-divider")
-      (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/calendar.sh --open"
-        (box :orientation "h" :space-evenly false :spacing 10
-          (label :class "row-icon" :text "󰃭")
-          (label :class "row-label" :hexpand true :halign "start" :text "Open Google Calendar")
-          (label :class "row-arrow" :text "󰏌"))))
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/calendar.sh --tab tasks"
+          "󰄲 Tasks (${arraylength(prod_tasks_json)})")
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/calendar.sh --open"
+          "󰃭 Open Web 󰏌")))
 
-    ;; Google Agenda Tab
+    ;; Agenda & External Calendar Sync Tab
     (box :visible {cal_tab == "agenda"} :orientation "v" :space-evenly false :spacing 8
       (box :class "popup-header" :orientation "h" :space-evenly false
         (label :class "section-label" :hexpand true :halign "start" :text "Next 7 Days")
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/calendar.sh --sync" "󰑐 Sync"))
 
-      (label :visible {!cal_has_events} :class "muted-text" :wrap true
-        :text {cal_google_configured ? "No upcoming events in the next 7 days." : "Paste your Google Calendar Secret iCal (.ics) URL below to sync."})
+      (label :visible {cal_sync_status != ""} :class "muted-text" :halign "start" :wrap true :text cal_sync_status)
 
-      (scroll :visible cal_has_events :vscroll true :hscroll false :height 170
+      (label :visible {!cal_has_events && cal_sync_status == ""} :class "muted-text" :wrap true
+        :text "Add a calendar source (.ics URL, webcal://, or local .ics path) below.")
+
+      (scroll :visible cal_has_events :vscroll true :hscroll false :height 145
         (box :orientation "v" :spacing 6
           (for ev in cal_agenda_json
             (box :class "status-banner" :orientation "v" :space-evenly false :spacing 2
               (label :class "accent-text" :halign "start" :text {ev.when})
-              (label :class "row-label" :halign "start" :limit-width 34 :text {ev.title})))))
+              (label :class "row-label" :halign "start" :limit-width 36 :text {ev.title})))))
 
       (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Google Calendar .ics URL")
+      (label :class "section-label" :halign "start" :text "Connected Calendars")
+      (label :visible {arraylength(cal_sources_json) == 0} :class "muted-text" :halign "start"
+        :text "No external calendars added yet.")
+      (box :visible {arraylength(cal_sources_json) > 0} :orientation "v" :spacing 4
+        (for src in cal_sources_json
+          (box :class "list-row" :orientation "h" :space-evenly false :spacing 6
+            (label :class "row-label" :hexpand true :halign "start" :limit-width 30 :text {src.label})
+            (button :timeout "5s" :class "icon-btn" :tooltip "Remove source"
+              :onclick "~/.config/eww/scripts/calendar.sh --remove-ics '${src.url}'" "󰅖"))))
+
+      (label :class "section-label" :halign "start" :text "Add .ics / WebCal / File Path")
       (box :orientation "h" :space-evenly false :spacing 6
         (input
           :timeout "5s"
           :class "popup-input"
           :hexpand true
           :value cal_ics_input
-          :onchange "eww update cal_ics_input='{}'"
+          :onchange "~/.config/eww/scripts/calendar.sh --draft-ics '{}'"
           :onaccept "~/.config/eww/scripts/calendar.sh --save-ics '{}'")
         (button :timeout "5s" :class "pill-btn primary"
-          :onclick "~/.config/eww/scripts/calendar.sh --save-ics '${cal_ics_input}'" "Save")))))
+          :onclick "~/.config/eww/scripts/calendar.sh --save-ics-draft" "Add")))
+
+    ;; Tasks Tab (synced with Quick Settings Tasks)
+    (box :visible {cal_tab == "tasks"} :orientation "v" :space-evenly false :spacing 8
+      (box :orientation "h" :space-evenly false
+        (label :class "section-label" :hexpand true :halign "start" :text "My Tasks")
+        (button :timeout "5s" :class "pill-btn"
+          :onclick "~/.config/eww/scripts/productivity.sh --task-clear-done" "Clear Done"))
+
+      (box :orientation "h" :space-evenly false :spacing 6
+        (input
+          :timeout "5s"
+          :class "popup-input"
+          :hexpand true
+          :value prod_task_input
+          :onchange "~/.config/eww/scripts/productivity.sh --task-draft '{}'"
+          :onaccept "~/.config/eww/scripts/productivity.sh --task-add '{}'")
+        (button :timeout "5s" :class "pill-btn primary"
+          :onclick "~/.config/eww/scripts/productivity.sh --task-add-draft" "+"))
+
+      (label :visible {arraylength(prod_tasks_json) == 0} :class "muted-text" :halign "center"
+        :style "padding: 18px 0;"
+        :text "No tasks yet. Type above and press Enter or +.")
+
+      (scroll :visible {arraylength(prod_tasks_json) > 0} :vscroll true :hscroll false :height 200
+        (box :orientation "v" :spacing 4
+          (for t in prod_tasks_json
+            (box :class "list-row ${t.done ? '' : 'active'}" :orientation "h" :space-evenly false :spacing 6
+              (button :timeout "5s" :hexpand true
+                :onclick "~/.config/eww/scripts/productivity.sh --task-toggle '${t.id}'"
+                (box :orientation "h" :space-evenly false :spacing 8
+                  (label :class "${t.done ? 'green-text' : 'accent-text'}" :text {t.done ? "󰄲" : "󰄱"})
+                  (label :class "row-label ${t.done ? 'muted-text' : ''}" :hexpand true :halign "start" :limit-width 28 :text {t.text})))
+              (button :timeout "5s" :class "icon-btn" :tooltip "Delete task"
+                :onclick "~/.config/eww/scripts/productivity.sh --task-delete '${t.id}'" "󰅖"))))))))
