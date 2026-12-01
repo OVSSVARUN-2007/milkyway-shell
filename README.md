@@ -1,177 +1,170 @@
-# waybar-arch-V (v4)
+# waybar-arch-V
 
-Liquid water-glass **Waybar + eww** desktop shell (v4) for Arch Linux + Hyprland, sharing one modular backend of event-driven scripts, Google Calendar `.ics` integration, productivity tools, and systemd user services.
+A modular, ultra-low-RAM **Waybar + eww** desktop shell for **Arch Linux + Hyprland**, built around event-driven Python/Bash helpers, 7 decoupled bar layouts, 7 color palettes (+ dynamic wallpaper extraction), frosted glass popups, Live Activities, a synced Calendar + Tasks hub, and clean systemd user services.
 
-## Bar Styles
-
-Switch between 7 distinct Waybar + eww bar styles from **Quick Settings (`󰒓`) → `Styles` tab** or via CLI (`~/.config/waybar/switch-theme.sh <style>`):
-- **`glassmorphism`**: Translucent frosted pills, soft blur, and thin light borders (`Catppuccin` / `Tokyo Night`).
-- **`liquid-glass`**: Apple-style Liquid Glass with specular top-edge highlight, soft inner glow, and rounded capsule pills (`Rosé Pine` / `Dracula`).
-- **`floating-islands`** (default): Separate grouped floating pills on a completely transparent bar (`Dynamic Island` center, grouped sys & status islands).
-- **`neumorphism`**: Soft inner and outer tactile bevel shadows on a same-color `Nord` surface.
-- **`cyberpunk-neon`**: Dark sharp-edged bar with neon cyan-magenta borders and HUD glow (`Dracula` / `Tokyo Night`).
-- **`minimal-flat`**: Thin `32px` full-width flat bar with crisp text and icons only — no pill boxes (`Gruvbox` / `Nord`).
-- **`dock-center`**: Compact centered dock pill with essential modules grouped tight (`Catppuccin`).
-
-Backward-compatible aliases (`floating-purple` -> `floating-islands`, `flat-blue` -> `minimal-flat`) are preserved in `switch-theme.sh`.
+Works out of the box on both **laptops** (battery, charging Live Activity, backlight controls, power profiles, Bluetooth, Wi-Fi) and **desktops** (battery/backlight indicators gracefully stay inactive when hardware is absent).
 
 ---
 
-## Dependencies
+## Key Features
 
-Run `./install-deps.sh` or install manually:
-
-### Official Repositories (`pacman`)
-```bash
-sudo pacman -S --needed \
-  waybar swaync rofi cava playerctl brightnessctl grim slurp wf-recorder \
-  hyprsunset networkmanager bluez bluez-utils power-profiles-daemon \
-  matugen python-pillow imagemagick jq socat curl bc pamixer libpulse \
-  pipewire-pulse wireplumber inotify-tools wl-clipboard inter-font \
-  ttf-jetbrains-mono-nerd khal
-```
-
-### AUR (`yay` or `paru`)
-```bash
-yay -S --needed eww wlogout
-```
-
-> **Optional calendar sources:** `khal` (official repo) or `gcalcli` (AUR). If neither is configured, the upcoming-events list in the Calendar popup is hidden automatically.
+- **7 Switchable Bar Layouts × 7 Color Palettes:** Mix any bar geometry (`glassmorphism`, `liquid-glass`, `floating-islands`, `neumorphism`, `cyberpunk-neon`, `minimal-flat`, `dock-center`) with any palette (`style-default`, `catppuccin`, `rose-pine`, `tokyo-night`, `nord`, `gruvbox`, `obsidian`) or `--wallpaper` dynamic colors (`matugen` → `pywal` → ImageMagick/Pillow).
+- **Separated Date & Clock Controls:** Clicking the **Date** opens **Calendar & Tasks** (`Month` | `Agenda & Sync` | `Tasks`); clicking the **Time** opens **Clock Tools** (`Timer`, `Alarm`, `Stopwatch` with laps, `Pomodoro`, `12h/24h` toggle).
+- **Live Activities Pill:** Dynamically surfaces active Screen Recording (`wf-recorder`), running `Timer` / `Pomodoro` / `Stopwatch`, Microphone privacy indicator (`󰍬 Mic`), or AC/Battery charging state—and routes clicks directly to the matching popup (`Battery`, `Clock`, or stop recording).
+- **MPRIS Media Player & 1s Scroller:** Background player prioritization (`followed-player` → active `Playing` → `Paused`), live second-by-second track marquee & seek slider (`media_popup`, `dynamic_island`, `standby_overlay`), dynamic album-art accent tinting, 24–30 FPS Cava audio bars, and synced lyrics (`lyrics.py`).
+- **Multi-Source Calendar & Synced Tasks:** Built-in month grid with event dots, `https://` / `webcal://` / local `.ics` calendar sync (with `RRULE` recurring events + clear HTTP/sync status errors), `khal` / `gcalcli` fallback, and a shared persistent **Tasks** checklist across Calendar and Quick Settings.
+- **Control Center Bento & Productivity Hub:** Quick toggles for Wi-Fi, Bluetooth, DND, Night Light (`hyprsunset`), Awake/Caffeine (`systemd-inhibit` + bar `idle_inhibitor`), Focus Profiles (`Work`, `Deep`, `Gaming`), Color Picker (`hyprpicker`), Screenshot/Recording (`Capture`), Window Overview, Clipboard History (`wl-paste` + `rofi`), and 1 Hz System Performance sparklines (`sysperf.sh`).
+- **Ultra-Low-RAM Architecture:** Event-driven `RTMIN` signal modules (`interval: once`), `PYTHONDONTWRITEBYTECODE=1` / `PYTHONOPTIMIZE=1`, and lazy Cava/SVG sparklines that only stream while playing or viewing telemetry.
+- **Hyprland-Scoped Services:** Every systemd user unit uses `ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE`, so other compositors/desktop sessions on the same machine remain completely untouched.
 
 ---
 
-## Setup & Launch (Hyprland + systemd)
+## Version History (v1 → Present)
 
-All Waybar, eww, and watcher services are scoped with `ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE` so they **only** run inside Hyprland (leaving other desktop environments such as COSMIC untouched).
+| Version | Highlights |
+| --- | --- |
+| **v1 — Dual-Theme Foundation** (`5f0ed9a`) | Initial **Waybar + eww** shell with two themes (`floating-purple` & `flat-blue`), Dynamic Island media pill, core hardware popups, and wallpaper color hooks. |
+| **v2 — Black Glassmorphism & Monitor Polish** (`4838deb`–`0f8bd7f`) | Unified bar media pill, monitor-aware popup positioning (`hyprctl` cursor/monitor math), `:focusable` popups, Obsidian glass styling, live Bluetooth scanning, and frosted blur layer rules. |
+| **v3 — Live Telemetry & Clock Tools** (`462ad23`) | 1 Hz CPU/RAM SVG sparkline charts (`sysperf`), full `Clock` daemon (`Timer`, `Alarm`, `Stopwatch` + laps, `Pomodoro`), Caffeine (`systemd-inhibit`), color picker, and clickable Styles popup. |
+| **v4 — Water Glass, Calendar & Tasks** (`7f06c58`) | Liquid Water Glass surfaces, Google Calendar `.ics` / `khal` / `gcalcli` 7-day integration, Focus Mode, Quick Tasks checklist, and `wl-paste` Clipboard History. |
+| **v4.1 — Decoupled Layouts & App Mixer** (`b48ea03`) | Split **7 Bar Layouts** from **7 Color Palettes**, Liquid Glass Dynamic Island (`24–30 FPS` Cava), PipeWire per-app audio mixer, `Capture`, `Overview`, and `Settings` popups. |
+| **v5 — Live Activities, Bento & StandBy** (`e2897c1`–`cf331fc`) | iOS-style Live Activity center pill, Control Center Bento (`Quick Settings`), grouped Notification Center (`notif-watcher.py`), Focus Profiles (`Work`/`Deep`/`Gaming`), `StandBy` desk dashboard, and `rofi` Spotlight launcher. |
+| **Present — Low-RAM, Lock Sync & UX Fixes** (`a987433`–current) | Signal-driven low-RAM optimizations; `idle_inhibitor` ("Keep Screen On") bar control; separated Date (`Calendar & Tasks`) and Clock (`Clock Tools`) modules across all bars; fixed `Live Activity` click routing; multi-source `.ics`/`webcal`/local Calendar sync with `RRULE` & error diagnostics; shared interactive **Tasks** tab inside Calendar & Quick Settings; smooth 1s media progress scroller + bar title marquee. |
 
-### 1. Symlinks (already configured by setup)
-- `~/.config/waybar` -> `~/Desktop/Projects/waybar-arch/waybar`
-- `~/.config/eww` -> `~/Desktop/Projects/waybar-arch/eww`
-- `~/.config/hypr/waybar-eww.conf` -> `~/Desktop/Projects/waybar-arch/hypr/waybar-eww.conf`
-- `~/.config/systemd/user/*.service` and `waybar-shell.target`
+---
 
-### 2. Enable systemd user services
+## Installation on Any Arch Linux + Hyprland Laptop or Desktop
+
+### 1. Clone from GitHub
 ```bash
+git clone https://github.com/OVSSVARUN-2007/waybar-arch-V.git ~/Desktop/Projects/waybar-arch
+cd ~/Desktop/Projects/waybar-arch
+```
+*(You can clone into any directory you prefer—adjust paths in Step 3 below accordingly.)*
+
+### 2. Install Dependencies
+Run the included dependency installer (uses `pacman` plus `yay` or `paru` for AUR packages `eww` and `wlogout`):
+```bash
+chmod +x ./install-deps.sh
+./install-deps.sh
+```
+<details>
+<summary>View full package list installed by <code>install-deps.sh</code></summary>
+
+- **Official Arch repos (`pacman`):**
+  `waybar`, `swaync`, `rofi`, `cava`, `playerctl`, `brightnessctl`, `grim`, `slurp`, `wf-recorder`, `hyprsunset`, `networkmanager`, `bluez`, `bluez-utils`, `power-profiles-daemon`, `matugen`, `python-pillow`, `imagemagick`, `jq`, `socat`, `curl`, `bc`, `pamixer`, `libpulse`, `pipewire-pulse`, `wireplumber`, `inotify-tools`, `wl-clipboard`, `inter-font`, `ttf-jetbrains-mono-nerd`, `khal`
+- **AUR (`yay` / `paru`):**
+  `eww`, `wlogout`
+</details>
+
+### 3. Back Up Existing Configs & Link Shell Files
+Back up any existing configs and create the symlinks into `~/.config/`:
+```bash
+REPO="$HOME/Desktop/Projects/waybar-arch"
+TS="$(date +%Y%m%d-%H%M%S)"
+
+for target in "$HOME/.config/waybar" "$HOME/.config/eww" "$HOME/.config/hypr/waybar-eww.conf"; do
+  [ -e "$target" ] && [ ! -L "$target" ] && mv "$target" "${target}.bak-${TS}"
+done
+
+mkdir -p "$HOME/.config/hypr" "$HOME/.config/systemd/user"
+ln -sfn "$REPO/waybar" "$HOME/.config/waybar"
+ln -sfn "$REPO/eww" "$HOME/.config/eww"
+ln -sfn "$REPO/hypr/waybar-eww.conf" "$HOME/.config/hypr/waybar-eww.conf"
+
+for unit in "$REPO"/systemd/user/*.service "$REPO"/systemd/user/*.target; do
+  ln -sfn "$unit" "$HOME/.config/systemd/user/$(basename "$unit")"
+done
+```
+
+### 4. Wire into Hyprland
+Add `waybar-eww.conf` to your Hyprland config (and make sure you do **not** have a duplicate `exec-once = waybar` or `mako` competing with `swaync`):
+
+- **Standard `hyprland.conf` (`~/.config/hypr/hyprland.conf`):**
+  ```ini
+  source = ~/.config/hypr/waybar-eww.conf
+  ```
+- **Lua-configured Hyprland (`~/.config/hypr/hyprland.lua`):**
+  Inside `hl.on("hyprland.start", function () ... end)`, start `swaync` and `~/.config/waybar/scripts/start-shell.sh`, and keep the `hl.layer_rule` entries matching `^(waybar|eww-popup|eww-island)$`.
+
+### 5. Pick Default Bar Style, Enable Services & Launch
+```bash
+# Set default bar style & color palette (change anytime via GUI or CLI)
+"$HOME/.config/waybar/switch-theme.sh" floating-islands --palette style-default --fixed
+
+# Enable systemd user units and start immediately
 systemctl --user daemon-reload
-systemctl --user enable waybar-shell.target eww-daemon.service waybar-shell.service \
-  waybar-media.service waybar-clock.service waybar-notif-watcher.service waybar-hypr-ipc.service
+systemctl --user enable --now waybar-shell.target
+"$HOME/.config/waybar/scripts/start-shell.sh"
 ```
-
-### 3. Hyprland configuration (`~/.config/hypr/hyprland.conf`)
-Ensure `~/.config/hypr/hyprland.conf` sources `waybar-eww.conf` (and does **not** autostart `mako` or a duplicate bare `waybar`):
-```ini
-source = ~/.config/hypr/waybar-eww.conf
-```
-Inside `waybar-eww.conf`:
-- Propagates `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP`, and `HYPRLAND_INSTANCE_SIGNATURE` to systemd.
-- Starts `swaync` and `~/.config/waybar/scripts/start-shell.sh`.
-- Applies Hyprland layer rules (`blur`, `ignore_alpha 0.2`, `no_anim` on backdrop).
-- Binds non-consuming `Escape` (`bindn = , Escape, exec, ~/.config/eww/scripts/popup-toggle.sh --escape`) to close popups or collapse the island without stealing focus.
+> **Note for desktops:** On systems without a battery (`BAT*`) or laptop panel backlight, the battery/charging Live Activity stays hidden automatically, and brightness controls no-op harmlessly. On **laptops**, make sure `power-profiles-daemon` (`sudo systemctl enable --now power-profiles-daemon`), `NetworkManager`, and `bluetooth` are enabled if you want power-profile cycling, Wi-Fi, and Bluetooth toggles.
 
 ---
 
-## Usage
+## Usage & Shortcuts
 
-### Style Switching
+### Switching Styles & Color Palettes
+Open **Control Center (`󰒓`) → `Styles`**, or use CLI:
 ```bash
-# 7 Built-in Bar Styles
-~/.config/waybar/switch-theme.sh glassmorphism --fixed
-~/.config/waybar/switch-theme.sh liquid-glass --fixed
-~/.config/waybar/switch-theme.sh floating-islands --fixed
-~/.config/waybar/switch-theme.sh neumorphism --fixed
-~/.config/waybar/switch-theme.sh cyberpunk-neon --fixed
+# Built-in Bar Layouts: glassmorphism, liquid-glass, floating-islands, neumorphism, cyberpunk-neon, minimal-flat, dock-center
 ~/.config/waybar/switch-theme.sh minimal-flat --fixed
-~/.config/waybar/switch-theme.sh dock-center --fixed
-```
-You can also switch styles and toggle **Wallpaper Color Mode** directly from **Quick Settings → `Styles` tab**!
 
-### Wallpaper Color Mode
-```bash
-# Enable dynamic colors from current hyprpaper/cached wallpaper (uses matugen -> pywal -> ImageMagick/Pillow)
-~/.config/waybar/switch-theme.sh glassmorphism --wallpaper
+# Built-in Palettes: style-default, catppuccin, rose-pine, tokyo-night, nord, gruvbox, obsidian
+~/.config/waybar/switch-theme.sh floating-islands --palette tokyo-night --fixed
 
-# Or specify a wallpaper path explicitly
-~/.config/waybar/switch-theme.sh liquid-glass --wallpaper /path/to/wallpaper.jpg
-```
-To auto-update colors whenever your wallpaper setter changes the wallpaper, call:
-```bash
-~/.config/waybar/scripts/wallpaper-hook.sh /path/to/new-wallpaper.jpg
+# Wallpaper-derived palette (auto-detects wallpaper or takes an explicit path)
+~/.config/waybar/switch-theme.sh liquid-glass --wallpaper
+~/.config/waybar/switch-theme.sh glassmorphism --wallpaper /path/to/wallpaper.jpg
 ```
 
-### Live CSS/SCSS Hot-Reload
+### Connecting External Calendars & Using Tasks
+1. Click the **Date** pill on the bar → open the **`Agenda & Sync`** tab.
+2. Paste an `.ics` URL (Google Calendar **Secret address in iCal format**, Nextcloud, iCloud `webcal://`, Outlook, or a local `/path/to/file.ics`) and click **Add** (or press `Enter`).
+3. Switch to the **`Tasks`** tab (synced automatically with **Control Center → `Focus` → `Quick Tasks`**) to add, complete (`󰄲`), delete (`󰅖`), or clear finished tasks.
+
+### Hot Reload & Troubleshooting
 ```bash
-# Single hot-reload
+# Hot-reload Waybar + eww styling
 ~/.config/waybar/scripts/reload.sh
 
-# Auto-reload whenever CSS/SCSS/Yuck files change
-~/.config/waybar/scripts/reload.sh --watch
+# Restart all shell daemons via systemd
+systemctl --user restart waybar-shell.target
+
+# Inspect daemon logs if anything fails
+journalctl --user -u waybar-shell -u eww-daemon -u waybar-media -n 50 --no-pager
 ```
 
 ---
 
-## Configuration
+## Shell Config (`~/.config/waybar-shell/config.json`)
 
-### Shell Config (`~/.config/waybar-shell/config.json`)
-Created automatically on first run with these defaults:
+Created automatically on first run:
 ```json
 {
-  "weather": {
-    "lat": null,
-    "lon": null,
-    "city": "",
-    "unit": "celsius"
-  },
-  "pomodoro": {
-    "focus_min": 25,
-    "short_break_min": 5,
-    "long_break_min": 15,
-    "cycles_before_long": 4
-  },
-  "clock": {
-    "format_24h": false
-  },
-  "calendar": {
-    "source": "auto",
-    "open_cmd": ""
-  },
-  "transients": {
-    "volume": true,
-    "brightness": true,
-    "charger": true,
-    "low_battery": true,
-    "notification": true
-  }
+  "weather": { "lat": null, "lon": null, "city": "", "unit": "celsius" },
+  "pomodoro": { "focus_min": 25, "short_break_min": 5, "long_break_min": 15, "cycles_before_long": 4 },
+  "clock": { "format_24h": false },
+  "calendar": { "source": "auto", "open_cmd": "", "ics_urls": [] },
+  "transients": { "volume": true, "brightness": true, "charger": true, "low_battery": true, "notification": true }
 }
 ```
-- **Weather location**: Set `weather.lat` and `weather.lon` (and optional `weather.city`) to override automatic IP geolocation. Cached for 30 minutes.
-- **Calendar & Google Calendar Integration**:
-  - **Built-in Google Calendar (`.ics`)**: Open **Calendar → `Google Agenda` tab**, paste your Google Calendar *Secret address in iCal format* (`.ics` URL), and click **Save** (or add it to `calendar.ics_urls` in `~/.config/waybar-shell/config.json`). Events for the next 7 days sync automatically and show dot indicators on calendar dates.
-  - **Local CLI fallback (`khal` / `gcalcli`)**: Supported automatically if configured.
-- **Productivity Hub (Quick Settings → `Focus` tab & `Controls` tab)**:
-  - **Focus Mode**: 1-click toggle that enables DND + starts Pomodoro Focus + turns on Caffeine.
-  - **Quick Tasks**: Persistent inline checklist (`Add`, toggle done, `Clear Done`).
-  - **Clipboard History**: Background `wl-paste` watcher (`waybar-clipboard.service`) + `rofi` clipboard picker.
-  - **Caffeine & Color Picker**: Idle inhibitor (`systemd-inhibit`) and `hyprpicker` hex color copy.
-- **Transient events**: Toggle `volume`, `brightness`, `charger`, `low_battery`, or `notification` to `false` to disable individual island pop-ins.
-- **Pomodoro lengths**: Edit `focus_min`, `short_break_min`, `long_break_min`, and `cycles_before_long`.
 
 ---
 
-## Structure
-```
-~/.config/waybar/
-  config.jsonc                 # Shared Waybar module definitions
-  colors.css                   # Generated shared CSS variables
-  switch-theme.sh              # Theme & wallpaper-palette switcher
-  themes/                      # 7 Bar Styles (glassmorphism, liquid-glass, floating-islands, neumorphism, cyberpunk-neon, minimal-flat, dock-center)
-  scripts/                     # generate-colors, extract-accent, launcher, power-menu, reload, hypr-ipc-watcher, start-shell, wallpaper-hook
+## Repository Layout
 
-~/.config/eww/
-  eww.yuck / eww.scss          # Variables, listeners, popup_frame, shared glass styles
-  colors.scss                  # Generated shared SCSS variables
-  colors-art.scss              # Dynamic dominant album-art tint
-  windows/                     # One .yuck file per popup/island
-  scripts/                     # Modular event-driven scripts (media, cava, lyrics, clock, audio, brightness, network, bluetooth, battery, weather, sysperf, calendar, notifications, quicksettings, transient, popup-toggle)
-
-~/.config/systemd/user/        # eww-daemon, waybar-shell, waybar-media, waybar-clock, waybar-notif-watcher, waybar-hypr-ipc, waybar-shell.target
+```text
+waybar-arch/
+├── install-deps.sh               # Arch pacman + AUR (yay/paru) dependency installer
+├── hypr/waybar-eww.conf          # Hyprland env propagation, autostart, blur rules & Escape close bind
+├── systemd/user/                 # Hyprland-scoped systemd services & waybar-shell.target umbrella
+├── waybar/
+│   ├── config.jsonc              # Shared Waybar module definitions
+│   ├── switch-theme.sh           # Layout + Palette + Wallpaper color switcher
+│   ├── themes/                   # 7 Bar Styles (config.jsonc + style.css each)
+│   └── scripts/                  # color generation, accent extraction, start-shell, reload, hypr-ipc-watcher, spotlight, power-menu
+└── eww/
+    ├── eww.yuck / eww.scss       # Reactive variables, listeners, popup_frame & theme styles
+    ├── windows/                  # Popups (calendar, clock, media-popup, dynamic-island, quicksettings, sysperf, wifi, bluetooth, etc.)
+    └── scripts/                  # Event-driven daemons & handlers (media-daemon, clock-daemon, notif-watcher, calendar, productivity, etc.)
 ```
