@@ -3,6 +3,7 @@
 ;; Theme & layout state
 (defvar active_theme "floating-islands")
 (defvar active_palette "style-default")
+(defvar popup_style "glass")
 (defvar wallpaper_mode false)
 (defvar popup_x 120)
 (defvar popup_arrow_x 140)
@@ -56,6 +57,11 @@
 (defvar cal_ics_input "")
 (defvar cal_sync_status "")
 (defvar cal_sources_json "[]")
+(defvar cal_selected_date "")
+(defvar cal_selected_label "Today")
+(defvar cal_day_items_json "[]")
+(defvar cal_event_input "")
+(defvar cal_next_label "")
 
 ;; Clock tools state
 (defvar clock_time "00:00 AM")
@@ -174,9 +180,9 @@
 (defvar cfg_trans_notif true)
 (defvar cfg_keybinds_json "[]")
 
-;; Shared compact floating popup frame (positioned via eww open --pos)
+;; Shared compact floating popup frame (supports Glass or Normal Minimal surface)
 (defwidget popup_frame [width]
-  (box :class "popup-wrapper" :orientation "v" :space-evenly false :style "min-width: ${width}px;"
+  (box :class "popup-wrapper ${popup_style == 'minimal' ? 'minimal' : ''}" :orientation "v" :space-evenly false :style "min-width: ${width}px;"
     (box :class "popup-card" :orientation "v" :space-evenly false
       (children))))
 

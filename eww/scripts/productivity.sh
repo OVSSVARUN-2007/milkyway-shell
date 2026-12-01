@@ -88,23 +88,49 @@ case "${1:-}" in
   --task-add)
     TEXT="${2:-}"
     python3 - "$TASKS_FILE" "$TEXT" <<'PY'
-import json, sys, time
+import datetime, json, re, sys, time
 from pathlib import Path
 p = Path(sys.argv[1])
-txt = sys.argv[2].strip()
+raw = sys.argv[2].strip()
+if not raw:
+    raise SystemExit
+due_date = ""
+due_time = ""
+today = datetime.date.today()
+m = re.match(r"^@(today|tomorrow|\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}))?\s+(.+)$", raw, flags=re.I)
+if m:
+    tag = m.group(1).lower()
+    if tag == "today":
+        due_date = today.strftime("%Y-%m-%d")
+    elif tag == "tomorrow":
+        due_date = (today + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    else:
+        due_date = tag
+    due_time = m.group(2) or ""
+    txt = m.group(3).strip()
+else:
+    txt = raw
 if not txt:
     raise SystemExit
 try:
     items = json.loads(p.read_text(encoding="utf-8"))
 except Exception:
     items = []
-items.insert(0, {"id": str(int(time.time() * 1000)), "text": txt, "done": False})
+items.insert(0, {
+    "id": str(int(time.time() * 1000)),
+    "text": txt,
+    "done": False,
+    "due_date": due_date,
+    "due_time": due_time,
+    "badge": (f"{due_date[5:]} {due_time}".strip() if due_date else ""),
+})
 p.write_text(json.dumps(items[:30], ensure_ascii=False), encoding="utf-8")
 PY
     : > "$TASK_DRAFT_FILE"
     eww update prod_task_input=" " >/dev/null 2>&1 || true
     eww update prod_task_input="" >/dev/null 2>&1 || true
     push_tasks
+    "$SCRIPTS_DIR/calendar.sh" --refresh-local >/dev/null 2>&1 || true
     ;;
   --task-delete)
     TID="${2:-}"
@@ -120,6 +146,7 @@ except Exception:
 p.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
 PY
     push_tasks
+    "$SCRIPTS_DIR/calendar.sh" --refresh-local >/dev/null 2>&1 || true
     ;;
   --task-toggle)
     TID="${2:-}"
@@ -138,6 +165,7 @@ for item in items:
 p.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
 PY
     push_tasks
+    "$SCRIPTS_DIR/calendar.sh" --refresh-local >/dev/null 2>&1 || true
     ;;
   --task-clear-done)
     python3 - "$TASKS_FILE" <<'PY'
@@ -151,6 +179,7 @@ except Exception:
 p.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
 PY
     push_tasks
+    "$SCRIPTS_DIR/calendar.sh" --refresh-local >/dev/null 2>&1 || true
     ;;
   --toggle-focus)
     apply_focus_profile "deep"

@@ -169,7 +169,7 @@ def render_waybar_island_css(active: bool, theme: str) -> str:
         "  padding: 0 6px;\n"
         "  margin: 0;\n"
         "}\n"
-        if theme in ("minimal-flat", "flat-blue")
+        if theme in ("minimal-flat", "flat-blue", "minimal-solid")
         else (
             "#flat-media {\n"
             "  background: @surface_alt;\n"

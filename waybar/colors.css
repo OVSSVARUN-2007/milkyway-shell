@@ -25,6 +25,7 @@
 @define-color accent_bright #f5c2e7;
 @define-color accent_soft rgba(203, 166, 247, 0.22);
 @define-color accent_glow rgba(203, 166, 247, 0.45);
+@define-color on_accent #101114;
 @define-color green #a6e3a1;
 @define-color warning #f9e2af;
 @define-color danger #f38ba8;

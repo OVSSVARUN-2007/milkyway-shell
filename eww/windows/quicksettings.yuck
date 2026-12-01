@@ -172,6 +172,13 @@
 
     ;; Styles & Palettes tab
     (box :visible {qs_tab == "themes"} :orientation "v" :space-evenly false :spacing 7
+      (label :class "section-label" :halign "start" :text "Dropdown Surface Style")
+      (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "tab-btn ${popup_style != 'minimal' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --popup-style glass" "Frosted Glass")
+        (button :timeout "5s" :class "tab-btn ${popup_style == 'minimal' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --popup-style minimal" "Normal Minimal"))
+
       (label :class "section-label" :halign "start" :text "Bar Layout Style")
       (box :orientation "h" :space-evenly true :spacing 8
         (button :timeout "5s" :class "theme-card ${active_theme == 'glassmorphism' ? 'active' : ''}"
@@ -207,29 +214,51 @@
             (box :class "swatch sw-minimal")
             (label :class "qs-label" :text "Minimal Flat"))))
       (box :orientation "h" :space-evenly true :spacing 8
+        (button :timeout "5s" :class "theme-card ${active_theme == 'minimal-solid' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme minimal-solid"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-minimal-solid")
+            (label :class "qs-label" :text "Minimal Solid")))
+        (button :timeout "5s" :class "theme-card ${active_theme == 'split-pills' ? 'active' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --theme split-pills"
+          (box :orientation "h" :space-evenly false :spacing 8
+            (box :class "swatch sw-split-pills")
+            (label :class "qs-label" :text "Split Pills"))))
+      (box :orientation "h" :space-evenly true :spacing 8
         (button :timeout "5s" :class "theme-card ${active_theme == 'dock-center' ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/quicksettings.sh --theme dock-center"
           (box :orientation "h" :space-evenly false :spacing 8
             (box :class "swatch sw-dock")
             (label :class "qs-label" :text "Dock Center"))))
 
-      (label :class "section-label" :halign "start" :text "Color Palette (Mix with any Style)")
+      (label :class "section-label" :halign "start" :text "Color Palette (12 Presets)")
       (box :orientation "h" :space-evenly true :spacing 5
         (button :timeout "5s" :class "pill-btn ${active_palette == 'style-default' ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/quicksettings.sh --palette style-default" "Default")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'minimal-dark' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette minimal-dark" "Graphite")
         (button :timeout "5s" :class "pill-btn ${active_palette == 'catppuccin' ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/quicksettings.sh --palette catppuccin" "Mocha")
         (button :timeout "5s" :class "pill-btn ${active_palette == 'rose-pine' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette rose-pine" "Rosé")
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette rose-pine" "Rosé"))
+      (box :orientation "h" :space-evenly true :spacing 5
         (button :timeout "5s" :class "pill-btn ${active_palette == 'tokyo-night' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette tokyo-night" "Tokyo"))
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette tokyo-night" "Tokyo")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'dracula' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette dracula" "Dracula")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'everforest' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette everforest" "Forest")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'kanagawa' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette kanagawa" "Kanagawa"))
       (box :orientation "h" :space-evenly true :spacing 5
         (button :timeout "5s" :class "pill-btn ${active_palette == 'nord' ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/quicksettings.sh --palette nord" "Nord")
         (button :timeout "5s" :class "pill-btn ${active_palette == 'gruvbox' ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/quicksettings.sh --palette gruvbox" "Gruvbox")
         (button :timeout "5s" :class "pill-btn ${active_palette == 'obsidian' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette obsidian" "Obsidian"))
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette obsidian" "Obsidian")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'synthwave' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/quicksettings.sh --palette synthwave" "Synth"))
 
       (box :orientation "h" :space-evenly true :spacing 8
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --next-theme" "Cycle Style")

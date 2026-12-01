@@ -111,6 +111,10 @@ set_style_defaults() {
   CARD_RADIUS="20px"
   NEU_LIGHT="rgba(255, 255, 255, 0.07)"
   NEU_DARK="rgba(0, 0, 0, 0.45)"
+  SOLID_BG="#14141e"
+  SOLID_ALT="#1f202e"
+  SOLID_HOVER="#2b2d3f"
+  ON_ACCENT="#ffffff"
 
   case "$t" in
     glassmorphism)
@@ -293,6 +297,66 @@ set_style_defaults() {
       ACCENT_GLOW="rgba(203, 166, 247, 0.42)"
       CARD_RADIUS="20px"
       ;;
+    minimal-solid)
+      THEME_STYLE="minimal-solid"
+      BAR_BG="#101114"
+      BAR_BG_ALT="#121318"
+      BAR_BORDER="rgba(255, 255, 255, 0.10)"
+      BAR_GLOW="rgba(0, 0, 0, 0.35)"
+      SURFACE="rgba(18, 19, 24, 0.94)"
+      SURFACE_ALT="rgba(255, 255, 255, 0.06)"
+      SURFACE_HOVER="rgba(255, 255, 255, 0.12)"
+      WATER_SHEEN="#1b1c24"
+      WATER_RIM="rgba(255, 255, 255, 0.14)"
+      WATER_DEPTH="#0d0e12"
+      LIQUID_SHEEN="rgba(255, 255, 255, 0.10)"
+      LIQUID_RIM="rgba(255, 255, 255, 0.22)"
+      LIQUID_GLOW="rgba(255, 255, 255, 0.14)"
+      BORDER_SUBTLE="rgba(255, 255, 255, 0.09)"
+      BORDER_ACTIVE="rgba(255, 255, 255, 0.24)"
+      TEXT_PRIMARY="#f4f4f6"
+      TEXT_SECONDARY="#a1a7b3"
+      TEXT_MUTED="#6b7280"
+      ACCENT="#e4e4e7"
+      ACCENT_ALT="#9ca3af"
+      ACCENT_BRIGHT="#ffffff"
+      ACCENT_SOFT="rgba(255, 255, 255, 0.12)"
+      ACCENT_GLOW="rgba(255, 255, 255, 0.20)"
+      SOLID_BG="#111216"
+      SOLID_ALT="#1b1d24"
+      SOLID_HOVER="#262934"
+      CARD_RADIUS="12px"
+      ;;
+    split-pills)
+      THEME_STYLE="split-pills"
+      BAR_BG="rgba(18, 20, 30, 0.88)"
+      BAR_BG_ALT="rgba(24, 27, 40, 0.94)"
+      BAR_BORDER="rgba(122, 162, 247, 0.30)"
+      BAR_GLOW="rgba(122, 162, 247, 0.24)"
+      SURFACE="rgba(20, 22, 34, 0.88)"
+      SURFACE_ALT="rgba(122, 162, 247, 0.10)"
+      SURFACE_HOVER="rgba(122, 162, 247, 0.20)"
+      WATER_SHEEN="rgba(122, 162, 247, 0.12)"
+      WATER_RIM="rgba(125, 207, 255, 0.28)"
+      WATER_DEPTH="rgba(13, 15, 24, 0.92)"
+      LIQUID_SHEEN="rgba(125, 207, 255, 0.16)"
+      LIQUID_RIM="rgba(122, 162, 247, 0.38)"
+      LIQUID_GLOW="rgba(122, 162, 247, 0.36)"
+      BORDER_SUBTLE="rgba(192, 202, 245, 0.12)"
+      BORDER_ACTIVE="rgba(125, 207, 255, 0.65)"
+      TEXT_PRIMARY="#e2e8f0"
+      TEXT_SECONDARY="#a9b1d6"
+      TEXT_MUTED="#64748b"
+      ACCENT="#7aa2f7"
+      ACCENT_ALT="#38bdf8"
+      ACCENT_BRIGHT="#7dcfff"
+      ACCENT_SOFT="rgba(122, 162, 247, 0.22)"
+      ACCENT_GLOW="rgba(56, 189, 248, 0.36)"
+      SOLID_BG="#141621"
+      SOLID_ALT="#1d2130"
+      SOLID_HOVER="#282d42"
+      CARD_RADIUS="16px"
+      ;;
     *)
       THEME_STYLE="floating-islands"
       BAR_BG="rgba(14, 12, 26, 0.82)"
@@ -339,6 +403,9 @@ apply_palette_override() {
       SURFACE="rgba(24, 24, 37, 0.86)"
       SURFACE_ALT="rgba(49, 50, 68, 0.72)"
       SURFACE_HOVER="rgba(69, 71, 90, 0.84)"
+      SOLID_BG="#181825"
+      SOLID_ALT="#232436"
+      SOLID_HOVER="#313244"
       WATER_SHEEN="rgba(203, 166, 247, 0.14)"
       WATER_RIM="rgba(203, 166, 247, 0.34)"
       WATER_DEPTH="rgba(17, 17, 27, 0.90)"
@@ -368,6 +435,9 @@ apply_palette_override() {
       SURFACE="rgba(25, 23, 36, 0.84)"
       SURFACE_ALT="rgba(38, 35, 58, 0.72)"
       SURFACE_HOVER="rgba(64, 61, 82, 0.84)"
+      SOLID_BG="#191724"
+      SOLID_ALT="#242136"
+      SOLID_HOVER="#332f4a"
       WATER_SHEEN="rgba(235, 188, 186, 0.14)"
       WATER_RIM="rgba(235, 188, 186, 0.34)"
       WATER_DEPTH="rgba(18, 16, 28, 0.88)"
@@ -397,6 +467,9 @@ apply_palette_override() {
       SURFACE="rgba(26, 27, 38, 0.88)"
       SURFACE_ALT="rgba(36, 40, 59, 0.74)"
       SURFACE_HOVER="rgba(52, 59, 88, 0.84)"
+      SOLID_BG="#1a1b26"
+      SOLID_ALT="#24283b"
+      SOLID_HOVER="#343b58"
       WATER_SHEEN="rgba(122, 162, 247, 0.14)"
       WATER_RIM="rgba(125, 207, 255, 0.34)"
       WATER_DEPTH="rgba(15, 16, 24, 0.90)"
@@ -426,6 +499,9 @@ apply_palette_override() {
       SURFACE="rgba(46, 52, 64, 0.92)"
       SURFACE_ALT="rgba(59, 66, 82, 0.80)"
       SURFACE_HOVER="rgba(67, 76, 94, 0.90)"
+      SOLID_BG="#2e3440"
+      SOLID_ALT="#3b4252"
+      SOLID_HOVER="#434c5e"
       WATER_SHEEN="#3b4252"
       WATER_RIM="#4c566a"
       WATER_DEPTH="#242933"
@@ -455,6 +531,9 @@ apply_palette_override() {
       SURFACE="rgba(40, 40, 40, 0.92)"
       SURFACE_ALT="rgba(60, 56, 54, 0.78)"
       SURFACE_HOVER="rgba(80, 73, 69, 0.88)"
+      SOLID_BG="#282828"
+      SOLID_ALT="#3c3836"
+      SOLID_HOVER="#504945"
       WATER_SHEEN="rgba(80, 73, 69, 0.40)"
       WATER_RIM="rgba(250, 189, 47, 0.28)"
       WATER_DEPTH="rgba(24, 24, 24, 0.94)"
@@ -484,6 +563,9 @@ apply_palette_override() {
       SURFACE="rgba(10, 10, 14, 0.92)"
       SURFACE_ALT="rgba(24, 24, 30, 0.80)"
       SURFACE_HOVER="rgba(38, 38, 46, 0.90)"
+      SOLID_BG="#0e0e12"
+      SOLID_ALT="#18181f"
+      SOLID_HOVER="#252530"
       WATER_SHEEN="rgba(255, 255, 255, 0.10)"
       WATER_RIM="rgba(255, 255, 255, 0.22)"
       WATER_DEPTH="rgba(4, 4, 6, 0.96)"
@@ -506,6 +588,166 @@ apply_palette_override() {
       WARNING="#facc15"
       DANGER="#f87171"
       DANGER_SOFT="rgba(248, 113, 113, 0.20)"
+      ;;
+    minimal-dark)
+      BAR_BG="rgba(16, 17, 20, 0.92)"
+      BAR_BG_ALT="rgba(20, 22, 26, 0.97)"
+      SURFACE="rgba(18, 19, 23, 0.94)"
+      SURFACE_ALT="rgba(30, 32, 39, 0.88)"
+      SURFACE_HOVER="rgba(46, 49, 58, 0.95)"
+      SOLID_BG="#101114"
+      SOLID_ALT="#1a1c22"
+      SOLID_HOVER="#2a2d37"
+      WATER_SHEEN="#1b1d23"
+      WATER_RIM="rgba(255, 255, 255, 0.14)"
+      WATER_DEPTH="#0d0e11"
+      BAR_BORDER="rgba(255, 255, 255, 0.10)"
+      BAR_GLOW="rgba(0, 0, 0, 0.35)"
+      BORDER_SUBTLE="rgba(255, 255, 255, 0.09)"
+      BORDER_ACTIVE="rgba(255, 255, 255, 0.24)"
+      TEXT_PRIMARY="#f4f4f6"
+      TEXT_SECONDARY="#a1a7b3"
+      TEXT_MUTED="#6b7280"
+      ACCENT="#d4d4d8"
+      ACCENT_ALT="#9ca3af"
+      ACCENT_BRIGHT="#ffffff"
+      ACCENT_SOFT="rgba(255, 255, 255, 0.11)"
+      ACCENT_GLOW="rgba(255, 255, 255, 0.18)"
+      LIQUID_SHEEN="rgba(255, 255, 255, 0.12)"
+      LIQUID_RIM="rgba(255, 255, 255, 0.22)"
+      LIQUID_GLOW="rgba(255, 255, 255, 0.14)"
+      GREEN="#4ade80"
+      WARNING="#f59e0b"
+      DANGER="#ff5c7a"
+      DANGER_SOFT="rgba(255, 92, 122, 0.20)"
+      ;;
+    dracula)
+      BAR_BG="rgba(40, 42, 54, 0.84)"
+      BAR_BG_ALT="rgba(40, 42, 54, 0.94)"
+      SURFACE="rgba(40, 42, 54, 0.90)"
+      SURFACE_ALT="rgba(68, 71, 90, 0.78)"
+      SURFACE_HOVER="rgba(98, 114, 164, 0.55)"
+      SOLID_BG="#282a36"
+      SOLID_ALT="#343746"
+      SOLID_HOVER="#44475a"
+      WATER_SHEEN="rgba(189, 147, 249, 0.14)"
+      WATER_RIM="rgba(189, 147, 249, 0.36)"
+      WATER_DEPTH="rgba(30, 31, 41, 0.94)"
+      BAR_BORDER="rgba(189, 147, 249, 0.34)"
+      BAR_GLOW="rgba(189, 147, 249, 0.28)"
+      BORDER_SUBTLE="rgba(248, 248, 242, 0.12)"
+      BORDER_ACTIVE="#bd93f9"
+      TEXT_PRIMARY="#f8f8f2"
+      TEXT_SECONDARY="#d6d8e6"
+      TEXT_MUTED="#6272a4"
+      ACCENT="#bd93f9"
+      ACCENT_ALT="#ff79c6"
+      ACCENT_BRIGHT="#8be9fd"
+      ACCENT_SOFT="rgba(189, 147, 249, 0.24)"
+      ACCENT_GLOW="rgba(189, 147, 249, 0.42)"
+      LIQUID_SHEEN="rgba(248, 248, 242, 0.16)"
+      LIQUID_RIM="rgba(189, 147, 249, 0.42)"
+      LIQUID_GLOW="rgba(255, 121, 198, 0.36)"
+      GREEN="#50fa7b"
+      WARNING="#f1fa8c"
+      DANGER="#ff5555"
+      DANGER_SOFT="rgba(255, 85, 85, 0.22)"
+      ;;
+    everforest)
+      BAR_BG="rgba(39, 46, 51, 0.88)"
+      BAR_BG_ALT="rgba(45, 53, 59, 0.95)"
+      SURFACE="rgba(45, 53, 59, 0.92)"
+      SURFACE_ALT="rgba(55, 65, 69, 0.82)"
+      SURFACE_HOVER="rgba(71, 82, 88, 0.90)"
+      SOLID_BG="#272e33"
+      SOLID_ALT="#323b41"
+      SOLID_HOVER="#414b50"
+      WATER_SHEEN="rgba(167, 192, 128, 0.14)"
+      WATER_RIM="rgba(167, 192, 128, 0.32)"
+      WATER_DEPTH="rgba(30, 35, 38, 0.94)"
+      BAR_BORDER="rgba(167, 192, 128, 0.30)"
+      BAR_GLOW="rgba(167, 192, 128, 0.22)"
+      BORDER_SUBTLE="rgba(211, 198, 170, 0.12)"
+      BORDER_ACTIVE="#a7c080"
+      TEXT_PRIMARY="#d3c6aa"
+      TEXT_SECONDARY="#b9c0ab"
+      TEXT_MUTED="#859289"
+      ACCENT="#a7c080"
+      ACCENT_ALT="#83c092"
+      ACCENT_BRIGHT="#dbbc7f"
+      ACCENT_SOFT="rgba(167, 192, 128, 0.22)"
+      ACCENT_GLOW="rgba(167, 192, 128, 0.36)"
+      LIQUID_SHEEN="rgba(211, 198, 170, 0.14)"
+      LIQUID_RIM="rgba(167, 192, 128, 0.38)"
+      LIQUID_GLOW="rgba(131, 192, 146, 0.34)"
+      GREEN="#a7c080"
+      WARNING="#dbbc7f"
+      DANGER="#e67e80"
+      DANGER_SOFT="rgba(230, 126, 128, 0.22)"
+      ;;
+    kanagawa)
+      BAR_BG="rgba(31, 31, 40, 0.88)"
+      BAR_BG_ALT="rgba(38, 38, 48, 0.95)"
+      SURFACE="rgba(31, 31, 40, 0.92)"
+      SURFACE_ALT="rgba(54, 54, 70, 0.80)"
+      SURFACE_HOVER="rgba(73, 73, 94, 0.90)"
+      SOLID_BG="#1f1f28"
+      SOLID_ALT="#2a2a37"
+      SOLID_HOVER="#363646"
+      WATER_SHEEN="rgba(126, 156, 216, 0.14)"
+      WATER_RIM="rgba(126, 156, 216, 0.32)"
+      WATER_DEPTH="rgba(22, 22, 29, 0.94)"
+      BAR_BORDER="rgba(126, 156, 216, 0.32)"
+      BAR_GLOW="rgba(126, 156, 216, 0.24)"
+      BORDER_SUBTLE="rgba(220, 215, 186, 0.12)"
+      BORDER_ACTIVE="#7e9cd8"
+      TEXT_PRIMARY="#dcd7ba"
+      TEXT_SECONDARY="#c8c093"
+      TEXT_MUTED="#727169"
+      ACCENT="#7e9cd8"
+      ACCENT_ALT="#957fb8"
+      ACCENT_BRIGHT="#dca561"
+      ACCENT_SOFT="rgba(126, 156, 216, 0.22)"
+      ACCENT_GLOW="rgba(126, 156, 216, 0.38)"
+      LIQUID_SHEEN="rgba(220, 215, 186, 0.14)"
+      LIQUID_RIM="rgba(126, 156, 216, 0.38)"
+      LIQUID_GLOW="rgba(149, 127, 184, 0.36)"
+      GREEN="#98bb6c"
+      WARNING="#dca561"
+      DANGER="#e46876"
+      DANGER_SOFT="rgba(228, 104, 118, 0.22)"
+      ;;
+    synthwave)
+      BAR_BG="rgba(22, 15, 36, 0.86)"
+      BAR_BG_ALT="rgba(30, 20, 48, 0.94)"
+      SURFACE="rgba(24, 16, 40, 0.90)"
+      SURFACE_ALT="rgba(46, 30, 74, 0.78)"
+      SURFACE_HOVER="rgba(68, 44, 106, 0.88)"
+      SOLID_BG="#160f24"
+      SOLID_ALT="#23173a"
+      SOLID_HOVER="#342254"
+      WATER_SHEEN="rgba(54, 249, 246, 0.14)"
+      WATER_RIM="rgba(255, 126, 219, 0.36)"
+      WATER_DEPTH="rgba(16, 10, 28, 0.94)"
+      BAR_BORDER="rgba(54, 249, 246, 0.34)"
+      BAR_GLOW="rgba(255, 126, 219, 0.26)"
+      BORDER_SUBTLE="rgba(255, 255, 255, 0.12)"
+      BORDER_ACTIVE="#36f9f6"
+      TEXT_PRIMARY="#fdfdfd"
+      TEXT_SECONDARY="#e2d9f3"
+      TEXT_MUTED="#8c7ba8"
+      ACCENT="#36f9f6"
+      ACCENT_ALT="#ff7edb"
+      ACCENT_BRIGHT="#fede5d"
+      ACCENT_SOFT="rgba(54, 249, 246, 0.20)"
+      ACCENT_GLOW="rgba(255, 126, 219, 0.42)"
+      LIQUID_SHEEN="rgba(54, 249, 246, 0.18)"
+      LIQUID_RIM="rgba(255, 126, 219, 0.44)"
+      LIQUID_GLOW="rgba(54, 249, 246, 0.40)"
+      GREEN="#72f1b8"
+      WARNING="#fede5d"
+      DANGER="#fe4450"
+      DANGER_SOFT="rgba(254, 68, 80, 0.24)"
       ;;
   esac
 }
@@ -590,6 +832,19 @@ if [[ "$WALLPAPER_MODE" -eq 1 ]]; then
   fi
 fi
 
+# Choose dark or light foreground text on $ACCENT fills based on perceived brightness
+if [[ "$ACCENT" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+  _ar=$((16#${ACCENT:1:2}))
+  _ag=$((16#${ACCENT:3:2}))
+  _ab=$((16#${ACCENT:5:2}))
+  _alum=$(( (2126 * _ar + 7152 * _ag + 722 * _ab) / 2550 ))
+  if (( _alum > 480 )); then
+    ON_ACCENT="#101114"
+  else
+    ON_ACCENT="#ffffff"
+  fi
+fi
+
 cat > "$WAYBAR_DIR/colors.css" <<EOF
 /* Generated by generate-colors.sh — style: $THEME, palette: $PALETTE (wallpaper_mode=$WALLPAPER_MODE) */
 @define-color bar_bg $BAR_BG;
@@ -618,6 +873,7 @@ cat > "$WAYBAR_DIR/colors.css" <<EOF
 @define-color accent_bright $ACCENT_BRIGHT;
 @define-color accent_soft $ACCENT_SOFT;
 @define-color accent_glow $ACCENT_GLOW;
+@define-color on_accent $ON_ACCENT;
 @define-color green $GREEN;
 @define-color warning $WARNING;
 @define-color danger $DANGER;
@@ -637,6 +893,9 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$surface: $SURFACE;
 \$surface-alt: $SURFACE_ALT;
 \$surface-hover: $SURFACE_HOVER;
+\$solid-bg: $SOLID_BG;
+\$solid-alt: $SOLID_ALT;
+\$solid-hover: $SOLID_HOVER;
 \$glass-highlight: $GLASS_HIGHLIGHT;
 \$water-sheen: $WATER_SHEEN;
 \$water-rim: $WATER_RIM;
@@ -655,6 +914,7 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$accent-bright: $ACCENT_BRIGHT;
 \$accent-soft: $ACCENT_SOFT;
 \$accent-glow: $ACCENT_GLOW;
+\$on-accent: $ON_ACCENT;
 \$green: $GREEN;
 \$warning: $WARNING;
 \$danger: $DANGER;
@@ -666,6 +926,8 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$swatch-cyber: #00f0ff;
 \$swatch-minimal: #fabd2f;
 \$swatch-dock: #cba6f7;
+\$swatch-minimal-solid: #e4e4e7;
+\$swatch-split-pills: #7aa2f7;
 \$pal-default: #8b5cf6;
 \$pal-catppuccin: #cba6f7;
 \$pal-rose: #ebbcba;
@@ -673,6 +935,11 @@ cat > "$EWW_DIR/colors.scss" <<EOF
 \$pal-nord: #88c0d0;
 \$pal-gruvbox: #fabd2f;
 \$pal-obsidian: #e4e4e7;
+\$pal-minimal-dark: #a1a7b3;
+\$pal-dracula: #bd93f9;
+\$pal-everforest: #a7c080;
+\$pal-kanagawa: #7e9cd8;
+\$pal-synthwave: #36f9f6;
 EOF
 
 if [[ ! -f "$EWW_DIR/colors-art.scss" ]]; then

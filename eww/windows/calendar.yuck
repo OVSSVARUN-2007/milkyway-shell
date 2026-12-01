@@ -1,12 +1,12 @@
-;; Date & Calendar v5 popup — Month Grid | Calendar Sync (.ics/webcal/local/khal) | Tasks
+;; Date & Calendar v6 popup — Clickable Month Grid + Selected Day Events | Rich Agenda & Multi-ICS/CalDAV Sync | Tasks
 
 (defwindow calendar_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "336px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "344px" :anchor "top left")
   :stacking "overlay"
   :focusable true
   :namespace "eww-popup"
-  (popup_frame :width 336
+  (popup_frame :width 344
     (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
       (button :timeout "5s" :class "tab-btn ${cal_tab == 'month' ? 'active' : ''}"
         :onclick "~/.config/eww/scripts/calendar.sh --tab month" "Month")
@@ -16,31 +16,62 @@
         :onclick "~/.config/eww/scripts/calendar.sh --tab tasks" "Tasks"))
 
     ;; Month Tab
-    (box :visible {cal_tab == "month"} :orientation "v" :space-evenly false
-      (box :class "cal-header" :orientation "h" :space-evenly false
+    (box :visible {cal_tab == "month"} :orientation "v" :space-evenly false :spacing 4
+      (box :class "cal-header" :orientation "h" :space-evenly false :spacing 4
         (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --prev" "󰅁")
         (label :class "popup-title" :hexpand true :halign "center" :text cal_title)
+        (button :timeout "5s" :class "pill-btn" :tooltip "Jump to Today"
+          :onclick "~/.config/eww/scripts/calendar.sh --today" "Today")
         (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/calendar.sh --next" "󰅂"))
 
       (box :class "cal-weekdays" :orientation "h" :space-evenly true
         (label :text "Sun") (label :text "Mon") (label :text "Tue")
         (label :text "Wed") (label :text "Thu") (label :text "Fri") (label :text "Sat"))
 
-      (box :class "cal-grid" :orientation "v" :spacing 4
+      (box :class "cal-grid" :orientation "v" :spacing 2
         (for week in cal_weeks_json
           (box :orientation "h" :space-evenly true :spacing 2
             (for day in week
-              (box :orientation "v" :space-evenly false :valign "center"
-                (label
-                  :class "cal-day ${day.is_today ? 'today' : ''} ${day.in_month ? '' : 'dim'}"
-                  :text {day.day})
-                (box :visible {day.has_event} :class "cal-event-dot" :halign "center"))))))
+              (button :timeout "5s"
+                :class "cal-day-btn ${day.is_selected ? 'selected' : ''}"
+                :onclick "~/.config/eww/scripts/calendar.sh --select-day '${day.date}'"
+                (box :orientation "v" :space-evenly false :valign "center"
+                  (label
+                    :class "cal-day ${day.is_today ? 'today' : ''} ${day.in_month ? '' : 'dim'}"
+                    :text {day.day})
+                  (box :visible {day.has_event} :class "cal-event-dot" :halign "center")))))))
 
-      (box :visible cal_has_events :class "cal-events" :orientation "v" :space-evenly false :spacing 4
-        (box :class "popup-divider")
-        (label :class "section-label" :halign "start" :text "Upcoming (7 days)")
-        (for ev in cal_events_json
-          (label :class "event-item" :halign "start" :limit-width 36 :text ev)))
+      ;; Selected Day Details & Quick Add Local Event
+      (box :class "popup-divider")
+      (box :orientation "h" :space-evenly false
+        (label :class "section-label" :hexpand true :halign "start" :text cal_selected_label)
+        (label :visible {cal_next_label != ""} :class "accent-text" :limit-width 20 :text cal_next_label))
+
+      (box :orientation "h" :space-evenly false :spacing 6
+        (input
+          :timeout "5s"
+          :class "popup-input"
+          :hexpand true
+          :value cal_event_input
+          :onchange "~/.config/eww/scripts/calendar.sh --event-draft '{}'"
+          :onaccept "~/.config/eww/scripts/calendar.sh --add-event '{}'")
+        (button :timeout "5s" :class "pill-btn primary" :tooltip "Add event (e.g. 14:30 Standup)"
+          :onclick "~/.config/eww/scripts/calendar.sh --add-event-draft" "+"))
+
+      (label :visible {arraylength(cal_day_items_json) == 0} :class "muted-text" :halign "start"
+        :text "No events on this date (tip: type '14:30 Meeting' above).")
+
+      (scroll :visible {arraylength(cal_day_items_json) > 0} :vscroll true :hscroll false :height 96
+        (box :orientation "v" :spacing 4
+          (for ev in cal_day_items_json
+            (box :class "status-banner" :orientation "h" :space-evenly false :spacing 6
+              (box :orientation "v" :hexpand true :space-evenly false :spacing 1
+                (label :class "accent-text" :halign "start" :text {ev.time_str})
+                (label :class "row-label" :halign "start" :limit-width 30 :text {ev.title}))
+              (button :timeout "5s" :visible {ev.url != ""} :class "pill-btn primary" :tooltip "Open link"
+                :onclick "~/.config/eww/scripts/calendar.sh --open-url '${ev.url}'" "󰍫")
+              (button :timeout "5s" :visible {ev.kind == "local"} :class "icon-btn" :tooltip "Delete event"
+                :onclick "~/.config/eww/scripts/calendar.sh --delete-event '${ev.id}'" "󰅖")))))
 
       (box :class "popup-divider")
       (box :orientation "h" :space-evenly true :spacing 6
@@ -57,20 +88,21 @@
 
       (label :visible {cal_sync_status != ""} :class "muted-text" :halign "start" :wrap true :text cal_sync_status)
 
-      (label :visible {!cal_has_events && cal_sync_status == ""} :class "muted-text" :wrap true
-        :text "Add a calendar source (.ics URL, webcal://, or local .ics path) below.")
-
-      (scroll :visible cal_has_events :vscroll true :hscroll false :height 145
+      (scroll :visible cal_has_events :vscroll true :hscroll false :height 155
         (box :orientation "v" :spacing 6
           (for ev in cal_agenda_json
-            (box :class "status-banner" :orientation "v" :space-evenly false :spacing 2
-              (label :class "accent-text" :halign "start" :text {ev.when})
-              (label :class "row-label" :halign "start" :limit-width 36 :text {ev.title})))))
+            (box :class "status-banner" :orientation "h" :space-evenly false :spacing 6
+              (box :orientation "v" :hexpand true :space-evenly false :spacing 2
+                (label :class "accent-text" :halign "start" :text {ev.when})
+                (label :class "row-label" :halign "start" :limit-width 32 :text {ev.title})
+                (label :visible {ev.loc != ""} :class "muted-text" :halign "start" :limit-width 32 :text "󰍎 ${ev.loc}"))
+              (button :timeout "5s" :visible {ev.url != ""} :class "pill-btn primary" :tooltip "Join meeting / link"
+                :onclick "~/.config/eww/scripts/calendar.sh --open-url '${ev.url}'" "󰍫 Join")))))
 
       (box :class "popup-divider")
       (label :class "section-label" :halign "start" :text "Connected Calendars")
       (label :visible {arraylength(cal_sources_json) == 0} :class "muted-text" :halign "start"
-        :text "No external calendars added yet.")
+        :text "No external .ics sources configured (khal/vdirsyncer also auto-detected).")
       (box :visible {arraylength(cal_sources_json) > 0} :orientation "v" :spacing 4
         (for src in cal_sources_json
           (box :class "list-row" :orientation "h" :space-evenly false :spacing 6
@@ -90,7 +122,7 @@
         (button :timeout "5s" :class "pill-btn primary"
           :onclick "~/.config/eww/scripts/calendar.sh --save-ics-draft" "Add")))
 
-    ;; Tasks Tab (synced with Quick Settings Tasks)
+    ;; Tasks Tab (supports optional @today / @tomorrow / @YYYY-MM-DD [HH:MM] prefix)
     (box :visible {cal_tab == "tasks"} :orientation "v" :space-evenly false :spacing 8
       (box :orientation "h" :space-evenly false
         (label :class "section-label" :hexpand true :halign "start" :text "My Tasks")
@@ -108,11 +140,13 @@
         (button :timeout "5s" :class "pill-btn primary"
           :onclick "~/.config/eww/scripts/productivity.sh --task-add-draft" "+"))
 
+      (label :class "muted-text" :halign "start" :text "Tip: prefix '@today 18:00' or '@2026-12-03' to schedule on calendar.")
+
       (label :visible {arraylength(prod_tasks_json) == 0} :class "muted-text" :halign "center"
-        :style "padding: 18px 0;"
+        :style "padding: 14px 0;"
         :text "No tasks yet. Type above and press Enter or +.")
 
-      (scroll :visible {arraylength(prod_tasks_json) > 0} :vscroll true :hscroll false :height 200
+      (scroll :visible {arraylength(prod_tasks_json) > 0} :vscroll true :hscroll false :height 190
         (box :orientation "v" :spacing 4
           (for t in prod_tasks_json
             (box :class "list-row ${t.done ? '' : 'active'}" :orientation "h" :space-evenly false :spacing 6
@@ -120,6 +154,7 @@
                 :onclick "~/.config/eww/scripts/productivity.sh --task-toggle '${t.id}'"
                 (box :orientation "h" :space-evenly false :spacing 8
                   (label :class "${t.done ? 'green-text' : 'accent-text'}" :text {t.done ? "󰄲" : "󰄱"})
-                  (label :class "row-label ${t.done ? 'muted-text' : ''}" :hexpand true :halign "start" :limit-width 28 :text {t.text})))
+                  (label :class "row-label ${t.done ? 'muted-text' : ''}" :hexpand true :halign "start" :limit-width 24 :text {t.text})
+                  (label :visible {(t.badge ?: "") != ""} :class "accent-text" :text {t.badge})))
               (button :timeout "5s" :class "icon-btn" :tooltip "Delete task"
                 :onclick "~/.config/eww/scripts/productivity.sh --task-delete '${t.id}'" "󰅖"))))))))

@@ -8,7 +8,7 @@ Works out of the box on both **laptops** (battery, charging Live Activity, backl
 
 ## Key Features
 
-- **7 Switchable Bar Layouts × 7 Color Palettes:** Mix any bar geometry (`glassmorphism`, `liquid-glass`, `floating-islands`, `neumorphism`, `cyberpunk-neon`, `minimal-flat`, `dock-center`) with any palette (`style-default`, `catppuccin`, `rose-pine`, `tokyo-night`, `nord`, `gruvbox`, `obsidian`) or `--wallpaper` dynamic colors (`matugen` → `pywal` → ImageMagick/Pillow).
+- **9 Switchable Bar Layouts × 12 Color Palettes + Dropdown Surface Toggle:** Mix any bar geometry (`glassmorphism`, `liquid-glass`, `floating-islands`, `neumorphism`, `cyberpunk-neon`, `minimal-flat`, `minimal-solid`, `split-pills`, `dock-center`) with any palette (`style-default`, `minimal-dark`, `catppuccin`, `rose-pine`, `tokyo-night`, `dracula`, `everforest`, `kanagawa`, `nord`, `gruvbox`, `obsidian`, `synthwave`) or `--wallpaper` dynamic colors, plus toggle **Dropdown Style** between `Frosted Glass` and matte `Normal Minimal` (`--popup-style glass|minimal`).
 - **Separated Date & Clock Controls:** Clicking the **Date** opens **Calendar & Tasks** (`Month` | `Agenda & Sync` | `Tasks`); clicking the **Time** opens **Clock Tools** (`Timer`, `Alarm`, `Stopwatch` with laps, `Pomodoro`, `12h/24h` toggle).
 - **Live Activities Pill:** Dynamically surfaces active Screen Recording (`wf-recorder`), running `Timer` / `Pomodoro` / `Stopwatch`, Microphone privacy indicator (`󰍬 Mic`), or AC/Battery charging state—and routes clicks directly to the matching popup (`Battery`, `Clock`, or stop recording).
 - **MPRIS Media Player & 1s Scroller:** Background player prioritization (`followed-player` → active `Playing` → `Paused`), live second-by-second track marquee & seek slider (`media_popup`, `dynamic_island`, `standby_overlay`), dynamic album-art accent tinting, 24–30 FPS Cava audio bars, and synced lyrics (`lyrics.py`).
@@ -106,11 +106,14 @@ systemctl --user enable --now waybar-shell.target
 ### Switching Styles & Color Palettes
 Open **Control Center (`󰒓`) → `Styles`**, or use CLI:
 ```bash
-# Built-in Bar Layouts: glassmorphism, liquid-glass, floating-islands, neumorphism, cyberpunk-neon, minimal-flat, dock-center
-~/.config/waybar/switch-theme.sh minimal-flat --fixed
+# Built-in Bar Layouts: glassmorphism, liquid-glass, floating-islands, neumorphism, cyberpunk-neon, minimal-flat, minimal-solid, split-pills, dock-center
+~/.config/waybar/switch-theme.sh minimal-solid --fixed
 
-# Built-in Palettes: style-default, catppuccin, rose-pine, tokyo-night, nord, gruvbox, obsidian
-~/.config/waybar/switch-theme.sh floating-islands --palette tokyo-night --fixed
+# Built-in Palettes: style-default, minimal-dark, catppuccin, rose-pine, tokyo-night, dracula, everforest, kanagawa, nord, gruvbox, obsidian, synthwave
+~/.config/waybar/switch-theme.sh split-pills --palette dracula --fixed
+
+# Dropdown Surface Style: Frosted Glass vs Normal Minimal (zero bleed-through)
+~/.config/waybar/switch-theme.sh --popup-style minimal
 
 # Wallpaper-derived palette (auto-detects wallpaper or takes an explicit path)
 ~/.config/waybar/switch-theme.sh liquid-glass --wallpaper

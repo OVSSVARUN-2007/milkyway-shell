@@ -40,6 +40,46 @@ window {
   transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+// Normal Minimal solid dropdown override (zero background bleed-through, flat clean finish)
+.popup-wrapper.minimal {
+  .popup-card {
+    background: $solid-bg;
+    border: 1px solid $border-subtle;
+    border-radius: 12px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+  }
+  .status-banner,
+  .tool-drawer,
+  .bento-card,
+  .theme-card,
+  .qs-tile,
+  .tab-strip,
+  .pill-btn,
+  .icon-btn {
+    background: $solid-alt;
+    border-color: $border-subtle;
+    box-shadow: none;
+  }
+  .theme-card:hover,
+  .qs-tile:hover,
+  .pill-btn:hover,
+  .list-row:hover {
+    background: $solid-hover;
+  }
+  .popup-input {
+    background: $solid-alt;
+  }
+  .pill-btn.primary,
+  .tab-btn.active,
+  .cal-day.today,
+  .bento-orb.active {
+    background: $accent;
+    border-color: $accent;
+    color: $on-accent;
+    box-shadow: none;
+  }
+}
+
 .popup-header {
   margin-bottom: 8px;
 }
@@ -110,7 +150,7 @@ window {
   &.primary {
     background: linear-gradient(135deg, $accent-alt, $accent);
     border-color: $border-active;
-    color: $text-primary;
+    color: $on-accent;
   }
 }
 
@@ -237,10 +277,26 @@ window {
   margin-bottom: 4px;
 }
 
-.cal-day {
+.cal-day-btn {
   min-width: 30px;
-  min-height: 26px;
+  min-height: 28px;
   border-radius: 8px;
+  padding: 2px 0;
+  border: 1px solid transparent;
+  transition: all 140ms ease;
+  &:hover {
+    background: $surface-hover;
+  }
+  &.selected {
+    background: $accent-soft;
+    border-color: $border-active;
+  }
+}
+
+.cal-day {
+  min-width: 28px;
+  min-height: 22px;
+  border-radius: 7px;
   font-size: 12px;
   font-weight: 500;
   color: $text-primary;
@@ -250,7 +306,7 @@ window {
   }
   &.today {
     background: linear-gradient(135deg, $accent-alt, $accent);
-    color: $text-primary;
+    color: $on-accent;
     font-weight: 700;
     box-shadow: 0 0 10px $accent-glow;
   }
@@ -404,7 +460,7 @@ window {
   }
   &.active {
     background: linear-gradient(135deg, $accent-alt, $accent);
-    color: $text-primary;
+    color: $on-accent;
     box-shadow: 0 0 10px $accent-glow;
   }
 }
@@ -436,6 +492,8 @@ window {
   &.sw-cyber { background: $swatch-cyber; }
   &.sw-minimal { background: $swatch-minimal; }
   &.sw-dock { background: $swatch-dock; }
+  &.sw-minimal-solid { background: $swatch-minimal-solid; }
+  &.sw-split-pills { background: $swatch-split-pills; }
   &.pal-default { background: $pal-default; }
   &.pal-catppuccin { background: $pal-catppuccin; }
   &.pal-rose { background: $pal-rose; }
@@ -443,6 +501,11 @@ window {
   &.pal-nord { background: $pal-nord; }
   &.pal-gruvbox { background: $pal-gruvbox; }
   &.pal-obsidian { background: $pal-obsidian; }
+  &.pal-minimal-dark { background: $pal-minimal-dark; }
+  &.pal-dracula { background: $pal-dracula; }
+  &.pal-everforest { background: $pal-everforest; }
+  &.pal-kanagawa { background: $pal-kanagawa; }
+  &.pal-synthwave { background: $pal-synthwave; }
 }
 
 .thumb-card {
@@ -491,7 +554,7 @@ window {
   }
   &.active {
     background: linear-gradient(135deg, $accent-alt, $accent);
-    color: $text-primary;
+    color: $on-accent;
     box-shadow: 0 0 12px $accent-glow;
   }
 }

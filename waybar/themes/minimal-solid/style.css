@@ -1,0 +1,204 @@
+/* Style 8: minimal-solid — Solid matte charcoal/palette bar, crisp typography, zero bleed-through */
+@import "colors.css";
+@import "island-state.css";
+
+* {
+  font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  min-height: 0;
+  border: none;
+  box-shadow: none;
+}
+
+window#waybar {
+  background: @bar_bg_alt;
+  border-bottom: 1px solid @border_subtle;
+  color: @text_primary;
+}
+
+window#waybar > box {
+  padding: 0 10px;
+}
+
+tooltip {
+  background: @bar_bg_alt;
+  border: 1px solid @border_subtle;
+  border-radius: 10px;
+  color: @text_primary;
+}
+
+tooltip label {
+  padding: 4px 8px;
+}
+
+#custom-launcher {
+  font-size: 15px;
+  color: @text_primary;
+  padding: 0 10px 0 4px;
+}
+
+#custom-launcher:hover {
+  color: @accent_bright;
+}
+
+#workspaces {
+  background: transparent;
+  padding: 0 2px;
+}
+
+#workspaces button {
+  min-width: 24px;
+  min-height: 28px;
+  padding: 0 6px;
+  margin: 0 1px;
+  border-radius: 6px;
+  background: transparent;
+  color: @text_muted;
+  font-weight: 600;
+  transition: all 160ms ease;
+}
+
+#workspaces button:hover {
+  background: @surface_alt;
+  color: @text_primary;
+}
+
+#workspaces button.active {
+  background: @surface_hover;
+  color: @text_primary;
+  border-bottom: 2px solid @accent;
+}
+
+#workspaces button.empty {
+  color: @text_muted;
+}
+
+#workspaces button:not(.empty):not(.active) {
+  color: @text_secondary;
+}
+
+#custom-div-1,
+#custom-div-2,
+#custom-div-3,
+#custom-div-center,
+#custom-div {
+  color: @border_subtle;
+  padding: 0 4px;
+}
+
+#window {
+  color: @text_secondary;
+  padding: 0 6px;
+}
+
+#custom-date,
+#custom-clock {
+  background: transparent;
+  border-radius: 6px;
+  padding: 2px 8px;
+  color: @text_primary;
+  font-weight: 600;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+#custom-date:hover,
+#custom-clock:hover {
+  background: @surface_alt;
+  color: @accent_bright;
+}
+
+#flat-media {
+  background: @surface_alt;
+  border: 1px solid @border_subtle;
+  border-radius: 8px;
+  padding: 1px 10px 1px 4px;
+  margin: 4px 4px;
+}
+
+#custom-flat-media-title {
+  color: @text_primary;
+  font-weight: 500;
+  margin-right: 6px;
+}
+
+#custom-flat-media-bars {
+  color: @accent;
+  font-size: 11px;
+}
+
+#custom-notifications,
+#pulseaudio,
+#backlight,
+#bluetooth,
+#network,
+#cpu.icon,
+#battery,
+#custom-weather,
+#idle_inhibitor,
+#custom-quicksettings,
+#custom-updates,
+#custom-submap {
+  color: @text_secondary;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+#custom-notifications:hover,
+#pulseaudio:hover,
+#backlight:hover,
+#bluetooth:hover,
+#network:hover,
+#cpu.icon:hover,
+#battery:hover,
+#custom-weather:hover,
+#idle_inhibitor:hover,
+#custom-quicksettings:hover {
+  background: @surface_alt;
+  color: @text_primary;
+}
+
+#custom-power {
+  color: @danger;
+  padding: 2px 6px 2px 4px;
+  font-size: 13px;
+}
+
+#custom-power:hover {
+  color: @text_primary;
+}
+
+#custom-live-activity {
+  background: @surface_alt;
+  border: 1px solid @border_subtle;
+  border-radius: 8px;
+  padding: 2px 10px;
+  margin: 4px 0 4px 6px;
+  font-weight: 600;
+}
+
+#custom-live-activity.charging {
+  color: @green;
+}
+
+#custom-live-activity.hidden,
+#custom-recording.hidden,
+#custom-submap.hidden,
+#custom-updates.hidden,
+#custom-flat-media-title.hidden,
+#custom-flat-media-bars.hidden {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+}
+
+#idle_inhibitor.activated {
+  color: @warning;
+}
+
+#tray {
+  padding: 0 4px;
+}

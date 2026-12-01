@@ -57,7 +57,7 @@ close_all_popups() {
 popup_width() {
   case "$1" in
     dynamic_island) echo 396 ;;
-    calendar_popup) echo 336 ;;
+    calendar_popup) echo 344 ;;
     clock_popup) echo 332 ;;
     volume_popup) echo 356 ;;
     brightness_popup) echo 316 ;;

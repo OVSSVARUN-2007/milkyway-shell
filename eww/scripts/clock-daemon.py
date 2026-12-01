@@ -36,6 +36,7 @@ def play_alert(title: str, body: str):
 def main():
     signal.signal(signal.SIGTERM, lambda *_: STOP_EVT.set())
     signal.signal(signal.SIGINT, lambda *_: STOP_EVT.set())
+    last_cal_check = 0.0
 
     while not STOP_EVT.is_set():
         if not STATE_FILE.exists():
@@ -125,6 +126,13 @@ def main():
             subprocess.run(["pkill", "-RTMIN+7", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if active_pop == "clock_popup":
             subprocess.run([str(SCRIPTS_DIR / "clock-tools.py"), "--refresh"], stdout=subprocess.DEVNULL)
+
+        if now - last_cal_check >= 60.0:
+            last_cal_check = now
+            subprocess.Popen(
+                [str(SCRIPTS_DIR / "calendar.sh"), "--check-reminders"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
 
         STOP_EVT.wait(1.0 if (any_active or active_pop == "clock_popup") else 5.0)
 

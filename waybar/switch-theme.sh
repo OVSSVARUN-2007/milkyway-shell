@@ -20,6 +20,8 @@ ALL_THEMES=(
   cyberpunk-neon
   minimal-flat
   dock-center
+  minimal-solid
+  split-pills
 )
 
 normalize_theme() {
@@ -32,13 +34,22 @@ normalize_theme() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    glassmorphism|liquid-glass|floating-islands|neumorphism|cyberpunk-neon|minimal-flat|dock-center|floating-purple|flat-blue)
+    glassmorphism|liquid-glass|floating-islands|neumorphism|cyberpunk-neon|minimal-flat|dock-center|minimal-solid|split-pills|floating-purple|flat-blue)
       THEME="$(normalize_theme "$1")"
       shift
       ;;
     --palette)
       PALETTE="${2:-style-default}"
       echo "0" > "$STATE_DIR/wallpaper-mode"
+      shift 2
+      ;;
+    --popup-style)
+      PSTYLE="${2:-glass}"
+      [[ "$PSTYLE" == "minimal" ]] || PSTYLE="glass"
+      echo "$PSTYLE" > "$STATE_DIR/popup-style"
+      if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+        eww update popup_style="$PSTYLE" >/dev/null 2>&1 || true
+      fi
       shift 2
       ;;
     --next)
@@ -77,7 +88,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      echo "Usage: $0 [glassmorphism|liquid-glass|floating-islands|neumorphism|cyberpunk-neon|minimal-flat|dock-center] [--palette style-default|catppuccin|rose-pine|tokyo-night|nord|gruvbox|obsidian] [--wallpaper [path] | --fixed | --toggle-wallpaper | --next]"
+      echo "Usage: $0 [glassmorphism|liquid-glass|floating-islands|neumorphism|cyberpunk-neon|minimal-flat|dock-center|minimal-solid|split-pills] [--palette style-default|catppuccin|rose-pine|tokyo-night|nord|gruvbox|obsidian|minimal-dark|dracula|everforest|kanagawa|synthwave] [--popup-style glass|minimal] [--wallpaper [path] | --fixed | --toggle-wallpaper | --next]"
       exit 0
       ;;
     *)

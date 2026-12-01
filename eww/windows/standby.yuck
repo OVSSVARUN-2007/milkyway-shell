@@ -18,6 +18,7 @@
           (label :class "clock-sub" :halign "start" :text clock_date)
           (box :class "popup-divider")
           (label :class "section-label" :halign "start" :text "Upcoming")
+          (label :visible {cal_next_label != ""} :class "accent-text" :halign "start" :limit-width 28 :text cal_next_label)
           (label :visible {!cal_has_events} :class "muted-text" :halign "start" :text "Clear schedule")
           (box :visible cal_has_events :orientation "v" :spacing 3
             (for ev in cal_events_json

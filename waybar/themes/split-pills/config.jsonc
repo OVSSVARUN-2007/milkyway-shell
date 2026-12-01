@@ -1,0 +1,69 @@
+// Style 9: split-pills — Clean three-cluster floating capsules with compact modern spacing
+{
+  "include": ["~/.config/waybar/config.jsonc"],
+  "layer": "top",
+  "position": "top",
+  "height": 38,
+  "margin-top": 6,
+  "margin-left": 18,
+  "margin-right": 18,
+  "margin-bottom": 0,
+  "spacing": 6,
+  "exclusive": true,
+  "gtk-layer-shell": true,
+  "fixed-center": true,
+
+  "group/split-left": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/launcher",
+      "hyprland/workspaces",
+      "custom/submap",
+      "custom/div#1",
+      "hyprland/window"
+    ]
+  },
+
+  "group/split-center": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/date",
+      "custom/div#center",
+      "custom/clock",
+      "custom/live-activity"
+    ]
+  },
+
+  "group/split-right": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/notifications",
+      "pulseaudio",
+      "backlight",
+      "bluetooth",
+      "network",
+      "cpu#icon",
+      "battery",
+      "custom/weather",
+      "custom/updates",
+      "custom/recording",
+      "idle_inhibitor",
+      "tray",
+      "custom/quicksettings",
+      "custom/power"
+    ]
+  },
+
+  "modules-left": [
+    "group/split-left"
+  ],
+
+  "modules-center": [
+    "group/split-center"
+  ],
+
+  "modules-right": [
+    "group/island-pill",
+    "group/split-right"
+  ]
+}

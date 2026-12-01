@@ -1,0 +1,50 @@
+// Style 8: minimal-solid — Crisp solid dark/matte full-width bar, zero transparency bleed-through
+{
+  "include": ["~/.config/waybar/config.jsonc"],
+  "layer": "top",
+  "position": "top",
+  "height": 34,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "margin-bottom": 0,
+  "spacing": 4,
+  "exclusive": true,
+  "gtk-layer-shell": true,
+  "fixed-center": true,
+
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/workspaces",
+    "custom/submap",
+    "custom/div#1",
+    "hyprland/window"
+  ],
+
+  "modules-center": [
+    "custom/date",
+    "custom/div#center",
+    "custom/clock",
+    "custom/live-activity"
+  ],
+
+  "modules-right": [
+    "group/flat-media",
+    "custom/notifications",
+    "custom/div#2",
+    "pulseaudio",
+    "backlight",
+    "bluetooth",
+    "network",
+    "cpu#icon",
+    "battery",
+    "custom/weather",
+    "custom/updates",
+    "custom/recording",
+    "idle_inhibitor",
+    "tray",
+    "custom/quicksettings",
+    "custom/div#3",
+    "custom/power"
+  ]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# calendar.sh — Month grid, multi-source .ics (Google Secret iCal / WebCal / local) + khal/gcalcli 7-day sync & diagnostics.
+# calendar.sh — Clickable Month grid, TZID/RRULE/BYDAY/EXDATE .ics sync, local dated events, reminders & StandBy/Lock feed.
 
 set -euo pipefail
 
@@ -8,8 +8,13 @@ CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/waybar-shell/config.json"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 CAL_STATE="$STATE_DIR/calendar-ym"
+SEL_STATE="$STATE_DIR/calendar-selected"
 EVENTS_CACHE="$STATE_DIR/cal-events-cache.json"
+LOCAL_EVENTS="$STATE_DIR/local-events.json"
+TASKS_FILE="$STATE_DIR/tasks.json"
+REMINDED_FILE="$STATE_DIR/cal-reminded.json"
 ICS_DRAFT_FILE="$STATE_DIR/cal-ics-draft"
+EVENT_DRAFT_FILE="$STATE_DIR/cal-event-draft"
 
 emit_bar_date() {
   local d
@@ -18,21 +23,30 @@ emit_bar_date() {
 }
 
 refresh_calendar() {
-  local ym skip_fetch="${1:-0}" force="${2:-0}"
+  local ym sel skip_fetch="${1:-0}" force="${2:-0}"
   if [[ -f "$CAL_STATE" ]]; then
     ym="$(<"$CAL_STATE")"
   else
     ym="$(date '+%Y-%m')"
     echo "$ym" > "$CAL_STATE"
   fi
+  if [[ -f "$SEL_STATE" ]]; then
+    sel="$(<"$SEL_STATE")"
+  else
+    sel="$(date '+%Y-%m-%d')"
+    echo "$sel" > "$SEL_STATE"
+  fi
 
-  python3 - "$ym" "$EVENTS_CACHE" "$CONFIG_FILE" "$skip_fetch" "$force" <<'PY'
+  python3 - "$ym" "$sel" "$EVENTS_CACHE" "$CONFIG_FILE" "$LOCAL_EVENTS" "$TASKS_FILE" "$skip_fetch" "$force" <<'PY'
 import calendar, datetime, json, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-ym_str, cache_path_str, cfg_path_str, skip_str, force_str = sys.argv[1:6]
+(ym_str, sel_str, cache_path_str, cfg_path_str, local_path_str, tasks_path_str, skip_str, force_str) = sys.argv[1:9]
 cache_path = Path(cache_path_str)
 cfg_path = Path(cfg_path_str)
+local_path = Path(local_path_str)
+tasks_path = Path(tasks_path_str)
 skip_fetch = skip_str == "1"
 force_fetch = force_str == "1"
 
@@ -43,9 +57,36 @@ except Exception:
     year, month = now.year, now.month
 
 today = datetime.date.today()
+try:
+    sel_date = datetime.date.fromisoformat(sel_str.strip())
+except Exception:
+    sel_date = today
+
 now_local = datetime.datetime.now().astimezone()
 start_win = now_local - datetime.timedelta(hours=2)
+# Cache events across the displayed month plus next 7 days
+month_first = datetime.date(year, month, 1)
+month_last = datetime.date(year, month, calendar.monthrange(year, month)[1])
+grid_start_dt = datetime.datetime.combine(month_first - datetime.timedelta(days=7), datetime.time(0, 0), tzinfo=now_local.tzinfo)
+grid_end_dt = datetime.datetime.combine(max(month_last + datetime.timedelta(days=7), today + datetime.timedelta(days=14)), datetime.time(23, 59), tzinfo=now_local.tzinfo)
 end_dt = now_local + datetime.timedelta(days=7)
+
+WIN_TZ_MAP = {
+    "India Standard Time": "Asia/Kolkata",
+    "UTC": "UTC",
+    "GMT Standard Time": "Europe/London",
+    "Central European Standard Time": "Europe/Berlin",
+    "W. Europe Standard Time": "Europe/Berlin",
+    "Eastern Standard Time": "America/New_York",
+    "Central Standard Time": "America/Chicago",
+    "Mountain Standard Time": "America/Denver",
+    "Pacific Standard Time": "America/Los_Angeles",
+    "Tokyo Standard Time": "Asia/Tokyo",
+    "China Standard Time": "Asia/Shanghai",
+    "Singapore Standard Time": "Asia/Singapore",
+    "AUS Eastern Standard Time": "Australia/Sydney",
+}
+DAY_CODES = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 
 def normalize_url(u: str) -> str:
     u = u.strip()
@@ -79,48 +120,101 @@ def label_for_source(u: str) -> str:
         return f"{host}{p.path[:18]}"
     return Path(u).expanduser().name
 
-def parse_ics_dt(raw: str):
-    val = raw.split(":", 1)[-1].strip()
-    is_utc = val.endswith("Z")
-    val = val.rstrip("Z")
+def resolve_tz(tzid: str):
+    if not tzid:
+        return now_local.tzinfo
+    tzid = tzid.strip().strip('"')
+    tzid = WIN_TZ_MAP.get(tzid, tzid)
     try:
-        if len(val) == 8:
-            d = datetime.date(int(val[0:4]), int(val[4:6]), int(val[6:8]))
+        return ZoneInfo(tzid)
+    except Exception:
+        return now_local.tzinfo
+
+def parse_ics_prop_dt(line_val: str, prop_params: str = ""):
+    val = line_val.strip()
+    is_utc = val.endswith("Z")
+    val_clean = val.rstrip("Z")
+    tz_m = re.search(r"TZID=([^;:]+)", prop_params or "")
+    tz = datetime.timezone.utc if is_utc else resolve_tz(tz_m.group(1) if tz_m else "")
+    try:
+        if len(val_clean) == 8:
+            d = datetime.date(int(val_clean[0:4]), int(val_clean[4:6]), int(val_clean[6:8]))
             return datetime.datetime.combine(d, datetime.time(0, 0), tzinfo=now_local.tzinfo), True
-        if "T" in val:
-            dt = datetime.datetime.strptime(val[:15], "%Y%m%dT%H%M%S")
-            if is_utc:
-                dt = dt.replace(tzinfo=datetime.timezone.utc).astimezone(now_local.tzinfo)
-            else:
-                dt = dt.replace(tzinfo=now_local.tzinfo)
+        if "T" in val_clean:
+            dt = datetime.datetime.strptime(val_clean[:15], "%Y%m%dT%H%M%S")
+            dt = dt.replace(tzinfo=tz).astimezone(now_local.tzinfo)
             return dt, False
     except Exception:
         pass
     return None, False
 
-def expand_rrule_dates(dt, rrule: str):
+def parse_exdates(block: str):
+    ex = set()
+    for m in re.finditer(r"^EXDATE([^:\r\n]*):(.*)$", block, flags=re.M):
+        params, vals = m.group(1), m.group(2)
+        for v in vals.split(","):
+            dt, _ = parse_ics_prop_dt(v, params)
+            if dt:
+                ex.add(dt.date() if len(v.strip()) == 8 else dt.replace(second=0, microsecond=0))
+    return ex
+
+def expand_rrule_dates(dt, rrule: str, exdates: set):
     if not rrule:
-        return [dt] if start_win <= dt <= end_dt else []
+        key = dt.date() if (dt.hour == 0 and dt.minute == 0) else dt.replace(second=0, microsecond=0)
+        if key in exdates or dt.date() in exdates:
+            return []
+        return [dt] if grid_start_dt <= dt <= grid_end_dt else []
+
     freq_m = re.search(r"FREQ=([A-Z]+)", rrule)
     if not freq_m:
-        return [dt] if start_win <= dt <= end_dt else []
+        return [dt] if grid_start_dt <= dt <= grid_end_dt else []
     freq = freq_m.group(1)
     int_m = re.search(r"INTERVAL=(\d+)", rrule)
     interval = max(1, int(int_m.group(1))) if int_m else 1
+    count_m = re.search(r"COUNT=(\d+)", rrule)
+    max_count = int(count_m.group(1)) if count_m else 1000
     until_m = re.search(r"UNTIL=([0-9TZ]+)", rrule)
     until_dt = None
     if until_m:
-        until_dt, _ = parse_ics_dt(until_m.group(1))
+        until_dt, _ = parse_ics_prop_dt(until_m.group(1), "")
+
+    byday_m = re.search(r"BYDAY=([A-Z,]+)", rrule)
+    bydays = [d[-2:] for d in byday_m.group(1).split(",") if len(d) >= 2] if byday_m else []
 
     hits = []
+    seen = 0
+    if freq == "WEEKLY" and bydays:
+        cur_week = dt - datetime.timedelta(days=dt.weekday())
+        steps = 0
+        while cur_week <= grid_end_dt and steps < 600:
+            steps += 1
+            for offset, code in enumerate(DAY_CODES):
+                if code not in bydays:
+                    continue
+                cand = (cur_week + datetime.timedelta(days=offset)).replace(hour=dt.hour, minute=dt.minute, second=dt.second)
+                if cand < dt:
+                    continue
+                if until_dt and cand > until_dt:
+                    return hits
+                seen += 1
+                if seen > max_count:
+                    return hits
+                if cand.date() not in exdates and cand.replace(second=0, microsecond=0) not in exdates:
+                    if grid_start_dt <= cand <= grid_end_dt:
+                        hits.append(cand)
+            cur_week += datetime.timedelta(weeks=interval)
+        return hits
+
     cur = dt
     steps = 0
-    while cur <= end_dt and steps < 800:
+    while cur <= grid_end_dt and steps < 900 and seen < max_count:
         steps += 1
         if until_dt and cur > until_dt:
             break
-        if start_win <= cur <= end_dt:
-            hits.append(cur)
+        seen += 1
+        if cur.date() not in exdates and cur.replace(second=0, microsecond=0) not in exdates:
+            if grid_start_dt <= cur <= grid_end_dt:
+                hits.append(cur)
         if freq == "DAILY":
             cur += datetime.timedelta(days=interval)
         elif freq == "WEEKLY":
@@ -138,6 +232,13 @@ def expand_rrule_dates(dt, rrule: str):
             break
     return hits
 
+def extract_meeting_url(text: str) -> str:
+    m = re.search(r"https?://(?:meet\.google\.com|[^\s]*zoom\.us|teams\.microsoft\.com|meet\.jit\.si|calendar\.app\.google)[^\s\\<>\"']+", text)
+    if m:
+        return m.group(0)
+    m2 = re.search(r"https?://[^\s\\<>\"']+", text)
+    return m2.group(0) if m2 else ""
+
 def fetch_ics_events(urls):
     found = []
     errors = []
@@ -146,7 +247,7 @@ def fetch_ics_events(urls):
         raw = ""
         try:
             if url.startswith(("http://", "https://")):
-                req = urllib.request.Request(url, headers={"User-Agent": "waybar-arch-shell/4.0"})
+                req = urllib.request.Request(url, headers={"User-Agent": "waybar-arch-shell/5.0"})
                 with urllib.request.urlopen(req, timeout=6) as resp:
                     raw = resp.read().decode("utf-8", errors="ignore")
             else:
@@ -159,22 +260,47 @@ def fetch_ics_events(urls):
             raw = re.sub(r"\r?\n[ \t]", "", raw)
             for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", raw, flags=re.S):
                 summary_m = re.search(r"^SUMMARY(?:;[^:]*)?:(.*)$", block, flags=re.M)
-                dtstart_m = re.search(r"^DTSTART[^:\r\n]*:(.*)$", block, flags=re.M)
+                dtstart_m = re.search(r"^DTSTART([^:\r\n]*):(.*)$", block, flags=re.M)
                 if not summary_m or not dtstart_m:
                     continue
                 summary = summary_m.group(1).strip().replace("\\,", ",").replace("\\;", ";").replace("\\n", " ")
-                dt, all_day = parse_ics_dt(dtstart_m.group(1))
+                dt, all_day = parse_ics_prop_dt(dtstart_m.group(2), dtstart_m.group(1))
                 if not dt:
                     continue
+                dur_td = datetime.timedelta(0)
+                dtend_m = re.search(r"^DTEND([^:\r\n]*):(.*)$", block, flags=re.M)
+                if dtend_m:
+                    dtend, _ = parse_ics_prop_dt(dtend_m.group(2), dtend_m.group(1))
+                    if dtend and dtend > dt:
+                        dur_td = dtend - dt
+                loc_m = re.search(r"^LOCATION(?:;[^:]*)?:(.*)$", block, flags=re.M)
+                loc = loc_m.group(1).strip().replace("\\,", ",").replace("\\n", " ") if loc_m else ""
+                desc_m = re.search(r"^DESCRIPTION(?:;[^:]*)?:(.*)$", block, flags=re.M)
+                desc = desc_m.group(1).strip().replace("\\n", " ") if desc_m else ""
+                url_m = re.search(r"^URL(?:;[^:]*)?:(.*)$", block, flags=re.M)
+                meet_url = url_m.group(1).strip() if url_m else extract_meeting_url(f"{loc} {desc}")
                 rrule_m = re.search(r"^RRULE:(.*)$", block, flags=re.M)
-                occ_list = expand_rrule_dates(dt, rrule_m.group(1).strip() if rrule_m else "")
-                for occ in occ_list:
-                    when = occ.strftime("%a %d") if all_day else occ.strftime("%a %d · %I:%M %p")
+                exdates = parse_exdates(block)
+
+                for occ in expand_rrule_dates(dt, rrule_m.group(1).strip() if rrule_m else "", exdates):
+                    if all_day:
+                        when = occ.strftime("%a %d")
+                        time_str = "All day"
+                    else:
+                        end_occ = occ + dur_td
+                        when = f"{occ.strftime('%a %d · %I:%M %p')}–{end_occ.strftime('%I:%M %p')}" if dur_td.total_seconds() >= 60 else occ.strftime("%a %d · %I:%M %p")
+                        time_str = f"{occ.strftime('%I:%M %p')}–{end_occ.strftime('%I:%M %p')}" if dur_td.total_seconds() >= 60 else occ.strftime("%I:%M %p")
                     found.append({
+                        "id": f"ics:{hash((summary, occ.timestamp()))}",
+                        "kind": "ics",
                         "ts": occ.timestamp(),
                         "date": occ.strftime("%Y-%m-%d"),
+                        "time_str": time_str,
                         "when": when,
                         "title": summary,
+                        "loc": loc[:40],
+                        "url": meet_url,
+                        "all_day": all_day,
                         "line": f"{when} — {summary}",
                     })
         except urllib.error.HTTPError as e:
@@ -187,10 +313,97 @@ def fetch_ics_events(urls):
     found.sort(key=lambda x: x["ts"])
     return found, errors, ok_sources
 
+def load_local_items():
+    out = []
+    try:
+        locals_raw = json.loads(local_path.read_text(encoding="utf-8"))
+        if isinstance(locals_raw, list):
+            for it in locals_raw:
+                d_str = str(it.get("date", "")).strip()
+                if not d_str:
+                    continue
+                t_str = str(it.get("time", "")).strip()
+                title = str(it.get("title", "")).strip()
+                if not title:
+                    continue
+                try:
+                    d_obj = datetime.date.fromisoformat(d_str)
+                    if t_str:
+                        hh, mm = map(int, t_str.split(":"))
+                        dt = datetime.datetime.combine(d_obj, datetime.time(hh, mm), tzinfo=now_local.tzinfo)
+                        when = dt.strftime("%a %d · %I:%M %p")
+                        time_disp = dt.strftime("%I:%M %p")
+                        all_day = False
+                    else:
+                        dt = datetime.datetime.combine(d_obj, datetime.time(9, 0), tzinfo=now_local.tzinfo)
+                        when = dt.strftime("%a %d")
+                        time_disp = "All day"
+                        all_day = True
+                    out.append({
+                        "id": str(it.get("id", "")),
+                        "kind": "local",
+                        "ts": dt.timestamp(),
+                        "date": d_str,
+                        "time_str": time_disp,
+                        "when": when,
+                        "title": title,
+                        "loc": "",
+                        "url": "",
+                        "all_day": all_day,
+                        "line": f"{when} — {title}",
+                    })
+                except Exception:
+                    continue
+    except Exception:
+        pass
+
+    try:
+        tasks_raw = json.loads(tasks_path.read_text(encoding="utf-8"))
+        if isinstance(tasks_raw, list):
+            for t in tasks_raw:
+                if t.get("done"):
+                    continue
+                d_str = str(t.get("due_date", "")).strip()
+                if not d_str:
+                    continue
+                t_str = str(t.get("due_time", "")).strip()
+                title = str(t.get("text", "")).strip()
+                if not title:
+                    continue
+                try:
+                    d_obj = datetime.date.fromisoformat(d_str)
+                    if t_str:
+                        hh, mm = map(int, t_str.split(":"))
+                        dt = datetime.datetime.combine(d_obj, datetime.time(hh, mm), tzinfo=now_local.tzinfo)
+                        when = dt.strftime("%a %d · %I:%M %p")
+                        time_disp = dt.strftime("%I:%M %p")
+                    else:
+                        dt = datetime.datetime.combine(d_obj, datetime.time(9, 0), tzinfo=now_local.tzinfo)
+                        when = dt.strftime("%a %d")
+                        time_disp = "Task"
+                    out.append({
+                        "id": str(t.get("id", "")),
+                        "kind": "task",
+                        "ts": dt.timestamp(),
+                        "date": d_str,
+                        "time_str": time_disp,
+                        "when": when,
+                        "title": f"Task: {title}",
+                        "loc": "",
+                        "url": "",
+                        "all_day": not bool(t_str),
+                        "line": f"{when} — Task: {title}",
+                    })
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    out.sort(key=lambda x: x["ts"])
+    return out
+
 ics_urls = load_ics_urls()
 sources_ui = [{"url": u, "label": label_for_source(u)} for u in ics_urls]
-events_data = []
-event_dates = set()
+remote_events = []
 has_source = bool(ics_urls)
 sync_status = ""
 
@@ -199,8 +412,7 @@ if cache_path.exists() and not force_fetch:
     try:
         cached = json.loads(cache_path.read_text(encoding="utf-8"))
         if skip_fetch or (time.time() - cached.get("ts", 0) < 900 and cached.get("urls") == ics_urls):
-            events_data = cached.get("items", [])
-            event_dates = set(cached.get("dates", []))
+            remote_events = cached.get("all_items", cached.get("items", []))
             has_source = bool(cached.get("has_source", has_source))
             sync_status = str(cached.get("sync_status", ""))
             use_cache = True
@@ -210,21 +422,43 @@ if cache_path.exists() and not force_fetch:
 if not use_cache:
     errors = []
     ok_sources = 0
-    if ics_urls:
-        events_data, errors, ok_sources = fetch_ics_events(ics_urls)
-        event_dates = {e["date"] for e in events_data}
-    if not events_data and shutil.which("khal"):
+    if force_fetch and shutil.which("vdirsyncer") and (Path.home() / ".config/vdirsyncer/config").exists():
         try:
-            out = subprocess.check_output(["khal", "list", "--format", "{start-date} {start-time} {title}", "today", "7d"], text=True, stderr=subprocess.DEVNULL, timeout=2)
+            subprocess.run(["vdirsyncer", "sync"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4)
+        except Exception:
+            pass
+    if ics_urls:
+        remote_events, errors, ok_sources = fetch_ics_events(ics_urls)
+    if not remote_events and shutil.which("khal") and (Path.home() / ".config/khal/config").exists():
+        try:
+            out = subprocess.check_output(["khal", "list", "--format", "{start-date}\x1f{start-time}\x1f{title}", "today", "14d"], text=True, stderr=subprocess.DEVNULL, timeout=2)
             has_source = True
             ok_sources += 1
             for line in out.splitlines():
-                s = line.strip()
-                if s and not s.startswith("No events"):
-                    events_data.append({"when": "Upcoming", "title": s, "line": s, "date": today.strftime("%Y-%m-%d")})
+                if "\x1f" not in line:
+                    continue
+                d_s, t_s, ttl = [x.strip() for x in line.split("\x1f", 2)]
+                try:
+                    d_obj = datetime.datetime.strptime(d_s, "%Y-%m-%d").date() if "-" in d_s else today
+                except Exception:
+                    d_obj = today
+                dt = datetime.datetime.combine(d_obj, datetime.time(9, 0), tzinfo=now_local.tzinfo)
+                remote_events.append({
+                    "id": f"khal:{d_s}:{ttl}",
+                    "kind": "khal",
+                    "ts": dt.timestamp(),
+                    "date": d_obj.strftime("%Y-%m-%d"),
+                    "time_str": t_s or "Upcoming",
+                    "when": f"{d_obj.strftime('%a %d')} · {t_s}" if t_s else d_obj.strftime("%a %d"),
+                    "title": ttl,
+                    "loc": "",
+                    "url": "",
+                    "all_day": not bool(t_s),
+                    "line": f"{d_s} {t_s} — {ttl}".strip(),
+                })
         except Exception:
             pass
-    elif not events_data and shutil.which("gcalcli"):
+    elif not remote_events and shutil.which("gcalcli"):
         try:
             end_s = (today + datetime.timedelta(days=7)).strftime("%Y-%m-%d")
             out = subprocess.check_output(["gcalcli", "--nocolor", "agenda", today.strftime("%Y-%m-%d"), end_s], text=True, stderr=subprocess.DEVNULL, timeout=3)
@@ -233,61 +467,227 @@ if not use_cache:
             for line in out.splitlines():
                 s = line.strip()
                 if s and "No Events Found" not in s:
-                    events_data.append({"when": "Agenda", "title": s, "line": s, "date": today.strftime("%Y-%m-%d")})
+                    remote_events.append({
+                        "id": f"gcalcli:{s}",
+                        "kind": "gcalcli",
+                        "ts": now_local.timestamp(),
+                        "date": today.strftime("%Y-%m-%d"),
+                        "time_str": "Agenda",
+                        "when": "Agenda",
+                        "title": s,
+                        "loc": "",
+                        "url": "",
+                        "all_day": True,
+                        "line": s,
+                    })
         except Exception:
             pass
 
     if errors and ok_sources == 0:
         sync_status = errors[0]
     elif errors:
-        sync_status = f"Partial sync ({len(events_data)} events) · {errors[0]}"
+        sync_status = f"Partial sync · {errors[0]}"
     elif ok_sources > 0:
-        sync_status = f"Synced · {len(events_data)} upcoming event(s)"
+        sync_status = f"Synced · {len(remote_events)} event(s) in range"
     elif not ics_urls:
-        sync_status = "Add an .ics URL (Google Secret iCal, iCloud, Nextcloud, Outlook) or local .ics path"
+        sync_status = "Add an .ics URL (Google Secret iCal, webcal://) or local .ics path"
 
-    events_data = events_data[:12]
-    try:
-        cache_path.write_text(json.dumps({
-            "ts": time.time(),
-            "urls": ics_urls,
-            "has_source": has_source,
-            "sync_status": sync_status,
-            "items": events_data,
-            "dates": sorted(event_dates),
-        }), encoding="utf-8")
-    except Exception:
-        pass
+local_items = load_local_items()
+all_events = sorted(remote_events + local_items, key=lambda x: x["ts"])
+upcoming_7d = [e for e in all_events if start_win.timestamp() <= e["ts"] <= end_dt.timestamp()][:12]
+event_dates = {e["date"] for e in all_events}
+
+sel_iso = sel_date.strftime("%Y-%m-%d")
+day_items = [e for e in all_events if e["date"] == sel_iso][:12]
+sel_label = ("Today · " if sel_date == today else "Selected · ") + sel_date.strftime("%a, %d %b")
+
+# Nearest upcoming timed event within 24 hours (for StandBy + privacy Lock chip)
+now_ts = now_local.timestamp()
+next_ev = next((e for e in all_events if not e.get("all_day") and now_ts - 60 <= e["ts"] <= now_ts + 86400), None)
+next_ts = int(next_ev["ts"]) if next_ev else 0
+next_in_min = max(0, int((next_ts - now_ts + 59) // 60)) if next_ev else -1
+if next_ev:
+    if next_in_min <= 1:
+        in_txt = "Now"
+    elif next_in_min < 60:
+        in_txt = f"In {next_in_min}m"
+    else:
+        in_txt = f"In {next_in_min // 60}h {next_in_min % 60}m"
+    next_label = f"{in_txt} · {next_ev['title']}"
+else:
+    next_label = ""
+
+try:
+    cache_path.write_text(json.dumps({
+        "ts": time.time() if not use_cache else json.loads(cache_path.read_text(encoding="utf-8")).get("ts", time.time()),
+        "urls": ics_urls,
+        "has_source": has_source or bool(local_items),
+        "sync_status": sync_status,
+        "all_items": remote_events,
+        "items": upcoming_7d,
+        "dates": sorted(event_dates),
+        "next_ts": next_ts,
+        "next_in_min": next_in_min,
+        "next_title": next_ev["title"] if next_ev else "",
+        "next_label": next_label,
+    }), encoding="utf-8")
+except Exception:
+    pass
 
 cal = calendar.Calendar(firstweekday=6)
 weeks = []
 for week in cal.monthdatescalendar(year, month):
     row = []
     for d in week:
+        d_iso = d.strftime("%Y-%m-%d")
         row.append({
             "day": d.day,
+            "date": d_iso,
             "in_month": (d.month == month),
             "is_today": (d == today),
-            "has_event": (d.strftime("%Y-%m-%d") in event_dates),
+            "is_selected": (d == sel_date),
+            "has_event": (d_iso in event_dates),
         })
     weeks.append(row)
 
 title = f"{calendar.month_name[month]} {year}"
-lines_only = [e.get("line", "") for e in events_data[:4]]
+lines_only = [e.get("line", "") for e in upcoming_7d[:4]]
 
 if shutil.which("eww"):
     subprocess.Popen([
         "eww", "update",
         f"cal_title={title}",
+        f"cal_selected_date={sel_iso}",
+        f"cal_selected_label={sel_label}",
+        f"cal_day_items_json={json.dumps(day_items)}",
         f"cal_weeks_json={json.dumps(weeks)}",
         f"cal_events_json={json.dumps(lines_only)}",
-        f"cal_agenda_json={json.dumps(events_data)}",
-        f"cal_has_events={'true' if bool(events_data) else 'false'}",
+        f"cal_agenda_json={json.dumps(upcoming_7d)}",
+        f"cal_has_events={'true' if bool(upcoming_7d) else 'false'}",
         f"cal_google_configured={'true' if bool(ics_urls) else 'false'}",
         f"cal_sync_status={sync_status}",
         f"cal_sources_json={json.dumps(sources_ui)}",
+        f"cal_next_label={next_label}",
     ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 PY
+}
+
+check_reminders() {
+  python3 - "$EVENTS_CACHE" "$LOCAL_EVENTS" "$TASKS_FILE" "$REMINDED_FILE" <<'PY'
+import datetime, json, shutil, subprocess, sys, time
+from pathlib import Path
+
+cache_p, local_p, tasks_p, rem_p = [Path(x) for x in sys.argv[1:5]]
+now_ts = time.time()
+today = datetime.date.today()
+now_local = datetime.datetime.now().astimezone()
+
+try:
+    reminded = json.loads(rem_p.read_text(encoding="utf-8"))
+    if not isinstance(reminded, dict):
+        reminded = {}
+except Exception:
+    reminded = {}
+
+# Prune sent keys older than 24h
+reminded = {k: v for k, v in reminded.items() if now_ts - float(v) < 86400}
+
+candidates = []
+try:
+    c = json.loads(cache_p.read_text(encoding="utf-8"))
+    candidates.extend(c.get("items", []))
+except Exception:
+    pass
+
+for src in (local_p, tasks_p):
+    try:
+        items = json.loads(src.read_text(encoding="utf-8"))
+        if not isinstance(items, list):
+            continue
+        for it in items:
+            if it.get("done"):
+                continue
+            d_s = str(it.get("date") or it.get("due_date") or "").strip()
+            t_s = str(it.get("time") or it.get("due_time") or "").strip()
+            ttl = str(it.get("title") or it.get("text") or "").strip()
+            if not (d_s and t_s and ttl):
+                continue
+            d_obj = datetime.date.fromisoformat(d_s)
+            hh, mm = map(int, t_s.split(":"))
+            dt = datetime.datetime.combine(d_obj, datetime.time(hh, mm), tzinfo=now_local.tzinfo)
+            candidates.append({"title": ttl, "ts": dt.timestamp(), "time_str": dt.strftime("%I:%M %p"), "all_day": False})
+    except Exception:
+        pass
+
+changed = False
+for ev in candidates:
+    if ev.get("all_day"):
+        continue
+    ts = float(ev.get("ts") or 0)
+    delta = ts - now_ts
+    # Notify once within the 0..10 minute lead window
+    if 0 <= delta <= 600:
+        key = f"{int(ts)}:{ev.get('title','')}"
+        if key not in reminded:
+            reminded[key] = now_ts
+            changed = True
+            mins = max(1, int((delta + 59) // 60))
+            if shutil.which("notify-send"):
+                subprocess.Popen(
+                    ["notify-send", "-u", "normal", "-a", "Calendar",
+                     f"Upcoming in {mins}m", f"{ev.get('time_str', '')} — {ev.get('title', '')}".strip(" —")],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+
+if changed:
+    rem_p.write_text(json.dumps(reminded), encoding="utf-8")
+PY
+}
+
+add_local_event() {
+  local raw="${1:-}"
+  local sel_date
+  [[ -f "$SEL_STATE" ]] && sel_date="$(<"$SEL_STATE")" || sel_date="$(date '+%Y-%m-%d')"
+  python3 - "$LOCAL_EVENTS" "$sel_date" "$raw" <<'PY'
+import datetime, json, re, sys, time
+from pathlib import Path
+
+p = Path(sys.argv[1])
+sel_date = sys.argv[2].strip()
+raw = sys.argv[3].strip()
+if not raw:
+    raise SystemExit
+
+t_str = ""
+title = raw
+m = re.match(r"^(\d{1,2}:\d{2})\s+(.+)$", raw)
+if m:
+    try:
+        hh, mm = map(int, m.group(1).split(":"))
+        if 0 <= hh <= 23 and 0 <= mm <= 59:
+            t_str = f"{hh:02d}:{mm:02d}"
+            title = m.group(2).strip()
+    except Exception:
+        pass
+
+if not title:
+    raise SystemExit
+try:
+    items = json.loads(p.read_text(encoding="utf-8"))
+except Exception:
+    items = []
+items.append({
+    "id": f"loc_{int(time.time() * 1000)}",
+    "date": sel_date,
+    "time": t_str,
+    "title": title,
+})
+p.write_text(json.dumps(items[-60:], ensure_ascii=False), encoding="utf-8")
+PY
+  : > "$EVENT_DRAFT_FILE"
+  eww update cal_event_input=" " >/dev/null 2>&1 || true
+  eww update cal_event_input="" >/dev/null 2>&1 || true
+  refresh_calendar 1 0
 }
 
 shift_month() {
@@ -347,8 +747,52 @@ case "${1:-}" in
     eww update cal_tab="${2:-month}" >/dev/null 2>&1 || true
     ;;
   --refresh)
-    echo "$(date '+%Y-%m')" > "$CAL_STATE"
+    date '+%Y-%m' > "$CAL_STATE"
+    date '+%Y-%m-%d' > "$SEL_STATE"
     refresh_calendar 0 0
+    ;;
+  --refresh-local)
+    refresh_calendar 1 0
+    ;;
+  --today)
+    date '+%Y-%m' > "$CAL_STATE"
+    date '+%Y-%m-%d' > "$SEL_STATE"
+    refresh_calendar 1 0
+    ;;
+  --select-day)
+    TARGET_D="${2:-$(date '+%Y-%m-%d')}"
+    echo "$TARGET_D" > "$SEL_STATE"
+    echo "${TARGET_D:0:7}" > "$CAL_STATE"
+    refresh_calendar 1 0
+    ;;
+  --event-draft)
+    printf '%s' "${2:-}" > "$EVENT_DRAFT_FILE"
+    ;;
+  --add-event-draft)
+    TXT=""
+    [[ -f "$EVENT_DRAFT_FILE" ]] && TXT="$(<"$EVENT_DRAFT_FILE")"
+    add_local_event "$TXT"
+    ;;
+  --add-event)
+    add_local_event "${2:-}"
+    ;;
+  --delete-event)
+    EID="${2:-}"
+    python3 - "$LOCAL_EVENTS" "$EID" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+eid = sys.argv[2]
+try:
+    items = [x for x in json.loads(p.read_text(encoding="utf-8")) if str(x.get("id", "")) != eid]
+    p.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+except Exception:
+    pass
+PY
+    refresh_calendar 1 0
+    ;;
+  --check-reminders)
+    check_reminders
     ;;
   --sync)
     refresh_calendar 0 1
@@ -387,6 +831,15 @@ PY
   --next)
     shift_month 1
     ;;
+  --open-url)
+    URL="${2:-}"
+    if [[ -n "$URL" ]]; then
+      setsid -f bash -c '
+        "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+        xdg-open "$1" >/dev/null 2>&1
+      ' _ "$URL" >/dev/null 2>&1
+    fi
+    ;;
   --open)
     setsid -f bash -c '
       "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
@@ -395,7 +848,7 @@ PY
         bash -c "$CMD" >/dev/null 2>&1
       elif command -v gnome-calendar >/dev/null 2>&1; then
         gnome-calendar >/dev/null 2>&1
-      elif command -v khal >/dev/null 2>&1 && command -v kitty >/dev/null 2>&1; then
+      elif command -v khal >/dev/null 2>&1 && command -v kitty >/dev/null 2>&1 && [[ -f "$HOME/.config/khal/config" ]]; then
         kitty -e khal interactive >/dev/null 2>&1
       else
         xdg-open "https://calendar.google.com" >/dev/null 2>&1
