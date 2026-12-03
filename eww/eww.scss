@@ -743,10 +743,11 @@ window {
   min-height: 40px;
   border-radius: 999px;
   background: $art-accent;
-  color: $text-primary;
+  color: $on-accent;
   font-size: 18px;
   box-shadow: 0 0 14px $art-accent-glow;
   transition: background 300ms ease;
+  label { color: $on-accent; }
 }
 
 .lyrics-box {
