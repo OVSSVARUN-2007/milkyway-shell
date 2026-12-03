@@ -88,15 +88,44 @@ if not keybinds:
     except Exception:
         pass
 
+lock_cfg = {}
+lock_cfg_p = Path.home() / ".config" / "lock" / "config"
+if lock_cfg_p.is_file():
+    for ln in lock_cfg_p.read_text(encoding="utf-8", errors="ignore").splitlines():
+        s = ln.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        k, v = s.split("=", 1)
+        lock_cfg[k.strip()] = v.strip().strip('"').strip("'")
+
+dim_t = int(lock_cfg.get("dim_timeout", 150) or 150)
+if dim_t <= 100:
+    preset = "short"
+elif dim_t >= 260:
+    preset = "relaxed"
+else:
+    preset = "balanced"
+
 print(json.dumps({
     "clock_24h": bool(cfg.get("clock", {}).get("format_24h", False)),
     "weather_unit": cfg.get("weather", {}).get("unit", "celsius"),
+    "weather_city": cfg.get("weather", {}).get("city", "") or "Auto",
     "pomo_focus": int(cfg.get("pomodoro", {}).get("focus_min", 25)),
     "pomo_short": int(cfg.get("pomodoro", {}).get("short_break_min", 5)),
+    "pomo_long": int(cfg.get("pomodoro", {}).get("long_break_min", 15)),
     "trans_vol": bool(cfg.get("transients", {}).get("volume", True)),
     "trans_bright": bool(cfg.get("transients", {}).get("brightness", True)),
     "trans_chg": bool(cfg.get("transients", {}).get("charger", True)),
+    "trans_lowbat": bool(cfg.get("transients", {}).get("low_battery", True)),
     "trans_notif": bool(cfg.get("transients", {}).get("notification", True)),
+    "lock_backend": lock_cfg.get("backend", "quickshell"),
+    "lock_theme": lock_cfg.get("theme", "waybar"),
+    "lock_privacy": lock_cfg.get("notif_privacy", "false") == "true",
+    "lock_fprint": lock_cfg.get("fingerprint", "true") == "true",
+    "lock_media": lock_cfg.get("show_media", "true") == "true",
+    "lock_weather": lock_cfg.get("show_weather", "true") == "true",
+    "lock_notifs": lock_cfg.get("show_notifications", "true") == "true",
+    "lock_preset": preset,
     "keybinds": keybinds[:45],
 }, ensure_ascii=False))
 PY
@@ -105,13 +134,34 @@ PY
   eww update \
     cfg_clock_24h="$(jq -r '.clock_24h' <<<"$data")" \
     cfg_weather_unit="$(jq -r '.weather_unit' <<<"$data")" \
+    cfg_weather_city="$(jq -r '.weather_city' <<<"$data")" \
     cfg_pomo_focus="$(jq -r '.pomo_focus' <<<"$data")" \
     cfg_pomo_short="$(jq -r '.pomo_short' <<<"$data")" \
+    cfg_pomo_long="$(jq -r '.pomo_long' <<<"$data")" \
     cfg_trans_vol="$(jq -r '.trans_vol' <<<"$data")" \
     cfg_trans_bright="$(jq -r '.trans_bright' <<<"$data")" \
     cfg_trans_chg="$(jq -r '.trans_chg' <<<"$data")" \
+    cfg_trans_lowbat="$(jq -r '.trans_lowbat' <<<"$data")" \
     cfg_trans_notif="$(jq -r '.trans_notif' <<<"$data")" \
+    cfg_lock_backend="$(jq -r '.lock_backend' <<<"$data")" \
+    cfg_lock_theme="$(jq -r '.lock_theme' <<<"$data")" \
+    cfg_lock_privacy="$(jq -r '.lock_privacy' <<<"$data")" \
+    cfg_lock_fprint="$(jq -r '.lock_fprint' <<<"$data")" \
+    cfg_lock_media="$(jq -r '.lock_media' <<<"$data")" \
+    cfg_lock_weather="$(jq -r '.lock_weather' <<<"$data")" \
+    cfg_lock_notifs="$(jq -r '.lock_notifs' <<<"$data")" \
+    cfg_lock_preset="$(jq -r '.lock_preset' <<<"$data")" \
     cfg_keybinds_json="$(jq -c '.keybinds' <<<"$data")" >/dev/null 2>&1 || true
+}
+
+apply_lock_sidecar() {
+  LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+  if [[ -x "$LOCK_DIR/scripts/apply-config.sh" ]]; then
+    setsid -f "$LOCK_DIR/scripts/apply-config.sh" >/dev/null 2>&1 || true
+  fi
+  if [[ "${1:-0}" == "1" ]] && systemctl --user is-active --quiet hypridle.service 2>/dev/null; then
+    setsid -f systemctl --user restart hypridle.service >/dev/null 2>&1 || true
+  fi
 }
 
 case "${1:-}" in
@@ -134,11 +184,70 @@ case "${1:-}" in
     DELTA="${3:-5}"
     KEY="pomodoro.focus_min"
     [[ "$KIND" == "short" ]] && KEY="pomodoro.short_break_min"
+    [[ "$KIND" == "long" ]] && KEY="pomodoro.long_break_min"
     CUR="$("$SCRIPTS_DIR/shell-config.py" --get "$KEY" 2>/dev/null || echo 25)"
     NEXT=$(( CUR + DELTA ))
     [[ "$NEXT" -lt 1 ]] && NEXT=1
     [[ "$NEXT" -gt 90 ]] && NEXT=90
     "$SCRIPTS_DIR/shell-config.py" --set-json "$KEY" "$NEXT" >/dev/null
     push_eww
+    ;;
+  --lock-set)
+    K="${2:-}"
+    V="${3:-}"
+    LOCK_LIB="${XDG_CONFIG_HOME:-$HOME/.config}/lock/scripts/lib.sh"
+    if [[ -n "$K" && -n "$V" && -f "$LOCK_LIB" ]]; then
+      # shellcheck disable=SC1090
+      source "$LOCK_LIB"
+      lock_cfg_set "$K" "$V"
+      push_eww
+      apply_lock_sidecar 0
+    fi
+    ;;
+  --lock-toggle)
+    K="${2:-}"
+    LOCK_LIB="${XDG_CONFIG_HOME:-$HOME/.config}/lock/scripts/lib.sh"
+    if [[ -n "$K" && -f "$LOCK_LIB" ]]; then
+      # shellcheck disable=SC1090
+      source "$LOCK_LIB"
+      CUR="$(lock_cfg_get "$K" false)"
+      if [[ "$CUR" == "true" ]]; then
+        lock_cfg_set "$K" false
+      else
+        lock_cfg_set "$K" true
+      fi
+      push_eww
+      apply_lock_sidecar 0
+    fi
+    ;;
+  --lock-idle)
+    PRESET="${2:-balanced}"
+    LOCK_LIB="${XDG_CONFIG_HOME:-$HOME/.config}/lock/scripts/lib.sh"
+    if [[ -f "$LOCK_LIB" ]]; then
+      # shellcheck disable=SC1090
+      source "$LOCK_LIB"
+      case "$PRESET" in
+        short)
+          lock_cfg_set dim_timeout 90
+          lock_cfg_set lock_timeout 180
+          lock_cfg_set dpms_timeout 210
+          lock_cfg_set suspend_timeout 600
+          ;;
+        relaxed)
+          lock_cfg_set dim_timeout 300
+          lock_cfg_set lock_timeout 600
+          lock_cfg_set dpms_timeout 660
+          lock_cfg_set suspend_timeout 1800
+          ;;
+        *)
+          lock_cfg_set dim_timeout 150
+          lock_cfg_set lock_timeout 300
+          lock_cfg_set dpms_timeout 330
+          lock_cfg_set suspend_timeout 900
+          ;;
+      esac
+      push_eww
+      apply_lock_sidecar 1
+    fi
     ;;
 esac

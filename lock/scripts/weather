@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# weather — Reads cached Open-Meteo weather JSON from Waybar cache (zero network calls).
+
+set -euo pipefail
+
+CACHE_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/weather.json"
+if [[ ! -f "$CACHE_FILE" ]]; then
+  printf '{"icon":"󰖐","temp":"--°C"}\n'
+  exit 0
+fi
+
+jq -cn --slurpfile w "$CACHE_FILE" '{icon: ($w[0].icon // "󰖐"), temp: ($w[0].temp // "--°C")}' 2>/dev/null \
+  || printf '{"icon":"󰖐","temp":"--°C"}\n'

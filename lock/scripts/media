@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+# media — Lockscreen MPRIS media follower (background-aware, 1s progress) and playback/seek controller.
+
+set -euo pipefail
+
+LOCK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/lock"
+ART_DIR="$LOCK_CACHE/art"
+FOLLOWED_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/followed-player"
+mkdir -p "$ART_DIR"
+
+pick_player() {
+  if [[ -f "$FOLLOWED_FILE" ]]; then
+    local f
+    f="$(<"$FOLLOWED_FILE")"
+    if [[ -n "$f" ]] && playerctl -l 2>/dev/null | grep -Fqx "$f"; then
+      echo "$f"
+      return 0
+    fi
+  fi
+  local p st
+  while IFS=$'\t' read -r p st; do
+    [[ "$st" == "Playing" ]] && { echo "$p"; return 0; }
+  done < <(playerctl -a metadata --format '{{playerName}}	{{status}}' 2>/dev/null || true)
+  playerctl -l 2>/dev/null | head -n1 || true
+}
+
+case "${1:---follow}" in
+  --prev)
+    p="$(pick_player)"
+    [[ -n "$p" ]] && playerctl -p "$p" previous >/dev/null 2>&1 || true
+    exit 0
+    ;;
+  --toggle)
+    p="$(pick_player)"
+    [[ -n "$p" ]] && playerctl -p "$p" play-pause >/dev/null 2>&1 || true
+    exit 0
+    ;;
+  --next)
+    p="$(pick_player)"
+    [[ -n "$p" ]] && playerctl -p "$p" next >/dev/null 2>&1 || true
+    exit 0
+    ;;
+  --seek)
+    pct="${2:-0}"
+    p="$(pick_player)"
+    if [[ -n "$p" ]]; then
+      len_us="$(playerctl -p "$p" metadata mpris:length 2>/dev/null || echo 0)"
+      target="$(python3 -c "d=int('${len_us:-0}')/1e6; print(round(max(0.0,min(100.0,float('${pct:-0}')))*d/100.0,2))" 2>/dev/null || echo 0)"
+      playerctl -p "$p" position "$target" >/dev/null 2>&1 || true
+    fi
+    exit 0
+    ;;
+esac
+
+ONCE=0
+[[ "${1:-}" == "--once" ]] && ONCE=1
+
+exec python3 - "$ONCE" "$ART_DIR" "$FOLLOWED_FILE" <<'PY'
+import hashlib
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+once = sys.argv[1] == "1"
+art_dir = Path(sys.argv[2])
+followed_file = Path(sys.argv[3])
+running = True
+
+def stop(*_):
+    global running
+    running = False
+
+signal.signal(signal.SIGTERM, stop)
+signal.signal(signal.SIGINT, stop)
+
+def fmt_time(sec: float) -> str:
+    s = max(0, int(sec))
+    return f"{s // 60}:{s % 60:02d}"
+
+def resolve_art(art_url: str) -> str:
+    if not art_url:
+        return ""
+    if art_url.startswith("file://"):
+        src = urllib.parse.unquote(art_url[7:])
+        return src if os.path.isfile(src) else ""
+    if art_url.startswith(("http://", "https://")):
+        key = hashlib.sha256(art_url.encode("utf-8")).hexdigest()[:16]
+        cached = art_dir / f"{key}.png"
+        if cached.is_file():
+            return str(cached)
+        tmp = art_dir / f"{key}.tmp"
+        try:
+            req = urllib.request.Request(art_url, headers={"User-Agent": "lockscreen-media/1.0"})
+            with urllib.request.urlopen(req, timeout=3.5) as resp, open(tmp, "wb") as fh:
+                shutil.copyfileobj(resp, fh)
+            tmp.replace(cached)
+            return str(cached)
+        except Exception:
+            tmp.unlink(missing_ok=True)
+    return ""
+
+def emit(obj: dict):
+    sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+def inactive_payload() -> dict:
+    return {
+        "active": False, "playing": False, "title": "", "artist": "", "art": "",
+        "pos": 0, "dur": 0, "posStr": "0:00", "durStr": "0:00", "progress": 0.0,
+        "canPrev": False, "canNext": False,
+    }
+
+def query_live() -> dict:
+    if os.environ.get("LOCK_PREVIEW_NO_PLAYER") == "1":
+        return inactive_payload()
+    if os.environ.get("LOCK_PREVIEW_SAMPLE_MEDIA") == "1":
+        paused = os.environ.get("LOCK_PREVIEW_MEDIA_PAUSED") == "1"
+        demo_art = art_dir / "demo-cover.png"
+        if not demo_art.exists() and shutil.which("magick"):
+            subprocess.run(
+                ["magick", "-size", "128x128", "gradient:#4f6bff-#a855f7", str(demo_art)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+            )
+        dur = 228
+        pos = getattr(query_live, "_sample_pos", 84)
+        if not paused and not once:
+            query_live._sample_pos = (pos + 1) % dur
+        return {
+            "active": True,
+            "playing": not paused,
+            "title": "Midnight Horizon (Extended Atmospheric Mix)",
+            "artist": "Synthwave Orchestra",
+            "art": str(demo_art) if demo_art.exists() else "",
+            "pos": pos,
+            "dur": dur,
+            "posStr": fmt_time(pos),
+            "durStr": fmt_time(dur),
+            "progress": round(pos / dur, 4),
+            "canPrev": True,
+            "canNext": True,
+        }
+
+    if not shutil.which("playerctl"):
+        return inactive_payload()
+
+    fmt = "{{playerName}}\x1f{{status}}\x1f{{title}}\x1f{{artist}}\x1f{{mpris:artUrl}}\x1f{{mpris:length}}"
+    try:
+        out = subprocess.check_output(
+            ["playerctl", "-a", "metadata", "--format", fmt],
+            text=True, stderr=subprocess.DEVNULL, timeout=1.5
+        )
+    except Exception:
+        return inactive_payload()
+
+    lines = [ln for ln in out.splitlines() if ln.strip()]
+    if not lines:
+        return inactive_payload()
+
+    followed = ""
+    try:
+        followed = followed_file.read_text(encoding="utf-8").strip()
+    except Exception:
+        pass
+
+    chosen = None
+    playing_cand = None
+    paused_cand = None
+    for ln in lines:
+        p_list = ln.split("\x1f")
+        if len(p_list) < 6:
+            continue
+        pname, st, title = p_list[0].strip(), p_list[1].strip(), p_list[2].strip()
+        if st not in ("Playing", "Paused") and not title:
+            continue
+        if followed and (pname == followed or pname.startswith(followed + ".") or followed.startswith(pname + ".")):
+            chosen = p_list
+            break
+        if st == "Playing" and playing_cand is None:
+            playing_cand = p_list
+        elif paused_cand is None:
+            paused_cand = p_list
+
+    chosen = chosen or playing_cand or paused_cand
+    if not chosen:
+        return inactive_payload()
+
+    pname, st, title, artist, art_url, len_us = [x.strip() for x in chosen[:6]]
+    if st not in ("Playing", "Paused") and not title:
+        return inactive_payload()
+
+    try:
+        dur = max(0.0, int(len_us) / 1_000_000.0) if len_us else 0.0
+    except ValueError:
+        dur = 0.0
+
+    pos = 0.0
+    try:
+        pout = subprocess.check_output(
+            ["playerctl", "-p", pname, "position"],
+            text=True, stderr=subprocess.DEVNULL, timeout=1.0
+        ).strip()
+        pos = max(0.0, float(pout)) if pout else 0.0
+    except Exception:
+        pos = 0.0
+
+    return {
+        "active": True,
+        "playing": st == "Playing",
+        "title": title or "Unknown Track",
+        "artist": artist,
+        "art": resolve_art(art_url),
+        "pos": int(pos),
+        "dur": int(round(dur)),
+        "posStr": fmt_time(pos),
+        "durStr": fmt_time(dur),
+        "progress": round(min(1.0, pos / dur), 4) if dur > 0 else 0.0,
+        "canPrev": True,
+        "canNext": True,
+    }
+
+last_sig = None
+while running:
+    payload = query_live()
+    sig = json.dumps(payload, sort_keys=True)
+    if sig != last_sig:
+        emit(payload)
+        last_sig = sig
+    if once:
+        break
+    time.sleep(1.0 if payload["playing"] else 1.5)
+PY

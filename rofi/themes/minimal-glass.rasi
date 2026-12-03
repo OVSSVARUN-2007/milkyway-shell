@@ -1,0 +1,192 @@
+/* =====================================
+   MINIMAL GLASS — MODERN DARK
+   Deep Charcoal / Graphite · Subtle Grey Borders · Neutral White
+   ===================================== */
+
+* {
+    font:               "Inter 11";
+
+    bg-glass:           rgba(16, 17, 20, 91%);
+    bg-surface:         rgba(26, 28, 34, 94%);
+    bg-elevated:        rgba(46, 49, 58, 95%);
+    bg-subtle:          rgba(255, 255, 255, 4%);
+
+    border-subtle:      rgba(255, 255, 255, 9%);
+    border-active:      rgba(255, 255, 255, 18%);
+
+    fg-primary:         #F4F4F6;
+    fg-secondary:       #A1A7B3;
+    fg-muted:           #6B7280;
+
+    background-color:   transparent;
+    text-color:         @fg-primary;
+    border-color:       @border-subtle;
+}
+
+window {
+    transparency:       "real";
+    location:           center;
+    anchor:             center;
+    width:              640px;
+
+    background-color:   @bg-glass;
+    border:             1px;
+    border-radius:      18px;
+    border-color:       @border-subtle;
+    padding:            18px;
+}
+
+mainbox {
+    orientation:        vertical;
+    spacing:            12px;
+    children:           [ inputbar, mode-switcher, message, listview ];
+    background-color:   transparent;
+}
+
+/* Minimal search bar */
+
+inputbar {
+    orientation:        horizontal;
+    spacing:            12px;
+    padding:            13px 16px;
+
+    background-color:   @bg-surface;
+    border:             1px;
+    border-radius:      12px;
+    border-color:       @border-active;
+
+    children:           [ textbox-search-icon, entry, num-filtered-rows ];
+}
+
+textbox-search-icon {
+    expand:             false;
+    str:                "󰍉";
+    font:               "JetBrainsMono Nerd Font 13";
+    text-color:         @fg-secondary;
+    vertical-align:     0.5;
+}
+
+entry {
+    expand:             true;
+    font:               "Inter 11";
+    placeholder:        "Search...";
+    placeholder-color:  @fg-muted;
+    text-color:         @fg-primary;
+    cursor:             text;
+    vertical-align:     0.5;
+}
+
+num-filtered-rows {
+    expand:             false;
+    font:               "Inter 10";
+    text-color:         @fg-muted;
+    vertical-align:     0.5;
+}
+
+/* Compact mode switcher */
+
+mode-switcher {
+    orientation:        horizontal;
+    spacing:            8px;
+    background-color:   transparent;
+}
+
+button {
+    padding:            7px 14px;
+    font:               "Inter Medium 10";
+    text-color:         @fg-secondary;
+    background-color:   @bg-subtle;
+    border:             1px;
+    border-radius:      9px;
+    border-color:       transparent;
+}
+
+button selected {
+    text-color:         @fg-primary;
+    background-color:   @bg-elevated;
+    border-color:       @border-active;
+}
+
+/* Optional status / prompt message */
+
+message {
+    padding:            0px 4px;
+    background-color:   transparent;
+}
+
+textbox {
+    text-color:         @fg-secondary;
+    font:               "Inter 10";
+}
+
+/* Application & window list */
+
+listview {
+    columns:            1;
+    lines:              8;
+    fixed-height:       true;
+    fixed-columns:      true;
+    dynamic:            false;
+    scrollbar:          true;
+    spacing:            4px;
+    background-color:   transparent;
+}
+
+scrollbar {
+    width:              6px;
+    border:             0px;
+    handle-width:       6px;
+    padding:            0px 0px 0px 8px;
+    background-color:   @bg-subtle;
+    handle-color:       @border-active;
+    border-radius:      6px;
+}
+
+element {
+    orientation:        horizontal;
+    padding:            10px 12px;
+    spacing:            12px;
+    border:             1px;
+    border-radius:      10px;
+    border-color:       transparent;
+    background-color:   transparent;
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color:   transparent;
+    text-color:         @fg-primary;
+}
+
+element normal.urgent,
+element alternate.urgent {
+    background-color:   @bg-subtle;
+    text-color:         @fg-primary;
+}
+
+element normal.active,
+element alternate.active {
+    background-color:   @bg-subtle;
+    border-color:       @border-subtle;
+    text-color:         @fg-primary;
+}
+
+element selected.normal,
+element selected.active {
+    background-color:   @bg-elevated;
+    border-color:       @border-active;
+    text-color:         #FFFFFF;
+}
+
+element-icon {
+    size:               28px;
+    vertical-align:     0.5;
+    background-color:   transparent;
+}
+
+element-text {
+    vertical-align:     0.5;
+    highlight:          bold #FFFFFF;
+    text-color:         inherit;
+    background-color:   transparent;
+}

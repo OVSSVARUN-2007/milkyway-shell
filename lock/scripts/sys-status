@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# sys-status — Outputs keyboard layout short code ("EN") and focused monitor name as JSON.
+
+set -euo pipefail
+
+layout="EN"
+primary=""
+
+if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+  raw_km="$(hyprctl devices -j 2>/dev/null | jq -r '(.keyboards[] | select(.main == true) // .keyboards[0]) | .active_keymap // "English (US)"' 2>/dev/null | head -n1 || true)"
+  case "${raw_km,,}" in
+    *english*|*us*) layout="EN" ;;
+    *ukrainian*) layout="UA" ;;
+    *russian*) layout="RU" ;;
+    *german*) layout="DE" ;;
+    *french*) layout="FR" ;;
+    *spanish*) layout="ES" ;;
+    *) layout="$(printf '%s' "${raw_km:0:2}" | tr '[:lower:]' '[:upper:]')" ;;
+  esac
+  primary="$(hyprctl monitors -j 2>/dev/null | jq -r '((map(select(.focused)) | .[0]) // .[0]) | .name // empty' 2>/dev/null || true)"
+fi
+
+[[ -n "$layout" ]] || layout="EN"
+printf '{"layout":"%s","primaryMonitor":"%s"}\n' "$layout" "$primary"

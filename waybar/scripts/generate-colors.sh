@@ -949,3 +949,62 @@ if [[ ! -f "$EWW_DIR/colors-art.scss" ]]; then
 \$art-accent-soft: \$accent-soft;
 EOF
 fi
+
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+if [[ -d "$LOCK_DIR" ]]; then
+  POPUP_STYLE="glass"
+  [[ -f "$STATE_DIR/popup-style" ]] && POPUP_STYLE="$(<"$STATE_DIR/popup-style")"
+  [[ "$POPUP_STYLE" == "minimal" ]] || POPUP_STYLE="glass"
+
+  _sr=20; _sg=20; _sb=30
+  if [[ "$SOLID_BG" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    _sr=$((16#${SOLID_BG:1:2}))
+    _sg=$((16#${SOLID_BG:3:2}))
+    _sb=$((16#${SOLID_BG:5:2}))
+  fi
+  if [[ "$POPUP_STYLE" == "minimal" ]]; then
+    LOCK_PANEL_BG="$SOLID_BG"
+    LOCK_SURF="rgba($_sr,$_sg,$_sb,0.92)"
+    LOCK_SURF_HOVER="$SOLID_HOVER"
+    LOCK_SURF_LIGHT="$SOLID_ALT"
+    LOCK_INPUT_BG="$SOLID_ALT"
+    LOCK_GLOW="rgba(0,0,0,0.0)"
+    LOCK_BORDER="$BORDER_SUBTLE"
+  else
+    LOCK_PANEL_BG="rgba($_sr,$_sg,$_sb,0.88)"
+    LOCK_SURF="rgba($_sr,$_sg,$_sb,0.58)"
+    LOCK_SURF_HOVER="$SURFACE_HOVER"
+    LOCK_SURF_LIGHT="rgba(255,255,255,0.08)"
+    LOCK_INPUT_BG="rgba($_sr,$_sg,$_sb,0.68)"
+    LOCK_GLOW="$ACCENT_GLOW"
+    LOCK_BORDER="$BORDER_ACTIVE"
+  fi
+
+  cat > "$LOCK_DIR/colors-waybar" <<EOF
+# Synced from waybar-arch generate-colors.sh — style: $THEME, palette: $PALETTE, surface: $POPUP_STYLE
+waybar_accent = $ACCENT
+waybar_accent2 = $ACCENT_BRIGHT
+waybar_accent_bright = $ACCENT_BRIGHT
+waybar_border = $LOCK_BORDER
+waybar_border_typing = $ACCENT_BRIGHT
+waybar_glow = $LOCK_GLOW
+waybar_ring_glow = $ACCENT_GLOW
+waybar_bg_tint = $ACCENT_SOFT
+waybar_vignette = rgba($_sr,$_sg,$_sb,0.62)
+waybar_text = $TEXT_PRIMARY
+waybar_text_dim = $TEXT_SECONDARY
+waybar_text_muted = $TEXT_MUTED
+waybar_surface = $LOCK_SURF
+waybar_surface_hover = $LOCK_SURF_HOVER
+waybar_surface_light = $LOCK_SURF_LIGHT
+waybar_panel_bg = $LOCK_PANEL_BG
+waybar_input_bg = $LOCK_INPUT_BG
+waybar_on_accent = $ON_ACCENT
+waybar_error = $DANGER
+waybar_success = $GREEN
+waybar_warning = $WARNING
+waybar_tint_hex = $SOLID_BG
+waybar_solid_alt_hex = $SOLID_ALT
+waybar_popup_style = $POPUP_STYLE
+EOF
+fi

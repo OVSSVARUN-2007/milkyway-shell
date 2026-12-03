@@ -14,7 +14,7 @@
         :onclick "~/.config/eww/scripts/updates.sh --run"
         "󰏗 ${updates_count}")
       (button :timeout "5s" :class "icon-btn" :tooltip "Shell Settings & Keybinds"
-        :onclick "~/.config/eww/scripts/popup-toggle.sh settings" "󰘔")
+        :onclick "~/.config/eww/scripts/popup-toggle.sh settings" "󰒓")
       (button :timeout "5s" :class "pill-btn ${wallpaper_mode ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-wallpaper"
         {wallpaper_mode ? "󰸉  Auto" : "󰸉  Fixed"})

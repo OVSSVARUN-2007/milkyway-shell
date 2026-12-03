@@ -114,6 +114,11 @@
 (defvar wifi_list_h 120)
 (defvar wifi_prompt_ssid "")
 (defvar wifi_password "")
+(defvar net_rx "0 B/s")
+(defvar net_tx "0 B/s")
+(defvar vpn_available false)
+(defvar vpn_active false)
+(defvar vpn_name "")
 
 ;; Bluetooth state
 (defvar bt_powered false)
@@ -131,6 +136,7 @@
 ;; Notifications state
 (defvar notif_dnd false)
 (defvar notif_count 0)
+(defvar notif_view "stacks")
 (defvar notif_list_json "[]")
 (defvar notif_stacks_json "[]")
 
@@ -182,12 +188,23 @@
 (defvar cfg_tab "general")
 (defvar cfg_clock_24h false)
 (defvar cfg_weather_unit "celsius")
+(defvar cfg_weather_city "Auto")
 (defvar cfg_pomo_focus 25)
 (defvar cfg_pomo_short 5)
+(defvar cfg_pomo_long 15)
 (defvar cfg_trans_vol true)
 (defvar cfg_trans_bright true)
 (defvar cfg_trans_chg true)
+(defvar cfg_trans_lowbat true)
 (defvar cfg_trans_notif true)
+(defvar cfg_lock_backend "quickshell")
+(defvar cfg_lock_theme "waybar")
+(defvar cfg_lock_privacy false)
+(defvar cfg_lock_fprint true)
+(defvar cfg_lock_media true)
+(defvar cfg_lock_weather true)
+(defvar cfg_lock_notifs true)
+(defvar cfg_lock_preset "balanced")
 (defvar cfg_keybinds_json "[]")
 
 ;; Shared compact floating popup frame (supports Glass or Normal Minimal surface)

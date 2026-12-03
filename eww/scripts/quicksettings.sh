@@ -156,6 +156,14 @@ case "${1:-}" in
     mkdir -p "$STATE_DIR"
     echo "$PSTYLE" > "$STATE_DIR/popup-style"
     eww update popup_style="$PSTYLE" >/dev/null 2>&1 || true
+    setsid -f bash -c '
+      T="floating-islands"; P="style-default"; W=""
+      [[ -f "'"$STATE_DIR"'/theme" ]] && T="$(<"'"$STATE_DIR"'/theme")"
+      [[ -f "'"$STATE_DIR"'/palette" ]] && P="$(<"'"$STATE_DIR"'/palette")"
+      [[ -f "'"$STATE_DIR"'/wallpaper-mode" && "$(<"'"$STATE_DIR"'/wallpaper-mode")" == "1" ]] && W="--wallpaper"
+      "'"$WAYBAR_DIR"'/scripts/generate-colors.sh" --theme "$T" --palette "$P" $W >/dev/null 2>&1 || true
+      [[ -x "$HOME/.config/lock/scripts/render-hyprlock" ]] && "$HOME/.config/lock/scripts/render-hyprlock" >/dev/null 2>&1 || true
+    ' >/dev/null 2>&1
     ;;
   --next-theme)
     setsid -f "$WAYBAR_DIR/switch-theme.sh" --next >/dev/null 2>&1

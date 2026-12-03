@@ -1,0 +1,22 @@
+# ~/.config/lock/config — Lockscreen and idle-management configuration
+# Backend: quickshell (default, compiled locally against Qt 6.12.1) | hyprlock (fallback)
+backend = quickshell
+
+# Active theme: waybar (synced) | purple | blue
+theme = waybar
+
+# Background source: wallpaper | /absolute/path/to/image.jpg
+background = wallpaper
+
+# Idle management timeouts in seconds (2.5m dim, 5m lock, 5.5m dpms off, 15m suspend)
+dim_timeout = 150
+lock_timeout = 300
+dpms_timeout = 330
+suspend_timeout = 900
+
+# Optional integrations
+fingerprint = false
+show_media = true
+show_weather = true
+show_notifications = true
+notif_privacy = true

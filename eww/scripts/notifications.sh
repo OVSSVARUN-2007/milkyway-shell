@@ -103,6 +103,35 @@ case "${1:-}" in
   --refresh)
     push_eww
     ;;
+  --view)
+    VIEW="${2:-stacks}"
+    [[ "$VIEW" == "all" ]] || VIEW="stacks"
+    eww update notif_view="$VIEW" >/dev/null 2>&1 || true
+    ;;
+  --focus-app)
+    APP="${2:-}"
+    python3 - "$APP" <<'PY'
+import json, subprocess, sys
+app = sys.argv[1].strip().lower()
+if not app:
+    raise SystemExit
+try:
+    clients = json.loads(subprocess.check_output(["hyprctl", "clients", "-j"], text=True, stderr=subprocess.DEVNULL))
+except Exception:
+    clients = []
+match = None
+for c in clients:
+    cls = str(c.get("class", "")).lower()
+    icls = str(c.get("initialClass", "")).lower()
+    ttl = str(c.get("title", "")).lower()
+    if app in cls or app in icls or app in ttl or cls in app:
+        match = c.get("address")
+        break
+if match:
+    subprocess.run(["hyprctl", "dispatch", "focuswindow", f"address:{match}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PY
+    "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+    ;;
   --toggle-dnd)
     swaync-client -d -sw >/dev/null 2>&1 || true
     sleep 0.1

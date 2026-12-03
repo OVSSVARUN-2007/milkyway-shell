@@ -1,0 +1,48 @@
+# ~/.config/lock/colors — Single color palette source loaded by Quickshell (and synced with Waybar shared tokens if available).
+# Format: key = #RRGGBB or rgba(r,g,b,a)
+
+# Shared semantic / bar tokens
+shared_error = #ff5c7a
+shared_success = #4ade80
+shared_warning = #f59e0b
+shared_surface = rgba(15,12,30,0.45)
+shared_surface_hover = rgba(25,20,52,0.62)
+shared_surface_light = rgba(255,255,255,0.08)
+shared_transparent = rgba(0,0,0,0)
+shared_black_fade = rgba(0,0,0,0.65)
+shared_pill_text_on_accent = #ffffff
+
+# Purple palette (Theme A)
+purple_accent = #8b5cf6
+purple_accent_bright = #a78bfa
+purple_border = rgba(139,92,246,0.35)
+purple_border_typing = rgba(167,139,250,0.85)
+purple_glow = rgba(139,92,246,0.32)
+purple_ring_glow = rgba(139,92,246,0.45)
+purple_bg_tint = rgba(88,44,140,0.35)
+purple_vignette = rgba(8,5,18,0.55)
+purple_text = #f4f0ff
+purple_text_dim = rgba(244,240,255,0.70)
+purple_text_muted = rgba(244,240,255,0.58)
+purple_surface = rgba(15,12,30,0.45)
+purple_panel_bg = rgba(16,13,34,0.88)
+purple_input_bg = rgba(15,12,30,0.52)
+
+# Blue palette (Theme B)
+blue_accent = #4f6bff
+blue_accent2 = #7c5cff
+blue_accent_bright = #7c5cff
+blue_border = rgba(79,107,255,0.35)
+blue_border_typing = rgba(124,92,255,0.85)
+blue_glow = rgba(79,107,255,0.0)
+blue_ring_glow = rgba(79,107,255,0.32)
+blue_bg_start = #0b1230
+blue_bg_end = #1a2a6c
+blue_bg_tint = rgba(11,18,48,0.42)
+blue_vignette = rgba(6,10,28,0.52)
+blue_text = #eef2ff
+blue_text_dim = rgba(238,242,255,0.70)
+blue_text_muted = rgba(238,242,255,0.58)
+blue_surface = rgba(15,12,30,0.45)
+blue_panel_bg = rgba(11,17,46,0.90)
+blue_input_bg = rgba(11,18,48,0.58)

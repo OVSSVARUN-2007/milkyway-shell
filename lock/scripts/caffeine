@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# caffeine.sh — Unified Screen-Always-On (idle/sleep inhibitor) across Lockscreen and Waybar/QuickSettings.
+# Usage: caffeine.sh [toggle | on | off | status]
+
+set -euo pipefail
+
+PID_FILE="/tmp/waybar-shell-caffeine.pid"
+LEGACY_PID_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/lock/caffeine.pid"
+
+sync_eww() {
+  local state="$1"
+  if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+    eww update qs_caffeine="$state" >/dev/null 2>&1 || true
+  fi
+}
+
+is_active() {
+  local pf
+  for pf in "$PID_FILE" "$LEGACY_PID_FILE"; do
+    if [[ -f "$pf" ]]; then
+      local pid
+      pid="$(<"$pf")"
+      if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+        return 0
+      fi
+      rm -f "$pf"
+    fi
+  done
+  pgrep -f "systemd-inhibit.*waybar-shell" >/dev/null 2>&1 && return 0
+  return 1
+}
+
+turn_on() {
+  if is_active; then
+    sync_eww true
+    return 0
+  fi
+  setsid -f systemd-inhibit --what=idle:sleep --who="waybar-shell" --why="Caffeine mode enabled" sleep infinity >/dev/null 2>&1
+  sleep 0.1
+  pgrep -n -f "Caffeine mode enabled" > "$PID_FILE" 2>/dev/null || true
+  sync_eww true
+  command -v notify-send >/dev/null 2>&1 && notify-send -u low "Screen Always On" "Screen and system kept awake." >/dev/null 2>&1 || true
+}
+
+turn_off() {
+  local pf
+  for pf in "$PID_FILE" "$LEGACY_PID_FILE"; do
+    if [[ -f "$pf" ]]; then
+      kill "$(<"$pf")" 2>/dev/null || true
+      rm -f "$pf"
+    fi
+  done
+  pkill -f "Caffeine mode enabled" >/dev/null 2>&1 || true
+  pkill -f "Lockscreen Caffeine active" >/dev/null 2>&1 || true
+  sync_eww false
+  command -v notify-send >/dev/null 2>&1 && notify-send -u low "Screen Always On" "Allowed normal idle/sleep." >/dev/null 2>&1 || true
+}
+
+case "${1:-status}" in
+  on) turn_on ;;
+  off) turn_off ;;
+  toggle)
+    if is_active; then turn_off; else turn_on; fi
+    ;;
+  status)
+    if is_active; then
+      printf '{"text":"󰅶","class":"active","tooltip":"Screen Always On: Active"}\n'
+    else
+      printf '{"text":"󰛊","class":"inactive","tooltip":"Screen Always On: Off"}\n'
+    fi
+    ;;
+  *)
+    echo "Usage: $0 [toggle|on|off|status]" >&2
+    exit 1
+    ;;
+esac

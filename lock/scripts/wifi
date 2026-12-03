@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# wifi — Reads active Wi-Fi SSID or Ethernet state via NetworkManager instantly (no scan delay) as JSON.
+
+set -euo pipefail
+
+if command -v nmcli >/dev/null 2>&1; then
+  active="$(nmcli -t -f TYPE,NAME connection show --active 2>/dev/null || true)"
+  ssid="$(awk -F: '$1=="802-11-wireless" {print substr($0, index($0, ":")+1); exit}' <<<"$active")"
+  if [[ -n "$ssid" ]]; then
+    jq -cn --arg icon "󰤨" --arg text "$ssid" '{connected:true,icon:$icon,text:$text}'
+    exit 0
+  fi
+  if grep -q '^802-3-ethernet:' <<<"$active"; then
+    printf '{"connected":true,"icon":"󰈀","text":"Ethernet"}\n'
+    exit 0
+  fi
+fi
+
+printf '{"connected":false,"icon":"󰤭","text":"Offline"}\n'

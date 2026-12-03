@@ -2,4 +2,6 @@ __pycache__/
 *.py[cod]
 waybar/active-config.jsonc
 waybar/active-style.css
+lock/colors-waybar
+lock/hyprlock-colors.conf
 *.bak-*

@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# pango-emit — Fast Pango markup formatter for hyprlock widgets reading ~/.config/lock/colors.
+
+set -euo pipefail
+
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+LOCK_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/lock"
+# shellcheck source=lib.sh
+source "$LOCK_DIR/scripts/lib.sh"
+
+THEME="$(lock_cfg_get theme purple)"
+COLORS_FILE="$LOCK_DIR/colors"
+PREFIX="${THEME}_"
+
+col_get() {
+  local key="$1" def="$2" val=""
+  if [[ -f "$COLORS_FILE" ]]; then
+    val="$(awk -F'=' -v k="$key" '
+      /^[[:space:]]*(#|$)/ { next }
+      {
+        lhs=$1; gsub(/^[[:space:]]+|[[:space:]]+$/, "", lhs)
+        if (lhs == k) {
+          sub(/^[^=]*=/, "", $0)
+          gsub(/^[[:space:]]+|[[:space:]]+$/, "", $0)
+          print $0
+          exit
+        }
+      }
+    ' "$COLORS_FILE")"
+  fi
+  val="${val:-$def}"
+  val="${val// /}"
+  if [[ "$val" =~ ^rgba?\(([0-9]+),([0-9]+),([0-9]+) ]]; then
+    printf '#%02x%02x%02x' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+  else
+    printf '%s' "$val"
+  fi
+}
+
+escape_pango() {
+  sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+}
+
+case "${1:-}" in
+  notifs)
+    [[ "$(lock_cfg_get show_notifications true)" == "true" ]] || exit 0
+    ACC="$(col_get "${PREFIX}accent_bright" "#a78bfa")"
+    WARN="$(col_get "shared_warning" "#f59e0b")"
+    dnd="false"
+    if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+      [[ "$(swaync-client -D 2>/dev/null || echo false)" == "true" ]] && dnd="true"
+    fi
+    json="$("$LOCK_DIR/scripts/notifs")"
+    cnt="$(jq -r '.count' <<<"$json")"
+    txt="$(jq -r '.text' <<<"$json")"
+    if [[ "$dnd" == "true" ]]; then
+      printf "<span foreground='%s'>󰂛</span>  DND (%s)\n" "$WARN" "$cnt"
+    else
+      ico="󰂚"
+      (( cnt > 0 )) && ico="󱅫"
+      printf "<span foreground='%s'>%s</span>  %s\n" "$ACC" "$ico" "$(printf '%s' "$txt" | escape_pango)"
+    fi
+    ;;
+  toggle-dnd)
+    if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+      swaync-client -d -sw >/dev/null 2>&1 || true
+    fi
+    ;;
+  weather)
+    [[ "$(lock_cfg_get show_weather true)" == "true" ]] || exit 0
+    ACC="$(col_get "${PREFIX}accent_bright" "#a78bfa")"
+    json="$("$LOCK_DIR/scripts/weather")"
+    ico="$(jq -r '.icon' <<<"$json")"
+    tmp="$(jq -r '.temp' <<<"$json")"
+    printf "<span foreground='%s'>%s</span>  %s\n" "$ACC" "$ico" "$(printf '%s' "$tmp" | escape_pango)"
+    ;;
+  volume)
+    ACC="$(col_get "${PREFIX}accent_bright" "#a78bfa")"
+    ERR="$(col_get "shared_error" "#ff5c7a")"
+    MUTED="$(col_get "${PREFIX}text_muted" "#a7a0c0")"
+    if command -v wpctl >/dev/null 2>&1; then
+      out="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || true)"
+      pct="$(awk '{printf "%d", ($2+0)*100}' <<<"$out")"
+      if grep -q 'MUTED' <<<"$out"; then
+        printf "<span foreground='%s'>󰝟</span> <span foreground='%s' alpha='60%%'>Muted</span>\n" "$ERR" "$MUTED"
+      else
+        ico="󰕾"
+        (( pct == 0 )) && ico="󰕿" || (( pct < 50 )) && ico="󰖀"
+        printf "<span foreground='%s'>%s</span> %s%%\n" "$ACC" "$ico" "$pct"
+      fi
+    else
+      printf "󰕾 --\n"
+    fi
+    ;;
+  toggle-mute)
+    command -v wpctl >/dev/null 2>&1 && wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 || true
+    ;;
+  brightness)
+    WARN="$(col_get "shared_warning" "#f59e0b")"
+    if command -v brightnessctl >/dev/null 2>&1; then
+      pct="$(brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,"",$4); print $4; exit}' || echo "--")"
+      printf "<span foreground='%s'>󰃠</span> %s%%\n" "$WARN" "$pct"
+    else
+      printf "󰃠 --\n"
+    fi
+    ;;
+  cycle-brightness)
+    if command -v brightnessctl >/dev/null 2>&1; then
+      cur="$(brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,"",$4); print int($4); exit}' || echo 50)"
+      if (( cur < 35 )); then brightnessctl set 55% >/dev/null 2>&1 || true
+      elif (( cur < 75 )); then brightnessctl set 85% >/dev/null 2>&1 || true
+      else brightnessctl set 25% >/dev/null 2>&1 || true
+      fi
+    fi
+    ;;
+  caffeine)
+    SUC="$(col_get "shared_success" "#4ade80")"
+    MUTED="$(col_get "${PREFIX}text_muted" "#a7a0c0")"
+    if "$LOCK_DIR/scripts/caffeine" status 2>/dev/null | grep -q '"active"'; then
+      printf "<span foreground='%s'>󰅶 Awake</span>\n" "$SUC"
+    else
+      printf "<span foreground='%s' alpha='60%%'>󰛊 Idle</span>\n" "$MUTED"
+    fi
+    ;;
+  status-left)
+    ACC="$(col_get "${PREFIX}accent_bright" "#a78bfa")"
+    SUC="$(col_get "shared_success" "#4ade80")"
+    ERR="$(col_get "shared_error" "#ff5c7a")"
+    bjson="$("$LOCK_DIR/scripts/battery")"
+    wjson="$("$LOCK_DIR/scripts/wifi")"
+    bpresent="$(jq -r '.present' <<<"$bjson")"
+    bcharging="$(jq -r '.charging' <<<"$bjson")"
+    blow="$(jq -r '.low' <<<"$bjson")"
+    bico="$(jq -r '.icon' <<<"$bjson")"
+    btxt="$(jq -r '.text' <<<"$bjson")"
+    wico="$(jq -r '.icon' <<<"$wjson")"
+    wtxt="$(jq -r '.text' <<<"$wjson")"
+    if (( ${#wtxt} > 15 )); then
+      wtxt="${wtxt:0:14}…"
+    fi
+    bcol="$ACC"
+    tcol="$(col_get "${PREFIX}text" "#f4f0ff")"
+    [[ "$bcharging" == "true" ]] && bcol="$SUC" && tcol="$SUC"
+    [[ "$blow" == "true" ]] && bcol="$ERR" && tcol="$ERR"
+    if [[ "$bpresent" == "true" ]]; then
+      printf "<span foreground='%s'>%s</span> <span foreground='%s'>%s</span>  <span alpha='35%%'>│</span>  <span foreground='%s'>%s</span>  %s\n" \
+        "$bcol" "$bico" "$tcol" "$btxt" "$ACC" "$wico" "$(printf '%s' "$wtxt" | escape_pango)"
+    else
+      printf "<span foreground='%s'>%s</span>  %s\n" "$ACC" "$wico" "$(printf '%s' "$wtxt" | escape_pango)"
+    fi
+    ;;
+  caps)
+    WARN="$(col_get "shared_warning" "#f59e0b")"
+    if [[ "$("$LOCK_DIR/scripts/caps-check")" == "true" ]]; then
+      printf "<span foreground='%s'>󰪛  Caps Lock is on</span>\n" "$WARN"
+    fi
+    ;;
+  media-title)
+    [[ "$(lock_cfg_get show_media true)" == "true" ]] || exit 0
+    json="$("$LOCK_DIR/scripts/media" --once)"
+    if [[ "$(jq -r '.active' <<<"$json")" != "true" ]]; then
+      printf "<span alpha='60%%'>No media playing</span>\n"
+      exit 0
+    fi
+    t="$(jq -r '.title' <<<"$json")"
+    a="$(jq -r '.artist' <<<"$json")"
+    [[ -n "$t" && -n "$a" ]] && label="$t — $a" || label="${t:-${a:-Media}}"
+    (( ${#label} > 22 )) && label="${label:0:21}…"
+    printf '%s\n' "$(printf '%s' "$label" | escape_pango)"
+    ;;
+  media-play)
+    [[ "$(lock_cfg_get show_media true)" == "true" ]] || exit 0
+    json="$("$LOCK_DIR/scripts/media" --once)"
+    if [[ "$(jq -r '.active and .playing' <<<"$json")" == "true" ]]; then
+      printf '󰏤\n'
+    else
+      printf '󰐊\n'
+    fi
+    ;;
+  media-bars)
+    [[ "$(lock_cfg_get show_media true)" == "true" && "$THEME" == "blue" ]] || exit 0
+    json="$("$LOCK_DIR/scripts/media" --once)"
+    [[ "$(jq -r '.active and .playing' <<<"$json")" == "true" ]] || exit 0
+    C1="$(col_get "blue_accent" "#4f6bff")"
+    C2="$(col_get "blue_accent2" "#7c5cff")"
+    tick=$(( $(date +%s%N 2>/dev/null || echo 0) / 220000000 ))
+    frames=("▂▄▆▃▅" "▃▅▇▄▆" "▄▆▅▃▂" "▅▇▄▂▃" "▆▅▃▂▄")
+    f="${frames[$((tick % 5))]}"
+    printf "<span foreground='%s'>%s</span><span foreground='%s'>%s</span><span foreground='%s'>%s</span><span foreground='%s'>%s</span><span foreground='%s'>%s</span>\n" \
+      "$C1" "${f:0:1}" "$C2" "${f:1:1}" "$C1" "${f:2:1}" "$C2" "${f:3:1}" "$C1" "${f:4:1}"
+    ;;
+  media-art)
+    CURR="$LOCK_CACHE/current-art.png"
+    PH="$LOCK_CACHE/art/placeholder.png"
+    [[ -f "$PH" ]] || magick -size 96x96 xc:'#1a1432' -fill '#8b5cf6' -draw 'circle 48,48 48,22' -fill '#ffffff' -pointsize 28 -gravity center -annotate +0+0 '♪' "$PH" 2>/dev/null || true
+    json="$("$LOCK_DIR/scripts/media" --once)"
+    if [[ "$(jq -r '.active' <<<"$json")" != "true" ]]; then
+      cp -f "$PH" "$CURR" 2>/dev/null || true
+    else
+      art="$(jq -r '.art' <<<"$json")"
+      if [[ -n "$art" && -f "$art" ]]; then
+        magick "$art" -resize 96x96^ -gravity center -extent 96x96 "$CURR" 2>/dev/null || cp -f "$PH" "$CURR" 2>/dev/null || true
+      else
+        cp -f "$PH" "$CURR" 2>/dev/null || true
+      fi
+    fi
+    printf '%s\n' "$CURR"
+    ;;
+esac

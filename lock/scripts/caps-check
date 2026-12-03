@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# caps-check — Checks Caps Lock LED or Hyprland keyboard devices JSON and outputs true/false.
+
+set -euo pipefail
+
+if [[ "${LOCK_PREVIEW_CAPS:-0}" == "1" ]]; then
+  printf 'true\n'
+  exit 0
+fi
+
+for led in /sys/class/leds/*capslock*/brightness; do
+  if [[ -f "$led" && "$(<"$led")" == "1" ]]; then
+    printf 'true\n'
+    exit 0
+  fi
+done
+
+if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+  if hyprctl devices -j 2>/dev/null | jq -e '.keyboards[] | select(.capsLock == true)' >/dev/null 2>&1; then
+    printf 'true\n'
+    exit 0
+  fi
+fi
+
+printf 'false\n'

@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# notifs-ctl — Lists, toggles DND, dismisses, and clears lockscreen notifications via swaync and notification history.
+
+set -euo pipefail
+
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+# shellcheck source=lib.sh
+source "$LOCK_DIR/scripts/lib.sh"
+HIST_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/notifications.json"
+
+get_list() {
+  local count=0 dnd="false" priv="false"
+  priv="$(lock_cfg_get notif_privacy false)"
+  [[ "$priv" == "true" ]] || priv="false"
+  if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+    local raw
+    raw="$(swaync-client -c 2>/dev/null || true)"
+    [[ "$raw" =~ ^[0-9]+$ ]] && count="$raw"
+    [[ "$(swaync-client -D 2>/dev/null || echo false)" == "true" ]] && dnd="true"
+  fi
+
+  python3 - "$HIST_FILE" "$count" "$dnd" "$priv" <<'PY'
+import json, pathlib, sys
+
+hist_p = pathlib.Path(sys.argv[1])
+count = int(sys.argv[2] or 0)
+dnd = (sys.argv[3] == "true")
+priv = (sys.argv[4] == "true")
+items = []
+try:
+    raw = json.loads(hist_p.read_text(encoding="utf-8"))
+    if isinstance(raw, list):
+        for it in raw[:25]:
+            if isinstance(it, dict):
+                items.append({
+                    "id": str(it.get("id", "")),
+                    "app": str(it.get("app", "System")),
+                    "summary": str(it.get("summary", "")),
+                    "body": str(it.get("body", "")),
+                    "time": str(it.get("time", "")),
+                })
+except Exception:
+    pass
+
+if count == 0 and items and not hist_p.exists():
+    items = []
+
+print(json.dumps({"count": max(count, len(items)), "dnd": dnd, "privacy": priv, "items": items}, ensure_ascii=False))
+PY
+}
+
+cmd="${1:---list}"
+case "$cmd" in
+  --list)
+    get_list
+    ;;
+  --privacy-toggle)
+    CUR_PRIV="$(lock_cfg_get notif_privacy false)"
+    if [[ "$CUR_PRIV" == "true" ]]; then
+      lock_cfg_set notif_privacy false
+    else
+      lock_cfg_set notif_privacy true
+    fi
+    get_list
+    ;;
+  --dnd-toggle)
+    if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+      swaync-client -d >/dev/null 2>&1 || true
+    fi
+    get_list
+    ;;
+  --clear)
+    if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+      swaync-client -C >/dev/null 2>&1 || true
+    fi
+    if [[ -d "$(dirname "$HIST_FILE")" ]]; then
+      printf '[]' > "$HIST_FILE"
+    fi
+    get_list
+    ;;
+  --dismiss)
+    target_id="${2:-}"
+    python3 - "$HIST_FILE" "$target_id" <<'PY'
+import json, pathlib, sys
+
+p = pathlib.Path(sys.argv[1])
+tid = sys.argv[2]
+try:
+    items = json.loads(p.read_text(encoding="utf-8"))
+except Exception:
+    items = []
+if isinstance(items, list):
+    items = [x for x in items if str(x.get("id", "")) != tid]
+    p.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+PY
+    if [[ -f "$HIST_FILE" ]] && [[ "$(cat "$HIST_FILE")" == "[]" ]] && command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+      swaync-client -C >/dev/null 2>&1 || true
+    fi
+    get_list
+    ;;
+  *)
+    get_list
+    ;;
+esac

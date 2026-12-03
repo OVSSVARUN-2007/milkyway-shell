@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# quick-ctl — Reads and adjusts volume, mute, brightness, Bluetooth power, and Do Not Disturb for lockscreen quick controls.
+
+set -euo pipefail
+
+LOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+get_status() {
+  local vol=0 muted="false" bright=50 bt_on="false" bt_dev="" dnd="false" pprof="balanced" caff="false"
+
+  if command -v wpctl >/dev/null 2>&1; then
+    local vline
+    vline="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || true)"
+    if [[ "$vline" =~ ([0-9]+\.[0-9]+) ]]; then
+      vol="$(awk -v v="${BASH_REMATCH[1]}" 'BEGIN { printf "%d", int(v * 100 + 0.5) }')"
+    fi
+    [[ "$vline" == *"[MUTED]"* ]] && muted="true"
+  fi
+
+  if command -v brightnessctl >/dev/null 2>&1; then
+    local cur max
+    cur="$(brightnessctl get 2>/dev/null || echo 50)"
+    max="$(brightnessctl max 2>/dev/null || echo 100)"
+    if [[ "$max" -gt 0 ]] 2>/dev/null; then
+      bright=$(( (cur * 100 + max / 2) / max ))
+    fi
+  fi
+
+  if command -v bluetoothctl >/dev/null 2>&1; then
+    local bt_show
+    bt_show="$(bluetoothctl show 2>/dev/null || true)"
+    if grep -q "Powered: yes" <<<"$bt_show"; then
+      bt_on="true"
+      bt_dev="$(bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3- || true)"
+    fi
+  fi
+
+  if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+    [[ "$(swaync-client -D 2>/dev/null || echo false)" == "true" ]] && dnd="true"
+  fi
+
+  if command -v powerprofilesctl >/dev/null 2>&1; then
+    pprof="$(powerprofilesctl get 2>/dev/null || echo balanced)"
+  fi
+
+  if [[ -x "$LOCK_DIR/scripts/caffeine" ]] && [[ "$("$LOCK_DIR/scripts/caffeine" status 2>/dev/null || echo off)" == "on" ]]; then
+    caff="true"
+  fi
+
+  jq -cn \
+    --argjson vol "$vol" \
+    --argjson muted "$muted" \
+    --argjson brightness "$bright" \
+    --argjson btPowered "$bt_on" \
+    --arg btDevice "$bt_dev" \
+    --argjson dnd "$dnd" \
+    --arg powerProfile "$pprof" \
+    --argjson caffeine "$caff" \
+    '{vol:$vol,muted:$muted,brightness:$brightness,btPowered:$btPowered,btDevice:$btDevice,dnd:$dnd,powerProfile:$powerProfile,caffeine:$caffeine}'
+}
+
+cmd="${1:---status}"
+case "$cmd" in
+  --status)
+    get_status
+    ;;
+  --vol)
+    pct="${2:-50}"
+    [[ "$pct" -lt 0 ]] && pct=0
+    [[ "$pct" -gt 100 ]] && pct=100
+    command -v wpctl >/dev/null 2>&1 && wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ "${pct}%" >/dev/null 2>&1 || true
+    get_status
+    ;;
+  --mute-toggle)
+    command -v wpctl >/dev/null 2>&1 && wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 || true
+    get_status
+    ;;
+  --brightness)
+    pct="${2:-50}"
+    [[ "$pct" -lt 5 ]] && pct=5
+    [[ "$pct" -gt 100 ]] && pct=100
+    command -v brightnessctl >/dev/null 2>&1 && brightnessctl set "${pct}%" >/dev/null 2>&1 || true
+    get_status
+    ;;
+  --bt-toggle)
+    if command -v bluetoothctl >/dev/null 2>&1; then
+      if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
+        bluetoothctl power off >/dev/null 2>&1 || true
+      else
+        bluetoothctl power on >/dev/null 2>&1 || true
+      fi
+    fi
+    get_status
+    ;;
+  --dnd-toggle)
+    if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+      swaync-client -d >/dev/null 2>&1 || true
+    fi
+    get_status
+    ;;
+  --power-cycle)
+    if command -v powerprofilesctl >/dev/null 2>&1; then
+      cur="$(powerprofilesctl get 2>/dev/null || echo balanced)"
+      case "$cur" in
+        power-saver) next="balanced" ;;
+        balanced) next="performance" ;;
+        *) next="power-saver" ;;
+      esac
+      powerprofilesctl set "$next" >/dev/null 2>&1 || true
+    fi
+    get_status
+    ;;
+  --caffeine-toggle)
+    if [[ -x "$LOCK_DIR/scripts/caffeine" ]]; then
+      "$LOCK_DIR/scripts/caffeine" toggle >/dev/null 2>&1 || true
+    fi
+    get_status
+    ;;
+  *)
+    get_status
+    ;;
+esac

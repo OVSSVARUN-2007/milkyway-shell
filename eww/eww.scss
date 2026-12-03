@@ -77,6 +77,7 @@ window {
     border-color: $accent;
     color: $on-accent;
     box-shadow: none;
+    label { color: $on-accent; }
   }
 }
 
@@ -151,6 +152,7 @@ window {
     background: linear-gradient(135deg, $accent-alt, $accent);
     border-color: $border-active;
     color: $on-accent;
+    label { color: $on-accent; }
   }
 }
 
@@ -469,6 +471,7 @@ window {
     background: linear-gradient(135deg, $accent-alt, $accent);
     color: $on-accent;
     box-shadow: 0 0 10px $accent-glow;
+    label { color: $on-accent; }
   }
 }
 
@@ -563,6 +566,7 @@ window {
     background: linear-gradient(135deg, $accent-alt, $accent);
     color: $on-accent;
     box-shadow: 0 0 12px $accent-glow;
+    label { color: $on-accent; }
   }
 }
 

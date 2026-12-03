@@ -5,6 +5,8 @@ set -euo pipefail
 
 PACMAN_PKGS=(
   waybar
+  hyprlock
+  hypridle
   swaync
   rofi
   cava
@@ -39,6 +41,7 @@ PACMAN_PKGS=(
 AUR_PKGS=(
   eww
   wlogout
+  quickshell
 )
 
 echo "Installing official repository packages via pacman..."

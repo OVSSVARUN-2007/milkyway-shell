@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# fprint-check — Outputs true if fingerprint = true in config AND fprintd has enrolled fingers, else false.
+
+set -euo pipefail
+
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+# shellcheck source=lib.sh
+source "$LOCK_DIR/scripts/lib.sh"
+
+[[ "$(lock_cfg_get fingerprint true)" == "true" ]] || { printf 'false\n'; exit 0; }
+
+if command -v fprintd-list >/dev/null 2>&1; then
+  out="$(fprintd-list "$USER" 2>/dev/null || true)"
+  if grep -qE 'Fingerprints for user| - #' <<<"$out" && ! grep -q 'has no fingers enrolled' <<<"$out"; then
+    printf 'true\n'
+    exit 0
+  fi
+fi
+
+printf 'false\n'

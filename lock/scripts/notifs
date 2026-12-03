@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# notifs — Outputs swaync unread notification count and DND state as JSON (never exposes content while resting).
+
+set -euo pipefail
+
+count=0
+dnd="false"
+if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+  raw="$(swaync-client -c 2>/dev/null || true)"
+  [[ "$raw" =~ ^[0-9]+$ ]] && count="$raw"
+  [[ "$(swaync-client -D 2>/dev/null || echo false)" == "true" ]] && dnd="true"
+fi
+
+if [[ "$count" -eq 1 ]]; then
+  label="1 notification"
+else
+  label="${count} notifications"
+fi
+
+printf '{"count":%s,"dnd":%s,"text":"%s"}\n' "$count" "$dnd" "$label"

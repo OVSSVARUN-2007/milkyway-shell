@@ -14,18 +14,40 @@
         {notif_dnd ? "󰂛 DND On" : "󰂚 DND"})
       (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/notifications.sh --clear-all" "Clear All"))
 
-    (box :class "popup-divider")
+    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
+      (button :timeout "5s" :class "tab-btn ${notif_view == 'stacks' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/notifications.sh --view stacks" "Stacks")
+      (button :timeout "5s" :class "tab-btn ${notif_view == 'all' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/notifications.sh --view all" "All (${notif_count})"))
+
     (label :visible {notif_count == 0} :class "muted-text" :text "No recent notifications")
-    (scroll :visible {notif_count > 0} :vscroll true :hscroll false :height 240
+    (scroll :visible {notif_count > 0 && notif_view == "stacks"} :vscroll true :hscroll false :height 240
       (box :orientation "v" :spacing 6
         (for s in notif_stacks_json
           (box :class "notif-item" :orientation "h" :space-evenly false :spacing 8
-            (box :orientation "v" :hexpand true :space-evenly false :spacing 2
-              (box :orientation "h" :space-evenly false :spacing 6
-                (label :class "accent-text" :halign "start" :limit-width 20 :text {s.app})
-                (label :visible {s.count > 1} :class "stack-badge" :text "${s.count}")
-                (label :class "muted-text" :hexpand true :halign "end" :text {s.time}))
-              (label :class "notif-summary" :halign "start" :limit-width 34 :text {s.summary})
-              (label :visible {s.body != ""} :class "notif-body" :halign "start" :limit-width 40 :text {s.body}))
-            (button :timeout "5s" :class "icon-btn"
-              :onclick "~/.config/eww/scripts/notifications.sh --dismiss-app '${s.app}'" "󰅖")))))))
+            (button :timeout "5s" :hexpand true
+              :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${s.app}'"
+              (box :orientation "v" :hexpand true :space-evenly false :spacing 2
+                (box :orientation "h" :space-evenly false :spacing 6
+                  (label :class "accent-text" :halign "start" :limit-width 20 :text {s.app})
+                  (label :visible {s.count > 1} :class "stack-badge" :text "${s.count}")
+                  (label :class "muted-text" :hexpand true :halign "end" :text {s.time}))
+                (label :class "notif-summary" :halign "start" :limit-width 34 :text {s.summary})
+                (label :visible {s.body != ""} :class "notif-body" :halign "start" :limit-width 40 :text {s.body})))
+            (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss app stack"
+              :onclick "~/.config/eww/scripts/notifications.sh --dismiss-app '${s.app}'" "󰅖")))))
+
+    (scroll :visible {notif_count > 0 && notif_view != "stacks"} :vscroll true :hscroll false :height 240
+      (box :orientation "v" :spacing 6
+        (for n in notif_list_json
+          (box :class "notif-item" :orientation "h" :space-evenly false :spacing 8
+            (button :timeout "5s" :hexpand true
+              :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${n.app}'"
+              (box :orientation "v" :hexpand true :space-evenly false :spacing 2
+                (box :orientation "h" :space-evenly false :spacing 6
+                  (label :class "accent-text" :halign "start" :limit-width 20 :text {n.app})
+                  (label :class "muted-text" :hexpand true :halign "end" :text {n.time}))
+                (label :class "notif-summary" :halign "start" :limit-width 34 :text {n.summary})
+                (label :visible {n.body != ""} :class "notif-body" :halign "start" :limit-width 40 :text {n.body})))
+            (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss"
+              :onclick "~/.config/eww/scripts/notifications.sh --dismiss '${n.id}'" "󰅖")))))))

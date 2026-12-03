@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# cava-bars — Streams normalized cava raw bars (6 bars 0..7) for the Blue theme media pill while playing.
+
+set -euo pipefail
+
+command -v cava >/dev/null 2>&1 || exit 0
+
+CONF="/tmp/lock-cava-bars.conf"
+cat > "$CONF" <<'EOF'
+[general]
+framerate = 24
+bars = 6
+sensitivity = 140
+
+[input]
+method = pulse
+source = auto
+
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 7
+bar_delimiter = 59
+frame_delimiter = 10
+
+[smoothing]
+monstercat = 1.5
+waves = 1
+noise_reduction = 84
+EOF
+
+exec cava -p "$CONF" 2>/dev/null

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# battery — Reads sysfs battery percentage and charging status as JSON.
+
+set -euo pipefail
+
+if [[ "${LOCK_PREVIEW_LOW_BAT:-0}" == "1" ]]; then
+  printf '{"present":true,"percent":12,"charging":false,"low":true,"icon":"󰁺","text":"12%%"}\n'
+  exit 0
+fi
+
+BAT_DIR="$(find /sys/class/power_supply -maxdepth 1 -name 'BAT*' 2>/dev/null | sort | head -n1 || true)"
+if [[ -z "$BAT_DIR" ]]; then
+  printf '{"present":false,"percent":100,"charging":false,"low":false,"icon":"󰁹","text":""}\n'
+  exit 0
+fi
+
+pct="$(<"$BAT_DIR/capacity")"
+status="$(<"$BAT_DIR/status")"
+
+ac_online=0
+for psy in /sys/class/power_supply/*; do
+  [[ "$(basename "$psy")" == BAT* ]] && continue
+  if [[ -f "$psy/online" && "$(<"$psy/online")" == "1" ]]; then
+    ac_online=1
+    break
+  fi
+done
+
+charging="false"
+[[ "$status" == "Charging" || "$ac_online" -eq 1 ]] && charging="true"
+low="false"
+(( pct <= 20 )) && [[ "$charging" == "false" ]] && low="true"
+
+if [[ "$charging" == "true" ]]; then
+  icon="󰂄"
+elif (( pct >= 90 )); then icon="󰁹"
+elif (( pct >= 75 )); then icon="󰂀"
+elif (( pct >= 55 )); then icon="󰁾"
+elif (( pct >= 35 )); then icon="󰁼"
+elif (( pct >= 15 )); then icon="󰁺"
+else icon="󰂃"
+fi
+
+BAT_LABEL="${pct}%"
+if [[ "$charging" == "true" ]]; then
+  if (( pct >= 99 )); then
+    BAT_LABEL="Full · AC"
+  else
+    BAT_LABEL="${pct}% · AC"
+  fi
+fi
+
+printf '{"present":true,"percent":%d,"charging":%s,"low":%s,"icon":"%s","text":"%s"}\n' \
+  "$pct" "$charging" "$low" "$icon" "$BAT_LABEL"

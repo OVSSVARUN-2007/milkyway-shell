@@ -22,6 +22,12 @@
       (label :class "row-label" :hexpand true :halign "start" :text wifi_ssid)
       (label :class "muted-text" :text "${wifi_signal}%"))
 
+    (box :visible {eth_connected || wifi_connected} :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+      (label :class "muted-text" :hexpand true :halign "start" :text "↓ ${net_rx}  ·  ↑ ${net_tx}")
+      (button :timeout "5s" :visible vpn_available :class "pill-btn ${vpn_active ? 'primary' : ''}"
+        :onclick "~/.config/eww/scripts/network.sh --toggle-vpn"
+        {vpn_active ? "󰒃 ${vpn_name}" : "󰦞 ${vpn_name}"}))
+
     ;; Inline password prompt for new secured networks
     (box :visible {wifi_prompt_ssid != ""} :class "tool-drawer" :orientation "v" :space-evenly false :spacing 6
       (label :class "section-label" :halign "start" :text "Password for ${wifi_prompt_ssid}")

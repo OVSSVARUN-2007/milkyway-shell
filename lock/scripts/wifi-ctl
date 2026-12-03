@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# wifi-ctl — Lists, toggles, connects, and disconnects Wi-Fi networks via nmcli for the lockscreen Wi-Fi panel.
+
+set -euo pipefail
+
+if ! command -v nmcli >/dev/null 2>&1; then
+  printf '{"ok":false,"radio":false,"message":"nmcli not installed","networks":[]}\n'
+  exit 0
+fi
+
+list_networks() {
+  local rescan="${1:-no}"
+  local radio
+  radio="$(nmcli radio wifi 2>/dev/null || echo "disabled")"
+  if [[ "$radio" != "enabled" ]]; then
+    printf '{"radio":false,"activeSsid":"","networks":[]}\n'
+    return 0
+  fi
+
+  local saved_raw scan_raw
+  saved_raw="$(nmcli -t -f NAME,TYPE connection show 2>/dev/null | awk -F: '$2=="802-11-wireless"{print $1}' || true)"
+  if [[ "$rescan" == "yes" ]]; then
+    scan_raw="$(nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null || true)"
+  else
+    scan_raw="$(nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan no 2>/dev/null || true)"
+    if [[ -z "$scan_raw" ]]; then
+      scan_raw="$(nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null || true)"
+    fi
+  fi
+
+  python3 - "$saved_raw" "$scan_raw" <<'PY'
+import json, sys
+
+saved = {line for line in sys.argv[1].splitlines() if line}
+rows = [line for line in sys.argv[2].splitlines() if line.strip()]
+
+def split_nmcli_escaped(row: str):
+    parts, buf, esc = [], [], False
+    for ch in row:
+        if esc:
+            buf.append(ch)
+            esc = False
+        elif ch == "\\":
+            esc = True
+        elif ch == ":":
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf))
+    return parts
+
+def sig_icon(sig: int) -> str:
+    if sig >= 75: return "󰤨"
+    if sig >= 50: return "󰤥"
+    if sig >= 25: return "󰤢"
+    return "󰤟"
+
+by_ssid = {}
+active_ssid = ""
+for r in rows:
+    p = split_nmcli_escaped(r)
+    if len(p) < 4:
+        continue
+    in_use = (p[0].strip() == "*")
+    ssid = p[1].strip()
+    if not ssid:
+        continue
+    try:
+        sig = int(p[2].strip() or "0")
+    except ValueError:
+        sig = 0
+    sec = ":".join(p[3:]).strip()
+    is_sec = bool(sec and sec != "--")
+    if in_use:
+        active_ssid = ssid
+    prev = by_ssid.get(ssid)
+    if prev is None or in_use or (not prev["active"] and sig > prev["signal"]):
+        by_ssid[ssid] = {
+            "ssid": ssid,
+            "signal": sig,
+            "security": "" if sec == "--" else sec,
+            "secured": is_sec,
+            "active": in_use,
+            "saved": ssid in saved,
+            "icon": sig_icon(sig),
+        }
+
+nets = sorted(by_ssid.values(), key=lambda x: (not x["active"], not x["saved"], -x["signal"], x["ssid"].lower()))
+print(json.dumps({"radio": True, "activeSsid": active_ssid, "networks": nets[:18]}))
+PY
+}
+
+cmd="${1:---list}"
+case "$cmd" in
+  --list)
+    rescan="no"
+    [[ "${2:-}" == "--rescan" ]] && rescan="yes"
+    list_networks "$rescan"
+    ;;
+  --radio)
+    state="${2:-on}"
+    if nmcli radio wifi "$state" >/dev/null 2>&1; then
+      if [[ "$state" == "on" ]]; then
+        sleep 0.6
+      fi
+      jq -cn --arg msg "Wi-Fi turned $state" '{ok:true,message:$msg}'
+    else
+      jq -cn '{ok:false,message:"Failed to change Wi-Fi radio"}'
+    fi
+    ;;
+  --connect)
+    ssid="${2:-}"
+    pwd="${3:-}"
+    if [[ -z "$ssid" ]]; then
+      printf '{"ok":false,"message":"Missing SSID"}\n'
+      exit 0
+    fi
+    out=""
+    if [[ -n "$pwd" ]]; then
+      if out="$(nmcli -w 18 device wifi connect "$ssid" password "$pwd" 2>&1)"; then
+        jq -cn --arg ssid "$ssid" '{ok:true,message:("Connected to " + $ssid)}'
+      else
+        msg="$(tail -n 1 <<<"$out" | sed 's/^Error: //')"
+        jq -cn --arg msg "${msg:-Connection failed}" '{ok:false,message:$msg}'
+      fi
+    elif nmcli -t -f NAME,TYPE connection show 2>/dev/null | grep -Fqx "${ssid}:802-11-wireless"; then
+      if out="$(nmcli -w 18 connection up id "$ssid" 2>&1)"; then
+        jq -cn --arg ssid "$ssid" '{ok:true,message:("Connected to " + $ssid)}'
+      else
+        msg="$(tail -n 1 <<<"$out" | sed 's/^Error: //')"
+        jq -cn --arg msg "${msg:-Connection failed}" '{ok:false,message:$msg}'
+      fi
+    else
+      if out="$(nmcli -w 18 device wifi connect "$ssid" 2>&1)"; then
+        jq -cn --arg ssid "$ssid" '{ok:true,message:("Connected to " + $ssid)}'
+      else
+        msg="$(tail -n 1 <<<"$out" | sed 's/^Error: //')"
+        jq -cn --arg msg "${msg:-Connection failed}" '{ok:false,message:$msg}'
+      fi
+    fi
+    ;;
+  --disconnect)
+    ssid="${2:-}"
+    if [[ -n "$ssid" ]] && nmcli connection down id "$ssid" >/dev/null 2>&1; then
+      jq -cn --arg ssid "$ssid" '{ok:true,message:("Disconnected " + $ssid)}'
+    else
+      printf '{"ok":false,"message":"Disconnect failed"}\n'
+    fi
+    ;;
+  *)
+    printf '{"ok":false,"message":"Unknown command"}\n'
+    ;;
+esac

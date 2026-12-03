@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# next-event — Emits privacy-safe time-only countdown for the next event within 2 hours (never exposes titles).
+
+set -euo pipefail
+
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/cal-events-cache.json"
+LOCAL="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/local-events.json"
+
+python3 - "$CACHE" "$LOCAL" <<'PY'
+import datetime, json, sys, time
+from pathlib import Path
+
+cache_p, local_p = Path(sys.argv[1]), Path(sys.argv[2])
+now_ts = time.time()
+best_ts = None
+
+try:
+    c = json.loads(cache_p.read_text(encoding="utf-8"))
+    nts = int(c.get("next_ts") or 0)
+    if now_ts - 60 <= nts <= now_ts + 7200:
+        best_ts = nts
+except Exception:
+    pass
+
+try:
+    items = json.loads(local_p.read_text(encoding="utf-8"))
+    tz = datetime.datetime.now().astimezone().tzinfo
+    for it in items if isinstance(items, list) else []:
+        ds, ts = str(it.get("date", "")), str(it.get("time", ""))
+        if not (ds and ts):
+            continue
+        dt = datetime.datetime.combine(datetime.date.fromisoformat(ds), datetime.time(*map(int, ts.split(":"))), tzinfo=tz)
+        u = dt.timestamp()
+        if now_ts - 60 <= u <= now_ts + 7200 and (best_ts is None or u < best_ts):
+            best_ts = int(u)
+except Exception:
+    pass
+
+if best_ts is None:
+    print('{"active":false,"text":""}')
+else:
+    mins = max(0, int((best_ts - now_ts + 59) // 60))
+    txt = "Event now" if mins <= 1 else (f"Event in {mins}m" if mins < 60 else f"Event in {mins // 60}h {mins % 60}m")
+    print(json.dumps({"active": True, "text": txt}))
+PY

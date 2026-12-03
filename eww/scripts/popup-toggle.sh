@@ -225,7 +225,9 @@ refresh_popup_data "$TARGET"
 echo "$TARGET" > "$ACTIVE_POPUP_FILE"
 
 has_eww || exit 0
-eww update popup_x="$WIN_X" popup_arrow_x="$ARROW_X" active_popup="$TARGET" >/dev/null 2>&1 || true
+POP_STYLE="glass"
+[[ -f "$STATE_DIR/popup-style" ]] && POP_STYLE="$(<"$STATE_DIR/popup-style")"
+eww update popup_x="$WIN_X" popup_arrow_x="$ARROW_X" active_popup="$TARGET" popup_style="$POP_STYLE" >/dev/null 2>&1 || true
 
 if [[ -n "$MON_NAME" ]]; then
   eww open "$TARGET" --screen "$MON_NAME" --pos "${WIN_X}x12" >/dev/null 2>&1 || true

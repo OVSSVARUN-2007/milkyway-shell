@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# lock.sh — Single entry point for the Quickshell WlSessionLock (or --preview safe window) lockscreen.
+
+set -euo pipefail
+
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+EWW_POPUP_CTL="${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/popup-toggle.sh"
+# shellcheck source=scripts/lib.sh
+source "$LOCK_DIR/scripts/lib.sh"
+
+PREVIEW=0
+for arg in "$@"; do
+  case "$arg" in
+    --preview) PREVIEW=1 ;;
+  esac
+done
+
+LOCAL_QS="$HOME/.local/bin/quickshell"
+if [[ -x "$LOCAL_QS" ]]; then
+  export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+  export QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+  QS_BIN="$LOCAL_QS"
+else
+  QS_BIN="quickshell"
+fi
+
+BACKEND="$(lock_cfg_get backend quickshell)"
+
+# Avoid spawning duplicate lock instances
+if [[ "$PREVIEW" -eq 0 ]]; then
+  if [[ "$BACKEND" == "hyprlock" ]]; then
+    pgrep -x hyprlock >/dev/null 2>&1 && exit 0
+  else
+    pgrep -xf "$QS_BIN -p $LOCK_DIR/shell.qml" >/dev/null 2>&1 && exit 0
+  fi
+fi
+
+# Close overlays so keyboard/pointer focus transfers immediately to the lock surface
+pkill -x wlogout >/dev/null 2>&1 || true
+pkill -x rofi >/dev/null 2>&1 || true
+if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+  swaync-client -cp >/dev/null 2>&1 || true
+fi
+
+if [[ -x "$EWW_POPUP_CTL" ]]; then
+  "$EWW_POPUP_CTL" --close-all >/dev/null 2>&1 || true
+elif command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+  eww close-all >/dev/null 2>&1 || true
+fi
+
+THEME_CUR="$(lock_cfg_get theme purple)"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/lock"
+mkdir -p "$CACHE_DIR"
+BG_CACHE="$CACHE_DIR/bg-$THEME_CUR.png"
+if [[ -f "$BG_CACHE" ]]; then
+  "$LOCK_DIR/scripts/blur-background" >/dev/null 2>&1 &
+else
+  "$LOCK_DIR/scripts/blur-background" >/dev/null || true
+fi
+
+if [[ "$PREVIEW" -eq 0 ]]; then
+  printf '%s launching lock backend=%s theme=%s\n' "$(date -Is)" "$BACKEND" "$THEME_CUR" >> "$CACHE_DIR/lock.log"
+fi
+
+if [[ "$PREVIEW" -eq 1 ]]; then
+  export LOCK_PREVIEW=1
+  exec "$QS_BIN" -p "$LOCK_DIR/shell.qml"
+elif [[ "$BACKEND" == "hyprlock" ]]; then
+  "$LOCK_DIR/scripts/render-hyprlock" >/dev/null || true
+  exec hyprlock --immediate-render
+else
+  unset LOCK_PREVIEW || true
+  exec "$QS_BIN" -p "$LOCK_DIR/shell.qml"
+fi
