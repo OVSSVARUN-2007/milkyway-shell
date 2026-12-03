@@ -1,0 +1,74 @@
+name: Lint & Portability Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Bash syntax check
+        run: |
+          set -euo pipefail
+          mapfile -t scripts < <(find . -type f -name '*.sh' ! -path './.git/*' | sort)
+          echo "Checking ${#scripts[@]} shell scripts..."
+          for s in "${scripts[@]}"; do
+            bash -n "$s"
+          done
+
+      - name: Python syntax check
+        run: |
+          set -euo pipefail
+          mapfile -t pyfiles < <(find . -type f -name '*.py' ! -path './.git/*' | sort)
+          echo "Checking ${#pyfiles[@]} Python files..."
+          python3 -m py_compile "${pyfiles[@]}"
+
+      - name: Validate JSON and JSONC files
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, sys
+
+          root = pathlib.Path(".")
+          errors = 0
+
+          for p in sorted(root.rglob("*.json")):
+              if ".git" in p.parts:
+                  continue
+              try:
+                  json.loads(p.read_text(encoding="utf-8"))
+                  print(f"OK JSON:  {p}")
+              except Exception as exc:
+                  print(f"BAD JSON: {p}: {exc}", file=sys.stderr)
+                  errors += 1
+
+          # Strip // single-line comments and /* */ block comments outside strings for JSONC
+          token_re = re.compile(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', re.DOTALL)
+          for p in sorted(root.rglob("*.jsonc")):
+              if ".git" in p.parts:
+                  continue
+              raw = p.read_text(encoding="utf-8")
+              cleaned = token_re.sub(lambda m: m.group(1) or "", raw)
+              # Remove trailing commas before } or ]
+              cleaned = re.sub(r",(\s*[}\]])", r"\1", cleaned)
+              try:
+                  json.loads(cleaned)
+                  print(f"OK JSONC: {p}")
+              except Exception as exc:
+                  print(f"BAD JSONC: {p}: {exc}", file=sys.stderr)
+                  errors += 1
+
+          sys.exit(1 if errors else 0)
+          PY
+
+      - name: Check for hardcoded user paths
+        run: |
+          if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' \
+            --exclude-dir=.git --exclude='lint.yml' .; then
+            echo "Found hardcoded personal home path in repository files!" >&2
+            exit 1
+          fi
+          echo "No hardcoded user paths found."

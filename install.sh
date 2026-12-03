@@ -42,6 +42,8 @@ for pair in \
   "eww:$CFG_DIR/eww" \
   "lock:$CFG_DIR/lock" \
   "rofi:$CFG_DIR/rofi" \
+  "wlogout:$CFG_DIR/wlogout" \
+  "swaync:$CFG_DIR/swaync" \
   "hypr/waybar-eww.conf:$CFG_DIR/hypr/waybar-eww.conf"; do
   src="$REPO_DIR/${pair%%:*}"
   dst="${pair##*:}"
