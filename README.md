@@ -1,138 +1,228 @@
+<div align="center">
+
 # waybar-arch-V
 
-A modular, ultra-low-RAM **Waybar + eww** desktop shell for **Arch Linux + Hyprland**, built around event-driven Python/Bash helpers, 7 decoupled bar layouts, 7 color palettes (+ dynamic wallpaper extraction), frosted glass popups, Live Activities, a synced Calendar + Tasks hub, and clean systemd user services.
+**A modular, ultra-low-RAM Desktop Shell & Unified Lock Screen for Arch Linux + Hyprland**
 
-Works out of the box on both **laptops** (battery, charging Live Activity, backlight controls, power profiles, Bluetooth, Wi-Fi) and **desktops** (battery/backlight indicators gracefully stay inactive when hardware is absent).
+[![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&logo=arch-linux&logoColor=white)](https://archlinux.org/)
+[![Hyprland](https://img.shields.io/badge/Hyprland-58E1FF?style=for-the-badge&logo=wayland&logoColor=black)](https://hyprland.org/)
+[![Waybar](https://img.shields.io/badge/Waybar-Status_Bar-7AA2F7?style=for-the-badge)](https://github.com/Alexays/Waybar)
+[![Eww](https://img.shields.io/badge/Eww-0.5.0_Widgets-CBA6F7?style=for-the-badge)](https://github.com/elkowar/eww)
+[![Quickshell](https://img.shields.io/badge/Quickshell-Lock_Screen-F5C2E7?style=for-the-badge)](https://quickshell.outfoxxed.me/)
 
----
+*Event-driven **Waybar + Eww + Quickshell + Rofi** desktop environment built for speed, tiny idle RAM footprint, decoupled theming, synced calendars & tasks, and zero-effort portability across laptops and desktops.*
 
-## Key Features
+[Quick Start](#installation) · [Bar Layouts & Palettes](#themes--customization) · [Interactive Widgets](#popups--widgets-overview) · [Lock Screen](#unified-lock-screen) · [Architecture](#architecture--low-ram-design) · [Version History](#version-history-v1--present)
 
-- **9 Switchable Bar Layouts × 12 Color Palettes + Dropdown Surface Toggle:** Mix any bar geometry (`glassmorphism`, `liquid-glass`, `floating-islands`, `neumorphism`, `cyberpunk-neon`, `minimal-flat`, `minimal-solid`, `split-pills`, `dock-center`) with any palette (`style-default`, `minimal-dark`, `catppuccin`, `rose-pine`, `tokyo-night`, `dracula`, `everforest`, `kanagawa`, `nord`, `gruvbox`, `obsidian`, `synthwave`) or `--wallpaper` dynamic colors, plus toggle **Dropdown Style** between `Frosted Glass` and matte `Normal Minimal` (`--popup-style glass|minimal`).
-- **Separated Date & Clock Controls:** Clicking the **Date** opens **Calendar & Tasks** (`Month` | `Agenda & Sync` | `Tasks`); clicking the **Time** opens **Clock Tools** (`Timer`, `Alarm`, `Stopwatch` with laps, `Pomodoro`, `12h/24h` toggle).
-- **Live Activities Pill:** Dynamically surfaces active Screen Recording (`wf-recorder`), running `Timer` / `Pomodoro` / `Stopwatch`, Microphone privacy indicator (`󰍬 Mic`), or AC/Battery charging state—and routes clicks directly to the matching popup (`Battery`, `Clock`, or stop recording).
-- **MPRIS Media Player & 1s Scroller:** Background player prioritization (`followed-player` → active `Playing` → `Paused`), live second-by-second track marquee & seek slider (`media_popup`, `dynamic_island`, `standby_overlay`), dynamic album-art accent tinting, 24–30 FPS Cava audio bars, and synced lyrics (`lyrics.py`).
-- **Multi-Source Calendar, Holidays & Synced Tasks:** Clickable month grid with gold holiday markers, built-in **Multi-Country (`IN`, `US`, `UK`, `CA`, `AU`, `DE`, `JP`, `SG`, + any ISO code) & Telugu Regional Holidays**, `https://` / `webcal://` / local `.ics` sync with `RRULE` support, `khal`/`gcalcli` fallback, and shared persistent **Tasks** across Calendar and Control Center.
-- **Unified Quickshell + Hyprlock Lock Screen:** Palette-synced (`theme = waybar` across all 12 palettes + `--wallpaper`), notification privacy masking (`Private`/`Preview`), interactive quick controls (Volume & Brightness sliders, Bluetooth, DND, Power Profile cycle, Caffeine), Wi-Fi selector, and configurable idle/suspend timers from **Shell Settings → `Lock`**.
-- **Actionable Notifications & Network Telemetry:** `Stacks` / `All` notification views with per-item dismiss & click-to-focus app window; Network popup with live `↓/↑` interface throughput, inline Wi-Fi passphrase prompt, and VPN / Tailscale toggle; `rofi` launcher with visible rounded scrollbar.
-- **Control Center Bento & Productivity Hub:** Quick toggles for Wi-Fi, Bluetooth, DND, Night Light (`hyprsunset`), Awake/Caffeine (`systemd-inhibit` + bar `idle_inhibitor`), Focus Profiles (`Work`, `Deep`, `Gaming`), Color Picker (`hyprpicker`), Screenshot/Recording (`Capture`), Window Overview, Clipboard History (`wl-paste` + `rofi`), and 1 Hz System Performance sparklines (`sysperf.sh`).
-- **Ultra-Low-RAM Architecture:** Event-driven `RTMIN` signal modules (`interval: once`), `PYTHONDONTWRITEBYTECODE=1` / `PYTHONOPTIMIZE=1`, and lazy Cava/SVG sparklines that only stream while playing or viewing telemetry.
-- **Hyprland-Scoped Services:** Every systemd user unit uses `ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE`, so other compositors/desktop sessions on the same machine remain completely untouched.
+</div>
 
 ---
 
-## Version History (v1 → Present)
+## Highlights
 
-| Version | Highlights |
-| --- | --- |
-| **v1 — Dual-Theme Foundation** (`5f0ed9a`) | Initial **Waybar + eww** shell with two themes (`floating-purple` & `flat-blue`), Dynamic Island media pill, core hardware popups, and wallpaper color hooks. |
-| **v2 — Black Glassmorphism & Monitor Polish** (`4838deb`–`0f8bd7f`) | Unified bar media pill, monitor-aware popup positioning (`hyprctl` cursor/monitor math), `:focusable` popups, Obsidian glass styling, live Bluetooth scanning, and frosted blur layer rules. |
-| **v3 — Live Telemetry & Clock Tools** (`462ad23`) | 1 Hz CPU/RAM SVG sparkline charts (`sysperf`), full `Clock` daemon (`Timer`, `Alarm`, `Stopwatch` + laps, `Pomodoro`), Caffeine (`systemd-inhibit`), color picker, and clickable Styles popup. |
-| **v4 — Water Glass, Calendar & Tasks** (`7f06c58`) | Liquid Water Glass surfaces, Google Calendar `.ics` / `khal` / `gcalcli` 7-day integration, Focus Mode, Quick Tasks checklist, and `wl-paste` Clipboard History. |
-| **v4.1 — Decoupled Layouts & App Mixer** (`b48ea03`) | Split **7 Bar Layouts** from **7 Color Palettes**, Liquid Glass Dynamic Island (`24–30 FPS` Cava), PipeWire per-app audio mixer, `Capture`, `Overview`, and `Settings` popups. |
-| **v5 — Live Activities, Bento & StandBy** (`e2897c1`–`cf331fc`) | iOS-style Live Activity center pill, Control Center Bento (`Quick Settings`), grouped Notification Center (`notif-watcher.py`), Focus Profiles (`Work`/`Deep`/`Gaming`), `StandBy` desk dashboard, and `rofi` Spotlight launcher. |
-| **Present — Unified v5 Desktop + Lock + Holidays** (`current`) | Separated Date & Clock modules; fixed Live Activity click routing; **9 Bar Layouts × 12 Palettes + `Frosted Glass`/`Normal Minimal` dropdowns**; built-in Multi-Country & Telugu Holidays; `Stacks`/`All` focusable Notifications; Network live throughput + VPN/Tailscale toggle; expanded **Settings** (`General` \| `Lock` \| `Keybinds`); bundled Quickshell/Hyprlock **Lock Screen** synced to Waybar palettes + notification privacy + power/caffeine quick controls; `rofi` scrollbar; one-command `./install.sh`. |
+- **9 Switchable Bar Layouts × 12 Color Palettes + Surface Toggle:** Mix any bar geometry (`minimal-flat`, `minimal-solid`, `split-pills`, `floating-islands`, `glassmorphism`, `liquid-glass`, `neumorphism`, `cyberpunk-neon`, `dock-center`) with any palette preset, live `--wallpaper` accent extraction, and **Frosted Glass** or matte **Normal Minimal** dropdown surfaces (`--popup-style glass|minimal`) — automatically synced to the Lock Screen (`theme = waybar`).
+- **Separated Date & Clock Controls:** Clicking the **Date** pill opens **Calendar & Tasks** (`Month` | `Agenda & Sync` | `Tasks`); clicking the **Time** pill opens **Clock Tools** (`Timer`, `Alarm`, `Stopwatch` with laps, `Pomodoro`, `12h/24h` toggle).
+- **Multi-Country Holidays, Telugu Festivals & `.ics` Sync:** Clickable calendar grid with amber holiday indicators, built-in **India (`IN`), US, UK, CA, AU, DE, JP, SG** (+ any 2-letter ISO code via `date.nager.at`), **Telugu & AP/Telangana regional festivals**, `https://` / `webcal://` / local `.ics` parsing with `RRULE` & `EXDATE`, `khal` / `gcalcli` fallback, and bidirectional **Tasks** synced across Calendar and Control Center.
+- **Unified Quickshell + Hyprlock Lock Screen:** `WlSessionLock` primary UI with `hyprlock` fallback, matching Waybar palettes + wallpaper blur cache, interactive Volume & Brightness sliders, Bluetooth, DND, Power Profile cycling (`powerprofilesctl`), Awake/Caffeine toggle, Wi-Fi switcher, **Notification Privacy Mode** (`Private` hiding bodies / `Preview`), and graphical settings under **Settings → `Lock`**.
+- **Actionable Notification Center & Network Telemetry:** App-grouped **Stacks** & chronological **All** views with click-to-focus window (`hyprctl`), per-item dismiss, and DND (`swaync`). Network popup includes live `↓/↑` interface throughput, Wi-Fi password prompts, and VPN / Tailscale toggle.
+- **MPRIS Media Hub & Live Activities:** Dynamic player priority (`followed` → `Playing` → `Paused`), 1s progress marquee, album-art accent extraction, 24–30 FPS Cava bars, synced lyrics (`lyrics.py`), and a smart **Live Activity** pill surfacing active screen recording, timers, mic usage, or charging status.
+- **Ultra-Low-RAM & Hyprland-Scoped Design:** Waybar modules use `interval: once` + `RTMIN` signals (`7–12`), Python daemons run with `PYTHONDONTWRITEBYTECODE=1` / `PYTHONOPTIMIZE=1`, animations pause when idle, and every systemd unit uses `ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE` so non-Hyprland sessions stay untouched.
 
 ---
 
-## Installation on Any Arch Linux + Hyprland Laptop or Desktop
+## Installation
 
-### 1. Clone from GitHub
+### 1. Clone the Repository
+
 ```bash
 git clone https://github.com/OVSSVARUN-2007/waybar-arch-V.git ~/Desktop/Projects/waybar-arch
 cd ~/Desktop/Projects/waybar-arch
 ```
-*(You can clone into any directory you prefer—adjust paths in Step 3 below accordingly.)*
 
-### 2. Install Packages & Link Shell Files (One Command)
+### 2. Run the Installer
+
 ```bash
 chmod +x ./install.sh ./install-deps.sh
 ./install.sh --with-deps
 ```
-*(Already have packages installed? Run `./install.sh` directly to back up existing configs, link `waybar`, `eww`, `lock`, `rofi`, `hypr/waybar-eww.conf`, `systemd/user` units, initialize `~/.config/waybar-shell/config.json`, and enable `waybar-shell.target`.)*
+
+`install.sh` automatically handles:
+- Installing official Arch (`pacman`) and AUR (`yay`/`paru`) dependencies when `--with-deps` is passed.
+- Backing up existing unlinked directories in `~/.config/` with a timestamp (`*.bak-YYYYMMDD-HHMMSS`).
+- Symlinking `waybar`, `eww`, `lock`, `rofi`, `hypr/waybar-eww.conf`, and `systemd/user/*`.
+- Creating default `~/.config/waybar-shell/config.json`, generating active theme/lock files, and enabling `waybar-shell.target`.
+
+> Already have dependencies installed? Run `./install.sh` without `--with-deps`.
 
 <details>
-<summary>View package list installed by <code>install-deps.sh</code> and manual symlink steps</summary>
+<summary>View packages installed by <code>install-deps.sh</code> and manual symlink steps</summary>
 
-- **Official Arch repos (`pacman`):**
+- **Official Arch repositories (`pacman`):**
   `waybar`, `hyprlock`, `hypridle`, `swaync`, `rofi`, `cava`, `playerctl`, `brightnessctl`, `grim`, `slurp`, `wf-recorder`, `hyprsunset`, `networkmanager`, `bluez`, `bluez-utils`, `power-profiles-daemon`, `matugen`, `python-pillow`, `imagemagick`, `jq`, `socat`, `curl`, `bc`, `pamixer`, `libpulse`, `pipewire-pulse`, `wireplumber`, `inotify-tools`, `wl-clipboard`, `inter-font`, `ttf-jetbrains-mono-nerd`, `khal`
-- **AUR (`yay` / `paru`):**
+- **AUR (`yay` or `paru`):**
   `eww`, `wlogout`, `quickshell`
+
+Manual linking (if you prefer not to run `install.sh`):
+```bash
+REPO="$HOME/Desktop/Projects/waybar-arch"
+mkdir -p ~/.config/hypr ~/.config/systemd/user
+ln -sfn "$REPO/waybar" ~/.config/waybar
+ln -sfn "$REPO/eww" ~/.config/eww
+ln -sfn "$REPO/lock" ~/.config/lock
+ln -sfn "$REPO/rofi" ~/.config/rofi
+ln -sfn "$REPO/hypr/waybar-eww.conf" ~/.config/hypr/waybar-eww.conf
+ln -sfn "$REPO"/systemd/user/* ~/.config/systemd/user/
+```
+
 </details>
 
-### 4. Wire into Hyprland
-Add `waybar-eww.conf` to your Hyprland config (and make sure you do **not** have a duplicate `exec-once = waybar` or `mako` competing with `swaync`):
+### 3. Wire into Hyprland
 
-- **Standard `hyprland.conf` (`~/.config/hypr/hyprland.conf`):**
+Make sure there is no duplicate `exec-once = waybar` or competing notification daemon (`mako`/`dunst`) alongside `swaync`:
+
+- **Standard config (`~/.config/hypr/hyprland.conf`):**
+  `install.sh` appends this line automatically if `waybar-eww.conf` isn't already sourced:
   ```ini
   source = ~/.config/hypr/waybar-eww.conf
   ```
-- **Lua-configured Hyprland (`~/.config/hypr/hyprland.lua`):**
-  Inside `hl.on("hyprland.start", function () ... end)`, start `swaync` and `~/.config/waybar/scripts/start-shell.sh`, and keep the `hl.layer_rule` entries matching `^(waybar|eww-popup|eww-island)$`.
+- **Lua config (`~/.config/hypr/hyprland.lua`):**
+  Start `swaync` and `~/.config/waybar/scripts/start-shell.sh` on startup, keep blur/popin rules for `^(waybar|eww-popup|eww-island)$`, and bind `Escape` (non-consuming) to `~/.config/eww/scripts/popup-toggle.sh --escape`.
 
-### 5. Pick Default Bar Style, Enable Services & Launch
+### 4. Set Style & Start Services
+
 ```bash
-# Set default bar style & color palette (change anytime via GUI or CLI)
-"$HOME/.config/waybar/switch-theme.sh" floating-islands --palette style-default --fixed
+# Pick any bar layout + palette + dropdown surface (or change anytime via Control Center -> Styles)
+~/.config/waybar/switch-theme.sh minimal-flat --palette catppuccin --popup-style minimal --fixed
 
-# Enable systemd user units and start immediately
+# Reload & start systemd user services
 systemctl --user daemon-reload
 systemctl --user enable --now waybar-shell.target
-"$HOME/.config/waybar/scripts/start-shell.sh"
+~/.config/waybar/scripts/start-shell.sh
 ```
-> **Note for desktops:** On systems without a battery (`BAT*`) or laptop panel backlight, the battery/charging Live Activity stays hidden automatically, and brightness controls no-op harmlessly. On **laptops**, make sure `power-profiles-daemon` (`sudo systemctl enable --now power-profiles-daemon`), `NetworkManager`, and `bluetooth` are enabled if you want power-profile cycling, Wi-Fi, and Bluetooth toggles.
+
+> [!NOTE]
+> **Laptops & Desktops:** On desktops without `BAT*` or internal panel backlights, battery/charging indicators stay hidden cleanly and brightness controls no-op safely. On laptops, ensure `NetworkManager`, `bluetooth`, and `power-profiles-daemon` systemd system services are enabled (`sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon`).
 
 ---
 
-## Usage & Shortcuts
+## Themes & Customization
 
-### Switching Styles & Color Palettes
-Open **Control Center (`󰒓`) → `Styles`**, or use CLI:
+Open **Control Center (`󰒓`) → `Styles`** or run [`switch-theme.sh`](waybar/switch-theme.sh) from a terminal:
+
+| Surface / Selector | Available Options |
+| --- | --- |
+| **Bar Layouts (9 active + 2 legacy)** | `minimal-flat`, `minimal-solid`, `split-pills`, `floating-islands`, `glassmorphism`, `liquid-glass`, `neumorphism`, `cyberpunk-neon`, `dock-center` *(legacy: `floating-purple`, `flat-blue`)* |
+| **Color Palettes (12 Presets)** | `style-default`, `minimal-dark` (*Graphite*), `catppuccin` (*Mocha*), `rose-pine`, `tokyo-night`, `dracula`, `everforest` (*Forest*), `kanagawa`, `nord`, `gruvbox`, `obsidian`, `synthwave` |
+| **Dropdown Surface** | `glass` (**Frosted Glass** with compositor blur & sheen) · `minimal` (**Normal Minimal** matte solid card, zero bleed-through) |
+| **Adaptive Wallpaper Mode** | `--wallpaper` (auto-detects current wallpaper via `swww` / `hyprpaper` / `matugen` / ImageMagick) |
+
 ```bash
-# Built-in Bar Layouts: glassmorphism, liquid-glass, floating-islands, neumorphism, cyberpunk-neon, minimal-flat, minimal-solid, split-pills, dock-center
-~/.config/waybar/switch-theme.sh minimal-solid --fixed
-
-# Built-in Palettes: style-default, minimal-dark, catppuccin, rose-pine, tokyo-night, dracula, everforest, kanagawa, nord, gruvbox, obsidian, synthwave
-~/.config/waybar/switch-theme.sh split-pills --palette dracula --fixed
-
-# Dropdown Surface Style: Frosted Glass vs Normal Minimal (zero bleed-through)
-~/.config/waybar/switch-theme.sh --popup-style minimal
-
-# Wallpaper-derived palette (auto-detects wallpaper or takes an explicit path)
-~/.config/waybar/switch-theme.sh liquid-glass --wallpaper
-~/.config/waybar/switch-theme.sh glassmorphism --wallpaper /path/to/wallpaper.jpg
+# Examples
+~/.config/waybar/switch-theme.sh minimal-solid --palette minimal-dark --popup-style minimal --fixed
+~/.config/waybar/switch-theme.sh split-pills --palette dracula --popup-style glass --fixed
+~/.config/waybar/switch-theme.sh liquid-glass --wallpaper /path/to/wallpaper.jpg
 ```
 
-### Connecting External Calendars & Using Tasks
-1. Click the **Date** pill on the bar → open the **`Agenda & Sync`** tab.
-2. Paste an `.ics` URL (Google Calendar **Secret address in iCal format**, Nextcloud, iCloud `webcal://`, Outlook, or a local `/path/to/file.ics`) and click **Add** (or press `Enter`).
-3. Switch to the **`Tasks`** tab (synced automatically with **Control Center → `Focus` → `Quick Tasks`**) to add, complete (`󰄲`), delete (`󰅖`), or clear finished tasks.
+---
 
-### Hot Reload & Troubleshooting
+## Popups & Widgets Overview
+
+| Bar Trigger / Module | Left Click | Right / Middle Click | Features |
+| --- | --- | --- | --- |
+| **Launcher (`󰣇`)** | Rofi Spotlight (`drun` / `run` / `window` with scrollbar) | Right: Window Overview · Middle: Quick Actions | `Ctrl+A` line jump, Papirus-Dark icons |
+| **Date Pill (`󰃭`)** | **Calendar & Tasks** popup | Right: Clock Tools | Month grid, multi-country & Telugu holidays, `.ics`/`RRULE` sync, shared tasks |
+| **Clock Pill (`󰥔`)** | **Clock Tools** popup | Right: Calendar & Tasks | Timer presets, Alarm + chime, Stopwatch + laps, Pomodoro, 12h/24h |
+| **Live Activity Pill** | Routes to active feature (`REC` / Clock / Battery) | — | Surfaces recording, timers, active microphone, or charging state |
+| **Media Module** | Media Player / Dynamic Island popup | Middle: Play/Pause · Right: Player Switcher | 1s marquee & seek, Cava visualizer, album accent tinting, synced lyrics |
+| **Notifications (`󰂚`)** | Notification Center (`Stacks` \| `All`) | Right: Toggle DND | Per-app & per-item dismiss, click to focus app window |
+| **Audio / Brightness** | Volume Mixer / Display & Night Light | Middle Audio: Mute · Scroll: ±5% | Per-app PipeWire streams, sink selector, `hyprsunset` blue-light filter |
+| **Network (`󰤨`)** | Wi-Fi, Throughput & VPN popup | — | Live `↓/↑` speed, inline password prompt, Tailscale / WireGuard / NM VPN |
+| **Bluetooth / Battery** | BT Devices / Power Profile & Health | — | Live scan & connect; wattage, ETA, `powerprofilesctl` |
+| **Weather (`󰖐`)** | Current + 5-Day Open-Meteo Forecast | — | City search, IP auto-location, `°C`/`°F` switch |
+| **Control Center (`󰒓`)** | **Quick Settings** (`Controls` \| `Focus` \| `Styles`) | — | Bento grid, Awake/Caffeine, Capture, Clipboard (`rofi`), SysPerf 1Hz sparklines |
+| **Settings (`󰒓` in CC)** | **Shell Settings** (`General` \| `Lock` \| `Keybinds`) | — | Weather/Clock/Pomodoro/Toasts config, Lock screen engine & idle timers, Hyprland keybinds |
+
+---
+
+## Unified Lock Screen
+
+Bundled under [`lock/`](lock/) with Quickshell (`WlSessionLock`, default) and `hyprlock` fallback:
+
+- **Palette Sync (`theme = waybar`):** Automatically adopts the active Waybar color palette, contrast `$on-accent`, surface style (`glass` / `minimal`), and tinted wallpaper blur cache via [`generate-colors.sh`](waybar/scripts/generate-colors.sh) and [`Theme.qml`](lock/components/Theme.qml). You can also switch between `waybar`, `purple`, and `blue` in **Settings → `Lock`**.
+- **Notification Privacy Mode:** Top-left drawer includes **Preview / Private** (masks notification subjects & bodies on the lock screen until unlocked or toggled), **DND**, per-item dismiss, and **Clear**.
+- **Interactive Lock HUD:** Drag sliders for Volume & Brightness, Bluetooth toggle, DND, Power Profile cycle, Awake/Caffeine, Wi-Fi network selector + inline passphrase prompt, Media playback pill, Fingerprint PAM support, and power actions (Suspend, Reboot, Power Off).
+- **Safe Preview Mode (no session lock):**
+  ```bash
+  ~/.config/lock/lock.sh --preview
+  ```
+
+---
+
+## Architecture & Low-RAM Design
+
+```mermaid
+flowchart LR
+    HYPR["Hyprland + IPC Watcher"] -->|RTMIN+12| WB["Waybar (active-config + active-style)"]
+    DAEMONS["systemd User Units (clock, media, notif, clip)"] -->|RTMIN+7/8/9| WB
+    DAEMONS -->|eww update| EWW["Eww Daemon (0.5.0)"]
+    WB -->|Left / Right Click| TOGGLE["popup-toggle.sh (focus monitor + single-popup guard)"]
+    TOGGLE --> EWW
+    GEN["generate-colors.sh"] -->|CSS / SCSS / INI| WB & EWW & LOCK["Quickshell / hyprlock"]
+```
+
+- **Systemd User Target (`waybar-shell.target`):** Manages `eww-daemon.service`, `waybar-shell.service`, `waybar-clock.service`, `waybar-media.service`, `waybar-notif-watcher.service`, `waybar-hypr-ipc.service`, and `waybar-clipboard.service`.
+- **Signal Mapping:**
+  - `RTMIN+7`: Date & Clock display (`clock-daemon.py`)
+  - `RTMIN+8`: Album art & wallpaper accent refresh (`media-art.sh`)
+  - `RTMIN+9`: Media playback / title changes (`media-daemon.py`)
+  - `RTMIN+10`: Weather forecast update (`weather.sh`)
+  - `RTMIN+11`: Pending updates check (`updates.sh`)
+  - `RTMIN+12`: Hyprland submap & layout events (`hypr-ipc-watcher.py`)
+
+---
+
+## Configuration & Privacy
+
+Runtime personal data and secrets are **never stored inside the repository**. Everything stays local to your XDG directories:
+
+- **`~/.config/waybar-shell/config.json`** *(auto-generated by [`shell-config.py`](eww/scripts/shell-config.py) on first launch):*
+  ```json
+  {
+    "weather": { "lat": null, "lon": null, "city": "", "unit": "celsius" },
+    "pomodoro": { "focus_min": 25, "short_break_min": 5, "long_break_min": 15, "cycles_before_long": 4 },
+    "clock": { "format_24h": false },
+    "calendar": {
+      "source": "auto",
+      "open_cmd": "",
+      "ics_urls": [],
+      "holiday_countries": ["IN"],
+      "holidays_telugu": true
+    },
+    "transients": { "volume": true, "brightness": true, "charger": true, "low_battery": true, "notification": true }
+  }
+  ```
+- **`~/.cache/waybar-shell/`:** Cached calendar events, private local events & tasks (`tasks.json`, `local-events.json`), clipboard history, and current theme/surface state.
+- **Connecting External Calendars:** Open **Date → `Agenda & Sync`**, toggle built-in countries/Telugu holidays, or paste any private `.ics` / `webcal://` URL or local `.ics` file path (or a 2-letter ISO country code like `FR`, `SG`, `AE`).
+
+---
+
+## Common Commands & Troubleshooting
+
 ```bash
-# Hot-reload Waybar + eww styling
+# Hot-reload Waybar + Eww styles
 ~/.config/waybar/scripts/reload.sh
 
-# Restart all shell daemons via systemd
+# Restart all shell background services cleanly
 systemctl --user restart waybar-shell.target
 
-# Inspect daemon logs if anything fails
+# Inspect live daemon logs
 journalctl --user -u waybar-shell -u eww-daemon -u waybar-media -n 50 --no-pager
-```
 
----
+# Inspect live Eww widget logs (run briefly with timeout)
+timeout 3 eww logs
 
-## Shell Config (`~/.config/waybar-shell/config.json`)
-
-Created automatically on first run:
-```json
-{
-  "weather": { "lat": null, "lon": null, "city": "", "unit": "celsius" },
-  "pomodoro": { "focus_min": 25, "short_break_min": 5, "long_break_min": 15, "cycles_before_long": 4 },
-  "clock": { "format_24h": false },
-  "calendar": { "source": "auto", "open_cmd": "", "ics_urls": [] },
-  "transients": { "volume": true, "brightness": true, "charger": true, "low_battery": true, "notification": true }
-}
+# Regenerate & preview lockscreen config
+~/.config/lock/scripts/apply-config.sh && ~/.config/lock/lock.sh --preview
 ```
 
 ---
@@ -141,19 +231,35 @@ Created automatically on first run:
 
 ```text
 waybar-arch/
-├── install.sh                    # One-command config backup, symlink, systemd enable & setup
+├── install.sh                    # One-command installer: backup, symlink, systemd enable & setup
 ├── install-deps.sh               # Arch pacman + AUR (yay/paru) dependency installer
 ├── hypr/waybar-eww.conf          # Hyprland env propagation, autostart, blur rules & Escape close bind
 ├── systemd/user/                 # Hyprland-scoped systemd services & waybar-shell.target umbrella
 ├── waybar/
-│   ├── config.jsonc              # Shared Waybar module definitions
-│   ├── switch-theme.sh           # Layout + Palette + Dropdown Surface + Wallpaper color switcher
-│   ├── themes/                   # 9 Bar Styles (config.jsonc + style.css each)
-│   └── scripts/                  # Color/lock palette generation, accent extraction, start-shell, reload, ipc
+│   ├── config.jsonc              # Shared Waybar module definitions & click bindings
+│   ├── switch-theme.sh           # Layout + Palette + Dropdown Surface + Wallpaper switcher
+│   ├── themes/                   # 9 active Bar Layouts + 2 legacy layouts (config.jsonc + style.css)
+│   └── scripts/                  # Color/lock palette generation, accent extraction, IPC & launcher scripts
 ├── eww/
 │   ├── eww.yuck / eww.scss       # Reactive variables, listeners, popup_frame (Glass & Normal Minimal)
-│   ├── windows/                  # Popups (calendar, clock, settings, notifications, wifi, quicksettings, etc.)
-│   └── scripts/                  # Event-driven daemons & handlers (media-daemon, clock-daemon, calendar, etc.)
-├── lock/                         # Quickshell WlSessionLock + hyprlock fallback synced to Waybar palettes
-└── rofi/                         # Dark Minimal Glass launcher theme with scrollbar & Ctrl+A front jump
+│   ├── windows/                  # 20 modular popups (calendar, clock, settings, notifications, wifi, sysperf, etc.)
+│   └── scripts/                  # Event-driven daemons & handlers
+├── lock/                         # Quickshell WlSessionLock + hyprlock fallback synced with Waybar
+│   ├── shell.qml / components/   # Clock, PasswordField, NotifPanel, QuickControlsPanel, WifiPanel, Theme
+│   └── scripts/                  # blur-background, render-hyprlock, notifs-ctl, quick-ctl, caffeine
+└── rofi/                         # Dark Minimal Glass launcher theme with scrollbar & Ctrl+A line jump
 ```
+
+---
+
+## Version History (v1 → Present)
+
+| Version | Highlights |
+| --- | --- |
+| **v1 — Dual-Theme Foundation** (`5f0ed9a`) | Initial **Waybar + Eww** shell with two themes (`floating-purple` & `flat-blue`), Dynamic Island media pill, core hardware popups, and wallpaper color hooks. |
+| **v2 — Glassmorphism & Monitor Polish** (`4838deb`–`0f8bd7f`) | Unified bar media pill, monitor-aware popup geometry (`hyprctl` cursor/monitor math), `:focusable` popups, Obsidian styling, live Bluetooth scanning, and Hyprland blur rules. |
+| **v3 — Live Telemetry & Clock Tools** (`462ad23`) | 1 Hz CPU/RAM SVG sparklines (`sysperf`), Clock daemon (`Timer`, `Alarm`, `Stopwatch` + laps, `Pomodoro`), Caffeine (`systemd-inhibit`), color picker, and interactive Styles tab. |
+| **v4 — Liquid Glass, Calendar & Tasks** (`7f06c58`) | Liquid Water Glass styling, Google Calendar `.ics` / `khal` / `gcalcli` sync, Focus Mode, Quick Tasks checklist, and `wl-paste` Clipboard History. |
+| **v4.1 — Decoupled Layouts & App Mixer** (`b48ea03`) | Decoupled bar layouts from color palettes, Cava Dynamic Island visualizer, PipeWire per-app audio mixer, `Capture`, `Overview`, and `Settings` popups. |
+| **v5 — Live Activities, Bento & StandBy** (`e2897c1`–`cf331fc`) | Live Activity center pill, Control Center Bento (`Quick Settings`), grouped Notification Center (`notif-watcher.py`), Focus Profiles, `StandBy` dashboard, and `rofi` Spotlight. |
+| **Present — Unified Desktop, Lock Screen & Global Calendar** | **9 Bar Layouts × 12 Palettes + `Frosted Glass` / `Normal Minimal`** dropdowns; separated Date & Clock modules; **Multi-Country (`IN`, `US`, `UK`, `CA`, `AU`, `DE`, `JP`, `SG`, any ISO) + Telugu Holidays** with `.ics`/`RRULE` sync; `Stacks`/`All` focusable Notifications; Network live `↓/↑` speed & VPN/Tailscale; **Settings → `Lock`** UI; bundled Quickshell + `hyprlock` **Lock Screen** synced to Waybar palettes with notification privacy & power controls; `rofi` scrollbar; one-command `./install.sh`. |
