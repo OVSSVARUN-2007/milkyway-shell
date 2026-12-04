@@ -41,6 +41,7 @@ for pair in \
   "waybar:$CFG_DIR/waybar" \
   "eww:$CFG_DIR/eww" \
   "lock:$CFG_DIR/lock" \
+  "launcher:$CFG_DIR/launcher" \
   "rofi:$CFG_DIR/rofi" \
   "wlogout:$CFG_DIR/wlogout" \
   "swaync:$CFG_DIR/swaync" \

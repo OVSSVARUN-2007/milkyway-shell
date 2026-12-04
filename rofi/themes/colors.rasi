@@ -1,0 +1,19 @@
+/* Auto-synced by generate-colors.sh — style: minimal-flat, palette: catppuccin, surface: minimal */
+* {
+    bg-window:      #181825;
+    bg-surface:     #232436;
+    bg-elevated:    #313244;
+    bg-subtle:      rgba(255, 255, 255, 5%);
+    bg-accent-soft: rgba(137, 180, 250, 16%);
+
+    border-subtle:  rgba(255, 255, 255, 10%);
+    border-active:  rgba(137, 180, 250, 48%);
+
+    fg-primary:     #cdd6f4;
+    fg-secondary:   #bac2de;
+    fg-muted:       #7f849c;
+    accent:         #89b4fa;
+    accent-alt:     #f5c2e7;
+    on-accent:      #101114;
+    urgent-color:   #f38ba8;
+}

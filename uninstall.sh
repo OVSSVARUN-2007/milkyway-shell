@@ -67,6 +67,7 @@ for target in \
   "$CFG_DIR/waybar" \
   "$CFG_DIR/eww" \
   "$CFG_DIR/lock" \
+  "$CFG_DIR/launcher" \
   "$CFG_DIR/rofi" \
   "$CFG_DIR/wlogout" \
   "$CFG_DIR/swaync" \

@@ -1008,3 +1008,51 @@ waybar_solid_alt_hex = $SOLID_ALT
 waybar_popup_style = $POPUP_STYLE
 EOF
 fi
+
+ROFI_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/rofi"
+if [[ -d "$ROFI_DIR/themes" ]]; then
+  POPUP_STYLE="${POPUP_STYLE:-glass}"
+  [[ -f "$STATE_DIR/popup-style" ]] && POPUP_STYLE="$(<"$STATE_DIR/popup-style")"
+  [[ "$POPUP_STYLE" == "minimal" ]] || POPUP_STYLE="glass"
+
+  _sr=24; _sg=24; _sb=37
+  if [[ "$SOLID_BG" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    _sr=$((16#${SOLID_BG:1:2})); _sg=$((16#${SOLID_BG:3:2})); _sb=$((16#${SOLID_BG:5:2}))
+  fi
+  _ar=137; _ag=180; _ab=250
+  if [[ "$ACCENT" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    _ar=$((16#${ACCENT:1:2})); _ag=$((16#${ACCENT:3:2})); _ab=$((16#${ACCENT:5:2}))
+  fi
+
+  if [[ "$POPUP_STYLE" == "minimal" ]]; then
+    ROFI_WIN_BG="$SOLID_BG"
+    ROFI_SURF_BG="$SOLID_ALT"
+    ROFI_ELEV_BG="$SOLID_HOVER"
+  else
+    ROFI_WIN_BG="rgba($_sr, $_sg, $_sb, 89%)"
+    ROFI_SURF_BG="rgba($_sr, $_sg, $_sb, 95%)"
+    ROFI_ELEV_BG="$SOLID_HOVER"
+  fi
+
+  cat > "$ROFI_DIR/themes/colors.rasi" <<EOF
+/* Auto-synced by generate-colors.sh — style: $THEME, palette: $PALETTE, surface: $POPUP_STYLE */
+* {
+    bg-window:      $ROFI_WIN_BG;
+    bg-surface:     $ROFI_SURF_BG;
+    bg-elevated:    $ROFI_ELEV_BG;
+    bg-subtle:      rgba(255, 255, 255, 5%);
+    bg-accent-soft: rgba($_ar, $_ag, $_ab, 16%);
+
+    border-subtle:  rgba(255, 255, 255, 10%);
+    border-active:  rgba($_ar, $_ag, $_ab, 48%);
+
+    fg-primary:     $TEXT_PRIMARY;
+    fg-secondary:   $TEXT_SECONDARY;
+    fg-muted:       $TEXT_MUTED;
+    accent:         $ACCENT;
+    accent-alt:     $ACCENT_BRIGHT;
+    on-accent:      $ON_ACCENT;
+    urgent-color:   $DANGER;
+}
+EOF
+fi

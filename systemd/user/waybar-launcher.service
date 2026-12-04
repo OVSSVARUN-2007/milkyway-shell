@@ -1,0 +1,17 @@
+[Unit]
+Description=Quickshell Fuzzy + Semantic Launcher Daemon for waybar-arch
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONOPTIMIZE=1
+ExecStart=/usr/bin/qs -n -p %h/.config/launcher
+TimeoutStopSec=3
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=waybar-shell.target

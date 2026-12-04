@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
-"""Unified Rofi Omni Search engine for waybar-arch.
+"""Unified Rofi Omni Search & Launcher Engine for waybar-arch.
 
-Supports smart fuzzy app search (name, categories, keywords, aliases), calculator
-(= / calc), unit converter (unit), clipboard history (clip), emoji search (:emoji),
-terminal command runner (> cmd), web triggers (g, yt, gh, wiki, web), dictionary
-(dict), world clock (time), AI search (ai), Hyprland window switcher (win),
-fd file finder (find / fd), system monitor (sys), Wi-Fi manager (wifi),
-quick notes (note), and power menu (power).
+Features:
+- Smart Fuzzy App Search (name, generic, categories, keywords, domain aliases, frecency)
+- Inline Calculator (= / calc) & Unit Converter (unit)
+- Clipboard History (clip) with text/image decode & delete
+- Offline Fuzzy Emoji Picker (:emoji / :fire) across 1,700+ emojis
+- Terminal Command Runner (> cmd) & Manpage Reader (man cmd)
+- Web & Quick Triggers (g, yt, gh, wiki, web), Dictionary (dict), Bookmarks (bm)
+- World Clock (time), Color Converter (color), Theme Switcher (theme)
+- AI Search (ai: Gemini / OpenAI / Ollama / Web fallback)
+- Hyprland Window Switcher (win), fd File Finder (find / fd), Path browser (~/ or /)
+- System Monitor (sys), Process Killer (kill), Wi-Fi Manager (wifi), Bluetooth (bt)
+- Quick Notes (note), Screenshot (shot), Timer (timer), Power Menu (power)
 """
 
 from __future__ import annotations
 
 import ast
-from datetime import datetime, timezone
+import colorsys
+from datetime import datetime
 import html
 import json
 import math
@@ -22,6 +29,7 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import textwrap
@@ -38,13 +46,14 @@ SHELL_CFG = CFG_DIR / "waybar-shell" / "config.json"
 SCRIPT_DIR = Path(__file__).resolve().parent
 EMOJI_FILE = SCRIPT_DIR / "emojis.tsv"
 APPS_CACHE = CACHE_DIR / "rofi-apps-cache.json"
+FRECENCY_FILE = CACHE_DIR / "rofi-frecency.json"
 CALC_HIST_FILE = CACHE_DIR / "rofi-calc-history.json"
-CMD_HIST_FILE = CACHE_DIR / "rofi-cmd-history.json"
 NOTES_FILE = DATA_DIR / "notes.json"
+BOOKMARKS_FILE = DATA_DIR / "bookmarks.json"
 LOCK_SCRIPT = CFG_DIR / "lock" / "lock.sh"
+WAYBAR_DIR = CFG_DIR / "waybar"
 EWW_SCRIPTS = CFG_DIR / "eww" / "scripts"
 
-# Smart app alias enrichment based on desktop filename, Exec, Name, or Categories
 APP_ALIASES = [
     (r"chrome|chromium|brave|firefox|vivaldi|edge|librewolf|zen|browser|webbrowser", "browser web internet chrome google"),
     (r"code|codium|nvim|neovim|vim|helix|zed|emacs|intellij|pycharm|idea|antigravity|kate|gedit|subl", "code editor ide dev programming"),
@@ -67,90 +76,50 @@ APP_ALIASES = [
 ]
 
 CITY_TIMEZONES = {
-    "tokyo": "Asia/Tokyo",
-    "japan": "Asia/Tokyo",
-    "jst": "Asia/Tokyo",
-    "seoul": "Asia/Seoul",
-    "korea": "Asia/Seoul",
-    "beijing": "Asia/Shanghai",
-    "shanghai": "Asia/Shanghai",
-    "china": "Asia/Shanghai",
-    "hong kong": "Asia/Hong_Kong",
-    "hongkong": "Asia/Hong_Kong",
-    "taipei": "Asia/Taipei",
-    "singapore": "Asia/Singapore",
-    "sgt": "Asia/Singapore",
-    "bangkok": "Asia/Bangkok",
-    "jakarta": "Asia/Jakarta",
-    "mumbai": "Asia/Kolkata",
-    "delhi": "Asia/Kolkata",
-    "india": "Asia/Kolkata",
-    "hyderabad": "Asia/Kolkata",
-    "bangalore": "Asia/Kolkata",
-    "bengaluru": "Asia/Kolkata",
-    "chennai": "Asia/Kolkata",
-    "kolkata": "Asia/Kolkata",
-    "ist": "Asia/Kolkata",
-    "dubai": "Asia/Dubai",
-    "uae": "Asia/Dubai",
-    "riyadh": "Asia/Riyadh",
-    "istanbul": "Europe/Istanbul",
-    "moscow": "Europe/Moscow",
-    "london": "Europe/London",
-    "uk": "Europe/London",
-    "gmt": "UTC",
-    "utc": "UTC",
-    "paris": "Europe/Paris",
-    "france": "Europe/Paris",
-    "berlin": "Europe/Berlin",
-    "germany": "Europe/Berlin",
-    "cet": "Europe/Berlin",
-    "amsterdam": "Europe/Amsterdam",
-    "zurich": "Europe/Zurich",
-    "madrid": "Europe/Madrid",
-    "rome": "Europe/Rome",
-    "cairo": "Africa/Cairo",
-    "johannesburg": "Africa/Johannesburg",
-    "new york": "America/New_York",
-    "nyc": "America/New_York",
-    "est": "America/New_York",
-    "edt": "America/New_York",
-    "boston": "America/New_York",
-    "toronto": "America/Toronto",
-    "chicago": "America/Chicago",
-    "cst": "America/Chicago",
-    "austin": "America/Chicago",
-    "denver": "America/Denver",
-    "mst": "America/Denver",
-    "los angeles": "America/Los_Angeles",
-    "la": "America/Los_Angeles",
-    "san francisco": "America/Los_Angeles",
-    "sf": "America/Los_Angeles",
-    "seattle": "America/Los_Angeles",
-    "pst": "America/Los_Angeles",
-    "pdt": "America/Los_Angeles",
-    "vancouver": "America/Vancouver",
-    "mexico city": "America/Mexico_City",
-    "sao paulo": "America/Sao_Paulo",
-    "buenos aires": "America/Argentina/Buenos_Aires",
-    "sydney": "Australia/Sydney",
-    "melbourne": "Australia/Melbourne",
-    "auckland": "Pacific/Auckland",
-    "honolulu": "Pacific/Honolulu",
+    "tokyo": "Asia/Tokyo", "japan": "Asia/Tokyo", "jst": "Asia/Tokyo",
+    "seoul": "Asia/Seoul", "korea": "Asia/Seoul",
+    "beijing": "Asia/Shanghai", "shanghai": "Asia/Shanghai", "china": "Asia/Shanghai",
+    "hong kong": "Asia/Hong_Kong", "hongkong": "Asia/Hong_Kong",
+    "taipei": "Asia/Taipei", "singapore": "Asia/Singapore", "sgt": "Asia/Singapore",
+    "bangkok": "Asia/Bangkok", "jakarta": "Asia/Jakarta",
+    "mumbai": "Asia/Kolkata", "delhi": "Asia/Kolkata", "india": "Asia/Kolkata",
+    "hyderabad": "Asia/Kolkata", "bangalore": "Asia/Kolkata", "bengaluru": "Asia/Kolkata",
+    "chennai": "Asia/Kolkata", "kolkata": "Asia/Kolkata", "ist": "Asia/Kolkata",
+    "dubai": "Asia/Dubai", "uae": "Asia/Dubai", "riyadh": "Asia/Riyadh",
+    "istanbul": "Europe/Istanbul", "moscow": "Europe/Moscow",
+    "london": "Europe/London", "uk": "Europe/London", "gmt": "UTC", "utc": "UTC",
+    "paris": "Europe/Paris", "france": "Europe/Paris",
+    "berlin": "Europe/Berlin", "germany": "Europe/Berlin", "cet": "Europe/Berlin",
+    "amsterdam": "Europe/Amsterdam", "zurich": "Europe/Zurich",
+    "madrid": "Europe/Madrid", "rome": "Europe/Rome",
+    "cairo": "Africa/Cairo", "johannesburg": "Africa/Johannesburg",
+    "new york": "America/New_York", "nyc": "America/New_York",
+    "est": "America/New_York", "edt": "America/New_York", "boston": "America/New_York",
+    "toronto": "America/Toronto", "chicago": "America/Chicago",
+    "cst": "America/Chicago", "austin": "America/Chicago",
+    "denver": "America/Denver", "mst": "America/Denver",
+    "los angeles": "America/Los_Angeles", "la": "America/Los_Angeles",
+    "san francisco": "America/Los_Angeles", "sf": "America/Los_Angeles",
+    "seattle": "America/Los_Angeles", "pst": "America/Los_Angeles", "pdt": "America/Los_Angeles",
+    "vancouver": "America/Vancouver", "mexico city": "America/Mexico_City",
+    "sao paulo": "America/Sao_Paulo", "buenos aires": "America/Argentina/Buenos_Aires",
+    "sydney": "Australia/Sydney", "melbourne": "Australia/Melbourne",
+    "auckland": "Pacific/Auckland", "honolulu": "Pacific/Honolulu",
 }
 
 DEFAULT_CITIES = [
-    ("Local", ""),
-    ("UTC", "UTC"),
-    ("New York", "America/New_York"),
-    ("San Francisco", "America/Los_Angeles"),
-    ("London", "Europe/London"),
-    ("Berlin", "Europe/Berlin"),
-    ("Dubai", "Asia/Dubai"),
-    ("Mumbai / IST", "Asia/Kolkata"),
-    ("Singapore", "Asia/Singapore"),
-    ("Tokyo", "Asia/Tokyo"),
-    ("Sydney", "Australia/Sydney"),
+    ("Local", ""), ("UTC", "UTC"), ("New York", "America/New_York"),
+    ("San Francisco", "America/Los_Angeles"), ("London", "Europe/London"),
+    ("Berlin", "Europe/Berlin"), ("Dubai", "Asia/Dubai"),
+    ("Mumbai / IST", "Asia/Kolkata"), ("Singapore", "Asia/Singapore"),
+    ("Tokyo", "Asia/Tokyo"), ("Sydney", "Australia/Sydney"),
+]
+
+DEFAULT_BOOKMARKS = [
+    {"title": "Arch Wiki", "url": "https://wiki.archlinux.org/"},
+    {"title": "Hyprland Wiki", "url": "https://wiki.hypr.land/"},
+    {"title": "GitHub", "url": "https://github.com/"},
+    {"title": "AUR Packages", "url": "https://aur.archlinux.org/packages"},
 ]
 
 
@@ -206,9 +175,10 @@ def spawn_detached(cmd: list[str]) -> None:
 
 
 def open_url(url: str) -> None:
-    if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", url):
-        url = "https://" + url.lstrip("/")
-    spawn_detached(["xdg-open", url])
+    u = url.strip()
+    if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", u):
+        u = "https://" + u.lstrip("/")
+    spawn_detached(["xdg-open", u])
 
 
 def detect_terminal() -> str:
@@ -224,11 +194,7 @@ def detect_terminal() -> str:
 def run_in_terminal(cmd: str) -> None:
     term = detect_terminal()
     shell_cmd = f'{cmd}; rc=$?; printf "\\n\\033[90m[Exited with status $rc — press Enter to close]\\033[0m "; read -r _'
-    if term in ("kitty", "foot", "alacritty", "konsole", "xterm"):
-        spawn_detached([term, "-e", "sh", "-lc", shell_cmd])
-    elif term == "ghostty":
-        spawn_detached([term, "-e", "sh", "-lc", shell_cmd])
-    elif term == "wezterm":
+    if term == "wezterm":
         spawn_detached([term, "start", "--", "sh", "-lc", shell_cmd])
     else:
         spawn_detached([term, "-e", "sh", "-lc", shell_cmd])
@@ -261,18 +227,42 @@ def fuzzy_score(query: str, text: str) -> int:
     return 0
 
 
-def load_shell_config() -> dict:
+def load_json_obj(path: Path, default):
     try:
-        if SHELL_CFG.exists():
-            return json.loads(SHELL_CFG.read_text(encoding="utf-8"))
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         pass
-    return {}
+    return default
+
+
+def save_json_obj(path: Path, data) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def load_shell_config() -> dict:
+    data = load_json_obj(SHELL_CFG, {})
+    return data if isinstance(data, dict) else {}
 
 
 # -----------------------------
-# Smart Desktop App Search
+# Smart Desktop App Search + Frecency
 # -----------------------------
+
+def load_frecency() -> dict[str, int]:
+    d = load_json_obj(FRECENCY_FILE, {})
+    return d if isinstance(d, dict) else {}
+
+
+def bump_frecency(desktop_id: str) -> None:
+    freq = load_frecency()
+    freq[desktop_id] = int(freq.get(desktop_id, 0)) + 1
+    save_json_obj(FRECENCY_FILE, freq)
+
 
 def load_desktop_apps() -> list[dict]:
     app_dirs = [
@@ -290,91 +280,78 @@ def load_desktop_apps() -> list[dict]:
             except OSError:
                 pass
 
-    if APPS_CACHE.exists():
-        try:
-            cached = json.loads(APPS_CACHE.read_text(encoding="utf-8"))
-            if cached.get("mtimes") == dir_mtimes:
-                return cached.get("apps", [])
-        except Exception:
-            pass
-
-    apps_by_id: dict[str, dict] = {}
-    for d in reversed(app_dirs):  # higher priority user dirs override system dirs
-        if not d.exists():
-            continue
-        for p in sorted(d.glob("*.desktop")):
-            try:
-                raw = p.read_text(encoding="utf-8", errors="replace")
-            except OSError:
+    cached = load_json_obj(APPS_CACHE, {})
+    if isinstance(cached, dict) and cached.get("mtimes") == dir_mtimes and isinstance(cached.get("apps"), list):
+        apps = cached["apps"]
+    else:
+        apps_by_id: dict[str, dict] = {}
+        for d in reversed(app_dirs):
+            if not d.exists():
                 continue
-            in_entry = False
-            fields: dict[str, str] = {}
-            for line in raw.splitlines():
-                s = line.strip()
-                if not s or s.startswith("#"):
+            for p in sorted(d.glob("*.desktop")):
+                try:
+                    raw = p.read_text(encoding="utf-8", errors="replace")
+                except OSError:
                     continue
-                if s.startswith("["):
-                    in_entry = (s == "[Desktop Entry]")
+                in_entry = False
+                fields: dict[str, str] = {}
+                for line in raw.splitlines():
+                    s = line.strip()
+                    if not s or s.startswith("#"):
+                        continue
+                    if s.startswith("["):
+                        in_entry = (s == "[Desktop Entry]")
+                        continue
+                    if not in_entry or "=" not in s:
+                        continue
+                    k, v = s.split("=", 1)
+                    fields.setdefault(k.strip(), v.strip())
+
+                if fields.get("Type") != "Application":
                     continue
-                if not in_entry or "=" not in s:
+                if fields.get("NoDisplay", "").lower() == "true" or fields.get("Hidden", "").lower() == "true":
+                    apps_by_id.pop(p.name, None)
                     continue
-                k, v = s.split("=", 1)
-                fields.setdefault(k.strip(), v.strip())
+                name = fields.get("Name", "").strip()
+                exec_cmd = fields.get("Exec", "").strip()
+                if not name or not exec_cmd:
+                    continue
 
-            if fields.get("Type") != "Application":
-                continue
-            if fields.get("NoDisplay", "").lower() == "true" or fields.get("Hidden", "").lower() == "true":
-                apps_by_id.pop(p.name, None)
-                continue
-            name = fields.get("Name", "").strip()
-            exec_cmd = fields.get("Exec", "").strip()
-            if not name or not exec_cmd:
-                continue
+                generic = fields.get("GenericName", "")
+                cats = fields.get("Categories", "").replace(";", " ")
+                kws = fields.get("Keywords", "").replace(";", " ")
+                comment = fields.get("Comment", "")
+                icon = fields.get("Icon", "application-x-executable")
+                terminal = fields.get("Terminal", "").lower() == "true"
 
-            generic = fields.get("GenericName", "")
-            cats = fields.get("Categories", "").replace(";", " ")
-            kws = fields.get("Keywords", "").replace(";", " ")
-            comment = fields.get("Comment", "")
-            icon = fields.get("Icon", "application-x-executable")
-            terminal = fields.get("Terminal", "").lower() == "true"
+                blob = f"{p.stem} {name} {generic} {exec_cmd} {cats} {kws} {comment}".lower()
+                extra_aliases = [aw for pat, aw in APP_ALIASES if re.search(pat, blob)]
 
-            blob = f"{p.stem} {name} {generic} {exec_cmd} {cats} {kws} {comment}".lower()
-            extra_aliases = []
-            for pat, alias_words in APP_ALIASES:
-                if re.search(pat, blob):
-                    extra_aliases.append(alias_words)
+                tag_parts = [generic] if (generic and generic.lower() != name.lower()) else []
+                seen_t = set(name.lower().split())
+                clean_tags = []
+                for tok in f"{cats} {kws} {' '.join(extra_aliases)}".lower().split():
+                    tok = tok.strip(",;")
+                    if len(tok) > 1 and tok not in seen_t:
+                        seen_t.add(tok)
+                        clean_tags.append(tok)
+                    if len(clean_tags) >= 8:
+                        break
+                apps_by_id[p.name] = {
+                    "id": p.name,
+                    "path": str(p),
+                    "name": name,
+                    "exec": exec_cmd,
+                    "icon": icon,
+                    "terminal": terminal,
+                    "subtitle": " · ".join(tag_parts[:1] + clean_tags),
+                }
 
-            # Deduplicate searchable tags for display
-            tag_parts = []
-            if generic and generic.lower() != name.lower():
-                tag_parts.append(generic)
-            raw_tags = f"{cats} {kws} {' '.join(extra_aliases)}".lower().split()
-            seen_t = set(name.lower().split())
-            clean_tags = []
-            for tok in raw_tags:
-                tok = tok.strip(",;")
-                if len(tok) > 1 and tok not in seen_t:
-                    seen_t.add(tok)
-                    clean_tags.append(tok)
-                if len(clean_tags) >= 8:
-                    break
-            subtitle = " · ".join(tag_parts[:1] + clean_tags)
-            apps_by_id[p.name] = {
-                "id": p.name,
-                "path": str(p),
-                "name": name,
-                "exec": exec_cmd,
-                "icon": icon,
-                "terminal": terminal,
-                "subtitle": subtitle,
-            }
+        apps = list(apps_by_id.values())
+        save_json_obj(APPS_CACHE, {"mtimes": dir_mtimes, "apps": apps})
 
-    apps = sorted(apps_by_id.values(), key=lambda a: a["name"].lower())
-    try:
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        APPS_CACHE.write_text(json.dumps({"mtimes": dir_mtimes, "apps": apps}), encoding="utf-8")
-    except OSError:
-        pass
+    freq = load_frecency()
+    apps.sort(key=lambda a: (-int(freq.get(a["id"], 0)), a["name"].lower()))
     return apps
 
 
@@ -383,8 +360,12 @@ def launch_desktop_app(desktop_id: str) -> None:
     app = apps.get(desktop_id)
     if not app:
         return
-    if shutil.which("gtk-launch"):
-        spawn_detached(["gtk-launch", desktop_id])
+    bump_frecency(desktop_id)
+    if Path("/usr/bin/gio").exists():
+        spawn_detached(["/usr/bin/gio", "launch", app["path"]])
+        return
+    if Path("/usr/bin/gtk-launch").exists():
+        spawn_detached(["/usr/bin/gtk-launch", desktop_id])
         return
     cmd_str = re.sub(r"%[fFuUdDnNickvm]", "", app["exec"]).strip()
     try:
@@ -413,25 +394,12 @@ SAFE_OPS = {
     ast.UAdd: operator.pos,
 }
 SAFE_FUNCS = {
-    "sqrt": math.sqrt,
-    "sin": math.sin,
-    "cos": math.cos,
-    "tan": math.tan,
-    "asin": math.asin,
-    "acos": math.acos,
-    "atan": math.atan,
-    "log": math.log10,
-    "ln": math.log,
-    "log2": math.log2,
-    "exp": math.exp,
-    "abs": abs,
-    "round": round,
-    "floor": math.floor,
-    "ceil": math.ceil,
-    "fact": math.factorial,
-    "factorial": math.factorial,
-    "deg": math.degrees,
-    "rad": math.radians,
+    "sqrt": math.sqrt, "sin": math.sin, "cos": math.cos, "tan": math.tan,
+    "asin": math.asin, "acos": math.acos, "atan": math.atan,
+    "log": math.log10, "ln": math.log, "log2": math.log2, "exp": math.exp,
+    "abs": abs, "round": round, "floor": math.floor, "ceil": math.ceil,
+    "fact": math.factorial, "factorial": math.factorial,
+    "deg": math.degrees, "rad": math.radians,
 }
 SAFE_CONSTS = {"pi": math.pi, "e": math.e, "tau": math.tau}
 
@@ -448,8 +416,7 @@ def safe_eval_node(node: ast.AST):
     if isinstance(node, ast.UnaryOp) and type(node.op) in SAFE_OPS:
         return SAFE_OPS[type(node.op)](safe_eval_node(node.operand))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in SAFE_FUNCS:
-        args = [safe_eval_node(a) for a in node.args]
-        return SAFE_FUNCS[node.func.id](*args)
+        return SAFE_FUNCS[node.func.id](*(safe_eval_node(a) for a in node.args))
     raise ValueError("Unsupported expression")
 
 
@@ -457,25 +424,23 @@ def eval_math(expr: str) -> str | None:
     expr = expr.strip()
     if not expr:
         return None
+    # Support "20% of 150"
+    m_pct = re.match(r"^\s*([+-]?\d+(?:\.\d+)?)\s*%\s+of\s+([+-]?\d+(?:\.\d+)?)\s*$", expr, re.I)
+    if m_pct:
+        val = (float(m_pct.group(1)) / 100.0) * float(m_pct.group(2))
+        return str(int(val)) if val.is_integer() else f"{val:.10g}"
+
     norm = expr.replace("^", "**").replace("×", "*").replace("÷", "/").replace(",", "")
     try:
-        tree = ast.parse(norm, mode="eval")
-        val = safe_eval_node(tree)
+        val = safe_eval_node(ast.parse(norm, mode="eval"))
         if isinstance(val, float):
-            if val.is_integer():
-                return str(int(val))
-            return f"{val:.10g}"
+            return str(int(val)) if val.is_integer() else f"{val:.10g}"
         return str(val)
     except Exception:
         pass
     if shutil.which("qalc"):
         try:
-            res = subprocess.check_output(
-                ["qalc", "-t", "-set", "mixed_units off", expr],
-                text=True,
-                stderr=subprocess.DEVNULL,
-                timeout=3,
-            ).strip()
+            res = subprocess.check_output(["qalc", "-t", expr], text=True, stderr=subprocess.DEVNULL, timeout=3).strip()
             if res and "error" not in res.lower():
                 return res.splitlines()[-1].strip()
         except Exception:
@@ -483,156 +448,75 @@ def eval_math(expr: str) -> str | None:
     return None
 
 
-def load_json_list(path: Path) -> list:
-    try:
-        if path.exists():
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, list):
-                return data
-    except Exception:
-        pass
-    return []
-
-
-def save_json_list(path: Path, data: list) -> None:
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    except OSError:
-        pass
-
-
 def show_calc_view(expr: str = "") -> None:
     rofi_opt("markup-rows", "true")
     rofi_opt("prompt", "Calc")
     rofi_opt("data", "mode=calc")
-    history = load_json_list(CALC_HIST_FILE)
+    history = load_json_obj(CALC_HIST_FILE, [])
+    if not isinstance(history, list):
+        history = []
 
     if expr.strip():
         res = eval_math(expr)
         if res is not None:
             copy_text(res)
             entry = {"expr": expr.strip(), "res": res}
-            history = [entry] + [h for h in history if h.get("expr") != entry["expr"]][:19]
-            save_json_list(CALC_HIST_FILE, history)
-            rofi_opt("message", f"<b>{esc(expr.strip())}</b> = <b>{esc(res)}</b>  <span alpha='65%'>(copied to clipboard)</span>")
+            history = [entry] + [h for h in history if h.get("expr") != entry["expr"]][:24]
+            save_json_obj(CALC_HIST_FILE, history)
+            rofi_opt("message", f"<b>{esc(expr.strip())} = {esc(res)}</b>  <span alpha='65%'>(copied)</span>")
+            rofi_row(f"<b>= {esc(res)}</b>   <span alpha='60%'>Copy result ({esc(expr.strip())})</span>", info=f"copy:{res}", icon="accessories-calculator", active=True)
         else:
             rofi_opt("message", f"<span foreground='#F38BA8'>Could not evaluate:</span> {esc(expr)}")
     else:
-        rofi_opt("message", "<span alpha='70%' size='small'>Type any expression (e.g. <b>25*45</b>, <b>sqrt(144)+2^3</b>) and press Enter</span>")
+        rofi_opt("message", "<span alpha='75%' size='small'>Type math (e.g. <b>25*45</b>, <b>sqrt(144)+2^3</b>, <b>20% of 150</b>) and press Enter</span>")
 
     for h in history:
-        e_txt = h.get("expr", "")
-        r_txt = h.get("res", "")
-        rofi_row(
-            f"<b>{esc(r_txt)}</b>   <span alpha='55%'>{esc(e_txt)}</span>",
-            info=f"copy:{r_txt}",
-            icon="accessories-calculator",
-        )
+        e_txt, r_txt = h.get("expr", ""), h.get("res", "")
+        if expr.strip() and e_txt == expr.strip():
+            continue
+        rofi_row(f"<b>{esc(r_txt)}</b>   <span alpha='55%'>{esc(e_txt)}</span>", info=f"copy:{r_txt}", icon="accessories-calculator")
+    if history:
+        rofi_row("󰃢  Clear Calculator History", info="act:calc-clear", urgent=True)
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
 UNIT_FACTORS = {
-    # Length -> meters
-    "mm": ("len", 0.001, "mm"),
-    "cm": ("len", 0.01, "cm"),
-    "m": ("len", 1.0, "m"),
-    "meter": ("len", 1.0, "m"),
-    "meters": ("len", 1.0, "m"),
-    "km": ("len", 1000.0, "km"),
-    "kilometer": ("len", 1000.0, "km"),
-    "kilometers": ("len", 1000.0, "km"),
-    "in": ("len", 0.0254, "in"),
-    "inch": ("len", 0.0254, "in"),
-    "inches": ("len", 0.0254, "in"),
-    "ft": ("len", 0.3048, "ft"),
-    "foot": ("len", 0.3048, "ft"),
-    "feet": ("len", 0.3048, "ft"),
-    "yd": ("len", 0.9144, "yd"),
-    "yard": ("len", 0.9144, "yd"),
-    "yards": ("len", 0.9144, "yd"),
-    "mi": ("len", 1609.344, "mi"),
-    "mile": ("len", 1609.344, "mi"),
-    "miles": ("len", 1609.344, "mi"),
-    # Mass -> kg
-    "mg": ("mass", 1e-6, "mg"),
-    "g": ("mass", 0.001, "g"),
-    "gram": ("mass", 0.001, "g"),
-    "grams": ("mass", 0.001, "g"),
-    "kg": ("mass", 1.0, "kg"),
-    "kilogram": ("mass", 1.0, "kg"),
-    "kilograms": ("mass", 1.0, "kg"),
-    "oz": ("mass", 0.028349523125, "oz"),
-    "ounce": ("mass", 0.028349523125, "oz"),
-    "ounces": ("mass", 0.028349523125, "oz"),
-    "lb": ("mass", 0.45359237, "lbs"),
-    "lbs": ("mass", 0.45359237, "lbs"),
-    "pound": ("mass", 0.45359237, "lbs"),
-    "pounds": ("mass", 0.45359237, "lbs"),
-    "ton": ("mass", 1000.0, "t"),
-    "tonne": ("mass", 1000.0, "t"),
-    # Speed -> m/s
-    "mps": ("spd", 1.0, "m/s"),
-    "m/s": ("spd", 1.0, "m/s"),
-    "kph": ("spd", 1 / 3.6, "km/h"),
-    "km/h": ("spd", 1 / 3.6, "km/h"),
-    "kmh": ("spd", 1 / 3.6, "km/h"),
-    "mph": ("spd", 0.44704, "mph"),
-    "knot": ("spd", 0.514444, "knots"),
-    "knots": ("spd", 0.514444, "knots"),
-    # Data -> bytes (decimal & binary)
-    "b": ("data", 1.0, "B"),
-    "byte": ("data", 1.0, "B"),
-    "bytes": ("data", 1.0, "B"),
-    "kb": ("data", 1e3, "KB"),
-    "mb": ("data", 1e6, "MB"),
-    "gb": ("data", 1e9, "GB"),
-    "tb": ("data", 1e12, "TB"),
-    "kib": ("data", 1024.0, "KiB"),
-    "mib": ("data", 1024.0 ** 2, "MiB"),
-    "gib": ("data", 1024.0 ** 3, "GiB"),
-    "tib": ("data", 1024.0 ** 4, "TiB"),
-    # Time -> seconds
-    "ms": ("time", 0.001, "ms"),
-    "s": ("time", 1.0, "s"),
-    "sec": ("time", 1.0, "s"),
-    "min": ("time", 60.0, "min"),
-    "mins": ("time", 60.0, "min"),
-    "minute": ("time", 60.0, "min"),
-    "minutes": ("time", 60.0, "min"),
-    "h": ("time", 3600.0, "hr"),
-    "hr": ("time", 3600.0, "hr"),
-    "hrs": ("time", 3600.0, "hr"),
-    "hour": ("time", 3600.0, "hr"),
-    "hours": ("time", 3600.0, "hr"),
-    "d": ("time", 86400.0, "days"),
-    "day": ("time", 86400.0, "days"),
-    "days": ("time", 86400.0, "days"),
-    "wk": ("time", 604800.0, "weeks"),
-    "week": ("time", 604800.0, "weeks"),
-    "weeks": ("time", 604800.0, "weeks"),
-    # Volume -> liters
-    "ml": ("vol", 0.001, "mL"),
-    "l": ("vol", 1.0, "L"),
-    "liter": ("vol", 1.0, "L"),
-    "liters": ("vol", 1.0, "L"),
-    "gal": ("vol", 3.785411784, "gal"),
-    "gallon": ("vol", 3.785411784, "gal"),
-    "gallons": ("vol", 3.785411784, "gal"),
-    # Area -> m^2
-    "sqft": ("area", 0.09290304, "sq ft"),
-    "sqm": ("area", 1.0, "m²"),
-    "acre": ("area", 4046.8564224, "acres"),
-    "acres": ("area", 4046.8564224, "acres"),
-    "hectare": ("area", 10000.0, "ha"),
-    "ha": ("area", 10000.0, "ha"),
+    "mm": ("len", 0.001, "mm"), "cm": ("len", 0.01, "cm"), "m": ("len", 1.0, "m"),
+    "meter": ("len", 1.0, "m"), "meters": ("len", 1.0, "m"),
+    "km": ("len", 1000.0, "km"), "kilometer": ("len", 1000.0, "km"), "kilometers": ("len", 1000.0, "km"),
+    "in": ("len", 0.0254, "in"), "inch": ("len", 0.0254, "in"), "inches": ("len", 0.0254, "in"),
+    "ft": ("len", 0.3048, "ft"), "foot": ("len", 0.3048, "ft"), "feet": ("len", 0.3048, "ft"),
+    "yd": ("len", 0.9144, "yd"), "yard": ("len", 0.9144, "yd"), "yards": ("len", 0.9144, "yd"),
+    "mi": ("len", 1609.344, "mi"), "mile": ("len", 1609.344, "mi"), "miles": ("len", 1609.344, "mi"),
+    "nmi": ("len", 1852.0, "nmi"),
+    "mg": ("mass", 1e-6, "mg"), "g": ("mass", 0.001, "g"), "gram": ("mass", 0.001, "g"), "grams": ("mass", 0.001, "g"),
+    "kg": ("mass", 1.0, "kg"), "kilogram": ("mass", 1.0, "kg"), "kilograms": ("mass", 1.0, "kg"),
+    "oz": ("mass", 0.028349523125, "oz"), "ounce": ("mass", 0.028349523125, "oz"), "ounces": ("mass", 0.028349523125, "oz"),
+    "lb": ("mass", 0.45359237, "lbs"), "lbs": ("mass", 0.45359237, "lbs"), "pound": ("mass", 0.45359237, "lbs"), "pounds": ("mass", 0.45359237, "lbs"),
+    "ton": ("mass", 1000.0, "t"), "tonne": ("mass", 1000.0, "t"),
+    "mps": ("spd", 1.0, "m/s"), "m/s": ("spd", 1.0, "m/s"),
+    "kph": ("spd", 1 / 3.6, "km/h"), "km/h": ("spd", 1 / 3.6, "km/h"), "kmh": ("spd", 1 / 3.6, "km/h"),
+    "mph": ("spd", 0.44704, "mph"), "knot": ("spd", 0.514444, "knots"), "knots": ("spd", 0.514444, "knots"),
+    "b": ("data", 1.0, "B"), "byte": ("data", 1.0, "B"), "bytes": ("data", 1.0, "B"),
+    "kb": ("data", 1e3, "KB"), "mb": ("data", 1e6, "MB"), "gb": ("data", 1e9, "GB"), "tb": ("data", 1e12, "TB"),
+    "kib": ("data", 1024.0, "KiB"), "mib": ("data", 1024.0 ** 2, "MiB"), "gib": ("data", 1024.0 ** 3, "GiB"), "tib": ("data", 1024.0 ** 4, "TiB"),
+    "kbps": ("rate", 1e3, "Kbps"), "mbps": ("rate", 1e6, "Mbps"), "gbps": ("rate", 1e9, "Gbps"),
+    "mb/s": ("rate", 8e6, "MB/s"), "gb/s": ("rate", 8e9, "GB/s"),
+    "ms": ("time", 0.001, "ms"), "s": ("time", 1.0, "s"), "sec": ("time", 1.0, "s"),
+    "min": ("time", 60.0, "min"), "mins": ("time", 60.0, "min"), "minute": ("time", 60.0, "min"), "minutes": ("time", 60.0, "min"),
+    "h": ("time", 3600.0, "hr"), "hr": ("time", 3600.0, "hr"), "hrs": ("time", 3600.0, "hr"), "hour": ("time", 3600.0, "hr"), "hours": ("time", 3600.0, "hr"),
+    "d": ("time", 86400.0, "days"), "day": ("time", 86400.0, "days"), "days": ("time", 86400.0, "days"),
+    "wk": ("time", 604800.0, "weeks"), "week": ("time", 604800.0, "weeks"), "weeks": ("time", 604800.0, "weeks"),
+    "ml": ("vol", 0.001, "mL"), "l": ("vol", 1.0, "L"), "liter": ("vol", 1.0, "L"), "liters": ("vol", 1.0, "L"),
+    "gal": ("vol", 3.785411784, "gal"), "gallon": ("vol", 3.785411784, "gal"), "gallons": ("vol", 3.785411784, "gal"),
+    "sqft": ("area", 0.09290304, "sq ft"), "sqm": ("area", 1.0, "m²"),
+    "acre": ("area", 4046.8564224, "acres"), "acres": ("area", 4046.8564224, "acres"),
+    "ha": ("area", 10000.0, "ha"), "hectare": ("area", 10000.0, "ha"),
+    "deg": ("ang", math.pi / 180.0, "deg"), "rad": ("ang", 1.0, "rad"),
+    "j": ("eng", 1.0, "J"), "kj": ("eng", 1000.0, "kJ"), "cal": ("eng", 4.184, "cal"), "kcal": ("eng", 4184.0, "kcal"), "kwh": ("eng", 3.6e6, "kWh"),
 }
 
-TEMP_NAMES = {
-    "c": "c", "degc": "c", "celsius": "c",
-    "f": "f", "degf": "f", "fahrenheit": "f",
-    "k": "k", "kelvin": "k",
-}
+TEMP_NAMES = {"c": "c", "degc": "c", "celsius": "c", "f": "f", "degf": "f", "fahrenheit": "f", "k": "k", "kelvin": "k"}
 
 
 def convert_units(query: str) -> str | None:
@@ -651,19 +535,12 @@ def convert_units(query: str) -> str | None:
             sym = {"c": "°C", "f": "°F", "k": "K"}[d]
             return f"{out:.6g} {sym}"
         if src in UNIT_FACTORS and dst in UNIT_FACTORS and UNIT_FACTORS[src][0] == UNIT_FACTORS[dst][0]:
-            _, f_src, _ = UNIT_FACTORS[src]
-            _, f_dst, label_dst = UNIT_FACTORS[dst]
-            out = (val * f_src) / f_dst
-            return f"{out:.8g} {label_dst}"
+            out = (val * UNIT_FACTORS[src][1]) / UNIT_FACTORS[dst][1]
+            return f"{out:.8g} {UNIT_FACTORS[dst][2]}"
 
     if shutil.which("qalc"):
         try:
-            res = subprocess.check_output(
-                ["qalc", "-t", "-set", "mixed_units off", q],
-                text=True,
-                stderr=subprocess.DEVNULL,
-                timeout=3,
-            ).strip()
+            res = subprocess.check_output(["qalc", "-t", q], text=True, stderr=subprocess.DEVNULL, timeout=3).strip()
             if res and "error" not in res.lower():
                 return res.splitlines()[-1].strip()
         except Exception:
@@ -679,15 +556,15 @@ def show_unit_view(query: str = "") -> None:
     if query.strip():
         if res:
             copy_text(res)
-            rofi_opt("message", f"<b>{esc(query.strip())}</b>  →  <b>{esc(res)}</b>  <span alpha='65%'>(copied)</span>")
-            rofi_row(f"<b>{esc(res)}</b>   <span alpha='60%'>Copy result again</span>", info=f"copy:{res}", icon="accessories-calculator")
+            rofi_opt("message", f"<b>{esc(query.strip())}  →  {esc(res)}</b>  <span alpha='65%'>(copied)</span>")
+            rofi_row(f"<b>{esc(res)}</b>   <span alpha='60%'>Copy result again</span>", info=f"copy:{res}", icon="accessories-calculator", active=True)
         else:
             rofi_opt("message", f"<span foreground='#F38BA8'>Could not convert:</span> {esc(query)}")
     else:
-        rofi_opt("message", "<span alpha='70%' size='small'>Examples: <b>10 km to miles</b> · <b>100 C to F</b> · <b>70 kg to lbs</b> · <b>5 GB to MiB</b></span>")
+        rofi_opt("message", "<span alpha='75%' size='small'>Type e.g. <b>10 km to miles</b> · <b>100 C to F</b> · <b>70 kg to lbs</b> · <b>1 Gbps to MB/s</b></span>")
 
-    for ex in ("10 km to miles", "100 C to F", "70 kg to lbs", "5 GB to MiB", "60 mph to km/h"):
-        rofi_row(f"󰑭  Example: {esc(ex)}", info=f"act:unit:{ex}")
+    for ex in ("10 km to miles", "100 C to F", "70 kg to lbs", "5 GB to MiB", "100 Mbps to MB/s", "60 mph to km/h"):
+        rofi_row(f"󰑭  {esc(ex)}", info=f"act:unit:{ex}")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
@@ -711,28 +588,27 @@ def show_clipboard_view(query: str = "") -> None:
 
     q = query.strip()
     rows = []
-    for line in raw_lines[:150]:
+    for line in raw_lines[:500]:
         if "\t" not in line:
             continue
         cid, preview = line.split("\t", 1)
         clean = " ".join(preview.split())
-        if len(clean) > 100:
-            clean = clean[:97] + "..."
+        if len(clean) > 105:
+            clean = clean[:102] + "..."
         if q and fuzzy_score(q, clean) <= 0:
             continue
-        score = fuzzy_score(q, clean) if q else 1
-        rows.append((score, cid, clean))
+        rows.append((fuzzy_score(q, clean) if q else 1, cid, clean))
 
     if q:
         rows.sort(key=lambda r: -r[0])
 
-    rofi_opt("message", f"<span alpha='70%' size='small'>{len(rows)} clipboard entries (Enter copies to clipboard)</span>")
+    rofi_opt("message", f"<span alpha='75%' size='small'>{len(rows)} clipboard entries (Enter copies to clipboard)</span>")
     if not rows:
         rofi_row("No matching clipboard entries", info="nav:home")
     for _, cid, clean in rows:
         icon = "image-x-generic" if "binary data" in clean.lower() else "edit-paste"
         rofi_row(esc(clean), info=f"clip:{cid}", icon=icon)
-    rofi_row("󰃢  Clear Clipboard History", info="act:clip-clear", urgent=True)
+    rofi_row("󰃢  Wipe Clipboard History", info="act:clip-clear", urgent=True)
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
@@ -746,7 +622,7 @@ def handle_clip_select(cid: str) -> None:
 
 
 # -----------------------------
-# Emoji Picker
+# Emoji Picker (No truncation!)
 # -----------------------------
 
 def load_emojis() -> list[tuple[str, str]]:
@@ -781,14 +657,14 @@ def show_emoji_view(query: str = "") -> None:
     if q:
         matched.sort(key=lambda x: -x[0])
 
-    rofi_opt("message", f"<span alpha='70%' size='small'>{len(matched)} emojis matching '{esc(q) or 'all'}' (Enter copies emoji)</span>")
-    for _, ch, kw in matched[:250]:
+    rofi_opt("message", f"<span alpha='75%' size='small'>{len(matched)} emojis (type to fuzzy-filter · Enter copies emoji)</span>")
+    for _, ch, kw in matched:
         rofi_row(f"{esc(ch)}   {esc(kw)}", info=f"emoji:{ch}")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
 # -----------------------------
-# Command Runner
+# Command Runner & Manpages
 # -----------------------------
 
 def list_path_commands() -> list[str]:
@@ -799,7 +675,7 @@ def list_path_commands() -> list[str]:
             continue
         try:
             for item in d.iterdir():
-                if os.access(item, os.X_OK) and item.is_file():
+                if item.is_file() and os.access(item, os.X_OK):
                     cmds.add(item.name)
         except OSError:
             pass
@@ -814,12 +690,36 @@ def show_cmd_view(query: str = "") -> None:
     cmds = list_path_commands()
     if q:
         scored = [(fuzzy_score(q, c), c) for c in cmds]
-        cmds = [c for s, c in sorted((x for x in scored if x[0] > 0), key=lambda x: -x[0])][:120]
-    else:
-        cmds = cmds[:150]
-    rofi_opt("message", "<span alpha='70%' size='small'>Type &gt; cmd (e.g. <b>&gt; fastfetch</b>) to execute in terminal</span>")
+        cmds = [c for s, c in sorted((x for x in scored if x[0] > 0), key=lambda x: -x[0])]
+    rofi_opt("message", f"<span alpha='75%' size='small'>{len(cmds)} commands — type <b>&gt; cmd</b> to run in {esc(detect_terminal())}</span>")
     for c in cmds:
-        rofi_row(f"  {esc(c)}", info=f"term:{c}")
+        rofi_row(f"  {esc(c)}", info=f"term:{c}", icon="utilities-terminal")
+    rofi_row("󰌍  Back to Omni Search", info="nav:home")
+
+
+def show_man_view(query: str = "") -> None:
+    rofi_opt("markup-rows", "true")
+    rofi_opt("prompt", "Man")
+    rofi_opt("data", "mode=man")
+    q = query.strip()
+    if q:
+        spawn_detached([detect_terminal(), "-e", "man", q])
+        return
+    rofi_opt("message", "<span alpha='75%' size='small'>Type a command (e.g. <b>systemctl</b>, <b>hyprctl</b>, <b>fd</b>) to open its manpage</span>")
+    for c in ("hyprctl", "waybar", "rofi", "systemctl", "nmcli", "fd", "pacman", "git"):
+        rofi_row(f"󰈙  man {esc(c)}", info=f"man:{c}")
+    rofi_row("󰌍  Back to Omni Search", info="nav:home")
+
+
+# -----------------------------
+# Simple Web Search Prompts (g, yt, gh, wiki, web)
+# -----------------------------
+
+def show_web_prompt(mode: str, prompt_label: str, hint: str) -> None:
+    rofi_opt("markup-rows", "true")
+    rofi_opt("prompt", prompt_label)
+    rofi_opt("data", f"mode={mode}")
+    rofi_opt("message", f"<span alpha='75%' size='small'>{esc(hint)}</span>")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
@@ -833,7 +733,7 @@ def show_dict_view(word: str = "") -> None:
     rofi_opt("data", "mode=dict")
     w = word.strip()
     if not w:
-        rofi_opt("message", "<span alpha='70%' size='small'>Type a word (e.g. <b>ephemeral</b>) to look up definitions</span>")
+        rofi_opt("message", "<span alpha='75%' size='small'>Type any English word (e.g. <b>ephemeral</b>) and press Enter</span>")
         rofi_row("󰌍  Back to Omni Search", info="nav:home")
         return
 
@@ -843,35 +743,27 @@ def show_dict_view(word: str = "") -> None:
         with urllib.request.urlopen(req, timeout=4.5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         entry = data[0]
-        phonetic = entry.get("phonetic") or next(
-            (p.get("text", "") for p in entry.get("phonetics", []) if p.get("text")), ""
-        )
+        phonetic = entry.get("phonetic") or next((p.get("text", "") for p in entry.get("phonetics", []) if p.get("text")), "")
         header = f"<b>{esc(entry.get('word', w))}</b>" + (f"  <span alpha='70%'>{esc(phonetic)}</span>" if phonetic else "")
         rofi_opt("message", header)
-        count = 0
         for meaning in entry.get("meanings", []):
             pos = meaning.get("partOfSpeech", "")
             for df in meaning.get("definitions", [])[:3]:
                 defn = df.get("definition", "")
                 if not defn:
                     continue
-                count += 1
-                rofi_row(
-                    f"<span alpha='65%'>[{esc(pos)}]</span> {esc(defn[:130])}",
-                    info=f"copy:{w} ({pos}): {defn}",
-                    icon="accessories-dictionary",
-                )
+                for idx, chunk in enumerate(textwrap.wrap(defn, width=76)):
+                    prefix = f"<span alpha='65%'>[{esc(pos)}]</span> " if idx == 0 else "      "
+                    rofi_row(f"{prefix}{esc(chunk)}", info=f"copy:{w} ({pos}): {defn}", icon="accessories-dictionary")
                 ex = df.get("example", "")
                 if ex:
-                    rofi_row(f"   <span alpha='55%'>e.g. \"{esc(ex[:120])}\"</span>", info=f"copy:{ex}")
+                    rofi_row(f"   <span alpha='55%'>e.g. \"{esc(ex[:110])}\"</span>", info=f"copy:{ex}")
             syns = meaning.get("synonyms", [])[:6]
             if syns:
                 syn_str = ", ".join(syns)
                 rofi_row(f"<span alpha='65%'>Synonyms:</span> {esc(syn_str)}", info=f"copy:{syn_str}")
-        if count == 0:
-            rofi_row(f"No definitions parsed for '{esc(w)}'", info="nav:home")
     except Exception:
-        rofi_opt("message", f"<span foreground='#F38BA8'>Lookup failed for '{esc(w)}'</span>")
+        rofi_opt("message", f"<span foreground='#F38BA8'>No dictionary result for '{esc(w)}'</span>")
 
     rofi_row(f"󰖬  Open '{esc(w)}' on Wiktionary", info=f"url:https://en.wiktionary.org/wiki/{urllib.parse.quote(w)}")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
@@ -904,8 +796,7 @@ def show_time_view(query: str = "") -> None:
 
     results = []
     if not q:
-        for label, tz in DEFAULT_CITIES:
-            results.append((label, tz))
+        results = list(DEFAULT_CITIES)
     else:
         seen_tz = set()
         if q in CITY_TIMEZONES:
@@ -922,17 +813,16 @@ def show_time_view(query: str = "") -> None:
             if fuzzy_score(q, tz.replace("_", " ")) >= 32:
                 results.append((tz.split("/")[-1].replace("_", " "), tz))
                 seen_tz.add(tz)
-            if len(results) >= 20:
+            if len(results) >= 25:
                 break
 
     rofi_opt("message", f"Local: <b>{esc(local_now.strftime('%I:%M %p · %a %b %d'))}</b>")
     if not results:
-        rofi_row(f"No matching city/timezone for '{esc(query)}'", info="nav:home")
-    for label, tz in results[:20]:
-        line = format_tz_line(label, tz, local_now)
+        rofi_row(f"No matching timezone for '{esc(query)}'", info="nav:home")
+    for label, tz in results[:25]:
         tz_obj = ZoneInfo(tz) if tz else local_now.tzinfo
         copy_val = f"{label}: {local_now.astimezone(tz_obj).strftime('%Y-%m-%d %H:%M (%Z)')}"
-        rofi_row(line, info=f"copy:{copy_val}", icon="preferences-system-time")
+        rofi_row(format_tz_line(label, tz, local_now), info=f"copy:{copy_val}", icon="preferences-system-time")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
@@ -949,7 +839,6 @@ def query_ai(question: str) -> tuple[str, str]:
 
     gemini_key = api_key if provider == "gemini" else os.environ.get("GEMINI_API_KEY", "") or (api_key if api_key.startswith("AIza") else "")
     openai_key = api_key if provider == "openai" else os.environ.get("OPENAI_API_KEY", "") or (api_key if api_key.startswith("sk-") else "")
-
     sys_prompt = "Answer concisely in 2-5 short plain-text sentences suitable for a quick launcher popup."
 
     if provider in ("auto", "gemini") and gemini_key:
@@ -960,8 +849,7 @@ def query_ai(question: str) -> tuple[str, str]:
             req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=15) as r:
                 d = json.loads(r.read().decode("utf-8"))
-            txt = d["candidates"][0]["content"]["parts"][0]["text"].strip()
-            return (f"Gemini ({m})", txt)
+            return (f"Gemini ({m})", d["candidates"][0]["content"]["parts"][0]["text"].strip())
         except Exception as exc:
             return ("Gemini Error", str(exc))
 
@@ -969,10 +857,7 @@ def query_ai(question: str) -> tuple[str, str]:
         m = model or "gpt-4o-mini"
         payload = json.dumps({
             "model": m,
-            "messages": [
-                {"role": "system", "content": sys_prompt},
-                {"role": "user", "content": question},
-            ],
+            "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}],
             "max_tokens": 300,
         }).encode("utf-8")
         try:
@@ -987,32 +872,23 @@ def query_ai(question: str) -> tuple[str, str]:
         except Exception as exc:
             return ("OpenAI Error", str(exc))
 
-    # Try local Ollama daemon if running
     if provider in ("auto", "ollama"):
         try:
-            with urllib.request.urlopen(f"{ollama_url}/api/tags", timeout=1.5) as r:
+            with urllib.request.urlopen(f"{ollama_url}/api/tags", timeout=1.2) as r:
                 tags = json.loads(r.read().decode("utf-8")).get("models", [])
             models = [t.get("name", "") for t in tags if t.get("name")]
             if models:
                 chosen = model if model in models else models[0]
                 payload = json.dumps({
                     "model": chosen,
-                    "messages": [
-                        {"role": "system", "content": sys_prompt},
-                        {"role": "user", "content": question},
-                    ],
+                    "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}],
                     "think": False,
                     "stream": False,
                 }).encode("utf-8")
-                req = urllib.request.Request(
-                    f"{ollama_url}/api/chat",
-                    data=payload,
-                    headers={"Content-Type": "application/json"},
-                )
+                req = urllib.request.Request(f"{ollama_url}/api/chat", data=payload, headers={"Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=25) as r:
                     resp = json.loads(r.read().decode("utf-8"))
-                txt = resp.get("message", {}).get("content", "").strip()
-                txt = re.sub(r"<think>.*?</think>", "", txt, flags=re.DOTALL).strip()
+                txt = re.sub(r"<think>.*?</think>", "", resp.get("message", {}).get("content", ""), flags=re.DOTALL).strip()
                 if txt:
                     return (f"Ollama ({chosen})", txt)
         except Exception:
@@ -1027,36 +903,36 @@ def show_ai_view(question: str = "") -> None:
     rofi_opt("data", "mode=ai")
     q = question.strip()
     if not q:
-        rofi_opt("message", "<span alpha='70%' size='small'>Type <b>ai &lt;question&gt;</b> (uses local Ollama, Gemini/OpenAI key, or web AI)</span>")
+        rofi_opt("message", "<span alpha='75%' size='small'>Ask any question (uses Gemini/OpenAI API key, local Ollama, or web AI)</span>")
         rofi_row("󰌍  Back to Omni Search", info="nav:home")
         return
 
     src, answer = query_ai(q)
     if answer:
         copy_text(answer)
-        rofi_opt("message", f"<b>{esc(src)}</b> — <span alpha='75%'>{esc(q[:70])}</span>  <span alpha='55%'>(copied)</span>")
+        rofi_opt("message", f"<b>{esc(src)}</b> — <span alpha='75%'>{esc(q[:65])}</span>  <span alpha='55%'>(copied)</span>")
         for para in answer.splitlines():
             para = para.strip()
             if not para:
                 continue
-            for line in textwrap.wrap(para, width=78):
+            for line in textwrap.wrap(para, width=82):
                 rofi_row(esc(line), info=f"copy:{answer}")
-        rofi_row("󰅍  Copy Full Answer Again", info=f"copy:{answer}")
+        rofi_row("󰅍  Copy Full Answer", info=f"copy:{answer}", active=True)
     else:
-        rofi_opt("message", "<span alpha='75%'>No local Ollama daemon running or API key configured — pick a web AI target:</span>")
+        rofi_opt("message", "<span alpha='75%'>Local Ollama offline / no API key configured — pick an AI target below:</span>")
 
     enc_q = urllib.parse.quote(q)
     rofi_row(f"󰚩  Ask ChatGPT: {esc(q[:55])}", info=f"url:https://chatgpt.com/?q={enc_q}")
     rofi_row(f"󰍉  Ask Perplexity: {esc(q[:55])}", info=f"url:https://www.perplexity.ai/search?q={enc_q}")
     rofi_row(f"󰭹  Ask Claude: {esc(q[:55])}", info=f"url:https://claude.ai/new?q={enc_q}")
-    rofi_row(f"󰇥  Ask Google AI / Search: {esc(q[:55])}", info=f"url:https://www.google.com/search?udm=50&q={enc_q}")
+    rofi_row(f"󰇥  Ask Google AI Mode: {esc(q[:55])}", info=f"url:https://www.google.com/search?udm=50&q={enc_q}")
     if shutil.which("ollama"):
-        rofi_row(f"󰐊  Run in terminal via Ollama: {esc(q[:45])}", info=f"term:ollama run qwen3:latest {shlex.quote(q)}")
+        rofi_row(f"󰐊  Run with local Ollama in terminal", info=f"term:ollama run qwen3:latest {shlex.quote(q)}")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
 # -----------------------------
-# Window Switcher (Hyprland)
+# Window Switcher & File Finder
 # -----------------------------
 
 def show_windows_view(query: str = "") -> None:
@@ -1080,75 +956,78 @@ def show_windows_view(query: str = "") -> None:
         cls = c.get("class") or c.get("initialClass") or "App"
         title = c.get("title") or cls
         addr = c.get("address", "")
-        text_blob = f"{cls} {title} {ws}"
-        if q and fuzzy_score(q, text_blob) <= 0:
+        blob = f"{cls} {title} {ws}"
+        if q and fuzzy_score(q, blob) <= 0:
             continue
-        sc = fuzzy_score(q, text_blob) if q else 1
-        rows.append((sc, ws, cls, title, addr))
+        rows.append((fuzzy_score(q, blob) if q else 1, ws, cls, title, addr))
     if q:
         rows.sort(key=lambda r: -r[0])
 
-    rofi_opt("message", f"<span alpha='70%' size='small'>{len(rows)} open windows</span>")
+    rofi_opt("message", f"<span alpha='75%' size='small'>{len(rows)} open windows</span>")
     for _, ws, cls, title, addr in rows:
-        t_short = title[:65] + ("..." if len(title) > 65 else "")
-        rofi_row(
-            f"<span alpha='60%'>[{esc(str(ws))}]</span> <b>{esc(cls)}</b> · {esc(t_short)}",
-            info=f"win:{addr}",
-            icon=cls.lower(),
-        )
+        t_short = title[:68] + ("..." if len(title) > 68 else "")
+        rofi_row(f"<span alpha='60%'>[{esc(str(ws))}]</span> <b>{esc(cls)}</b> · {esc(t_short)}", info=f"win:{addr}", icon=cls.lower())
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
-# -----------------------------
-# File Finder (fd)
-# -----------------------------
-
-def show_files_view(query: str = "") -> None:
+def show_files_view(query: str = "", base_dir: Path | None = None) -> None:
     rofi_opt("markup-rows", "true")
     rofi_opt("prompt", "Files")
     rofi_opt("data", "mode=files")
     q = query.strip()
+
+    if base_dir is not None and base_dir.exists():
+        if base_dir.is_file():
+            spawn_detached(["xdg-open", str(base_dir)])
+            return
+        try:
+            entries = sorted(base_dir.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+        except OSError:
+            entries = []
+        rofi_opt("message", f"<span alpha='75%' size='small'>Browsing <b>{esc(str(base_dir))}</b> ({len(entries)} items)</span>")
+        if base_dir.parent != base_dir:
+            rofi_row("󰁝  .. (Parent Folder)", info=f"dir:{base_dir.parent}", icon="go-up")
+        for p in entries[:500]:
+            rofi_row(esc(p.name) + ("/" if p.is_dir() else ""), info=f"{'dir' if p.is_dir() else 'file'}:{p}", icon="folder" if p.is_dir() else "text-x-generic")
+        rofi_row("󰌍  Back to Omni Search", info="nav:home")
+        return
+
     if not shutil.which("fd"):
         rofi_opt("message", "fd is not installed.")
         rofi_row("󰌍  Back to Omni Search", info="nav:home")
         return
 
-    cmd = ["fd", "--max-results", "120", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__"]
     if q:
-        cmd.append(q)
-    cmd.append(str(HOME))
+        cmd = ["fd", "--max-results", "300", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", q, str(HOME)]
+    else:
+        cmd = ["fd", "--max-results", "1000", "--max-depth", "4", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", ".", str(HOME)]
     try:
-        paths = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, timeout=3).splitlines()
+        paths = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, timeout=3.5).splitlines()
     except Exception:
         paths = []
 
-    rofi_opt("message", f"<span alpha='70%' size='small'>{len(paths)} files matching '{esc(q) or '*'}' in ~ (Enter opens)</span>")
+    rofi_opt("message", f"<span alpha='75%' size='small'>{len(paths)} files matching '{esc(q) or '*'}' in ~ (Enter opens)</span>")
     for raw_p in paths:
         p = Path(raw_p)
         try:
             rel = "~/" + str(p.relative_to(HOME))
         except ValueError:
             rel = raw_p
-        icon = "folder" if p.is_dir() else "text-x-generic"
-        rofi_row(esc(rel), info=f"file:{raw_p}", icon=icon)
+        rofi_row(esc(rel), info=f"file:{raw_p}", icon="folder" if p.is_dir() else "text-x-generic")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
 # -----------------------------
-# System Monitor
+# System Monitor & Process Killer
 # -----------------------------
 
 def read_sys_stats() -> list[tuple[str, str]]:
     items = []
-    # CPU load & cores
     try:
-        load1, load5, load15 = os.getloadavg()
-        cores = os.cpu_count() or 1
-        items.append(("󰍛  CPU Load", f"{load1:.2f} / {load5:.2f} / {load15:.2f} ({cores} threads)"))
+        l1, l5, l15 = os.getloadavg()
+        items.append(("󰍛  CPU Load", f"{l1:.2f} / {l5:.2f} / {l15:.2f} ({os.cpu_count() or 1} threads)"))
     except OSError:
         pass
-
-    # CPU Temperature
     for tz in sorted(Path("/sys/class/thermal").glob("thermal_zone*")):
         try:
             t_type = (tz / "type").read_text().strip()
@@ -1158,63 +1037,36 @@ def read_sys_stats() -> list[tuple[str, str]]:
                 break
         except Exception:
             pass
-
-    # RAM & Swap
     try:
-        mem = {}
-        for line in Path("/proc/meminfo").read_text().splitlines():
-            k, v = line.split(":", 1)
-            mem[k] = int(v.strip().split()[0])
-        tot = mem.get("MemTotal", 1) / 1024 / 1024
-        avail = mem.get("MemAvailable", 0) / 1024 / 1024
+        mem = {k: int(v.strip().split()[0]) for k, v in (ln.split(":", 1) for ln in Path("/proc/meminfo").read_text().splitlines() if ":" in ln)}
+        tot, avail = mem.get("MemTotal", 1) / 1048576, mem.get("MemAvailable", 0) / 1048576
         used = tot - avail
-        pct = int((used / tot) * 100) if tot else 0
-        sw_tot = mem.get("SwapTotal", 0) / 1024 / 1024
-        sw_free = mem.get("SwapFree", 0) / 1024 / 1024
-        items.append(("󰘚  Memory", f"{used:.2f} / {tot:.2f} GiB ({pct}%) · Swap {(sw_tot - sw_free):.1f}/{sw_tot:.1f} GiB"))
+        sw_tot, sw_free = mem.get("SwapTotal", 0) / 1048576, mem.get("SwapFree", 0) / 1048576
+        items.append(("󰘚  Memory", f"{used:.2f} / {tot:.2f} GiB ({int(used / tot * 100)}%) · Swap {(sw_tot - sw_free):.1f}/{sw_tot:.1f} GiB"))
     except Exception:
         pass
-
-    # Disk usage
     try:
         du = shutil.disk_usage("/")
-        used_g = du.used / (1024 ** 3)
-        tot_g = du.total / (1024 ** 3)
-        pct = int((du.used / du.total) * 100) if du.total else 0
-        items.append(("󰋊  Disk (/)", f"{used_g:.1f} / {tot_g:.1f} GiB ({pct}%)"))
+        items.append(("󰋊  Disk (/)", f"{du.used / 1073741824:.1f} / {du.total / 1073741824:.1f} GiB ({int(du.used / du.total * 100)}%)"))
     except OSError:
         pass
-
-    # Battery & power profile
     for bat in sorted(Path("/sys/class/power_supply").glob("BAT*")):
         try:
             cap = (bat / "capacity").read_text().strip()
             st = (bat / "status").read_text().strip()
-            prof = ""
-            if shutil.which("powerprofilesctl"):
-                prof = subprocess.check_output(["powerprofilesctl", "get"], text=True, stderr=subprocess.DEVNULL).strip()
+            prof = subprocess.check_output(["powerprofilesctl", "get"], text=True, stderr=subprocess.DEVNULL).strip() if shutil.which("powerprofilesctl") else ""
             items.append(("󰁹  Battery", f"{cap}% ({st})" + (f" · Profile: {prof}" if prof else "")))
             break
         except Exception:
             pass
-
-    # Uptime
     try:
         up_s = float(Path("/proc/uptime").read_text().split()[0])
         hrs, rem = divmod(int(up_s), 3600)
-        mins = rem // 60
-        items.append(("󰥔  Uptime", f"{hrs}h {mins}m"))
+        items.append(("󰥔  Uptime", f"{hrs}h {rem // 60}m"))
     except Exception:
         pass
-
-    # Top processes
     try:
-        ps_out = subprocess.check_output(
-            ["ps", "-eo", "comm,%cpu,%mem", "--sort=-%cpu", "--no-headers"],
-            text=True,
-            stderr=subprocess.DEVNULL,
-        ).splitlines()[:5]
-        for ln in ps_out:
+        for ln in subprocess.check_output(["ps", "-eo", "comm,%cpu,%mem", "--sort=-%cpu", "--no-headers"], text=True, stderr=subprocess.DEVNULL).splitlines()[:5]:
             parts = ln.split()
             if len(parts) >= 3:
                 items.append((f"󰒓  {parts[0]}", f"CPU {parts[1]}% · MEM {parts[2]}%"))
@@ -1227,19 +1079,59 @@ def show_sys_view() -> None:
     rofi_opt("markup-rows", "true")
     rofi_opt("prompt", "System")
     rofi_opt("data", "mode=sys")
-    rofi_opt("message", "<span alpha='70%' size='small'>Live hardware & top processes snapshot</span>")
+    rofi_opt("message", "<span alpha='75%' size='small'>Live hardware &amp; top processes snapshot</span>")
     for label, val in read_sys_stats():
         rofi_row(f"<b>{esc(label)}:</b>  {esc(val)}", info=f"copy:{label}: {val}")
     if shutil.which("btop"):
-        rofi_row("  Open Interactive btop Monitor", info="term:btop")
+        rofi_row("  Open Interactive btop Monitor", info="term:btop", icon="utilities-terminal")
+    rofi_row("󰅖  Open Process Killer (kill)", info="act:kill")
     if shutil.which("powerprofilesctl"):
         rofi_row("󰾅  Cycle Power Profile", info="act:cycle-profile")
     rofi_row("󰑐  Refresh Stats", info="act:sys")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
+def show_kill_view(query: str = "") -> None:
+    rofi_opt("markup-rows", "true")
+    rofi_opt("prompt", "Kill")
+    rofi_opt("data", "mode=kill")
+    user = os.environ.get("USER", "")
+    try:
+        lines = subprocess.check_output(
+            ["ps", "-u", user, "-o", "pid=,%cpu=,%mem=,rss=,comm=", "--sort=-%mem"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).splitlines()
+    except Exception:
+        lines = []
+    q = query.strip()
+    rows = []
+    for ln in lines:
+        parts = ln.split(None, 4)
+        if len(parts) < 5:
+            continue
+        pid, cpu, mem, rss_kb, comm = parts
+        if comm in ("rofi", "rofi-search.py", "ps"):
+            continue
+        if q and fuzzy_score(q, f"{comm} {pid}") <= 0:
+            continue
+        rss_mb = int(rss_kb) / 1024.0
+        rows.append((fuzzy_score(q, comm) if q else 1, pid, cpu, mem, rss_mb, comm))
+    if q:
+        rows.sort(key=lambda r: -r[0])
+
+    rofi_opt("message", f"<span alpha='75%' size='small'>{len(rows)} user processes — select to send SIGTERM</span>")
+    for _, pid, cpu, mem, rss_mb, comm in rows[:100]:
+        rofi_row(
+            f"<b>{esc(comm)}</b>  <span alpha='60%'>(PID {esc(pid)} · CPU {esc(cpu)}% · RAM {rss_mb:.0f} MB)</span>",
+            info=f"kill:{pid}:{comm}",
+            urgent=float(mem) > 10.0,
+        )
+    rofi_row("󰌍  Back to Omni Search", info="nav:home")
+
+
 # -----------------------------
-# Wi-Fi Manager (nmcli)
+# Wi-Fi & Bluetooth Managers
 # -----------------------------
 
 def show_wifi_view(status_msg: str = "") -> None:
@@ -1253,19 +1145,14 @@ def show_wifi_view(status_msg: str = "") -> None:
 
     radio = subprocess.check_output(["nmcli", "radio", "wifi"], text=True, stderr=subprocess.DEVNULL).strip()
     rofi_opt("message", status_msg or f"Wi-Fi Radio: <b>{esc(radio)}</b> (select network to connect/disconnect)")
-    rofi_row(
-        f"󰤨  Turn Wi-Fi {'OFF' if radio == 'enabled' else 'ON'}",
-        info=f"act:wifi-radio:{'off' if radio == 'enabled' else 'on'}",
-    )
+    rofi_row(f"󰤨  Turn Wi-Fi {'OFF' if radio == 'enabled' else 'ON'}", info=f"act:wifi-radio:{'off' if radio == 'enabled' else 'on'}")
     rofi_row("󰑐  Rescan Networks", info="act:wifi-rescan")
 
     if radio == "enabled":
         try:
             raw = subprocess.check_output(
                 ["nmcli", "-t", "-f", "IN-USE,SSID,SECURITY,SIGNAL,BARS", "dev", "wifi", "list"],
-                text=True,
-                stderr=subprocess.DEVNULL,
-                timeout=4,
+                text=True, stderr=subprocess.DEVNULL, timeout=4,
             ).splitlines()
         except Exception:
             raw = []
@@ -1290,77 +1177,169 @@ def show_wifi_view(status_msg: str = "") -> None:
 
 
 def handle_wifi_action(payload: str) -> None:
-    # payload: connect|disconnect:sec:ssid
     parts = payload.split(":", 2)
     if len(parts) < 3:
         return
     action, sec, ssid = parts
     if action == "disconnect":
-        subprocess.run(["nmcli", "dev", "disconnect", "wlan0"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["nmcli", "con", "down", "id", ssid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         show_wifi_view(f"Disconnected from <b>{esc(ssid)}</b>")
         return
-
-    # Try saved connection first
-    res = subprocess.run(["nmcli", "dev", "wifi", "connect", ssid], capture_output=True, text=True)
-    if res.returncode == 0:
+    if subprocess.run(["nmcli", "dev", "wifi", "connect", ssid], capture_output=True, text=True).returncode == 0:
         notify("Wi-Fi", f"Connected to {ssid}")
         show_wifi_view(f"Connected to <b>{esc(ssid)}</b>")
         return
-
     if sec.lower() != "open" and sec != "--":
-        pw = subprocess.run(
-            ["rofi", "-dmenu", "-password", "-p", f"Password ({ssid})"],
-            capture_output=True,
-            text=True,
-        )
+        pw = subprocess.run(["rofi", "-dmenu", "-password", "-p", f"Password ({ssid})"], capture_output=True, text=True)
         passwd = pw.stdout.strip()
-        if passwd:
-            res2 = subprocess.run(
-                ["nmcli", "dev", "wifi", "connect", ssid, "password", passwd],
-                capture_output=True,
-                text=True,
-            )
-            if res2.returncode == 0:
-                notify("Wi-Fi", f"Connected to {ssid}")
-                show_wifi_view(f"Connected to <b>{esc(ssid)}</b>")
-                return
-            show_wifi_view(f"<span foreground='#F38BA8'>Failed to connect to {esc(ssid)}</span>")
+        if passwd and subprocess.run(["nmcli", "dev", "wifi", "connect", ssid, "password", passwd], capture_output=True, text=True).returncode == 0:
+            notify("Wi-Fi", f"Connected to {ssid}")
+            show_wifi_view(f"Connected to <b>{esc(ssid)}</b>")
             return
     show_wifi_view(f"<span foreground='#F38BA8'>Connection failed for {esc(ssid)}</span>")
 
 
+def show_bt_view(status_msg: str = "") -> None:
+    rofi_opt("markup-rows", "true")
+    rofi_opt("prompt", "Bluetooth")
+    rofi_opt("data", "mode=bt")
+    if not shutil.which("bluetoothctl"):
+        rofi_opt("message", "bluetoothctl is not installed.")
+        rofi_row("󰌍  Back to Omni Search", info="nav:home")
+        return
+    info_out = subprocess.check_output(["bluetoothctl", "show"], text=True, stderr=subprocess.DEVNULL)
+    powered = "Powered: yes" in info_out
+    rofi_opt("message", status_msg or f"Bluetooth Power: <b>{'ON' if powered else 'OFF'}</b>")
+    rofi_row(f"󰂯  Turn Bluetooth {'OFF' if powered else 'ON'}", info=f"act:bt-power:{'off' if powered else 'on'}")
+    if powered:
+        devs = subprocess.check_output(["bluetoothctl", "devices"], text=True, stderr=subprocess.DEVNULL).splitlines()
+        for ln in devs:
+            m = re.match(r"^Device\s+([0-9A-F:]+)\s+(.+)$", ln.strip(), re.I)
+            if not m:
+                continue
+            mac, name = m.group(1), m.group(2)
+            d_info = subprocess.check_output(["bluetoothctl", "info", mac], text=True, stderr=subprocess.DEVNULL)
+            conn = "Connected: yes" in d_info
+            rofi_row(
+                f"{'󰂱  <b>Connected</b> · ' if conn else '󰂯  '}{esc(name)}  <span alpha='55%'>({esc(mac)})</span>",
+                info=f"bt:{'disconnect' if conn else 'connect'}:{mac}:{name}",
+                active=conn,
+            )
+    rofi_row("󰌍  Back to Omni Search", info="nav:home")
+
+
 # -----------------------------
-# Quick Notes
+# Notes, Bookmarks, Color & Theme Switcher
 # -----------------------------
 
 def show_notes_view(new_note: str = "") -> None:
     rofi_opt("markup-rows", "true")
     rofi_opt("prompt", "Notes")
     rofi_opt("data", "mode=note")
-    notes = load_json_list(NOTES_FILE)
+    notes = load_json_obj(NOTES_FILE, [])
+    if not isinstance(notes, list):
+        notes = []
     if new_note.strip():
-        notes.insert(0, {
-            "text": new_note.strip(),
-            "ts": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        })
-        save_json_list(NOTES_FILE, notes)
+        notes.insert(0, {"text": new_note.strip(), "ts": datetime.now().strftime("%Y-%m-%d %H:%M")})
+        save_json_obj(NOTES_FILE, notes)
         copy_text(new_note.strip())
         rofi_opt("message", f"Saved note: <b>{esc(new_note.strip()[:70])}</b>")
     else:
-        rofi_opt("message", f"<span alpha='70%' size='small'>{len(notes)} quick notes — type text &amp; press Enter to add, or select to copy</span>")
+        rofi_opt("message", f"<span alpha='75%' size='small'>{len(notes)} notes — type text &amp; Enter to save, or click note to copy</span>")
 
     for idx, item in enumerate(notes):
-        txt = item.get("text", "")
-        ts = item.get("ts", "")
-        rofi_row(
-            f"󰠮  {esc(txt)}  <span alpha='50%' size='small'>({esc(ts)})</span>",
-            info=f"copy:{txt}",
-        )
-        rofi_row(
-            f"   <span alpha='55%' size='small'>󰆴 Delete note #{idx + 1}: {esc(txt[:45])}</span>",
-            info=f"note-del:{idx}",
-        )
+        txt, ts = item.get("text", ""), item.get("ts", "")
+        rofi_row(f"󰠮  {esc(txt)}  <span alpha='50%' size='small'>({esc(ts)})</span>", info=f"copy:{txt}")
+        rofi_row(f"   <span alpha='55%' size='small'>󰆴 Delete note #{idx + 1}: {esc(txt[:45])}</span>", info=f"note-del:{idx}")
+    rofi_row("󰌍  Back to Omni Search", info="nav:home")
+
+
+def show_bookmarks_view(query: str = "") -> None:
+    rofi_opt("markup-rows", "true")
+    rofi_opt("prompt", "Bookmarks")
+    rofi_opt("data", "mode=bm")
+    bms = load_json_obj(BOOKMARKS_FILE, DEFAULT_BOOKMARKS)
+    if not isinstance(bms, list):
+        bms = list(DEFAULT_BOOKMARKS)
+    q = query.strip()
+    if q.lower().startswith("add "):
+        rest = q[4:].strip().split(None, 1)
+        if rest:
+            url = rest[0]
+            title = rest[1] if len(rest) > 1 else url
+            bms.insert(0, {"title": title, "url": url})
+            save_json_obj(BOOKMARKS_FILE, bms)
+            rofi_opt("message", f"Added bookmark: <b>{esc(title)}</b>")
+            q = ""
+    else:
+        rofi_opt("message", "<span alpha='75%' size='small'>Select bookmark to open, or type <b>bm add &lt;url&gt; &lt;title&gt;</b></span>")
+
+    for bm in bms:
+        t, u = bm.get("title", ""), bm.get("url", "")
+        if q and fuzzy_score(q, f"{t} {u}") <= 0:
+            continue
+        rofi_row(f"󰃀  <b>{esc(t)}</b>  <span alpha='55%'>({esc(u)})</span>", info=f"url:{u}")
+    rofi_row("󰌍  Back to Omni Search", info="nav:home")
+
+
+def show_color_view(query: str = "") -> None:
+    rofi_opt("markup-rows", "true")
+    rofi_opt("prompt", "Color")
+    rofi_opt("data", "mode=color")
+    q = query.strip()
+    if not q:
+        rofi_opt("message", "<span alpha='75%' size='small'>Type hex or RGB (e.g. <b>#89b4fa</b> or <b>137 180 250</b>)</span>")
+        if shutil.which("hyprpicker"):
+            rofi_row("󰈊  Pick Screen Color (hyprpicker)", info="act:hyprpicker")
+        rofi_row("󰌍  Back to Omni Search", info="nav:home")
+        return
+
+    rgb = None
+    m_hex = re.match(r"^#?([0-9a-fA-F]{6})$", q)
+    m_rgb = re.match(r"^(?:rgb\s*\()?\s*(\d{1,3})[,\s]+(\d{1,3})[,\s]+(\d{1,3})\s*\)?$", q, re.I)
+    if m_hex:
+        hx = m_hex.group(1)
+        rgb = (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
+    elif m_rgb:
+        rgb = tuple(max(0, min(255, int(m_rgb.group(i)))) for i in (1, 2, 3))
+
+    if rgb:
+        r, g, b = rgb
+        hex_str = f"#{r:02x}{g:02x}{b:02x}".upper()
+        rgb_str = f"rgb({r}, {g}, {b})"
+        h, l, s = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
+        hsl_str = f"hsl({int(round(h * 360))}, {int(round(s * 100))}%, {int(round(l * 100))}%)"
+        flt_str = f"{r / 255:.3f}, {g / 255:.3f}, {b / 255:.3f}"
+        rofi_opt("message", f"<b><span foreground='{hex_str}'>██</span>  {hex_str}</b>  ·  {rgb_str}  ·  {hsl_str}")
+        for val in (hex_str, hex_str.lower(), rgb_str, hsl_str, flt_str):
+            rofi_row(f"󰅍  Copy <b>{esc(val)}</b>", info=f"copy:{val}")
+    else:
+        rofi_opt("message", f"<span foreground='#F38BA8'>Unrecognized color:</span> {esc(q)}")
+    rofi_row("󰌍  Back to Omni Search", info="nav:home")
+
+
+def show_theme_view(query: str = "") -> None:
+    rofi_opt("markup-rows", "true")
+    rofi_opt("prompt", "Themes")
+    rofi_opt("data", "mode=theme")
+    sw = WAYBAR_DIR / "switch-theme.sh"
+    if not sw.exists():
+        rofi_opt("message", "switch-theme.sh not found.")
+        rofi_row("󰌍  Back to Omni Search", info="nav:home")
+        return
+    q = query.strip().lower()
+    if q:
+        spawn_detached(["bash", str(sw), "--palette", q, "--fixed"])
+        return
+
+    rofi_opt("message", "<span alpha='75%' size='small'>Switch Waybar + Eww + Lock + Rofi theme, palette, or surface style</span>")
+    rofi_row("󰏘  Next Theme Cycle", info="theme:--next")
+    rofi_row("󰖨  Surface: Frosted Glass", info="theme:--popup-style:glass")
+    rofi_row("󰘔  Surface: Normal Minimal", info="theme:--popup-style:minimal")
+    for p in ("catppuccin", "minimal-dark", "tokyo-night", "dracula", "rose-pine", "everforest", "kanagawa", "nord", "gruvbox", "obsidian", "synthwave", "style-default"):
+        rofi_row(f"󰌁  Palette: {esc(p)}", info=f"theme:--palette:{p}")
+    for l in ("minimal-flat", "minimal-solid", "split-pills", "floating-islands", "glassmorphism", "liquid-glass", "neumorphism", "cyberpunk-neon", "dock-center"):
+        rofi_row(f"󰕮  Bar Layout: {esc(l)}", info=f"theme:layout:{l}")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
@@ -1370,20 +1349,14 @@ def show_notes_view(new_note: str = "") -> None:
 
 def run_power_action(act: str) -> None:
     a = act.strip().lower()
-    if a in ("lock",):
-        if LOCK_SCRIPT.exists():
-            spawn_detached(["bash", str(LOCK_SCRIPT)])
-        else:
-            spawn_detached(["loginctl", "lock-session"])
+    if a == "lock":
+        spawn_detached(["bash", str(LOCK_SCRIPT)] if LOCK_SCRIPT.exists() else ["loginctl", "lock-session"])
     elif a in ("suspend", "sleep"):
         spawn_detached(["systemctl", "suspend"])
-    elif a in ("hibernate",):
+    elif a == "hibernate":
         spawn_detached(["systemctl", "hibernate"])
     elif a in ("logout", "exit"):
-        if shutil.which("hyprctl"):
-            spawn_detached(["hyprctl", "dispatch", "exit"])
-        else:
-            spawn_detached(["loginctl", "terminate-user", os.environ.get("USER", "")])
+        spawn_detached(["hyprctl", "dispatch", "exit"] if shutil.which("hyprctl") else ["loginctl", "terminate-user", os.environ.get("USER", "")])
     elif a in ("reboot", "restart"):
         spawn_detached(["systemctl", "reboot"])
     elif a in ("shutdown", "poweroff", "halt"):
@@ -1394,7 +1367,7 @@ def show_power_view() -> None:
     rofi_opt("markup-rows", "true")
     rofi_opt("prompt", "Power")
     rofi_opt("data", "mode=power")
-    rofi_opt("message", "<span alpha='70%' size='small'>Choose a system power action</span>")
+    rofi_opt("message", "<span alpha='75%' size='small'>Choose a system power action</span>")
     for label, act, urg in (
         ("󰌾  Lock Screen", "lock", False),
         ("󰤄  Suspend / Sleep", "suspend", False),
@@ -1408,7 +1381,7 @@ def show_power_view() -> None:
 
 
 # -----------------------------
-# Main Home List & Query Dispatcher
+# Home View & Query Dispatcher
 # -----------------------------
 
 def show_home() -> None:
@@ -1417,37 +1390,48 @@ def show_home() -> None:
     rofi_opt("data", "mode=home")
     rofi_opt(
         "message",
-        "<span alpha='70%' size='small'><b>=</b>math · <b>calc</b> · <b>clip</b> · <b>:</b>emoji · <b>&gt;</b>cmd · <b>g</b>/<b>yt</b>/<b>gh</b>/<b>wiki</b>/<b>web</b>/<b>dict</b>/<b>unit</b>/<b>time</b>/<b>ai</b>/<b>win</b>/<b>find</b>/<b>sys</b>/<b>wifi</b>/<b>note</b>/<b>power</b></span>",
+        "<span alpha='80%' size='small'><b>=</b>math · <b>calc</b> · <b>clip</b> · <b>:</b>emoji · <b>&gt;</b>cmd · <b>g</b>/<b>yt</b>/<b>gh</b>/<b>wiki</b>/<b>web</b>/<b>dict</b>/<b>unit</b>/<b>time</b>/<b>ai</b>/<b>win</b>/<b>find</b>/<b>sys</b>/<b>kill</b>/<b>wifi</b>/<b>bt</b>/<b>note</b>/<b>bm</b>/<b>color</b>/<b>theme</b>/<b>man</b>/<b>power</b></span>",
     )
 
     for app in load_desktop_apps():
-        sub = f"  <span alpha='50%' size='x-small'>({esc(app['subtitle'])})</span>" if app["subtitle"] else ""
+        sub = f"  <span alpha='48%' size='x-small'>{esc(app['subtitle'])}</span>" if app["subtitle"] else ""
         rofi_row(f"{esc(app['name'])}{sub}", info=f"app:{app['id']}", icon=app["icon"])
 
-    # Quick interactive triggers at the end (still reachable instantly via fuzzy search or Enter)
     quick_tools = [
-        ("󰃬  Calculator  <span alpha='55%' size='small'>(= 25*45 or calc 45*23)</span>", "act:calc", "accessories-calculator"),
-        ("󰅍  Clipboard History  <span alpha='55%' size='small'>(clip)</span>", "act:clip", "edit-paste"),
-        ("󰞅  Emoji Search  <span alpha='55%' size='small'>(:emoji or :fire)</span>", "act:emoji", "face-smile"),
-        ("  Command Search  <span alpha='55%' size='small'>(&gt; fastfetch)</span>", "act:cmd", "utilities-terminal"),
-        ("󰑭  Unit Converter  <span alpha='55%' size='small'>(unit 10 km to miles)</span>", "act:unit:", "accessories-calculator"),
-        ("󰥔  World Clock  <span alpha='55%' size='small'>(time Tokyo)</span>", "act:time", "preferences-system-time"),
-        ("󰗊  Dictionary  <span alpha='55%' size='small'>(dict ephemeral)</span>", "act:dict", "accessories-dictionary"),
-        ("󰚩  AI Search  <span alpha='55%' size='small'>(ai question)</span>", "act:ai", "system-search"),
-        ("󱂬  Window Switcher  <span alpha='55%' size='small'>(win)</span>", "act:win", "preferences-system-windows"),
-        ("󰈞  File Finder  <span alpha='55%' size='small'>(find query)</span>", "act:files", "system-file-manager"),
-        ("󰍛  System Monitor  <span alpha='55%' size='small'>(sys)</span>", "act:sys", "utilities-system-monitor"),
-        ("󰤨  Wi-Fi Manager  <span alpha='55%' size='small'>(wifi)</span>", "act:wifi", "network-wireless"),
-        ("󰠮  Quick Notes  <span alpha='55%' size='small'>(note buy coffee)</span>", "act:note", "accessories-text-editor"),
-        ("󰐥  Power Menu  <span alpha='55%' size='small'>(power)</span>", "act:power", "system-shutdown"),
+        ("󰃬  Calculator  <span alpha='55%' size='small'>[=] / [calc]</span>", "act:calc", "accessories-calculator"),
+        ("󰑭  Unit Converter  <span alpha='55%' size='small'>[unit]</span>", "act:unit", "accessories-calculator"),
+        ("󰅍  Clipboard History  <span alpha='55%' size='small'>[clip]</span>", "act:clip", "edit-paste"),
+        ("󰞅  Emoji Picker  <span alpha='55%' size='small'>[:emoji]</span>", "act:emoji", "face-smile"),
+        ("  Run Terminal Command  <span alpha='55%' size='small'>[&gt; cmd]</span>", "act:cmd", "utilities-terminal"),
+        ("󰥔  World Clock  <span alpha='55%' size='small'>[time]</span>", "act:time", "preferences-system-time"),
+        ("󰗊  Dictionary  <span alpha='55%' size='small'>[dict]</span>", "act:dict", "accessories-dictionary"),
+        ("󰚩  AI Search  <span alpha='55%' size='small'>[ai]</span>", "act:ai", "system-search"),
+        ("󱂬  Window Switcher  <span alpha='55%' size='small'>[win]</span>", "act:win", "preferences-system-windows"),
+        ("󰈞  File Finder  <span alpha='55%' size='small'>[find / fd]</span>", "act:files", "system-file-manager"),
+        ("󰍛  System Monitor  <span alpha='55%' size='small'>[sys]</span>", "act:sys", "utilities-system-monitor"),
+        ("󰅖  Process Killer  <span alpha='55%' size='small'>[kill]</span>", "act:kill", "process-stop"),
+        ("󰤨  Wi-Fi Manager  <span alpha='55%' size='small'>[wifi]</span>", "act:wifi", "network-wireless"),
+        ("󰂯  Bluetooth Manager  <span alpha='55%' size='small'>[bt]</span>", "act:bt", "bluetooth"),
+        ("󰠮  Quick Notes  <span alpha='55%' size='small'>[note]</span>", "act:note", "accessories-text-editor"),
+        ("󰃀  Bookmarks  <span alpha='55%' size='small'>[bm]</span>", "act:bm", "user-bookmarks"),
+        ("󰈊  Color Converter  <span alpha='55%' size='small'>[color]</span>", "act:color", "preferences-color"),
+        ("󰏘  Theme &amp; Palette Switcher  <span alpha='55%' size='small'>[theme]</span>", "act:theme", "preferences-desktop-theme"),
+        ("󰈙  Manpage Reader  <span alpha='55%' size='small'>[man]</span>", "act:man", "help-browser"),
+        ("󰐥  Power Menu  <span alpha='55%' size='small'>[power]</span>", "act:power", "system-shutdown"),
     ]
     for label, info, icon in quick_tools:
         rofi_row(label, info=info, icon=icon)
 
 
 EXPLICIT_TRIGGER_RE = re.compile(
-    r"^(?:=|>|:|(?:g|yt|gh|wiki|web|dict|unit|calc|time|power|ai|win|find|fd|note|notes|clip)(?:\s+.*)?$|sys$|wifi$)",
+    r"^(?:=|>|:|~/|/|(?:g|yt|gh|wiki|web|dict|unit|calc|time|power|ai|win|find|fd|note|notes|clip|kill|bm|color|theme|man|timer)(?:\s+.*)?$|(?:sys|wifi|bt|bluetooth|shot)$)",
     re.I,
+)
+
+# Item-level infos that mean user deliberately picked a concrete result item rather than a hint
+RESULT_INFO_PREFIXES = (
+    "clip:", "emoji:", "win:", "file:", "dir:", "wifi:", "bt:", "power:",
+    "note-del:", "kill:", "man:", "theme:", "nav:", "url:", "term:",
 )
 
 
@@ -1455,6 +1439,12 @@ def dispatch_trigger(query: str) -> bool:
     q = query.strip()
     if not q:
         return False
+
+    if q.startswith(("~/", "/")):
+        p = Path(q).expanduser()
+        if p.exists():
+            show_files_view(base_dir=p)
+            return True
 
     if q.startswith("="):
         show_calc_view(q[1:])
@@ -1474,20 +1464,20 @@ def dispatch_trigger(query: str) -> bool:
     head = parts[0].lower()
     arg = parts[1].strip() if len(parts) > 1 else ""
 
-    if head == "g" and arg:
-        open_url(f"https://www.google.com/search?q={urllib.parse.quote(arg)}")
+    if head == "g":
+        open_url(f"https://www.google.com/search?q={urllib.parse.quote(arg)}") if arg else show_web_prompt("g", "Google", "Type search query for Google and press Enter")
         return True
-    if head == "yt" and arg:
-        open_url(f"https://www.youtube.com/results?search_query={urllib.parse.quote(arg)}")
+    if head == "yt":
+        open_url(f"https://www.youtube.com/results?search_query={urllib.parse.quote(arg)}") if arg else show_web_prompt("yt", "YouTube", "Type video search query for YouTube and press Enter")
         return True
-    if head == "gh" and arg:
-        open_url(f"https://github.com/search?q={urllib.parse.quote(arg)}")
+    if head == "gh":
+        open_url(f"https://github.com/search?q={urllib.parse.quote(arg)}") if arg else show_web_prompt("gh", "GitHub", "Type repository/code query for GitHub and press Enter")
         return True
-    if head == "wiki" and arg:
-        open_url(f"https://en.wikipedia.org/wiki/Special:Search?search={urllib.parse.quote(arg)}")
+    if head == "wiki":
+        open_url(f"https://en.wikipedia.org/wiki/Special:Search?search={urllib.parse.quote(arg)}") if arg else show_web_prompt("wiki", "Wikipedia", "Type topic to search Wikipedia and press Enter")
         return True
-    if head == "web" and arg:
-        open_url(arg)
+    if head == "web":
+        open_url(arg) if arg else show_web_prompt("web", "Open URL", "Type domain or URL (e.g. github.com) and press Enter")
         return True
     if head == "calc":
         show_calc_view(arg)
@@ -1513,20 +1503,47 @@ def dispatch_trigger(query: str) -> bool:
     if head in ("find", "fd"):
         show_files_view(arg)
         return True
-    if head == "sys" and not arg:
+    if head == "sys":
         show_sys_view()
         return True
-    if head == "wifi" and not arg:
+    if head == "wifi":
         show_wifi_view()
+        return True
+    if head in ("bt", "bluetooth"):
+        show_bt_view()
+        return True
+    if head == "kill":
+        show_kill_view(arg)
         return True
     if head in ("note", "notes"):
         show_notes_view(arg)
         return True
+    if head == "bm":
+        show_bookmarks_view(arg)
+        return True
+    if head == "color":
+        show_color_view(arg)
+        return True
+    if head == "theme":
+        show_theme_view(arg)
+        return True
+    if head == "man":
+        show_man_view(arg)
+        return True
+    if head == "shot":
+        cap = EWW_SCRIPTS / "capture.sh"
+        if cap.exists():
+            spawn_detached(["bash", str(cap), "--shot-region"])
+        return True
+    if head == "timer":
+        mins = arg or "5"
+        ct = EWW_SCRIPTS / "clock-tools.py"
+        if ct.exists():
+            spawn_detached(["bash", "-c", f"python3 {shlex.quote(str(ct))} --timer-set {shlex.quote(mins)} && python3 {shlex.quote(str(ct))} --timer-toggle"])
+            notify("Timer Started", f"{mins} minute countdown started")
+        return True
     if head == "power":
-        if arg:
-            run_power_action(arg)
-        else:
-            show_power_view()
+        run_power_action(arg) if arg else show_power_view()
         return True
 
     return False
@@ -1548,27 +1565,62 @@ def dispatch_info(info: str) -> None:
     elif info.startswith("clip:"):
         handle_clip_select(info[5:])
     elif info.startswith("emoji:"):
-        em = info[6:]
-        copy_text(em)
-        notify("Emoji Copied", em)
-    elif info.startswith("win:"):
-        if shutil.which("hyprctl"):
-            spawn_detached(["hyprctl", "dispatch", "focuswindow", f"address:{info[4:]}"])
+        copy_text(info[6:])
+        notify("Emoji Copied", info[6:])
+    elif info.startswith("win:") and shutil.which("hyprctl"):
+        spawn_detached(["hyprctl", "dispatch", "focuswindow", f"address:{info[4:]}"])
     elif info.startswith("file:"):
         spawn_detached(["xdg-open", info[5:]])
+    elif info.startswith("dir:"):
+        show_files_view(base_dir=Path(info[4:]))
     elif info.startswith("power:"):
         run_power_action(info[6:])
     elif info.startswith("wifi:"):
         handle_wifi_action(info[5:])
+    elif info.startswith("bt:"):
+        parts = info[3:].split(":", 2)
+        if len(parts) == 3:
+            act, mac, name = parts
+            subprocess.run(["bluetoothctl", act, mac], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            show_bt_view(f"{'Connected' if act == 'connect' else 'Disconnected'}: <b>{esc(name)}</b>")
+    elif info.startswith("kill:"):
+        parts = info[5:].split(":", 1)
+        pid = int(parts[0])
+        name = parts[1] if len(parts) > 1 else parts[0]
+        try:
+            os.kill(pid, signal.SIGTERM)
+            notify("Process Terminated", f"Sent SIGTERM to {name} (PID {pid})")
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            notify("Permission Denied", f"Cannot terminate {name} (PID {pid})")
+    elif info.startswith("man:"):
+        spawn_detached([detect_terminal(), "-e", "man", info[4:]])
+    elif info.startswith("theme:"):
+        sw = WAYBAR_DIR / "switch-theme.sh"
+        arg = info[6:]
+        if arg == "--next":
+            spawn_detached(["bash", str(sw), "--next"])
+        elif arg.startswith("--popup-style:"):
+            spawn_detached(["bash", str(sw), "--popup-style", arg.split(":", 1)[1]])
+        elif arg.startswith("--palette:"):
+            spawn_detached(["bash", str(sw), "--palette", arg.split(":", 1)[1], "--fixed"])
+        elif arg.startswith("layout:"):
+            spawn_detached(["bash", str(sw), arg.split(":", 1)[1], "--fixed"])
     elif info.startswith("note-del:"):
         idx = int(info[9:])
-        notes = load_json_list(NOTES_FILE)
-        if 0 <= idx < len(notes):
+        notes = load_json_obj(NOTES_FILE, [])
+        if isinstance(notes, list) and 0 <= idx < len(notes):
             notes.pop(idx)
-            save_json_list(NOTES_FILE, notes)
+            save_json_obj(NOTES_FILE, notes)
         show_notes_view()
     elif info == "act:calc":
         show_calc_view()
+    elif info == "act:calc-clear":
+        save_json_obj(CALC_HIST_FILE, [])
+        show_calc_view()
+    elif info == "act:unit":
+        show_unit_view()
     elif info.startswith("act:unit:"):
         show_unit_view(info[9:])
     elif info == "act:clip":
@@ -1593,12 +1645,28 @@ def dispatch_info(info: str) -> None:
         show_files_view()
     elif info == "act:sys":
         show_sys_view()
-    elif info == "act:cycle-profile":
-        if shutil.which("powerprofilesctl"):
-            cur = subprocess.check_output(["powerprofilesctl", "get"], text=True, stderr=subprocess.DEVNULL).strip()
-            order = ["power-saver", "balanced", "performance"]
-            nxt = order[(order.index(cur) + 1) % len(order)] if cur in order else "balanced"
-            subprocess.run(["powerprofilesctl", "set", nxt], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif info == "act:kill":
+        show_kill_view()
+    elif info == "act:bt":
+        show_bt_view()
+    elif info.startswith("act:bt-power:"):
+        subprocess.run(["bluetoothctl", "power", info[13:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        show_bt_view()
+    elif info == "act:bm":
+        show_bookmarks_view()
+    elif info == "act:color":
+        show_color_view()
+    elif info == "act:hyprpicker":
+        spawn_detached(["bash", "-c", "hex=$(hyprpicker -a); [ -n \"$hex\" ] && notify-send 'Picked Color' \"$hex\""])
+    elif info == "act:theme":
+        show_theme_view()
+    elif info == "act:man":
+        show_man_view()
+    elif info == "act:cycle-profile" and shutil.which("powerprofilesctl"):
+        cur = subprocess.check_output(["powerprofilesctl", "get"], text=True, stderr=subprocess.DEVNULL).strip()
+        order = ["power-saver", "balanced", "performance"]
+        nxt = order[(order.index(cur) + 1) % len(order)] if cur in order else "balanced"
+        subprocess.run(["powerprofilesctl", "set", nxt], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         show_sys_view()
     elif info == "act:wifi":
         show_wifi_view()
@@ -1625,6 +1693,8 @@ def dispatch_submode_input(mode: str, text: str) -> None:
         show_emoji_view(text)
     elif mode == "cmd":
         run_in_terminal(text)
+    elif mode == "man":
+        show_man_view(text)
     elif mode == "dict":
         show_dict_view(text)
     elif mode == "time":
@@ -1635,17 +1705,51 @@ def dispatch_submode_input(mode: str, text: str) -> None:
         show_windows_view(text)
     elif mode == "files":
         show_files_view(text)
+    elif mode == "kill":
+        show_kill_view(text)
     elif mode == "note":
         show_notes_view(text)
+    elif mode == "bm":
+        show_bookmarks_view(text)
+    elif mode == "color":
+        show_color_view(text)
+    elif mode == "theme":
+        show_theme_view(text)
     elif mode == "power":
         run_power_action(text)
+    elif mode == "g":
+        open_url(f"https://www.google.com/search?q={urllib.parse.quote(text)}")
+    elif mode == "yt":
+        open_url(f"https://www.youtube.com/results?search_query={urllib.parse.quote(text)}")
+    elif mode == "gh":
+        open_url(f"https://github.com/search?q={urllib.parse.quote(text)}")
+    elif mode == "wiki":
+        open_url(f"https://en.wikipedia.org/wiki/Special:Search?search={urllib.parse.quote(text)}")
+    elif mode == "web":
+        open_url(text)
     else:
         if not dispatch_trigger(text):
             open_url(f"https://www.google.com/search?q={urllib.parse.quote(text)}")
 
 
+def should_override_fuzzy_match(mode: str, info: str, raw_input: str) -> bool:
+    """Prevent fuzzy-matched rows from swallowing deliberate trigger queries or fresh submode inputs."""
+    if not raw_input:
+        return False
+    if EXPLICIT_TRIGGER_RE.match(raw_input) and not info.startswith(RESULT_INFO_PREFIXES):
+        return True
+    if mode == "calc" and info.startswith("copy:") and (
+        any(ch in raw_input for ch in "+-*/^()%×÷") or re.search(r"\b(sqrt|sin|cos|tan|log|ln|exp|abs|fact)\b", raw_input, re.I)
+    ):
+        return True
+    if mode == "unit" and (info.startswith(("copy:", "act:unit:")) and re.search(r"\s+(?:to|in|->|as)\s+", raw_input, re.I)):
+        return True
+    if mode in ("dict", "ai", "color", "time", "g", "yt", "gh", "wiki", "web") and info.startswith(("copy:", "nav:", "act:")) and not raw_input.lower().startswith("back"):
+        return True
+    return False
+
+
 def main() -> None:
-    # Support direct `--mode <clip|emoji|files|calc>` for Rofi top mode-switcher tabs
     args = sys.argv[1:]
     fixed_mode = ""
     if len(args) >= 2 and args[0] == "--mode":
@@ -1658,11 +1762,7 @@ def main() -> None:
     raw_input = os.environ.get("ROFI_INPUT", "").strip()
     arg_text = " ".join(args).strip()
 
-    cur_mode = "home"
-    if data.startswith("mode="):
-        cur_mode = data[5:]
-    elif fixed_mode:
-        cur_mode = fixed_mode
+    cur_mode = data[5:] if data.startswith("mode=") else (fixed_mode or "home")
 
     if retv == 0:
         if fixed_mode == "clip":
@@ -1677,12 +1777,12 @@ def main() -> None:
             show_home()
         return
 
-    # Ensure explicit trigger queries (e.g. "sys", "wifi", "g arch", "=2+2") override fuzzy app hits on Return
-    if retv == 1 and info.startswith("app:") and raw_input and EXPLICIT_TRIGGER_RE.match(raw_input):
-        if dispatch_trigger(raw_input):
-            return
-
     if retv == 1:
+        if should_override_fuzzy_match(cur_mode, info, raw_input):
+            if dispatch_trigger(raw_input):
+                return
+            dispatch_submode_input(cur_mode, raw_input)
+            return
         if info:
             dispatch_info(info)
         elif raw_input and dispatch_trigger(raw_input):

@@ -56,4 +56,4 @@ if [[ "${1:-}" == "--actions" ]]; then
   exit 0
 fi
 
-exec rofi -show Search
+exec "$HOME/.config/waybar/scripts/launcher.sh"

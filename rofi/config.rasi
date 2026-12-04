@@ -22,16 +22,24 @@ configuration {
     sort: true;
     normalize-match: false;
 
+    /* Smooth continuous scrolling & clean mouse interaction */
+    scroll-method: 1;
+    cycle: true;
     hover-select: true;
     me-select-entry: "";
     me-accept-entry: "MousePrimary";
+    me-accept-custom: "Control+MouseDPrimary";
     disable-history: false;
     steal-focus: true;
     case-sensitive: false;
 
-    /* Keyboard navigation & clipboard */
+    /* Keyboard navigation, mode switching & clipboard */
     kb-clear-line: "Control+w";
     kb-move-front: "Control+a";
+    kb-element-next: "";
+    kb-element-prev: "";
+    kb-mode-next: "Tab,Shift+Right,Control+Tab";
+    kb-mode-previous: "ISO_Left_Tab,Shift+Left,Control+ISO_Left_Tab";
     kb-accept-custom: "Control+Return";
     kb-primary-paste: "Control+Shift+v,Shift+Insert";
     kb-secondary-paste: "Control+v,Insert";

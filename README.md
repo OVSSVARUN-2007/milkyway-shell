@@ -132,7 +132,7 @@ Open **Control Center (`󰒓`) → `Styles`** or run [`switch-theme.sh`](waybar/
 
 | Bar Trigger / Module | Left Click | Right / Middle Click | Features |
 | --- | --- | --- | --- |
-| **Launcher (`󰣇`)** | Rofi Omni Search (`Search` \| `Apps` \| `Windows` \| `Clipboard` \| `Emoji` \| `Files`) | Right: Window Overview · Middle: Quick Actions | Fuzzy `fzf` sort, smart app aliases, calculator, triggers, AI, Wi-Fi, notes |
+| **Launcher (`󰣇`)** | **Quickshell Glass Omni Launcher** (`All` \| `Apps` \| `Files` \| `Clip` \| `Emoji` \| `Windows` \| `Notes`, Rofi fallback) | Right: Window Overview · Middle: Quick Actions | Smooth animations, gliding selection, draggable scrollbar, hybrid Fuzzy + Semantic search |
 | **Date Pill (`󰃭`)** | **Calendar & Tasks** popup | Right: Clock Tools | Month grid, multi-country & Telugu holidays, `.ics`/`RRULE` sync, shared tasks |
 | **Clock Pill (`󰥔`)** | **Clock Tools** popup | Right: Calendar & Tasks | Timer presets, Alarm + chime, Stopwatch + laps, Pomodoro, 12h/24h |
 | **Live Activity Pill** | Routes to active feature (`REC` / Clock / Battery) | — | Surfaces recording, timers, active microphone, or charging state |
@@ -145,28 +145,29 @@ Open **Control Center (`󰒓`) → `Styles`** or run [`switch-theme.sh`](waybar/
 | **Control Center (`󰒓`)** | **Quick Settings** (`Controls` \| `Focus` \| `Styles`) | — | Bento grid, Awake/Caffeine, Capture, Clipboard (`rofi`), SysPerf 1Hz sparklines |
 | **Settings (`󰒓` in CC)** | **Shell Settings** (`General` \| `Lock` \| `Keybinds`) | — | Weather/Clock/Pomodoro/Toasts config, Lock screen engine & idle timers, Hyprland keybinds |
 
-### Rofi Omni Search Triggers
+### Omni Launcher & Semantic Search
 
-Launch via **Launcher (`󰣇`)** or `SUPER + R` (`rofi -show Search`) with fuzzy `fzf` sorting, scrollbar, and top mode tabs (`Search`, `Apps`, `Windows`, `Clipboard`, `Emoji`, `Files`):
+Launch via **Launcher (`󰣇`)** or `SUPER + R` (`~/.config/waybar/scripts/launcher.sh`, powered by Quickshell [`launcher/`](launcher/) with `rofi -show Search` fallback via `--rofi`). Combines **Damerau-Levenshtein typo-tolerant fuzzy matching** (`gogle` → Chrome), **offline semantic intent & concept similarity** (`listen to songs` → Spotify, `free disk space` → System Monitor, `what is 25 times 45` → `1125`), animated smooth transitions, and a live preview pane:
 
 | Prefix / Trigger | Feature | Example |
 | --- | --- | --- |
-| *(plain query)* | **Smart App Search** (name, category, keywords & aliases like `browser`, `chrome`, `code`, `term`) | `chrome`, `editor` |
-| `=` / `calc` | **Calculator** (`qalc` + `math`, auto-copies result + history) | `= 25*45`, `calc 45*23` |
+| *(plain query)* | **Smart App Search** (name, category, keywords, aliases & frecency boost) | `chrome`, `editor` |
+| `=` / `calc` | **Calculator** (`math` + `qalc`, auto-copies result + history) | `= 25*45`, `calc 45*23` |
 | `clip` | **Clipboard History** (`cliphist` text & image picker) | `clip` |
-| `:` | **Emoji Search** (1,700+ offline searchable emojis, copies on Enter) | `:fire`, `:emoji` |
-| `>` | **Command Search** (runs CLI commands in terminal with held output) | `> fastfetch` |
+| `:` | **Emoji Search** (1,736 offline searchable emojis, copies on Enter) | `:fire`, `:emoji` |
+| `>` / `man` | **Command Search** (terminal runner with held output) & **Manpage Reader** | `> fastfetch`, `man fd` |
 | `g` / `yt` / `gh` / `wiki` | **Web Search** (Google, YouTube, GitHub, Wikipedia) | `g Arch Linux`, `yt Hyprland`, `gh pytorch`, `wiki Linux` |
-| `web` | **Open Website** (auto-prepends `https://`) | `web github.com` |
-| `dict` | **Dictionary** (phonetics, definitions & synonyms inside Rofi) | `dict ephemeral` |
+| `web` / `bm` | **Open Website** & **Bookmarks** (`bm add <url> <title>`) | `web github.com`, `bm` |
+| `dict` / `color` | **Dictionary** (phonetics, definitions & synonyms) & **Color Converter** (Hex/RGB/HSL) | `dict ephemeral`, `color #89b4fa` |
 | `unit` | **Unit Converter** (`10 km to miles`, `100 C to F`, data/mass/speed) | `unit 10 km to miles` |
 | `time` | **World Clock** (IANA timezones & major cities with UTC/local delta) | `time Tokyo` |
 | `ai` | **AI Search** (local Ollama, Gemini/OpenAI key in `config.json`, or web AI fallback) | `ai explain wayland` |
 | `win` | **Window Switcher** (`hyprctl` live Hyprland windows) | `win` |
-| `find` / `fd` | **File Finder** (`fd` home search with open action) | `find waybar` |
-| `sys` | **System Monitor** (CPU load/temp, RAM, Disk, Battery, Top processes) | `sys` |
-| `wifi` | **Wi-Fi Manager** (`nmcli` scan, toggle, connect & passphrase prompt) | `wifi` |
+| `find` / `fd` / `~/` | **File Finder** (`fd` home search) & **Direct Path Browser** | `find waybar`, `~/Desktop` |
+| `sys` / `kill` | **System Monitor** & **Process Killer** (`SIGTERM` by PID/name) | `sys`, `kill firefox` |
+| `wifi` / `bt` | **Wi-Fi Manager** (`nmcli` + passphrase prompt) & **Bluetooth Toggle** | `wifi`, `bt` |
 | `note` | **Quick Notes** (persistent local notes add/copy/delete) | `note buy coffee` |
+| `theme` / `shot` / `timer` | **Waybar/Rofi Theme Switcher**, **Region Screenshot** & **Countdown Timer** | `theme`, `shot`, `timer 10` |
 | `power` | **Power Menu** (`lock`, `suspend`, `hibernate`, `logout`, `reboot`, `shutdown`) | `power shutdown` |
 
 ---
@@ -288,7 +289,8 @@ waybar-arch/
 ├── lock/                         # Quickshell WlSessionLock + hyprlock fallback synced with Waybar
 │   ├── shell.qml / components/   # Clock, PasswordField, NotifPanel, QuickControlsPanel, WifiPanel, Theme
 │   └── scripts/                  # blur-background, render-hyprlock, notifs-ctl, quick-ctl, caffeine
-├── rofi/                         # Dark Minimal Glass Omni Search, scrollbar & trigger scripts (`scripts/`)
+├── launcher/                     # Animated Quickshell glass launcher (shell.qml, Theme.qml, search-engine.py)
+├── rofi/                         # Theme-synced Dark Glass Rofi fallback, continuous scrollbar & trigger scripts (`scripts/`)
 ├── wlogout/                      # Power menu layout & palette-synced styling
 └── swaync/                       # Companion swaync notification daemon configuration & styling
 ```
