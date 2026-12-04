@@ -39,6 +39,12 @@ DEFAULTS = {
         "low_battery": True,
         "notification": True,
     },
+    "ai": {
+        "provider": "auto",
+        "model": "",
+        "api_key": "",
+        "ollama_url": "http://127.0.0.1:11434",
+    },
 }
 
 

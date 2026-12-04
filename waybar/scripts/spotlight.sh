@@ -56,4 +56,4 @@ if [[ "${1:-}" == "--actions" ]]; then
   exit 0
 fi
 
-exec rofi -show drun -modi "drun,run,Spotlight:$0 --rofi-mode"
+exec rofi -show Search

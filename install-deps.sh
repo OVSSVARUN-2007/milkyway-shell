@@ -33,6 +33,11 @@ PACMAN_PKGS=(
   wireplumber
   inotify-tools
   wl-clipboard
+  cliphist
+  fd
+  fzf
+  libqalculate
+  noto-fonts-emoji
   inter-font
   ttf-jetbrains-mono-nerd
   khal

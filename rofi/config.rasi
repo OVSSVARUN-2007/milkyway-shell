@@ -3,11 +3,12 @@
    ===================================== */
 
 configuration {
-    modi: "drun,run,window";
+    modes: "Search:~/.config/rofi/scripts/rofi-search.py,drun,window,Clipboard:~/.config/rofi/scripts/rofi-clip.sh,Emoji:~/.config/rofi/scripts/rofi-emoji.sh,Files:~/.config/rofi/scripts/rofi-files.sh";
 
     show-icons: true;
     icon-theme: "Papirus-Dark";
-    drun-display-format: "{name}";
+    drun-display-format: "{name}  ({generic})";
+    drun-match-fields: "name,generic,exec,categories,keywords";
     window-format: "{w}  {c} · {t}";
 
     display-drun: "Apps";
@@ -18,6 +19,8 @@ configuration {
 
     matching: "fuzzy";
     sorting-method: "fzf";
+    sort: true;
+    normalize-match: false;
 
     hover-select: true;
     me-select-entry: "";
@@ -29,6 +32,7 @@ configuration {
     /* Keyboard navigation & clipboard */
     kb-clear-line: "Control+w";
     kb-move-front: "Control+a";
+    kb-accept-custom: "Control+Return";
     kb-primary-paste: "Control+Shift+v,Shift+Insert";
     kb-secondary-paste: "Control+v,Insert";
     kb-secondary-copy: "Control+c";

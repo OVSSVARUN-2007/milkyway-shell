@@ -9,7 +9,7 @@ if pgrep -x rofi >/dev/null 2>&1; then
 fi
 
 if command -v rofi >/dev/null 2>&1; then
-  exec rofi -show drun
+  exec rofi -show Search
 elif command -v wofi >/dev/null 2>&1; then
   exec wofi --show drun
 fi
