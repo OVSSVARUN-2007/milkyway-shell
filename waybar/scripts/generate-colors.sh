@@ -54,15 +54,19 @@ case "$THEME" in
 esac
 
 detect_wallpaper() {
+  local script_repo default_wp
+  script_repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
+  default_wp="$script_repo/assets/wallpapers/milkyway-default.jpg"
+
   if [[ -n "$WALLPAPER_PATH" && -f "$WALLPAPER_PATH" ]]; then
     echo "$WALLPAPER_PATH"
     return 0
   fi
-  if [[ -f "$STATE_DIR/wallpaper-path" ]]; then
-    local cached
-    cached="$(<"$STATE_DIR/wallpaper-path")"
-    if [[ -f "$cached" ]]; then
-      echo "$cached"
+  if command -v awww >/dev/null 2>&1; then
+    local aw
+    aw="$(awww query 2>/dev/null | sed -nE 's/.*currently displaying: image: (.*)$/\1/p' | head -n1 || true)"
+    if [[ -n "$aw" && -f "$aw" ]]; then
+      echo "$aw"
       return 0
     fi
   fi
@@ -71,6 +75,14 @@ detect_wallpaper() {
     sw="$(swww query 2>/dev/null | sed -nE 's/.*currently displaying: image: (.*)$/\1/p' | head -n1 || true)"
     if [[ -n "$sw" && -f "$sw" ]]; then
       echo "$sw"
+      return 0
+    fi
+  fi
+  if [[ -f "$STATE_DIR/wallpaper-path" ]]; then
+    local cached
+    cached="$(<"$STATE_DIR/wallpaper-path")"
+    if [[ -f "$cached" ]]; then
+      echo "$cached"
       return 0
     fi
   fi
@@ -91,6 +103,10 @@ detect_wallpaper() {
       echo "$parsed"
       return 0
     fi
+  fi
+  if [[ -f "$default_wp" ]]; then
+    echo "$default_wp"
+    return 0
   fi
   return 1
 }

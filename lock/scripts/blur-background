@@ -28,7 +28,12 @@ if [[ -f "$WAYBAR_COLORS_INI" ]]; then
 fi
 
 resolve_wallpaper() {
-  local wp=""
+  local wp="" default_wp
+  default_wp="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)/assets/wallpapers/milkyway-default.jpg"
+  if command -v awww >/dev/null 2>&1; then
+    wp="$(awww query 2>/dev/null | sed -nE 's/.*currently displaying: image: (.*)$/\1/p' | head -n1 || true)"
+    [[ -n "$wp" && -f "$wp" ]] && { printf '%s' "$wp"; return 0; }
+  fi
   if command -v swww >/dev/null 2>&1; then
     wp="$(swww query 2>/dev/null | sed -nE 's/.*currently displaying: image: (.*)$/\1/p' | head -n1 || true)"
     [[ -n "$wp" && -f "$wp" ]] && { printf '%s' "$wp"; return 0; }
@@ -48,6 +53,7 @@ resolve_wallpaper() {
     wp="${wp/#\~/$HOME}"
     [[ -n "$wp" && -f "$wp" ]] && { printf '%s' "$wp"; return 0; }
   fi
+  [[ -f "$default_wp" ]] && { printf '%s' "$default_wp"; return 0; }
   return 1
 }
 

@@ -60,6 +60,12 @@ done
 # Ensure default config.json exists without overwriting user customizations
 python3 "$REPO_DIR/eww/scripts/shell-config.py" >/dev/null 2>&1 || true
 
+# Apply bundled default Milkyway wallpaper if user hasn't set one yet
+STATE_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
+if [[ ! -f "$STATE_CACHE/wallpaper-path" ]] && [[ -x "$CFG_DIR/waybar/scripts/set-wallpaper.sh" ]]; then
+  "$CFG_DIR/waybar/scripts/set-wallpaper.sh" "$REPO_DIR/assets/wallpapers/milkyway-default.jpg" >/dev/null 2>&1 || true
+fi
+
 # Apply default theme and lockscreen configuration if active files are missing
 if [[ ! -L "$CFG_DIR/waybar/active-config.jsonc" ]]; then
   "$CFG_DIR/waybar/switch-theme.sh" minimal-flat --palette catppuccin --popup-style minimal --fixed >/dev/null 2>&1 || true

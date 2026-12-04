@@ -15,6 +15,8 @@
 
 [Quick Start](#installation) · [Bar Layouts & Palettes](#themes--customization) · [Interactive Widgets](#popups--widgets-overview) · [Lock Screen](#unified-lock-screen) · [Architecture](#architecture--low-ram-design) · [Version History](#version-history-v1--present)
 
+![Milkyway Shell Default Wallpaper](assets/wallpapers/milkyway-default.jpg)
+
 </div>
 
 ---
@@ -249,6 +251,9 @@ journalctl --user -u waybar-shell -u eww-daemon -u waybar-media -n 50 --no-pager
 # Inspect live Eww widget logs (run briefly with timeout)
 timeout 3 eww logs
 
+# Apply bundled default Milkyway wallpaper (works with awww, swww, or hyprpaper)
+~/.config/waybar/scripts/set-wallpaper.sh
+
 # Regenerate & preview lockscreen config
 ~/.config/lock/scripts/apply-config.sh && ~/.config/lock/lock.sh --preview
 
@@ -273,6 +278,9 @@ milkyway-shell/
 ├── install.sh                    # One-command installer: backup, symlink, systemd enable & setup
 ├── install-deps.sh               # Arch pacman + AUR (yay/paru) dependency installer
 ├── uninstall.sh                  # Reversible uninstaller (--restore supported; preserves user data)
+├── assets/
+│   └── wallpapers/
+│       └── milkyway-default.jpg  # Bundled default Milkyway wallpaper for desktop & lockscreen
 ├── scripts/
 │   └── doctor.sh                 # Health check for symlinks, binaries, active theme, JSON & services
 ├── hypr/waybar-eww.conf          # Hyprland env propagation, autostart, blur rules & Escape close bind
