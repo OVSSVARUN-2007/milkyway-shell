@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified Rofi Omni Search & Launcher Engine for waybar-arch.
+"""Unified Rofi Omni Search & Launcher Engine for Milkyway Shell.
 
 Features:
 - Smart Fuzzy App Search (name, generic, categories, keywords, domain aliases, frecency)
@@ -739,7 +739,7 @@ def show_dict_view(word: str = "") -> None:
 
     url = f"https://api.dictionaryapi.dev/api/v2/entries/en/{urllib.parse.quote(w)}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "waybar-arch-rofi/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "milkyway-shell-rofi/1.0"})
         with urllib.request.urlopen(req, timeout=4.5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         entry = data[0]

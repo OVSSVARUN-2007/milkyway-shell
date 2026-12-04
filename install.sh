@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh — One-command installer for waybar-arch (Waybar + Eww + Rofi + Lockscreen + systemd units).
+# install.sh — One-command installer for Milkyway Shell (Waybar + Eww + Quickshell + Rofi + Lockscreen + systemd units).
 
 set -euo pipefail
 
@@ -80,4 +80,4 @@ if command -v systemctl >/dev/null 2>&1; then
   systemctl --user enable --now waybar-shell.target >/dev/null 2>&1 || true
 fi
 
-echo "waybar-arch installed cleanly."
+echo "Milkyway Shell installed cleanly."

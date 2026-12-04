@@ -981,7 +981,7 @@ if [[ -d "$LOCK_DIR" ]]; then
   fi
 
   cat > "$LOCK_DIR/colors-waybar" <<EOF
-# Synced from waybar-arch generate-colors.sh — style: $THEME, palette: $PALETTE, surface: $POPUP_STYLE
+# Synced from Milkyway Shell generate-colors.sh — style: $THEME, palette: $PALETTE, surface: $POPUP_STYLE
 waybar_accent = $ACCENT
 waybar_accent2 = $ACCENT_BRIGHT
 waybar_accent_bright = $ACCENT_BRIGHT

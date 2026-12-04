@@ -416,7 +416,7 @@ def fetch_nager_holidays(found, seen_ev, te_dates, cc: str):
     ok = False
     for y in range(grid_start_dt.year, grid_end_dt.year + 1):
         try:
-            req = urllib.request.Request(f"https://date.nager.at/api/v3/PublicHolidays/{y}/{cc}", headers={"User-Agent": "waybar-arch-shell/5.0"})
+            req = urllib.request.Request(f"https://date.nager.at/api/v3/PublicHolidays/{y}/{cc}", headers={"User-Agent": "milkyway-shell/1.0"})
             with urllib.request.urlopen(req, timeout=5) as resp:
                 items = json.loads(resp.read().decode("utf-8", errors="ignore"))
             if isinstance(items, list):
@@ -462,7 +462,7 @@ def fetch_ics_events(urls, countries, holidays_telugu: bool):
         raw = ""
         try:
             if url.startswith(("http://", "https://")):
-                req = urllib.request.Request(url, headers={"User-Agent": "waybar-arch-shell/5.0"})
+                req = urllib.request.Request(url, headers={"User-Agent": "milkyway-shell/1.0"})
                 with urllib.request.urlopen(req, timeout=6) as resp:
                     raw = resp.read().decode("utf-8", errors="ignore")
             else:

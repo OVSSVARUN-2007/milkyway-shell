@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hybrid Fuzzy + Semantic Search Engine Daemon for Quickshell & Rofi (waybar-arch).
+"""Hybrid Fuzzy + Semantic Search Engine Daemon for Milkyway Shell (Quickshell & Rofi).
 
 Combines:
 - Typo-tolerant Damerau-Levenshtein & FZF subsequence fuzzy matching
@@ -1004,7 +1004,7 @@ def dict_lookup(word: str) -> list[dict]:
     url = f"https://api.dictionaryapi.dev/api/v2/entries/en/{urllib.parse.quote(w)}"
     items = []
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "waybar-arch-launcher/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "milkyway-shell-launcher/1.0"})
         with urllib.request.urlopen(req, timeout=4.5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         entry = data[0]

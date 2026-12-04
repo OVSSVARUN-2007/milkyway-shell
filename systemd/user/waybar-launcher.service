@@ -1,5 +1,5 @@
 [Unit]
-Description=Quickshell Fuzzy + Semantic Launcher Daemon for waybar-arch
+Description=Milkyway Shell — Quickshell Fuzzy + Semantic Launcher Daemon
 After=graphical-session.target
 PartOf=graphical-session.target
 ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE

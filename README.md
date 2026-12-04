@@ -1,8 +1,8 @@
 <div align="center">
 
-# waybar-arch-V
+# Milkyway Shell
 
-**A modular, ultra-low-RAM Desktop Shell & Unified Lock Screen for Arch Linux + Hyprland**
+**A modular, ultra-low-RAM Desktop Shell, Semantic Launcher & Unified Lock Screen for Arch Linux + Hyprland**
 
 [![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&logo=arch-linux&logoColor=white)](https://archlinux.org/)
 [![Hyprland](https://img.shields.io/badge/Hyprland-58E1FF?style=for-the-badge&logo=wayland&logoColor=black)](https://hyprland.org/)
@@ -264,7 +264,7 @@ timeout 3 eww logs
 ## Repository Layout
 
 ```text
-waybar-arch/
+milkyway-shell/
 ├── LICENSE                       # MIT License
 ├── .editorconfig                 # Consistent indentation & LF formatting rules
 ├── .gitattributes                # Enforces LF line endings for scripts, QML, JSON, CSS & Yuck

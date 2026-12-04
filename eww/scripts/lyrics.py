@@ -41,7 +41,7 @@ def parse_lrc(synced_text: str):
 def http_get_json(url: str, timeout: float = 6.0):
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "waybar-arch-shell/1.0 (https://github.com/OVSSVARUN-2007/waybar-arch-V)"},
+        headers={"User-Agent": "milkyway-shell/1.0 (https://github.com/OVSSVARUN-2007/waybar-arch-V)"},
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         if resp.status != 200:

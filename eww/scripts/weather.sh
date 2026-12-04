@@ -18,7 +18,7 @@ cache_file = Path(sys.argv[2])
 force = sys.argv[3] == "1"
 
 def get_json(url, timeout=6):
-    req = urllib.request.Request(url, headers={"User-Agent": "waybar-arch-shell/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "milkyway-shell/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -227,7 +227,7 @@ case "${1:-}" in
 import json, subprocess, sys, urllib.parse, urllib.request
 scripts_dir, query = sys.argv[1], sys.argv[2]
 url = f"https://geocoding-api.open-meteo.com/v1/search?name={urllib.parse.quote(query)}&count=1&language=en&format=json"
-req = urllib.request.Request(url, headers={"User-Agent": "waybar-arch-shell/1.0"})
+req = urllib.request.Request(url, headers={"User-Agent": "milkyway-shell/1.0"})
 with urllib.request.urlopen(req, timeout=6) as r:
     data = json.loads(r.read().decode("utf-8"))
 results = data.get("results") or []

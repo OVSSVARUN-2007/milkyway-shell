@@ -342,7 +342,7 @@ ShellRoot {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width
                                     elide: Text.ElideRight
-                                    text: "Search apps, =math, :emoji, >cmd, g/yt/gh/wiki/ai/sys/wifi/note..."
+                                    text: "Milkyway Shell — Search apps, =math, :emoji, >cmd, or ask naturally..."
                                     font.family: "Inter"
                                     font.pixelSize: 14
                                     color: theme.textMuted

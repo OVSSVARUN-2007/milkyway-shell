@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# doctor.sh — Diagnostic health check for waybar-arch symlinks, deps, config, and services.
+# doctor.sh — Diagnostic health check for Milkyway Shell symlinks, deps, config, and services.
 
 set -uo pipefail
 
@@ -14,7 +14,7 @@ ok()   { echo "  [PASS] $*"; PASS=$((PASS + 1)); }
 warn() { echo "  [WARN] $*"; WARN=$((WARN + 1)); }
 fail() { echo "  [FAIL] $*"; FAIL=$((FAIL + 1)); }
 
-echo "=== waybar-arch Doctor ==="
+echo "=== Milkyway Shell Doctor ==="
 echo "Repo:   $REPO_DIR"
 echo "Config: $CFG_DIR"
 echo
