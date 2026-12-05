@@ -25,7 +25,7 @@ Item {
         fillMode: Image.PreserveAspectCrop
         asynchronous: false
         smooth: true
-        cache: true
+        cache: false
         visible: status === Image.Ready
     }
 

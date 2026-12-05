@@ -14,9 +14,12 @@ FocusScope {
     required property int failedAttempts
     required property string errorText
     property string previewText: ""
+    property bool previewMode: false
+    property int cooldownSeconds: 0
 
     signal submitted(string password)
     signal previewEscape()
+    signal dpmsSleepRequested()
 
     readonly property real boxW: Math.max(260, Math.round(root.screenW * 0.26))
     readonly property real boxH: Math.max(40, Math.round(root.screenH * 0.05))
@@ -68,6 +71,36 @@ FocusScope {
     onFailedAttemptsChanged: {
         if (failedAttempts > 0) {
             triggerShake(failedAttempts >= 3);
+            if (failedAttempts >= 3 && !root.previewMode) {
+                root.cooldownSeconds = Math.min(20, 3 * Math.pow(2, failedAttempts - 3));
+                cooldownTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: cooldownTimer
+        interval: 1000
+        repeat: true
+        onTriggered: {
+            if (root.cooldownSeconds > 0) {
+                root.cooldownSeconds -= 1;
+            }
+            if (root.cooldownSeconds <= 0) {
+                cooldownTimer.stop();
+                root.focusInput();
+            }
+        }
+    }
+
+    Timer {
+        id: autoClearTimer
+        interval: 15000
+        repeat: false
+        onTriggered: {
+            if (hiddenInput.text.length > 0 && !root.checking) {
+                hiddenInput.text = "";
+            }
         }
     }
 
@@ -162,7 +195,7 @@ FocusScope {
                 anchors.leftMargin: Math.round(root.boxH * 0.9)
                 anchors.rightMargin: Math.round(root.boxH * 0.5)
                 focus: true
-                enabled: root.isPrimary && !root.checking
+                enabled: root.isPrimary && !root.checking && root.cooldownSeconds <= 0
                 echoMode: TextInput.Password
                 color: root.theme.transparent
                 selectionColor: root.theme.transparent
@@ -170,13 +203,33 @@ FocusScope {
                 cursorVisible: false
                 cursorDelegate: Item {}
                 inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                onTextChanged: {
+                    if (text.length > 0) {
+                        autoClearTimer.restart();
+                    } else {
+                        autoClearTimer.stop();
+                    }
+                }
                 onAccepted: {
-                    if (text.length > 0 && !root.checking) {
+                    if (text.length > 0 && !root.checking && root.cooldownSeconds <= 0) {
+                        autoClearTimer.stop();
                         root.submitted(text);
                     }
                 }
+                Keys.onPressed: event => {
+                    if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_U || event.key === Qt.Key_W || event.key === Qt.Key_Backspace)) {
+                        text = "";
+                        event.accepted = true;
+                    }
+                }
                 Keys.onEscapePressed: event => {
-                    root.previewEscape();
+                    if (text.length > 0) {
+                        text = "";
+                    } else if (root.previewMode) {
+                        root.previewEscape();
+                    } else {
+                        root.dpmsSleepRequested();
+                    }
                     event.accepted = true;
                 }
             }
@@ -201,11 +254,11 @@ FocusScope {
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
 
-            // Placeholder ("Enter password")
+            // Placeholder ("Enter password" or cooldown feedback)
             Text {
                 visible: hiddenInput.text.length === 0 && !root.checking
-                text: "Enter password"
-                color: root.theme.textMuted
+                text: root.cooldownSeconds > 0 ? ("Wait " + root.cooldownSeconds + "s before retry") : "Enter password"
+                color: root.cooldownSeconds > 0 ? root.theme.warning : root.theme.textMuted
                 font.family: root.theme.fontSans
                 font.pixelSize: Math.max(13, Math.round(root.boxH * 0.30))
                 anchors.centerIn: parent

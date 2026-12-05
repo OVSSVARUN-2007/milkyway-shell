@@ -8,9 +8,11 @@ QtObject {
 
     readonly property string lockDir: Quickshell.env("HOME") + "/.config/lock"
     readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/lock"
+    readonly property string shellCfgPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/waybar-shell/config.json"
 
     property var cfgMap: ({})
     property var colMap: ({})
+    property bool use24hCfg: false
 
     property FileView configFile: FileView {
         path: theme.lockDir + "/config"
@@ -40,6 +42,27 @@ QtObject {
             reload();
             theme.refreshColors();
         }
+    }
+
+    property FileView shellConfigFile: FileView {
+        path: theme.shellCfgPath
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: {
+            reload();
+            theme.refreshShellCfg();
+        }
+    }
+
+    function refreshShellCfg() {
+        try {
+            const raw = shellConfigFile.text();
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.clock && parsed.clock.format_24h !== undefined) {
+                use24hCfg = !!parsed.clock.format_24h;
+            }
+        } catch (e) {}
     }
 
     function refreshColors() {
@@ -91,6 +114,7 @@ QtObject {
     Component.onCompleted: {
         cfgMap = parseIni(configFile.text());
         refreshColors();
+        refreshShellCfg();
     }
 
     readonly property string envTheme: Quickshell.env("LOCK_PREVIEW_THEME") || ""
@@ -107,6 +131,14 @@ QtObject {
     readonly property bool showNotifications: (cfgMap["show_notifications"] || "true") === "true"
     readonly property bool notifPrivacy: (cfgMap["notif_privacy"] || "false") === "true"
     readonly property bool fingerprintCfg: (cfgMap["fingerprint"] || "true") === "true"
+    readonly property string clockStyle: {
+        const s = (cfgMap["clock_style"] || "minimal").toLowerCase();
+        return (s === "split" || s === "compact") ? s : "minimal";
+    }
+    readonly property string blurLevel: {
+        const b = (cfgMap["blur_level"] || "balanced").toLowerCase();
+        return (b === "soft" || b === "deep") ? b : "balanced";
+    }
 
     readonly property string bgPath: cacheDir + "/bg-" + themeName + ".png"
 

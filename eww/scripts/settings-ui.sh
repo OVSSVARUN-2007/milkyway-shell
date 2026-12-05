@@ -120,6 +120,9 @@ print(json.dumps({
     "trans_notif": bool(cfg.get("transients", {}).get("notification", True)),
     "lock_backend": lock_cfg.get("backend", "quickshell"),
     "lock_theme": lock_cfg.get("theme", "waybar"),
+    "lock_clock_style": lock_cfg.get("clock_style", "minimal"),
+    "lock_blur_level": lock_cfg.get("blur_level", "balanced"),
+    "lock_avatar_set": (Path.home() / ".face").is_file(),
     "lock_privacy": lock_cfg.get("notif_privacy", "false") == "true",
     "lock_fprint": lock_cfg.get("fingerprint", "true") == "true",
     "lock_media": lock_cfg.get("show_media", "true") == "true",
@@ -145,6 +148,9 @@ PY
     cfg_trans_notif="$(jq -r '.trans_notif' <<<"$data")" \
     cfg_lock_backend="$(jq -r '.lock_backend' <<<"$data")" \
     cfg_lock_theme="$(jq -r '.lock_theme' <<<"$data")" \
+    cfg_lock_clock_style="$(jq -r '.lock_clock_style' <<<"$data")" \
+    cfg_lock_blur_level="$(jq -r '.lock_blur_level' <<<"$data")" \
+    cfg_lock_avatar_set="$(jq -r '.lock_avatar_set' <<<"$data")" \
     cfg_lock_privacy="$(jq -r '.lock_privacy' <<<"$data")" \
     cfg_lock_fprint="$(jq -r '.lock_fprint' <<<"$data")" \
     cfg_lock_media="$(jq -r '.lock_media' <<<"$data")" \
@@ -202,6 +208,17 @@ case "${1:-}" in
       lock_cfg_set "$K" "$V"
       push_eww
       apply_lock_sidecar 0
+    fi
+    ;;
+  --lock-avatar)
+    AVATAR_CTL="${XDG_CONFIG_HOME:-$HOME/.config}/lock/scripts/set-avatar.sh"
+    [[ -x "$AVATAR_CTL" ]] && setsid -f "$AVATAR_CTL" --pick >/dev/null 2>&1 || true
+    ;;
+  --lock-avatar-reset)
+    AVATAR_CTL="${XDG_CONFIG_HOME:-$HOME/.config}/lock/scripts/set-avatar.sh"
+    if [[ -x "$AVATAR_CTL" ]]; then
+      "$AVATAR_CTL" --reset >/dev/null 2>&1 || true
+      push_eww
     fi
     ;;
   --lock-toggle)

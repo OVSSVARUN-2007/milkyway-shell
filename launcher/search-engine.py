@@ -1115,6 +1115,7 @@ BUILTIN_TOOLS = [
     ("tool:time", "World Clock", "Check live local time across cities & IANA timezones", "time clock timezone world city", "open_view", "time:", "󰥔"),
     ("tool:theme", "Theme & Palette Switcher", "Switch bar layout, color palette & Frosted Glass/Minimal surface", "theme palette wallpaper dark glass minimal layout customize appearance", "open_view", "theme:", "󰏘"),
     ("tool:shot", "Region Screenshot", "Select screen area to capture & copy", "shot screenshot snip capture photo screen", "shot", "", "󰄀"),
+    ("tool:avatar", "Change Lockscreen User Image", "Pick a new ~/.face user avatar photo for lock screen", "avatar user image photo profile face picture lockscreen", "set_avatar", "", "󰀄"),
     ("tool:power", "Power Menu", "Lock, Suspend, Hibernate, Logout, Reboot, or Shutdown", "power lock suspend sleep hibernate reboot restart shutdown logout", "open_view", "power:", "󰐥"),
 ]
 
@@ -1440,6 +1441,11 @@ def exec_action(action: str, payload: str, tab: str, query: str) -> dict:
         cap = EWW_SCRIPTS / "capture.sh"
         if cap.exists():
             spawn_detached(["bash", str(cap), "--shot-region"])
+        return {"close": True}
+    if action == "set_avatar":
+        av = CFG_DIR / "lock" / "scripts" / "set-avatar.sh"
+        if av.exists():
+            spawn_detached(["bash", str(av), "--pick"])
         return {"close": True}
     if action == "timer":
         ct = EWW_SCRIPTS / "clock-tools.py"

@@ -1,6 +1,7 @@
 // StatusPills.qml — Top-left Notifications count, Top-right Cached Weather, and Bottom-left Battery + Wi-Fi pills.
 import QtQuick
 import QtQuick.Effects
+import Quickshell
 import Quickshell.Io
 
 Item {
@@ -22,6 +23,16 @@ Item {
     property bool notifDnd: false
     property bool nextEventActive: false
     property string nextEventText: ""
+    property bool clockBadgeActive: false
+    property string clockBadgeIcon: "󰔛"
+    property string clockBadgeText: ""
+    property int clockTimerRemaining: 0
+    property bool clockTimerRunning: false
+    property int clockPomoRemaining: 0
+    property bool clockPomoRunning: false
+    property string clockPomoPhase: "focus"
+    property double clockLastSyncMs: 0
+    readonly property string clockStatePath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/waybar-shell/clock-state.json"
     property string weatherIcon: "󰖐"
     property string weatherTemp: "--°C"
     property bool batPresent: true
@@ -53,7 +64,69 @@ Item {
         if (root.theme.showNotifications) notifProc.running = true;
     }
 
-    Component.onCompleted: refreshAll()
+    Component.onCompleted: {
+        refreshAll();
+        refreshClockState();
+    }
+
+    FileView {
+        id: clockStateFile
+        path: root.clockStatePath
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: {
+            reload();
+            root.refreshClockState();
+        }
+    }
+
+    function fmtMMSS(sec) {
+        const s = Math.max(0, Math.round(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+    }
+
+    function refreshClockState() {
+        try {
+            const raw = clockStateFile.text();
+            if (!raw) return;
+            const st = JSON.parse(raw);
+            const t = st.timer || {};
+            const p = st.pomodoro || {};
+            root.clockTimerRunning = !!t.running;
+            root.clockTimerRemaining = Math.max(0, Math.round(t.remaining || 0));
+            root.clockPomoRunning = !!p.running;
+            root.clockPomoRemaining = Math.max(0, Math.round(p.remaining || 0));
+            root.clockPomoPhase = p.phase || "focus";
+            root.clockLastSyncMs = Date.now();
+            updateClockBadgeText();
+        } catch (e) {}
+    }
+
+    function updateClockBadgeText() {
+        const elapsed = Math.floor((Date.now() - root.clockLastSyncMs) / 1000);
+        if (root.clockTimerRunning && root.clockTimerRemaining > elapsed) {
+            root.clockBadgeActive = true;
+            root.clockBadgeIcon = "󰔛";
+            root.clockBadgeText = "Timer " + fmtMMSS(root.clockTimerRemaining - elapsed);
+        } else if (root.clockPomoRunning && root.clockPomoRemaining > elapsed) {
+            root.clockBadgeActive = true;
+            root.clockBadgeIcon = "󱎫";
+            const ph = root.clockPomoPhase === "focus" ? "Focus " : "Break ";
+            root.clockBadgeText = ph + fmtMMSS(root.clockPomoRemaining - elapsed);
+        } else {
+            root.clockBadgeActive = false;
+            root.clockBadgeText = "";
+        }
+    }
+
+    Timer {
+        interval: 1000
+        running: root.clockTimerRunning || root.clockPomoRunning
+        repeat: true
+        onTriggered: root.updateClockBadgeText()
+    }
 
     Timer {
         interval: 5000
@@ -259,6 +332,52 @@ Item {
                         font.family: root.theme.fontSans
                         font.pixelSize: root.fontPx
                         font.weight: Font.Medium
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+        }
+
+        // Running Timer / Pomodoro live pill
+        Item {
+            visible: root.clockBadgeActive && root.clockBadgeText !== ""
+            width: clkBadgeRow.implicitWidth + root.pillPadX * 2
+            height: root.pillH
+
+            MultiEffect {
+                source: clkBadgePill
+                anchors.fill: clkBadgePill
+                visible: root.theme.isPurple
+                shadowEnabled: true
+                shadowColor: root.theme.glow
+                shadowBlur: 0.85
+            }
+
+            Rectangle {
+                id: clkBadgePill
+                anchors.fill: parent
+                radius: height / 2
+                color: root.theme.surface
+                border.width: 1
+                border.color: root.theme.borderTyping
+
+                Row {
+                    id: clkBadgeRow
+                    anchors.centerIn: parent
+                    spacing: root.theme.grid(0.85, root.screenH)
+                    Text {
+                        text: root.clockBadgeIcon
+                        color: root.theme.accentBright
+                        font.family: root.theme.fontMono
+                        font.pixelSize: root.iconPx
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: root.clockBadgeText
+                        color: root.theme.text
+                        font.family: root.theme.fontSans
+                        font.pixelSize: root.fontPx
+                        font.weight: Font.DemiBold
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }

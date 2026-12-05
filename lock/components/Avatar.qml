@@ -56,18 +56,23 @@ Item {
                         anchors.fill: parent
                         source: root.avatarPath ? ("file://" + root.avatarPath) : ""
                         fillMode: Image.PreserveAspectCrop
+                        cache: false
                         smooth: true
                         visible: status === Image.Ready
                     }
 
-                    // Fallback user icon when ~/.face is absent
+                    // Initials fallback when ~/.face is absent or cleared
                     Text {
                         anchors.centerIn: parent
                         visible: faceImg.status !== Image.Ready
-                        text: "󰀄"
+                        text: {
+                            const u = (root.username || "U").trim();
+                            return u.length >= 2 ? (u[0] + u[1]).toUpperCase() : u.toUpperCase();
+                        }
                         color: root.theme.accentBright
-                        font.family: root.theme.fontMono
-                        font.pixelSize: Math.round(root.avatarSize * 0.46)
+                        font.family: root.theme.fontDisplay
+                        font.pixelSize: Math.round(root.avatarSize * 0.36)
+                        font.weight: Font.Bold
                     }
                 }
             }

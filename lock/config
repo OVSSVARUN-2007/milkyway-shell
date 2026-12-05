@@ -5,6 +5,12 @@ backend = quickshell
 # Active theme: waybar (synced) | purple | blue
 theme = waybar
 
+# Clock layout: minimal | split | compact
+clock_style = minimal
+
+# Wallpaper blur intensity: soft | balanced | deep
+blur_level = balanced
+
 # Background source: wallpaper | /absolute/path/to/image.jpg
 background = wallpaper
 

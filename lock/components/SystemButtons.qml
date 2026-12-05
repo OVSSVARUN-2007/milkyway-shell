@@ -179,6 +179,49 @@ Item {
             }
         }
 
+        // Display Screen Off (DPMS) button
+        Item {
+            width: root.btnSize
+            height: root.btnSize
+            scale: dpmsMa.pressed ? 0.96 : (dpmsMa.containsMouse ? 1.05 : 1.0)
+            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+            MultiEffect {
+                source: dpmsPill
+                anchors.fill: dpmsPill
+                visible: root.theme.isPurple
+                shadowEnabled: true
+                shadowColor: root.theme.glow
+                shadowBlur: 0.80
+            }
+
+            Rectangle {
+                id: dpmsPill
+                anchors.fill: parent
+                radius: width / 2
+                color: dpmsMa.containsMouse ? root.theme.surfaceHover : root.theme.surface
+                border.width: 1
+                border.color: dpmsMa.containsMouse ? root.theme.borderTyping : root.theme.border
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰛩"
+                    color: root.theme.text
+                    font.family: root.theme.fontMono
+                    font.pixelSize: Math.max(14, Math.round(root.btnSize * 0.42))
+                }
+            }
+
+            MouseArea {
+                id: dpmsMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: if (!root.previewMode) Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "off"])
+            }
+        }
+
         // Sleep (moon) button
         Item {
             width: root.btnSize

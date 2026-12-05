@@ -321,14 +321,18 @@
 
   "custom/quicksettings": {
     "format": "󰒓",
-    "tooltip-format": "Quick Settings",
-    "on-click": "~/.config/eww/scripts/popup-toggle.sh quicksettings"
+    "tooltip-format": "Quick Settings (Left) · Lock & Shell Settings (Right) · Change Lock User Image (Middle)",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh quicksettings",
+    "on-click-right": "~/.config/eww/scripts/popup-toggle.sh settings",
+    "on-click-middle": "setsid -f ~/.config/lock/scripts/set-avatar.sh >/dev/null 2>&1"
   },
 
   "custom/power": {
     "format": "⏻",
-    "tooltip-format": "Power Menu",
-    "on-click": "~/.config/waybar/scripts/power-menu.sh"
+    "tooltip-format": "Power Menu (Left) · Lock Screen (Right) · Change Lock User Image (Middle)",
+    "on-click": "~/.config/waybar/scripts/power-menu.sh",
+    "on-click-right": "setsid -f ~/.config/lock/lock.sh >/dev/null 2>&1",
+    "on-click-middle": "setsid -f ~/.config/lock/scripts/set-avatar.sh >/dev/null 2>&1"
   },
 
   "custom/div#1": { "format": "|", "tooltip": false },

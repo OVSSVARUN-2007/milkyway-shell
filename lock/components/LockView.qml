@@ -88,7 +88,20 @@ FocusScope {
         }
     }
 
-    // Secondary or hot-plugged monitors show blurred background only
+    // Secondary or hot-plugged monitors show blurred background + minimal ambient clock
+    Item {
+        visible: !root.isPrimary
+        anchors.fill: parent
+        opacity: 0.76
+
+        Clock {
+            theme: root.theme
+            screenH: root.height * root.logicalScaleOverride
+            ambientMode: true
+            anchors.centerIn: parent
+        }
+    }
+
     FocusScope {
         id: foregroundUi
         visible: root.isPrimary
@@ -192,12 +205,21 @@ FocusScope {
             failedAttempts: root.failedAttempts
             errorText: root.errorText
             previewText: root.previewInputText
+            previewMode: root.previewMode
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.max(
                 avatarItem.y + avatarItem.height + root.theme.grid(2, foregroundUi.effH),
                 Math.round(root.height * 0.66 - boxH / 2)
             )
             onSubmitted: pwd => root.passwordSubmitted(pwd)
+            onDpmsSleepRequested: {
+                if (root.activePopup !== "") {
+                    root.activePopup = "";
+                    root.focusPassword();
+                } else if (!root.previewMode) {
+                    Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "off"]);
+                }
+            }
             onPreviewEscape: {
                 if (root.activePopup !== "") {
                     root.activePopup = "";

@@ -12,10 +12,13 @@ if command -v wlogout >/dev/null 2>&1; then
   exec wlogout -p layer-shell
 fi
 
-CHOICE=$(printf "󰌾  Lock\n󰍃  Logout\n󰤄  Suspend\n󰜉  Reboot\n⏻  Shutdown" \
-  | rofi -dmenu -i -p "Power" -theme-str 'window { width: 260px; } listview { lines: 5; }') || exit 0
+CHOICE=$(printf "󰌾  Lock\n󰀄  Change Lock User Image\n󰍃  Logout\n󰤄  Suspend\n󰜉  Reboot\n⏻  Shutdown" \
+  | rofi -dmenu -i -p "Power" -theme-str 'window { width: 290px; } listview { lines: 6; }') || exit 0
 
 case "$CHOICE" in
+  *User*)
+    setsid -f "$HOME/.config/lock/scripts/set-avatar.sh" >/dev/null 2>&1
+    ;;
   *Lock*)
     if [[ -x "$HOME/.config/lock/lock.sh" ]]; then
       "$HOME/.config/lock/lock.sh"

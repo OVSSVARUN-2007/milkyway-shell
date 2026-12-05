@@ -144,8 +144,8 @@ Open **Control Center (`󰒓`) → `Styles`** or run [`switch-theme.sh`](waybar/
 | **Network (`󰤨`)** | Wi-Fi, Throughput & VPN popup | — | Live `↓/↑` speed, inline password prompt, Tailscale / WireGuard / NM VPN |
 | **Bluetooth / Battery** | BT Devices / Power Profile & Health | — | Live scan & connect; wattage, ETA, `powerprofilesctl` |
 | **Weather (`󰖐`)** | Current + 5-Day Open-Meteo Forecast | — | City search, IP auto-location, `°C`/`°F` switch |
-| **Control Center (`󰒓`)** | **Quick Settings** (`Controls` \| `Focus` \| `Styles`) | — | Bento grid, Awake/Caffeine, Capture, Clipboard (`rofi`), SysPerf 1Hz sparklines |
-| **Settings (`󰒓` in CC)** | **Shell Settings** (`General` \| `Lock` \| `Keybinds`) | — | Weather/Clock/Pomodoro/Toasts config, Lock screen engine & idle timers, Hyprland keybinds |
+| **Control Center (`󰒓`)** | **Quick Settings** (`Controls` \| `Focus` \| `Styles`) | Right: **Settings** · Middle: **Lock User Image** | Bento grid, Awake/Caffeine, Capture, Clipboard (`rofi`), SysPerf 1Hz sparklines |
+| **Settings / Power (`⏻`)** | **Shell Settings** / **Power Menu** | Right Power: **Lock** · Middle: **Change User Image** | `General \| Lock \| Keybinds`, Clock styles, Blur levels & User Avatar (`~/.face`) |
 
 ### Omni Launcher & Semantic Search
 
@@ -178,9 +178,9 @@ Launch via **Launcher (`󰣇`)** or `SUPER + R` (`~/.config/waybar/scripts/launc
 
 Bundled under [`lock/`](lock/) with Quickshell (`WlSessionLock`, default) and `hyprlock` fallback:
 
-- **Palette Sync (`theme = waybar`):** Automatically adopts the active Waybar color palette, contrast `$on-accent`, surface style (`glass` / `minimal`), and tinted wallpaper blur cache via [`generate-colors.sh`](waybar/scripts/generate-colors.sh) and [`Theme.qml`](lock/components/Theme.qml). You can also switch between `waybar`, `purple`, and `blue` in **Settings → `Lock`**.
-- **Notification Privacy Mode:** Top-left drawer includes **Preview / Private** (masks notification subjects & bodies on the lock screen until unlocked or toggled), **DND**, per-item dismiss, and **Clear**.
-- **Interactive Lock HUD:** Drag sliders for Volume & Brightness, Bluetooth toggle, DND, Power Profile cycle, Awake/Caffeine, Wi-Fi network selector + inline passphrase prompt, Media playback pill, Fingerprint PAM support, and power actions (Suspend, Reboot, Power Off).
+- **Palette Sync (`theme = waybar`):** Automatically adopts active Waybar colors, `$on-accent`, surface style (`glass` / `minimal`), 12h/24h setting, and configurable blur intensity (`soft` / `balanced` / `deep`) via [`generate-colors.sh`](waybar/scripts/generate-colors.sh) and [`Theme.qml`](lock/components/Theme.qml).
+- **Clock Styles, User Image & Multi-Monitor:** Switch between **`Minimal`**, **`Split`**, and **`Compact`** clock styles and update/reset your circular **`~/.face`** user avatar directly from **Waybar (`󰒓` / `⏻` Middle-Click)** or **Settings → `Lock`** ([`set-avatar.sh`](lock/scripts/set-avatar.sh)); secondary monitors render a quiet ambient clock.
+- **Interactive Lock HUD & Security:** Live Timer/Pomodoro countdown pill, Privacy-safe Next Event badge, **Preview / Private** notification masking, Volume/Brightness sliders, Wi-Fi/Bluetooth controls, `cava` audio visualizer Media pill, auto-clear partial input (`15s`), retry cooldown after failed attempts, and `Esc` display sleep (`dpms off`).
 - **Safe Preview Mode (no session lock):**
   ```bash
   ~/.config/lock/lock.sh --preview

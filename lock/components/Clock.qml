@@ -1,4 +1,4 @@
-// Clock.qml — Thin/light tabular-numeral Hero Clock ("07:41" + "AM") and Date around 0.30H.
+// Clock.qml — Multi-style reactive Hero Clock (minimal | split | compact) synced with shell 12h/24h setting.
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -7,20 +7,28 @@ Item {
     id: root
     required property var theme
     required property real screenH
-    property bool use24h: false
+    property bool ambientMode: false
+
+    readonly property bool use24h: root.theme.use24hCfg
+    readonly property string styleName: root.ambientMode ? "minimal" : root.theme.clockStyle
 
     width: parent ? parent.width : 800
-    implicitHeight: col.implicitHeight
+    implicitHeight: styleLoader.implicitHeight
 
     SystemClock {
         id: sysClock
         precision: SystemClock.Seconds
     }
 
-    readonly property string timeDigits: {
-        if (root.use24h) return Qt.formatDateTime(sysClock.date, "HH:mm");
-        return Qt.formatDateTime(sysClock.date, "hh:mm AP").split(" ")[0];
+    readonly property string hourStr: {
+        const fmt = root.use24h ? "HH:mm" : "hh:mm AP";
+        return Qt.formatDateTime(sysClock.date, fmt).split(" ")[0].split(":")[0];
     }
+    readonly property string minStr: {
+        const fmt = root.use24h ? "HH:mm" : "hh:mm AP";
+        return Qt.formatDateTime(sysClock.date, fmt).split(" ")[0].split(":")[1];
+    }
+    readonly property string timeDigits: hourStr + ":" + minStr
     readonly property string ampmText: {
         if (root.use24h) return "";
         const parts = Qt.formatDateTime(sysClock.date, "hh:mm AP").split(" ");
@@ -28,63 +36,189 @@ Item {
     }
     readonly property string dateText: Qt.formatDateTime(sysClock.date, "dddd, d MMMM yyyy")
 
-    Column {
-        id: col
+    Item {
+        id: styleLoader
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: root.theme.grid(1, root.screenH)
+        width: parent.width
+        implicitHeight: root.styleName === "split" ? splitCol.implicitHeight : (root.styleName === "compact" ? compactCol.implicitHeight : minimalCol.implicitHeight)
 
-        Item {
-            id: clockRow
+        // 1. Classic Cosmic Thin Minimal Clock
+        Column {
+            id: minimalCol
+            visible: root.styleName === "minimal"
             anchors.horizontalCenter: parent.horizontalCenter
-            width: digitsText.implicitWidth
-            height: digitsText.implicitHeight
+            spacing: root.theme.grid(1, root.screenH)
 
-            // Outer glow behind clock digits
-            MultiEffect {
-                source: digitsText
-                anchors.fill: digitsText
-                shadowEnabled: true
-                shadowColor: root.theme.isBlue ? root.theme.ringGlow : root.theme.glow
-                shadowBlur: 0.9
-                shadowScale: 1.0
-                shadowHorizontalOffset: 0
-                shadowVerticalOffset: 0
-                visible: root.theme.isPurple || root.theme.isBlue
+            Item {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: digitsText.implicitWidth
+                height: digitsText.implicitHeight
+
+                MultiEffect {
+                    source: digitsText
+                    anchors.fill: digitsText
+                    shadowEnabled: true
+                    shadowColor: root.theme.isBlue ? root.theme.ringGlow : root.theme.glow
+                    shadowBlur: 0.9
+                    shadowHorizontalOffset: 0
+                    shadowVerticalOffset: 0
+                    visible: root.theme.isPurple || root.theme.isBlue || root.theme.isWaybar
+                }
+
+                Text {
+                    id: digitsText
+                    text: root.timeDigits
+                    color: root.theme.text
+                    font.family: root.theme.fontDisplay
+                    font.pixelSize: Math.round(root.screenH * (root.ambientMode ? 0.135 : 0.17))
+                    font.weight: Font.Thin
+                    font.features: ({ "tnum": 1 })
+                    renderType: Text.NativeRendering
+                }
+
+                Text {
+                    visible: !root.use24h && root.ampmText !== ""
+                    text: root.ampmText
+                    color: root.theme.textDim
+                    font.family: root.theme.fontSans
+                    font.pixelSize: Math.max(14, Math.round(root.screenH * 0.026))
+                    font.weight: Font.Medium
+                    anchors.left: digitsText.right
+                    anchors.leftMargin: root.theme.grid(1.5, root.screenH)
+                    anchors.top: digitsText.top
+                    anchors.topMargin: Math.round(digitsText.font.pixelSize * 0.18)
+                }
             }
 
             Text {
-                id: digitsText
-                text: root.timeDigits
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.dateText
+                color: root.theme.textDim
+                font.family: root.theme.fontSans
+                font.pixelSize: Math.max(14, Math.round(root.screenH * (root.ambientMode ? 0.022 : 0.028)))
+                font.weight: Font.Normal
+            }
+        }
+
+        // 2. Stacked Split Cosmic Clock (Hours above Accented Minutes)
+        Column {
+            id: splitCol
+            visible: root.styleName === "split"
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: root.theme.grid(0.6, root.screenH)
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.hourStr
                 color: root.theme.text
                 font.family: root.theme.fontDisplay
-                font.pixelSize: Math.round(root.screenH * 0.17)
-                font.weight: Font.Thin
+                font.pixelSize: Math.round(root.screenH * 0.118)
+                font.weight: Font.Bold
                 font.features: ({ "tnum": 1 })
                 renderType: Text.NativeRendering
             }
 
-            Text {
-                id: ampmLabel
-                visible: !root.use24h && root.ampmText !== ""
-                text: root.ampmText
-                color: root.theme.textDim
-                font.family: root.theme.fontSans
-                font.pixelSize: Math.max(14, Math.round(root.screenH * 0.028))
-                font.weight: Font.Medium
-                anchors.left: digitsText.right
-                anchors.leftMargin: root.theme.grid(1.5, root.screenH)
-                anchors.top: digitsText.top
-                anchors.topMargin: Math.round(digitsText.font.pixelSize * 0.18)
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: root.theme.grid(1, root.screenH)
+
+                Text {
+                    text: root.minStr
+                    color: root.theme.accentBright
+                    font.family: root.theme.fontDisplay
+                    font.pixelSize: Math.round(root.screenH * 0.118)
+                    font.weight: Font.Light
+                    font.features: ({ "tnum": 1 })
+                    renderType: Text.NativeRendering
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    visible: !root.use24h && root.ampmText !== ""
+                    text: root.ampmText
+                    color: root.theme.textMuted
+                    font.family: root.theme.fontSans
+                    font.pixelSize: Math.max(13, Math.round(root.screenH * 0.022))
+                    font.weight: Font.DemiBold
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: Math.round(root.screenH * 0.02)
+                }
+            }
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: splitDateLbl.implicitWidth + root.theme.grid(3, root.screenH)
+                height: Math.max(26, Math.round(root.screenH * 0.032))
+                radius: height / 2
+                color: root.theme.surface
+                border.width: 1
+                border.color: root.theme.border
+
+                Text {
+                    id: splitDateLbl
+                    anchors.centerIn: parent
+                    text: root.dateText
+                    color: root.theme.textDim
+                    font.family: root.theme.fontSans
+                    font.pixelSize: Math.max(12, Math.round(root.screenH * 0.017))
+                    font.weight: Font.Medium
+                }
             }
         }
 
-        Text {
+        // 3. Compact Crisp Date-First Clock
+        Column {
+            id: compactCol
+            visible: root.styleName === "compact"
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.dateText
-            color: root.theme.textDim
-            font.family: root.theme.fontSans
-            font.pixelSize: Math.max(14, Math.round(root.screenH * 0.028))
-            font.weight: Font.Normal
+            spacing: root.theme.grid(0.8, root.screenH)
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: compactDateLbl.implicitWidth + root.theme.grid(3, root.screenH)
+                height: Math.max(24, Math.round(root.screenH * 0.030))
+                radius: height / 2
+                color: root.theme.surfaceLight
+                border.width: 1
+                border.color: root.theme.border
+
+                Text {
+                    id: compactDateLbl
+                    anchors.centerIn: parent
+                    text: root.dateText.toUpperCase()
+                    color: root.theme.accentBright
+                    font.family: root.theme.fontSans
+                    font.pixelSize: Math.max(11, Math.round(root.screenH * 0.013))
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 1.4
+                }
+            }
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: root.theme.grid(1.2, root.screenH)
+
+                Text {
+                    text: root.timeDigits
+                    color: root.theme.text
+                    font.family: root.theme.fontDisplay
+                    font.pixelSize: Math.round(root.screenH * 0.145)
+                    font.weight: Font.Light
+                    font.features: ({ "tnum": 1 })
+                    renderType: Text.NativeRendering
+                    anchors.baseline: compactAmpm.baseline
+                }
+
+                Text {
+                    id: compactAmpm
+                    visible: !root.use24h && root.ampmText !== ""
+                    text: root.ampmText
+                    color: root.theme.textDim
+                    font.family: root.theme.fontSans
+                    font.pixelSize: Math.max(14, Math.round(root.screenH * 0.024))
+                    font.weight: Font.Medium
+                }
+            }
         }
     }
 }

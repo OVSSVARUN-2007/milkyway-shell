@@ -60,11 +60,11 @@ Item {
         }
     }
 
-    // Live audio bars via cava raw output ONLY in Blue theme while actively playing
+    // Live audio bars via cava raw output when playing in Blue or synced Waybar theme
     Process {
         id: cavaProc
         command: [root.theme.lockDir + "/scripts/cava-bars"]
-        running: root.theme.isBlue && root.active && root.playing
+        running: (root.theme.isBlue || root.theme.isWaybar) && root.active && root.playing
         stdout: SplitParser {
             onRead: line => {
                 const parts = line.trim().split(";");
@@ -103,14 +103,15 @@ Item {
             anchors.centerIn: parent
             spacing: root.theme.grid(1.5, root.screenH)
 
-            // Circular Album Art thumbnail
+            // Circular Album Art thumbnail with subtle playing glow ring
             ClippingRectangle {
                 width: root.artSize
                 height: root.artSize
                 radius: width / 2
                 color: root.theme.surfaceLight
-                border.width: 1
-                border.color: root.theme.border
+                border.width: root.playing ? 2 : 1
+                border.color: root.playing ? root.theme.accentBright : root.theme.border
+                Behavior on border.color { ColorAnimation { duration: 180 } }
                 anchors.verticalCenter: parent.verticalCenter
 
                 Image {
@@ -260,9 +261,9 @@ Item {
                 }
             }
 
-            // Blue-theme animated cava audio bars beside controls while playing
+            // Animated cava audio bars beside controls while playing (Blue + synced Waybar themes)
             Row {
-                visible: root.theme.isBlue && root.playing
+                visible: (root.theme.isBlue || root.theme.isWaybar) && root.playing
                 spacing: Math.max(2, root.theme.px(3, root.screenH))
                 height: Math.round(root.pillH * 0.44)
                 anchors.verticalCenter: parent.verticalCenter
