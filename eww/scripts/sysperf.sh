@@ -128,12 +128,34 @@ def read_cpu_sample():
         parts = [int(x) for x in f.readline().split()[1:9]]
     return sum(parts), parts[3] + parts[4]
 
+def default_route_iface():
+    try:
+        lines = Path("/proc/net/route").read_text(encoding="utf-8").splitlines()[1:]
+        best = None
+        for ln in lines:
+            cols = ln.split()
+            if len(cols) >= 8 and cols[1] == "00000000" and (int(cols[3], 16) & 2):
+                m = int(cols[6])
+                if best is None or m < best[0]:
+                    best = (m, cols[0])
+        if best:
+            return best[1]
+    except Exception:
+        pass
+    return ""
+
 def read_net_sample():
+    rt = default_route_iface()
+    if rt and Path(f"/sys/class/net/{rt}/statistics/rx_bytes").exists():
+        rx = int(Path(f"/sys/class/net/{rt}/statistics/rx_bytes").read_text(encoding="utf-8").strip())
+        tx = int(Path(f"/sys/class/net/{rt}/statistics/tx_bytes").read_text(encoding="utf-8").strip())
+        return rx, tx
     rx_bytes = tx_bytes = 0
     with open("/proc/net/dev", encoding="utf-8") as f:
         for line in f.readlines()[2:]:
             iface, rest = line.split(":", 1)
-            if iface.strip() == "lo":
+            name = iface.strip()
+            if name == "lo" or name.startswith(("virbr", "docker", "br-", "veth", "tailscale", "tun", "wg")):
                 continue
             cols = rest.split()
             if len(cols) >= 9:
@@ -273,9 +295,13 @@ disk_pct = max(0, min(100, int(round(100.0 * du.used / du.total))))
 disk_str = f"{du.used / (1024**3):.0f} / {du.total / (1024**3):.0f} GiB ({disk_pct}%)"
 
 def fmt_rate(bps):
-    if bps >= 1024 * 1024:
-        return f"{bps / (1024*1024):.1f} MB/s"
-    return f"{bps / 1024:.0f} KB/s"
+    if bps >= 1048576:
+        mb = bps / 1048576.0
+        return f"{mb:.2f} MB/s" if mb < 10 else f"{mb:.1f} MB/s"
+    if bps >= 1024:
+        kb = bps / 1024.0
+        return f"{kb:.1f} KB/s" if kb < 100 else f"{kb:.0f} KB/s"
+    return f"{max(0, int(round(bps)))} B/s"
 
 # Rolling sparkline history (24 points, updated strictly by popup monitor)
 try:

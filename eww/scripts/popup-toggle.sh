@@ -109,7 +109,7 @@ refresh_popup_data() {
     clock_popup) "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true ;;
     volume_popup) "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true ;;
     brightness_popup) "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 || true ;;
-    wifi_popup) "$SCRIPTS_DIR/network.sh" --refresh >/dev/null 2>&1 || true ;;
+    wifi_popup) "$SCRIPTS_DIR/network.sh" --fast-refresh >/dev/null 2>&1 || true ;;
     bluetooth_popup) "$SCRIPTS_DIR/bluetooth.sh" --refresh >/dev/null 2>&1 || true ;;
     battery_popup) "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true ;;
     notifications_popup) "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true ;;
@@ -237,6 +237,9 @@ fi
 
 if [[ "$TARGET" == "sysperf_popup" ]]; then
   setsid -f "$SCRIPTS_DIR/sysperf.sh" --watch >/dev/null 2>&1
+elif [[ "$TARGET" == "wifi_popup" ]]; then
+  setsid -f "$SCRIPTS_DIR/network.sh" --watch-speed >/dev/null 2>&1
+  setsid -f "$SCRIPTS_DIR/network.sh" --refresh >/dev/null 2>&1
 elif [[ "$TARGET" == "clock_popup" ]]; then
   pkill -USR1 -f "clock-daemon.py" >/dev/null 2>&1 || true
 fi

@@ -7,8 +7,10 @@
   :focusable true
   :namespace "eww-popup"
   (popup_frame :width 330
-    (box :class "popup-header" :orientation "h" :space-evenly false
+    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "popup-title" :hexpand true :halign "start" :text "Network")
+      (button :timeout "5s" :class "icon-btn" :tooltip "Refresh & rescan Wi-Fi networks"
+        :onclick "~/.config/eww/scripts/network.sh --rescan-notify" "󰑐")
       (button :timeout "5s" :class "pill-btn ${wifi_enabled ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/network.sh --toggle-wifi"
         {wifi_enabled ? "Wi-Fi On" : "Wi-Fi Off"}))

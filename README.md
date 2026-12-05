@@ -141,7 +141,7 @@ Open **Control Center (`󰒓`) → `Styles`** or run [`switch-theme.sh`](waybar/
 | **Media Module** | Media Player / Dynamic Island popup | Middle: Play/Pause · Right: Player Switcher | 1s marquee & seek, Cava visualizer, album accent tinting, synced lyrics |
 | **Notifications (`󰂚`)** | Notification Center (`Stacks` \| `All`) | Right: Toggle DND | Per-app & per-item dismiss, click to focus app window |
 | **Audio / Brightness** | Volume Mixer / Display & Night Light | Middle Audio: Mute · Scroll: ±5% | Per-app PipeWire streams, sink selector, `hyprsunset` blue-light filter |
-| **Network (`󰤨`)** | Wi-Fi, Throughput & VPN popup | — | Live `↓/↑` speed, inline password prompt, Tailscale / WireGuard / NM VPN |
+| **Network (`󰤨`)** | Wi-Fi, Throughput & VPN popup | Right: **Refresh Wi-Fi** · Middle: Toggle Wi-Fi | Live 1 Hz `↓/↑` speed, passphrase prompt, Tailscale/VPN |
 | **Bluetooth / Battery** | BT Devices / Power Profile & Health | — | Live scan & connect; wattage, ETA, `powerprofilesctl` |
 | **Weather (`󰖐`)** | Current + 5-Day Open-Meteo Forecast | — | City search, IP auto-location, `°C`/`°F` switch |
 | **Control Center (`󰒓`)** | **Quick Settings** (`Controls` \| `Focus` \| `Styles`) | Right: **Settings** · Middle: **Lock User Image** | Bento grid, Awake/Caffeine, Capture, Clipboard (`rofi`), SysPerf 1Hz sparklines |

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# network.sh — NetworkManager (nmcli) Wi-Fi/Ethernet status, scan, connect with password prompt, and nmcli monitor stream.
+# network.sh — NetworkManager (nmcli) Wi-Fi/Ethernet status, real rescan, live 1Hz speed telemetry & connect flow.
 
 set -euo pipefail
 
@@ -8,9 +8,13 @@ SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 get_net_json() {
   local with_speed="${1:-0}"
   python3 - "$with_speed" <<'PY'
-import json, pathlib, shutil, subprocess, sys, time
+import json, os, pathlib, shutil, subprocess, sys, time
 
 with_speed = (sys.argv[1] == "1")
+cache_dir = pathlib.Path(os.environ.get("XDG_CACHE_HOME", pathlib.Path.home() / ".cache")) / "waybar-shell"
+cache_dir.mkdir(parents=True, exist_ok=True)
+rate_file = cache_dir / "net-speed.json"
+
 out = {
     "wifi_enabled": False,
     "wifi_connected": False,
@@ -31,6 +35,22 @@ if not shutil.which("nmcli"):
     print(json.dumps(out))
     raise SystemExit
 
+def default_route_iface() -> str:
+    try:
+        lines = pathlib.Path("/proc/net/route").read_text(encoding="utf-8").splitlines()[1:]
+        best = None
+        for ln in lines:
+            cols = ln.split()
+            if len(cols) >= 8 and cols[1] == "00000000" and (int(cols[3], 16) & 2):
+                metric = int(cols[6])
+                if best is None or metric < best[0]:
+                    best = (metric, cols[0])
+        if best:
+            return best[1]
+    except Exception:
+        pass
+    return ""
+
 try:
     radio = subprocess.check_output(["nmcli", "radio", "wifi"], text=True, stderr=subprocess.DEVNULL).strip()
     out["wifi_enabled"] = (radio == "enabled")
@@ -47,7 +67,8 @@ try:
         if typ == "ethernet" and state == "connected":
             out["eth_connected"] = True
             out["eth_iface"] = conn or dev
-            out["active_dev"] = dev
+            if not out["active_dev"]:
+                out["active_dev"] = dev
         elif typ == "wifi" and state == "connected":
             out["wifi_connected"] = True
             out["ssid"] = conn
@@ -56,23 +77,52 @@ try:
 except Exception:
     pass
 
+rt_dev = default_route_iface()
+if rt_dev and pathlib.Path(f"/sys/class/net/{rt_dev}/statistics/rx_bytes").exists():
+    out["active_dev"] = rt_dev
+
 def fmt_rate(bps: float) -> str:
     if bps >= 1048576:
-        return f"{bps / 1048576:.1f} MB/s"
+        mb = bps / 1048576.0
+        return f"{mb:.2f} MB/s" if mb < 10 else f"{mb:.1f} MB/s"
     if bps >= 1024:
-        return f"{bps / 1024:.0f} KB/s"
-    return f"{int(bps)} B/s"
+        kb = bps / 1024.0
+        return f"{kb:.1f} KB/s" if kb < 100 else f"{kb:.0f} KB/s"
+    return f"{max(0, int(round(bps)))} B/s"
 
 if with_speed and out["active_dev"]:
     stat_dir = pathlib.Path(f"/sys/class/net/{out['active_dev']}/statistics")
     try:
-        r1 = int((stat_dir / "rx_bytes").read_text().strip())
-        t1 = int((stat_dir / "tx_bytes").read_text().strip())
-        time.sleep(0.25)
-        r2 = int((stat_dir / "rx_bytes").read_text().strip())
-        t2 = int((stat_dir / "tx_bytes").read_text().strip())
-        out["rx"] = fmt_rate(max(0, r2 - r1) / 0.25)
-        out["tx"] = fmt_rate(max(0, t2 - t1) / 0.25)
+        now = time.monotonic()
+        r_now = int((stat_dir / "rx_bytes").read_text().strip())
+        t_now = int((stat_dir / "tx_bytes").read_text().strip())
+
+        prev = None
+        if rate_file.exists():
+            try:
+                p = json.loads(rate_file.read_text(encoding="utf-8"))
+                if p.get("dev") == out["active_dev"] and 0.25 <= (now - float(p["ts"])) <= 4.0:
+                    prev = p
+            except Exception:
+                pass
+
+        if prev is not None:
+            dt = max(0.1, now - float(prev["ts"]))
+            rx_bps = max(0.0, (r_now - int(prev["rx"])) / dt)
+            tx_bps = max(0.0, (t_now - int(prev["tx"])) / dt)
+        else:
+            time.sleep(0.5)
+            now2 = time.monotonic()
+            r2 = int((stat_dir / "rx_bytes").read_text().strip())
+            t2 = int((stat_dir / "tx_bytes").read_text().strip())
+            dt = max(0.1, now2 - now)
+            rx_bps = max(0.0, (r2 - r_now) / dt)
+            tx_bps = max(0.0, (t2 - t_now) / dt)
+            now, r_now, t_now = now2, r2, t2
+
+        rate_file.write_text(json.dumps({"dev": out["active_dev"], "ts": now, "rx": r_now, "tx": t_now}), encoding="utf-8")
+        out["rx"] = fmt_rate(rx_bps)
+        out["tx"] = fmt_rate(tx_bps)
     except Exception:
         pass
 
@@ -135,8 +185,8 @@ if out["wifi_enabled"]:
                 "saved": (ssid in saved),
             })
         out["networks"].sort(key=lambda x: (not x["active"], -x["signal"]))
-        out["networks"] = out["networks"][:10]
-        out["list_h"] = max(36, min(180, len(out["networks"]) * 36)) if out["networks"] else 30
+        out["networks"] = out["networks"][:12]
+        out["list_h"] = max(36, min(200, len(out["networks"]) * 36)) if out["networks"] else 30
     except Exception:
         pass
 
@@ -196,6 +246,93 @@ push_eww() {
     vpn_name="$(jq -r '.vpn_name' <<<"$data")" \
     wifi_list_h="$(jq -r '.list_h' <<<"$data")" \
     wifi_networks_json="$(jq -c '.networks' <<<"$data")" >/dev/null 2>&1 || true
+  printf '%s\n' "$data"
+}
+
+watch_speed_loop() {
+  local lockfile="/tmp/waybar-shell-netwatch.lock"
+  exec 9>"$lockfile"
+  flock -n 9 || exit 0
+  python3 - <<'PY'
+import json, pathlib, subprocess, time
+
+def get_dev():
+    try:
+        lines = pathlib.Path("/proc/net/route").read_text(encoding="utf-8").splitlines()[1:]
+        best = None
+        for ln in lines:
+            cols = ln.split()
+            if len(cols) >= 8 and cols[1] == "00000000" and (int(cols[3], 16) & 2):
+                m = int(cols[6])
+                if best is None or m < best[0]:
+                    best = (m, cols[0])
+        if best:
+            return best[1]
+    except Exception:
+        pass
+    return ""
+
+def fmt_rate(bps: float) -> str:
+    if bps >= 1048576:
+        mb = bps / 1048576.0
+        return f"{mb:.2f} MB/s" if mb < 10 else f"{mb:.1f} MB/s"
+    if bps >= 1024:
+        kb = bps / 1024.0
+        return f"{kb:.1f} KB/s" if kb < 100 else f"{kb:.0f} KB/s"
+    return f"{max(0, int(round(bps)))} B/s"
+
+prev_dev = ""
+prev_t = 0.0
+prev_rx = 0
+prev_tx = 0
+
+while True:
+    try:
+        wins = subprocess.check_output(["eww", "active-windows"], text=True, stderr=subprocess.DEVNULL)
+        if "wifi_popup" not in wins:
+            break
+    except Exception:
+        break
+
+    dev = get_dev()
+    if dev:
+        stat = pathlib.Path(f"/sys/class/net/{dev}/statistics")
+        try:
+            now = time.monotonic()
+            rx = int((stat / "rx_bytes").read_text().strip())
+            tx = int((stat / "tx_bytes").read_text().strip())
+            if dev == prev_dev and prev_t > 0 and (now - prev_t) >= 0.25:
+                dt = now - prev_t
+                rx_str = fmt_rate(max(0.0, (rx - prev_rx) / dt))
+                tx_str = fmt_rate(max(0.0, (tx - prev_tx) / dt))
+                subprocess.run(["eww", "update", f"net_rx={rx_str}", f"net_tx={tx_str}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            prev_dev, prev_t, prev_rx, prev_tx = dev, now, rx, tx
+        except Exception:
+            pass
+    time.sleep(1.0)
+PY
+}
+
+do_rescan() {
+  local with_notify="${1:-0}"
+  if command -v nmcli >/dev/null 2>&1; then
+    timeout 3.5 nmcli device wifi rescan >/dev/null 2>&1 || true
+  fi
+  local data="" cnt=0
+  data="$(push_eww 1 || true)"
+  if [[ "$with_notify" == "1" ]] && command -v notify-send >/dev/null 2>&1; then
+    if [[ -n "$data" ]]; then
+      cnt="$(jq -r '.networks | length' <<<"$data" 2>/dev/null || echo 0)"
+      ssid="$(jq -r '.ssid // ""' <<<"$data" 2>/dev/null || true)"
+      if [[ -n "$ssid" ]]; then
+        notify-send -u normal "Wi-Fi Refreshed" "Connected to $ssid · $cnt nearby networks found" >/dev/null 2>&1 || true
+      else
+        notify-send -u normal "Wi-Fi Refreshed" "$cnt nearby networks found" >/dev/null 2>&1 || true
+      fi
+    else
+      notify-send -u normal "Wi-Fi Refreshed" "Network scan complete" >/dev/null 2>&1 || true
+    fi
+  fi
 }
 
 case "${1:-}" in
@@ -207,12 +344,20 @@ case "${1:-}" in
     emit_bar
     nmcli monitor 2>/dev/null | while IFS= read -r _; do
       emit_bar
-      push_eww
+      push_eww >/dev/null || true
     done
     ;;
+  --fast-refresh)
+    push_eww 1 >/dev/null
+    ;;
   --refresh)
-    nmcli device wifi rescan >/dev/null 2>&1 &
-    push_eww 1
+    do_rescan 0 >/dev/null
+    ;;
+  --rescan-notify)
+    do_rescan 1 >/dev/null
+    ;;
+  --watch-speed)
+    watch_speed_loop
     ;;
   --toggle-vpn)
     if command -v tailscale >/dev/null 2>&1 && tailscale status --json >/dev/null 2>&1; then
@@ -231,7 +376,7 @@ case "${1:-}" in
         fi
       fi
     fi
-    push_eww 1
+    push_eww 1 >/dev/null
     ;;
   --toggle-wifi)
     if [[ "$(nmcli radio wifi 2>/dev/null || echo disabled)" == "enabled" ]]; then
@@ -239,8 +384,8 @@ case "${1:-}" in
     else
       nmcli radio wifi on >/dev/null 2>&1 || true
     fi
-    sleep 0.4
-    push_eww
+    sleep 0.5
+    push_eww 1 >/dev/null
     ;;
   --select)
     SSID="${2:-}"
@@ -249,13 +394,12 @@ case "${1:-}" in
     ACTIVE="${5:-false}"
     if [[ "$ACTIVE" == "true" ]]; then
       nmcli connection down id "$SSID" >/dev/null 2>&1 || true
-      push_eww
+      push_eww 1 >/dev/null
     elif [[ "$SAVED" == "true" || "$SECURED" == "false" ]]; then
       eww update wifi_prompt_ssid="" wifi_password="" >/dev/null 2>&1 || true
       nmcli device wifi connect "$SSID" >/dev/null 2>&1 || true
-      push_eww
+      push_eww 1 >/dev/null
     else
-      # Ask password inside the eww Wi-Fi popup
       eww update wifi_prompt_ssid="$SSID" wifi_password="" >/dev/null 2>&1 || true
     fi
     ;;
@@ -265,7 +409,7 @@ case "${1:-}" in
     if [[ -n "$SSID" && -n "$PASS" ]]; then
       nmcli device wifi connect "$SSID" password "$PASS" >/dev/null 2>&1 || notify-send -u normal "Wi-Fi" "Failed to connect to $SSID"
       eww update wifi_prompt_ssid="" wifi_password="" >/dev/null 2>&1 || true
-      push_eww
+      push_eww 1 >/dev/null
     fi
     ;;
   --cancel-prompt)

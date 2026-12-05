@@ -262,14 +262,17 @@
   },
 
   "network": {
+    "interval": 2,
     "format-wifi": "{icon}",
     "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
     "format-ethernet": "󰈀",
     "format-disconnected": "󰤭",
-    "tooltip-format-wifi": "{essid} ({signalStrength}%)",
-    "tooltip-format-ethernet": "{ifname}: {ipaddr}",
-    "tooltip-format-disconnected": "Wi-Fi Disconnected",
-    "on-click": "~/.config/eww/scripts/popup-toggle.sh wifi"
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)\n↓ {bandwidthDownBytes}  ·  ↑ {bandwidthUpBytes}\nLeft: Wi-Fi Menu · Right: Refresh Wi-Fi · Middle: Toggle",
+    "tooltip-format-ethernet": "{ifname}: {ipaddr}\n↓ {bandwidthDownBytes}  ·  ↑ {bandwidthUpBytes}\nLeft: Network · Right: Refresh",
+    "tooltip-format-disconnected": "Wi-Fi Disconnected\nLeft: Wi-Fi Menu · Right: Refresh Wi-Fi · Middle: Toggle",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh wifi",
+    "on-click-right": "setsid -f ~/.config/eww/scripts/network.sh --rescan-notify >/dev/null 2>&1",
+    "on-click-middle": "~/.config/eww/scripts/network.sh --toggle-wifi"
   },
 
   "battery": {
