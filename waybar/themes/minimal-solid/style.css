@@ -165,6 +165,19 @@ tooltip label {
   font-size: 13px;
 }
 
+#custom-notifications.unread {
+  color: @accent_bright;
+  font-weight: 700;
+}
+
+#custom-notifications.unread.critical {
+  color: @danger;
+}
+
+#custom-notifications.dnd {
+  color: @text_muted;
+}
+
 #custom-power:hover {
   color: @text_primary;
 }

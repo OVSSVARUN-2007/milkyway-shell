@@ -197,8 +197,10 @@
     "format": "{}",
     "exec": "~/.config/eww/scripts/notifications.sh --bar",
     "return-type": "json",
+    "tooltip": true,
     "on-click": "~/.config/eww/scripts/popup-toggle.sh notifications",
-    "on-click-right": "swaync-client -d -sw"
+    "on-click-right": "~/.config/eww/scripts/notifications.sh --toggle-dnd",
+    "on-click-middle": "~/.config/eww/scripts/notifications.sh --clear-all"
   },
 
   "cpu": {

@@ -131,6 +131,19 @@ tooltip label {
   color: @warning;
 }
 
+#custom-notifications.unread {
+  color: @accent_bright;
+  font-weight: 700;
+}
+
+#custom-notifications.unread.critical {
+  color: @danger;
+}
+
+#custom-notifications.dnd {
+  color: @text_muted;
+}
+
 #custom-power {
   color: @danger;
   padding: 0 2px 0 6px;

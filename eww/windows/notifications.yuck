@@ -1,10 +1,10 @@
-;; Notification Center popup — iOS App Stacks grouping + Clear All + DND
+;; notifications.yuck — Notification Center with filter search, App Stacks / All views, critical urgency highlight, copy, and DND
 
 (defwindow notifications_popup
   :monitor 0
   :geometry (geometry :x "0px" :y "6px" :width "360px" :anchor "top left")
   :stacking "overlay"
-  :focusable false
+  :focusable true
   :namespace "eww-popup"
   (popup_frame :width 360
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
@@ -12,42 +12,61 @@
       (button :timeout "5s" :class "pill-btn ${notif_dnd ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/notifications.sh --toggle-dnd"
         {notif_dnd ? "󰂛 DND On" : "󰂚 DND"})
-      (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/notifications.sh --clear-all" "Clear All"))
+      (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/notifications.sh --clear-all" "Clear")
+      (button :timeout "5s" :class "icon-btn" :tooltip "Open SwayNC panel"
+        :onclick "~/.config/eww/scripts/notifications.sh --open-swaync" "󰭹"))
 
-    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
+    (box :orientation "h" :space-evenly false :spacing 6 :style "margin-bottom: 8px;"
+      (input :timeout "5s" :class "popup-input" :hexpand true :value notif_filter
+        :onchange "~/.config/eww/scripts/notifications.sh --filter '{}'"
+        :onaccept "~/.config/eww/scripts/notifications.sh --filter '{}'")
+      (button :timeout "5s" :visible {notif_filter != ""} :class "icon-btn" :tooltip "Clear filter"
+        :onclick "~/.config/eww/scripts/notifications.sh --filter ''" "󰅖"))
+
+    (box :class "tab-bar" :orientation "h" :space-evenly true :spacing 4
       (button :timeout "5s" :class "tab-btn ${notif_view == 'stacks' ? 'active' : ''}"
         :onclick "~/.config/eww/scripts/notifications.sh --view stacks" "Stacks")
       (button :timeout "5s" :class "tab-btn ${notif_view == 'all' ? 'active' : ''}"
-        :onclick "~/.config/eww/scripts/notifications.sh --view all" "All (${notif_count})"))
+        :onclick "~/.config/eww/scripts/notifications.sh --view all"
+        {notif_filter != "" ? "All (${notif_filtered_count}/${notif_count})" : "All (${notif_count})"}))
 
-    (label :visible {notif_count == 0} :class "muted-text" :text "No recent notifications")
-    (scroll :visible {notif_count > 0 && notif_view == "stacks"} :vscroll true :hscroll false :height 240
-      (box :orientation "v" :spacing 6
-        (for s in notif_stacks_json
-          (box :class "notif-item" :orientation "h" :space-evenly false :spacing 8
-            (button :timeout "5s" :hexpand true
-              :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${s.app}'"
-              (box :orientation "v" :hexpand true :space-evenly false :spacing 2
-                (box :orientation "h" :space-evenly false :spacing 6
-                  (label :class "accent-text" :halign "start" :limit-width 20 :text {s.app})
-                  (label :visible {s.count > 1} :class "stack-badge" :text "${s.count}")
-                  (label :class "muted-text" :hexpand true :halign "end" :text {s.time}))
-                (label :class "notif-summary" :halign "start" :limit-width 34 :text {s.summary})
-                (label :visible {s.body != ""} :class "notif-body" :halign "start" :limit-width 40 :text {s.body})))
-            (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss app stack"
-              :onclick "~/.config/eww/scripts/notifications.sh --dismiss-app '${s.app}'" "󰅖")))))
+    (scroll :vscroll true :hscroll false :height 300
+      (box :orientation "v" :space-evenly false :spacing 6
+        (label :visible {arraylength(notif_list_json) == 0} :class "empty-state"
+          :text {notif_filter != "" ? "No matches for \"${notif_filter}\"" : "All caught up — no notifications"})
 
-    (scroll :visible {notif_count > 0 && notif_view != "stacks"} :vscroll true :hscroll false :height 240
-      (box :orientation "v" :spacing 6
-        (for n in notif_list_json
-          (box :class "notif-item" :orientation "h" :space-evenly false :spacing 8
-            (button :timeout "5s" :hexpand true
-              :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${n.app}'"
-              (box :orientation "v" :hexpand true :space-evenly false :spacing 2
-                (box :orientation "h" :space-evenly false :spacing 6
-                  (label :class "accent-text" :halign "start" :limit-width 20 :text {n.app})
-                  (label :class "muted-text" :hexpand true :halign "end" :text {n.time}))
-                (label :class "notif-summary" :halign "start" :limit-width 34 :text {n.summary})
-                (label :visible {n.body != ""} :class "notif-body" :halign "start" :limit-width 40 :text {n.body})))
-            (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss"
-              :onclick "~/.config/eww/scripts/notifications.sh --dismiss '${n.id}'" "󰅖")))))))
+        (box :visible {notif_view == "stacks"} :orientation "v" :space-evenly false :spacing 6
+          (for s in notif_stacks_json
+            (box :class "notif-item ${s.urgency == 'critical' ? 'critical' : ''}" :orientation "h" :space-evenly false :spacing 8
+              (button :timeout "5s" :hexpand true :style "background: transparent; border: none; padding: 0;"
+                :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${s.app}'"
+                (box :orientation "v" :space-evenly false :spacing 2
+                  (box :orientation "h" :space-evenly false :spacing 6
+                    (label :class "row-meta" :halign "start"
+                      :text {s.urgency == "critical" ? "󰀦 ${s.app} · ${s.count}" : "${s.app} · ${s.count}"})
+                    (label :class "row-meta" :hexpand true :halign "end" :text "${s.time}"))
+                  (label :class "notif-summary" :halign "start" :wrap true :limit-width 36 :text "${s.summary}")
+                  (label :visible {s.body != ""} :class "notif-body" :halign "start" :wrap true :limit-width 42 :text "${s.body}")))
+              (box :orientation "v" :space-evenly false :spacing 2 :valign "start"
+                (button :timeout "5s" :class "icon-btn" :tooltip "Copy notification"
+                  :onclick "~/.config/eww/scripts/notifications.sh --copy '${s.id}'" "󰅍")
+                (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss ${s.app} stack"
+                  :onclick "~/.config/eww/scripts/notifications.sh --dismiss-app '${s.app}'" "󰅖")))))
+
+        (box :visible {notif_view == "all"} :orientation "v" :space-evenly false :spacing 6
+          (for n in notif_list_json
+            (box :class "notif-item ${n.urgency == 'critical' ? 'critical' : ''}" :orientation "h" :space-evenly false :spacing 8
+              (button :timeout "5s" :hexpand true :style "background: transparent; border: none; padding: 0;"
+                :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${n.app}'"
+                (box :orientation "v" :space-evenly false :spacing 2
+                  (box :orientation "h" :space-evenly false :spacing 6
+                    (label :class "row-meta" :halign "start"
+                      :text {n.urgency == "critical" ? "󰀦 ${n.app}" : "${n.app}"})
+                    (label :class "row-meta" :hexpand true :halign "end" :text "${n.time}"))
+                  (label :class "notif-summary" :halign "start" :wrap true :limit-width 36 :text "${n.summary}")
+                  (label :visible {n.body != ""} :class "notif-body" :halign "start" :wrap true :limit-width 42 :text "${n.body}")))
+              (box :orientation "v" :space-evenly false :spacing 2 :valign "start"
+                (button :timeout "5s" :class "icon-btn" :tooltip "Copy notification"
+                  :onclick "~/.config/eww/scripts/notifications.sh --copy '${n.id}'" "󰅍")
+                (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss notification"
+                  :onclick "~/.config/eww/scripts/notifications.sh --dismiss '${n.id}'" "󰅖")))))))))

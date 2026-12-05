@@ -387,6 +387,11 @@ window {
   padding: 8px 10px;
 }
 
+.notif-item.critical {
+  border-color: $danger;
+  border-left: 3px solid $danger;
+}
+
 .notif-summary {
   font-size: 12.5px;
   font-weight: 600;

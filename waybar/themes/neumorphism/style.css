@@ -232,6 +232,11 @@ image#island-art {
 
 #custom-notifications.unread {
   color: @accent;
+  font-weight: 700;
+}
+
+#custom-notifications.unread.critical {
+  color: @danger;
 }
 
 #custom-notifications.dnd {

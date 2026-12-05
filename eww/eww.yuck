@@ -136,6 +136,8 @@
 ;; Notifications state
 (defvar notif_dnd false)
 (defvar notif_count 0)
+(defvar notif_filtered_count 0)
+(defvar notif_filter "")
 (defvar notif_view "stacks")
 (defvar notif_list_json "[]")
 (defvar notif_stacks_json "[]")

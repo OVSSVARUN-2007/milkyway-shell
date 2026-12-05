@@ -211,6 +211,11 @@ image#flat-art {
 
 #custom-notifications.unread {
   color: @accent_bright;
+  font-weight: 700;
+}
+
+#custom-notifications.unread.critical {
+  color: @danger;
 }
 
 #custom-notifications.dnd {
