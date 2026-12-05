@@ -304,6 +304,19 @@ image#island-art {
   color: @green;
 }
 
+#custom-live-activity.privacy-share,
+#custom-live-activity.privacy-warn {
+  color: @danger;
+}
+
+#custom-live-activity.privacy-shield {
+  color: @accent;
+}
+
+#custom-live-activity.privacy-muted {
+  color: @text_secondary;
+}
+
 #custom-live-activity {
   background: @bar_bg;
   border-radius: 14px;

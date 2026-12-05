@@ -107,17 +107,17 @@ refresh_popup_data() {
     dynamic_island) echo "expanded" > "$ISLAND_STATE_FILE"; eww update island_state="expanded" >/dev/null 2>&1 || true ;;
     calendar_popup) "$SCRIPTS_DIR/calendar.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 || true ;;
     clock_popup) "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true ;;
-    volume_popup) "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true ;;
+    volume_popup) "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true ;;
     brightness_popup) "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 || true ;;
     wifi_popup) "$SCRIPTS_DIR/network.sh" --fast-refresh >/dev/null 2>&1 || true ;;
     bluetooth_popup) "$SCRIPTS_DIR/bluetooth.sh" --refresh >/dev/null 2>&1 || true ;;
     battery_popup) "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true ;;
-    notifications_popup) "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true ;;
+    notifications_popup) "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true ;;
     quicksettings_popup) "$SCRIPTS_DIR/quicksettings.sh" --refresh >/dev/null 2>&1 || true ;;
     weather_popup) "$SCRIPTS_DIR/weather.sh" --refresh >/dev/null 2>&1 || true ;;
     sysperf_popup) "$SCRIPTS_DIR/sysperf.sh" --refresh >/dev/null 2>&1 || true ;;
-    clipboard_popup) "$SCRIPTS_DIR/clipboard.sh" --refresh >/dev/null 2>&1 || true ;;
-    overview_popup) "$SCRIPTS_DIR/overview.sh" --refresh >/dev/null 2>&1 || true ;;
+    clipboard_popup) "$SCRIPTS_DIR/clipboard.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true ;;
+    overview_popup) "$SCRIPTS_DIR/overview.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true ;;
     capture_popup) "$SCRIPTS_DIR/capture.sh" --refresh >/dev/null 2>&1 || true ;;
     settings_popup) "$SCRIPTS_DIR/settings-ui.sh" --refresh >/dev/null 2>&1 || true ;;
   esac

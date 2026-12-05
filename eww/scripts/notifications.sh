@@ -138,6 +138,18 @@ def clip(text: str, limit: int) -> str:
 
 
 def build_tooltip(cnt: int, dnd: bool, items: list[dict]) -> str:
+    state_dir = HIST_FILE.parent
+    shielded = (state_dir / "meeting-privacy").exists() or (state_dir / "share-auto-privacy").exists()
+    if shielded:
+        noun = "notification" if cnt == 1 else "notifications"
+        head = f"󰂛  Meeting Privacy Active  •  {cnt} {noun}" if cnt > 0 else "󰂛  Meeting Privacy Active"
+        return "\n".join([
+            f"<b>{html.escape(head)}</b>",
+            "",
+            "Previews hidden during call / screen share.",
+            "<span alpha='70%'>Click: Center  •  Right: DND  •  Middle: Clear</span>",
+        ])
+
     lines: list[str] = []
     if dnd:
         header = f"󰂛  Do Not Disturb  •  {cnt} unread" if cnt > 0 else "󰂛  Do Not Disturb  •  Active"

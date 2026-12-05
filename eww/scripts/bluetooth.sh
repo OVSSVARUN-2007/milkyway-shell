@@ -177,21 +177,42 @@ case "${1:-}" in
   --toggle-profile)
     MAC="${2:-}"
     if [[ -n "$MAC" ]]; then
-      python3 - "$MAC" <<'PY'
-import json, re, subprocess, sys
+      SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+      python3 - "$MAC" "$SCRIPTS_DIR" <<'PY'
+import json, subprocess, sys, time
 mac = sys.argv[1].replace(":", "_").upper()
+scripts_dir = sys.argv[2]
 cards = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "cards"], text=True, stderr=subprocess.DEVNULL))
 for card in cards:
     cname = card.get("name", "")
     if mac in cname.upper():
-        ap = card.get("active_profile", "")
+        ap = str(card.get("active_profile", ""))
         profs = list(card.get("profiles", {}).keys())
-        target = next((k for k in profs if "headset" in k), "") if "a2dp" in ap else next((k for k in profs if "a2dp" in k), "")
+        if "a2dp" in ap:
+            # Prefer wideband mSBC speech over narrowband CVSD for video calls
+            target = next((k for k in profs if "headset" in k and "msbc" in k), "") or next((k for k in profs if "headset" in k), "")
+            to_hfp = True
+        else:
+            target = next((k for k in profs if "a2dp" in k), "")
+            to_hfp = False
         if target:
             subprocess.run(["pactl", "set-card-profile", cname, target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(8):
+                time.sleep(0.2)
+                sinks = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sinks"], text=True, stderr=subprocess.DEVNULL))
+                bt_sink = next((s.get("name", "") for s in sinks if mac in str(s.get("name", "")).upper()), "")
+                if bt_sink:
+                    subprocess.run([f"{scripts_dir}/audio.sh", "--set-sink", bt_sink], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    break
+            if to_hfp:
+                sources = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sources"], text=True, stderr=subprocess.DEVNULL))
+                bt_src = next((s.get("name", "") for s in sources if mac in str(s.get("name", "")).upper() and ".monitor" not in str(s.get("name", ""))), "")
+                if bt_src:
+                    subprocess.run([f"{scripts_dir}/audio.sh", "--set-source", bt_src], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         break
 PY
       push_eww
+      "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true
     fi
     ;;
   --scan)

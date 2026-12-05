@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# audio.sh — PipeWire/PulseAudio control, output sink switcher, per-app stream mixer, and pactl-subscribe bar stream.
+# audio.sh — PipeWire/PulseAudio control, sink & mic source switchers, call/playback stream mixers, call-audio repair, and debounced pactl-subscribe bar stream.
 
 set -euo pipefail
 
@@ -21,17 +21,49 @@ def icon_for_sink(s):
         return "󰡁"
     return "󰓃"
 
+def icon_for_source(s):
+    desc = (s.get("description") or "").lower()
+    port = (s.get("active_port") or "").lower()
+    name = (s.get("name") or "").lower()
+    if "bluez" in name or "bluetooth" in desc:
+        return "󰂰"
+    if "headset" in port or "headset" in desc or "headphone" in desc:
+        return "󰋎"
+    if "usb" in name or "usb" in desc:
+        return "󰍬"
+    return "󰍬"
+
 def icon_for_app(name: str):
     n = name.lower()
     if any(k in n for k in ("chrom", "firefox", "brave", "zen")):
         return "󰈹"
     if "spotify" in n:
         return "󰓇"
-    if "discord" in n or "vesktop" in n:
+    if any(k in n for k in ("discord", "vesktop", "zoom", "teams", "slack", "meet")):
         return "󰙯"
+    if any(k in n for k in ("obs", "wf-recorder", "wl-screenrec")):
+        return "󰑊"
     if any(k in n for k in ("mpv", "vlc", "celluloid")):
         return "󰕼"
     return "󰎆"
+
+def resolve_app_name(props: dict, default_label: str = "App Stream") -> str:
+    app = str(props.get("application.name") or "").strip()
+    binary = str(props.get("application.process.binary") or "").strip()
+    media = str(props.get("media.name") or "").strip()
+    low = f"{app} {binary} {media}".lower()
+    if any(k in low for k in ("cava", "pulseeffects", "easyeffects", "pavucontrol", "peak detect")):
+        return ""
+    if ("webrtc" in app.lower() or "alsa plug-in" in app.lower() or not app) and binary:
+        b = binary.lower()
+        if "chrome" in b and "chromium" not in b:
+            return "Google Chrome"
+        if "chromium" in b:
+            return "Chromium"
+        if "firefox" in b:
+            return "Firefox"
+        return binary.capitalize()
+    return app or media or binary or default_label
 
 def extract_vol(vol_dict):
     for ch in (vol_dict or {}).values():
@@ -40,12 +72,29 @@ def extract_vol(vol_dict):
             return int(vp)
     return 0
 
-out = {"vol": 0, "muted": False, "mic_vol": 0, "mic_muted": False, "sinks": [], "apps": [], "sink_name": ""}
+out = {
+    "vol": 0,
+    "muted": False,
+    "mic_vol": 0,
+    "mic_muted": False,
+    "sinks": [],
+    "sources": [],
+    "apps": [],
+    "call_apps": [],
+    "sink_name": "",
+    "source_name": "",
+    "loopback_warn": False,
+    "bt_call_can_switch": False,
+    "bt_call_mac": "",
+    "bt_call_mode": "",
+}
 try:
     def_sink = subprocess.check_output(["pactl", "get-default-sink"], text=True, stderr=subprocess.DEVNULL).strip()
     def_src = subprocess.check_output(["pactl", "get-default-source"], text=True, stderr=subprocess.DEVNULL).strip()
     sinks = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sinks"], text=True, stderr=subprocess.DEVNULL))
     sources = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sources"], text=True, stderr=subprocess.DEVNULL))
+    src_by_idx = {}
+
     for s in sinks:
         pct = extract_vol(s.get("volume", {}))
         is_def = (s.get("name") == def_sink)
@@ -59,17 +108,33 @@ try:
             out["vol"] = pct
             out["muted"] = bool(s.get("mute", False))
             out["sink_name"] = s.get("description", "")
+
     for src in sources:
-        if src.get("name") == def_src:
+        sname = str(src.get("name", ""))
+        is_mon = (".monitor" in sname) or (src.get("monitor_source_name") is not None)
+        src_by_idx[src.get("index")] = is_mon
+        is_def = (sname == def_src)
+        if is_def:
             out["mic_vol"] = extract_vol(src.get("volume", {}))
             out["mic_muted"] = bool(src.get("mute", False))
-            break
+            out["source_name"] = src.get("description", sname)
+            if is_mon:
+                out["loopback_warn"] = True
+        if is_mon:
+            continue
+        out["sources"].append({
+            "name": sname,
+            "desc": src.get("description", sname or "Microphone"),
+            "icon": icon_for_source(src),
+            "active": is_def,
+        })
+
     try:
         inputs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sink-inputs"], text=True, stderr=subprocess.DEVNULL))
         for inp in inputs:
             props = inp.get("properties", {})
-            app_name = props.get("application.name") or props.get("media.name") or "App Stream"
-            if app_name.lower() in ("cava", "pulseeffects", "easyeffects"):
+            app_name = resolve_app_name(props, "Playback")
+            if not app_name:
                 continue
             out["apps"].append({
                 "index": inp.get("index"),
@@ -80,46 +145,73 @@ try:
             })
     except Exception:
         pass
+
+    try:
+        src_outs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "source-outputs"], text=True, stderr=subprocess.DEVNULL))
+        for so in src_outs:
+            if src_by_idx.get(so.get("source"), False):
+                continue
+            props = so.get("properties", {})
+            app_name = resolve_app_name(props, "Call Mic")
+            if not app_name:
+                continue
+            out["call_apps"].append({
+                "index": so.get("index"),
+                "name": app_name,
+                "icon": icon_for_app(app_name),
+                "vol": extract_vol(so.get("volume", {})),
+                "muted": bool(so.get("mute", False)),
+            })
+    except Exception:
+        pass
+
+    try:
+        cards = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "cards"], text=True, stderr=subprocess.DEVNULL))
+        for card in cards:
+            cname = str(card.get("name", ""))
+            if not cname.startswith("bluez_card."):
+                continue
+            profs = card.get("profiles", {})
+            ap = str(card.get("active_profile", ""))
+            if any("headset" in k for k in profs) and any("a2dp" in k for k in profs):
+                mac = cname.replace("bluez_card.", "").replace("_", ":").upper()
+                out["bt_call_can_switch"] = True
+                out["bt_call_mac"] = mac
+                out["bt_call_mode"] = "Mic" if "headset" in ap else "HiFi"
+                break
+    except Exception:
+        pass
 except Exception:
     pass
-print(json.dumps(out))
+
+print(json.dumps(out, ensure_ascii=False))
 PY
 }
 
-emit_bar() {
-  local data vol muted sink icon cls
-  data="$(get_audio_json)"
-  vol="$(jq -r '.vol' <<<"$data")"
-  muted="$(jq -r '.muted' <<<"$data")"
-  sink="$(jq -r '.sink_name' <<<"$data")"
-  if [[ "$muted" == "true" ]]; then
-    icon="󰝟"
-    cls="muted"
-  elif [[ "$vol" -ge 65 ]]; then
-    icon="󰕾"
-    cls="high"
-  elif [[ "$vol" -ge 25 ]]; then
-    icon="󰖀"
-    cls="medium"
-  else
-    icon="󰕿"
-    cls="low"
-  fi
-  jq -cn --arg text "$icon" --arg cls "$cls" --arg tip "${sink:-Volume}: ${vol}%" \
-    '{text: $text, class: $cls, tooltip: $tip}'
-}
-
 push_eww() {
+  local data="${1:-}"
   command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
-  local data
-  data="$(get_audio_json)"
-  eww update \
-    audio_vol="$(jq -r '.vol' <<<"$data")" \
-    audio_muted="$(jq -r '.muted' <<<"$data")" \
-    audio_mic_vol="$(jq -r '.mic_vol' <<<"$data")" \
-    audio_mic_muted="$(jq -r '.mic_muted' <<<"$data")" \
-    audio_sinks_json="$(jq -c '.sinks' <<<"$data")" \
-    audio_apps_json="$(jq -c '.apps' <<<"$data")" >/dev/null 2>&1 || true
+  [[ -n "$data" ]] || data="$(get_audio_json)"
+  python3 - "$data" <<'PY'
+import json, subprocess, sys
+d = json.loads(sys.argv[1])
+subprocess.Popen([
+    "eww", "update",
+    f"audio_vol={int(d.get('vol', 0))}",
+    f"audio_muted={str(bool(d.get('muted', False))).lower()}",
+    f"audio_mic_vol={int(d.get('mic_vol', 0))}",
+    f"audio_mic_muted={str(bool(d.get('mic_muted', False))).lower()}",
+    f"audio_source_name={d.get('source_name', '')}",
+    f"audio_loopback_warn={str(bool(d.get('loopback_warn', False))).lower()}",
+    f"audio_bt_can_switch={str(bool(d.get('bt_call_can_switch', False))).lower()}",
+    f"audio_bt_mac={d.get('bt_call_mac', '')}",
+    f"audio_bt_mode={d.get('bt_call_mode', '')}",
+    f"audio_sinks_json={json.dumps(d.get('sinks', []), ensure_ascii=False)}",
+    f"audio_sources_json={json.dumps(d.get('sources', []), ensure_ascii=False)}",
+    f"audio_apps_json={json.dumps(d.get('apps', []), ensure_ascii=False)}",
+    f"audio_call_apps_json={json.dumps(d.get('call_apps', []), ensure_ascii=False)}",
+], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PY
 }
 
 notify_transient() {
@@ -137,25 +229,397 @@ notify_transient() {
   "$SCRIPTS_DIR/transient.sh" volume "$icon" "Volume" "${vol}%" "$vol" >/dev/null 2>&1 || true
 }
 
+set_sink_and_move() {
+  local sink="${1:-}"
+  [[ -n "$sink" ]] || return 0
+  pactl set-default-sink "$sink" >/dev/null 2>&1 || true
+  while read -r inp _; do
+    [[ -n "${inp:-}" ]] && pactl move-sink-input "$inp" "$sink" >/dev/null 2>&1 || true
+  done < <(pactl list short sink-inputs 2>/dev/null || true)
+}
+
+set_source_and_move() {
+  local src="${1:-}"
+  [[ -n "$src" ]] || return 0
+  # Prevent accidentally setting a speaker monitor as the default call microphone
+  if [[ "$src" == *".monitor"* ]]; then
+    return 1
+  fi
+  pactl set-default-source "$src" >/dev/null 2>&1 || true
+  python3 - "$src" <<'PY'
+import json, subprocess, sys
+target = sys.argv[1]
+try:
+    sources = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sources"], text=True, stderr=subprocess.DEVNULL))
+    mon_idxs = {s.get("index") for s in sources if ".monitor" in str(s.get("name", "")) or s.get("monitor_source_name") is not None}
+    outs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "source-outputs"], text=True, stderr=subprocess.DEVNULL))
+    for so in outs:
+        if so.get("source") in mon_idxs:
+            continue
+        props = so.get("properties", {})
+        low = f"{props.get('application.name', '')} {props.get('application.process.binary', '')}".lower()
+        if any(k in low for k in ("cava", "easyeffects", "pulseeffects", "peak detect")):
+            continue
+        subprocess.run(["pactl", "move-source-output", str(so.get("index")), target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+except Exception:
+    pass
+PY
+}
+
+fix_call_audio() {
+  local msg
+  msg="$(python3 - "$SCRIPTS_DIR" <<'PY'
+import json, subprocess, sys, time
+
+scripts_dir = sys.argv[1]
+actions = []
+
+def run_q(cmd):
+    return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+
+try:
+    def_sink = subprocess.check_output(["pactl", "get-default-sink"], text=True, stderr=subprocess.DEVNULL).strip()
+    def_src = subprocess.check_output(["pactl", "get-default-source"], text=True, stderr=subprocess.DEVNULL).strip()
+    sinks = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sinks"], text=True, stderr=subprocess.DEVNULL))
+    sources = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sources"], text=True, stderr=subprocess.DEVNULL))
+    cards = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "cards"], text=True, stderr=subprocess.DEVNULL))
+    src_outs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "source-outputs"], text=True, stderr=subprocess.DEVNULL))
+    sink_ins = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sink-inputs"], text=True, stderr=subprocess.DEVNULL))
+
+    # 1. If a call stream is active and BT headset is stuck on A2DP (no mic), switch it to wideband headset mic
+    call_active = False
+    for so in src_outs:
+        props = so.get("properties", {})
+        low = f"{props.get('application.name', '')} {props.get('application.process.binary', '')}".lower()
+        if not any(k in low for k in ("cava", "easyeffects", "pulseeffects", "peak detect")):
+            call_active = True
+            break
+
+    if call_active:
+        for card in cards:
+            cname = str(card.get("name", ""))
+            if not cname.startswith("bluez_card."):
+                continue
+            ap = str(card.get("active_profile", ""))
+            profs = list(card.get("profiles", {}).keys())
+            hfp = next((k for k in profs if "msbc" in k), "") or next((k for k in profs if "headset" in k), "")
+            if "a2dp" in ap and hfp:
+                run_q(["pactl", "set-card-profile", cname, hfp])
+                actions.append("Switched BT headset to Call Mic (HFP)")
+                for _ in range(8):
+                    time.sleep(0.2)
+                    sources = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sources"], text=True, stderr=subprocess.DEVNULL))
+                    sinks = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sinks"], text=True, stderr=subprocess.DEVNULL))
+                    if any("bluez_input" in str(s.get("name", "")) for s in sources):
+                        break
+                def_sink = next((s.get("name") for s in sinks if "bluez_output" in str(s.get("name", ""))), def_sink)
+                def_src = next((s.get("name") for s in sources if "bluez_input" in str(s.get("name", "")) and ".monitor" not in str(s.get("name", ""))), def_src)
+                if def_sink:
+                    run_q(["pactl", "set-default-sink", def_sink])
+                if def_src:
+                    run_q(["pactl", "set-default-source", def_src])
+                break
+
+    # 2. Repair accidental .monitor loopback default source
+    real_sources = [s for s in sources if ".monitor" not in str(s.get("name", "")) and s.get("monitor_source_name") is None]
+    if (".monitor" in def_src or not any(s.get("name") == def_src for s in real_sources)) and real_sources:
+        chosen = next((s for s in real_sources if "bluez_input" in str(s.get("name", ""))), None)
+        if not chosen:
+            chosen = next((s for s in real_sources if "usb" in str(s.get("name", "")).lower()), real_sources[0])
+        def_src = chosen.get("name", "")
+        run_q(["pactl", "set-default-source", def_src])
+        actions.append(f"Fixed mic loopback -> {chosen.get('description', def_src)}")
+
+    # 3. Clamp clipped mic gain (>100%) to 100%
+    for s in real_sources:
+        if s.get("name") == def_src:
+            for ch in (s.get("volume") or {}).values():
+                vp = str(ch.get("value_percent", "0%")).rstrip("%")
+                if vp.isdigit() and int(vp) > 100:
+                    run_q(["pactl", "set-source-volume", def_src, "100%"])
+                    actions.append("Normalized mic gain to 100%")
+                    break
+
+    # 4. Route all active call streams onto current default source/sink and unclip >100% stream gain
+    mon_idxs = {s.get("index") for s in sources if ".monitor" in str(s.get("name", "")) or s.get("monitor_source_name") is not None}
+    moved_in = 0
+    for so in src_outs:
+        if so.get("source") in mon_idxs:
+            continue
+        props = so.get("properties", {})
+        low = f"{props.get('application.name', '')} {props.get('application.process.binary', '')}".lower()
+        if any(k in low for k in ("cava", "easyeffects", "pulseeffects", "peak detect")):
+            continue
+        idx = str(so.get("index"))
+        if def_src and ".monitor" not in def_src:
+            if run_q(["pactl", "move-source-output", idx, def_src]) == 0:
+                moved_in += 1
+        for ch in (so.get("volume") or {}).values():
+            vp = str(ch.get("value_percent", "0%")).rstrip("%")
+            if vp.isdigit() and int(vp) > 100:
+                run_q(["pactl", "set-source-output-volume", idx, "100%"])
+                break
+
+    moved_out = 0
+    for si in sink_ins:
+        props = si.get("properties", {})
+        low = f"{props.get('application.name', '')} {props.get('application.process.binary', '')}".lower()
+        if any(k in low for k in ("cava", "easyeffects", "pulseeffects")):
+            continue
+        if def_sink and run_q(["pactl", "move-sink-input", str(si.get("index")), def_sink]) == 0:
+            moved_out += 1
+
+    if moved_in or moved_out:
+        actions.append(f"Synced {moved_in} mic / {moved_out} playback streams")
+except Exception as e:
+    actions.append(f"Error: {e}")
+
+print(" · ".join(actions) if actions else "Call audio devices & streams already aligned")
+PY
+)"
+  push_eww
+  "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -u low "Call Audio" "$msg" >/dev/null 2>&1 || true
+  fi
+}
+
 case "${1:-}" in
   --bar)
-    if ! command -v pactl >/dev/null 2>&1; then
-      echo '{"text":"󰝟","class":"muted","tooltip":"Audio unavailable"}'
-      sleep infinity
-    fi
-    emit_bar
-    pactl subscribe 2>/dev/null | while IFS= read -r ev; do
-      if [[ "$ev" == *"sink"* || "$ev" == *"source"* || "$ev" == *"server"* ]]; then
-        emit_bar
-        push_eww
-      fi
-    done
+    exec python3 - "$0" "$SCRIPTS_DIR" <<'PY'
+import json
+import os
+import queue
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+AUDIO_SH = sys.argv[1]
+SCRIPTS_DIR = sys.argv[2]
+STOP = threading.Event()
+EV_Q: queue.Queue = queue.Queue()
+
+signal.signal(signal.SIGTERM, lambda *_: (STOP.set(), EV_Q.put("stop")))
+signal.signal(signal.SIGINT, lambda *_: (STOP.set(), EV_Q.put("stop")))
+
+if not shutil.which("pactl"):
+    print('{"text":"󰝟","class":"muted","tooltip":"Audio unavailable"}', flush=True)
+    while not STOP.is_set():
+        STOP.wait(10)
+    raise SystemExit(0)
+
+
+def fast_snapshot() -> dict:
+    # Single compact pactl query (no nested bash/jq spawns)
+    out = {
+        "vol": 0, "muted": False, "mic_vol": 0, "mic_muted": False,
+        "sinks": [], "sources": [], "apps": [], "call_apps": [],
+        "sink_name": "", "source_name": "", "loopback_warn": False,
+        "bt_call_can_switch": False, "bt_call_mac": "", "bt_call_mode": "",
+    }
+    try:
+        def icon_for_sink(s):
+            desc = (s.get("description") or "").lower()
+            port = (s.get("active_port") or "").lower()
+            name = (s.get("name") or "").lower()
+            if "bluez" in name or "bluetooth" in desc: return "󰂰"
+            if "headphone" in port or "headset" in desc or "headphone" in desc: return "󰋋"
+            if "hdmi" in desc or "displayport" in desc: return "󰡁"
+            return "󰓃"
+
+        def icon_for_source(s):
+            desc = (s.get("description") or "").lower()
+            port = (s.get("active_port") or "").lower()
+            name = (s.get("name") or "").lower()
+            if "bluez" in name or "bluetooth" in desc: return "󰂰"
+            if "headset" in port or "headset" in desc or "headphone" in desc: return "󰋎"
+            return "󰍬"
+
+        def icon_for_app(name: str):
+            n = name.lower()
+            if any(k in n for k in ("chrom", "firefox", "brave", "zen")): return "󰈹"
+            if "spotify" in n: return "󰓇"
+            if any(k in n for k in ("discord", "vesktop", "zoom", "teams", "slack", "meet")): return "󰙯"
+            if any(k in n for k in ("obs", "wf-recorder", "wl-screenrec")): return "󰑊"
+            if any(k in n for k in ("mpv", "vlc", "celluloid")): return "󰕼"
+            return "󰎆"
+
+        def resolve_app(props: dict, fallback: str):
+            app = str(props.get("application.name") or "").strip()
+            binary = str(props.get("application.process.binary") or "").strip()
+            media = str(props.get("media.name") or "").strip()
+            low = f"{app} {binary} {media}".lower()
+            if any(k in low for k in ("cava", "pulseeffects", "easyeffects", "pavucontrol", "peak detect")):
+                return ""
+            if ("webrtc" in app.lower() or "alsa plug-in" in app.lower() or not app) and binary:
+                b = binary.lower()
+                if "chrome" in b and "chromium" not in b: return "Google Chrome"
+                if "chromium" in b: return "Chromium"
+                if "firefox" in b: return "Firefox"
+                return binary.capitalize()
+            return app or media or binary or fallback
+
+        def extract_vol(vol_dict):
+            for ch in (vol_dict or {}).values():
+                vp = str(ch.get("value_percent", "0%")).rstrip("%")
+                if vp.isdigit():
+                    return int(vp)
+            return 0
+
+        def_sink = subprocess.check_output(["pactl", "get-default-sink"], text=True, stderr=subprocess.DEVNULL, timeout=2).strip()
+        def_src = subprocess.check_output(["pactl", "get-default-source"], text=True, stderr=subprocess.DEVNULL, timeout=2).strip()
+        sinks = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sinks"], text=True, stderr=subprocess.DEVNULL, timeout=2))
+        sources = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sources"], text=True, stderr=subprocess.DEVNULL, timeout=2))
+        src_by_idx = {}
+
+        for s in sinks:
+            pct = extract_vol(s.get("volume", {}))
+            is_def = s.get("name") == def_sink
+            out["sinks"].append({"name": s.get("name", ""), "desc": s.get("description", s.get("name", "Audio Output")), "icon": icon_for_sink(s), "active": is_def})
+            if is_def:
+                out["vol"] = pct
+                out["muted"] = bool(s.get("mute", False))
+                out["sink_name"] = s.get("description", "")
+
+        for src in sources:
+            sname = str(src.get("name", ""))
+            is_mon = (".monitor" in sname) or (src.get("monitor_source_name") is not None)
+            src_by_idx[src.get("index")] = is_mon
+            is_def = sname == def_src
+            if is_def:
+                out["mic_vol"] = extract_vol(src.get("volume", {}))
+                out["mic_muted"] = bool(src.get("mute", False))
+                out["source_name"] = src.get("description", sname)
+                if is_mon:
+                    out["loopback_warn"] = True
+            if is_mon:
+                continue
+            out["sources"].append({"name": sname, "desc": src.get("description", sname or "Microphone"), "icon": icon_for_source(src), "active": is_def})
+
+        for cmd, key, fallback, is_source in (
+            (["pactl", "-f", "json", "list", "sink-inputs"], "apps", "Playback", False),
+            (["pactl", "-f", "json", "list", "source-outputs"], "call_apps", "Call Mic", True),
+        ):
+            try:
+                rows = json.loads(subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, timeout=2))
+                for row in rows:
+                    if is_source and src_by_idx.get(row.get("source"), False):
+                        continue
+                    name = resolve_app(row.get("properties", {}), fallback)
+                    if not name:
+                        continue
+                    out[key].append({"index": row.get("index"), "name": name, "icon": icon_for_app(name), "vol": extract_vol(row.get("volume", {})), "muted": bool(row.get("mute", False))})
+            except Exception:
+                pass
+        try:
+            cards = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "cards"], text=True, stderr=subprocess.DEVNULL, timeout=2))
+            for card in cards:
+                cname = str(card.get("name", ""))
+                if not cname.startswith("bluez_card."):
+                    continue
+                profs = card.get("profiles", {})
+                ap = str(card.get("active_profile", ""))
+                if any("headset" in k for k in profs) and any("a2dp" in k for k in profs):
+                    out["bt_call_can_switch"] = True
+                    out["bt_call_mac"] = cname.replace("bluez_card.", "").replace("_", ":").upper()
+                    out["bt_call_mode"] = "Mic" if "headset" in ap else "HiFi"
+                    break
+        except Exception:
+            pass
+    except Exception:
+        pass
+    return out
+
+
+def emit_and_sync():
+    d = fast_snapshot()
+    vol = int(d["vol"])
+    muted = bool(d["muted"])
+    if muted:
+        icon, cls = "󰝟", "muted"
+    elif vol >= 65:
+        icon, cls = "󰕾", "high"
+    elif vol >= 25:
+        icon, cls = "󰖀", "medium"
+    else:
+        icon, cls = "󰕿", "low"
+    mic_state = "Muted" if d["mic_muted"] else f"{d['mic_vol']}%"
+    tip = f"{d['sink_name'] or 'Volume'}: {vol}%\nMic: {mic_state}\nLeft: Audio & Call Devices · Right: Mute Mic · Middle: Mute Output"
+    print(json.dumps({"text": icon, "class": cls, "tooltip": tip}, ensure_ascii=False), flush=True)
+
+    if shutil.which("eww") and subprocess.run(["pgrep", "-x", "eww"], stdout=subprocess.DEVNULL).returncode == 0:
+        subprocess.Popen([
+            "eww", "update",
+            f"audio_vol={vol}",
+            f"audio_muted={str(muted).lower()}",
+            f"audio_mic_vol={int(d['mic_vol'])}",
+            f"audio_mic_muted={str(bool(d['mic_muted'])).lower()}",
+            f"audio_source_name={d['source_name']}",
+            f"audio_loopback_warn={str(bool(d['loopback_warn'])).lower()}",
+            f"audio_bt_can_switch={str(bool(d['bt_call_can_switch'])).lower()}",
+            f"audio_bt_mac={d['bt_call_mac']}",
+            f"audio_bt_mode={d['bt_call_mode']}",
+            f"audio_sinks_json={json.dumps(d['sinks'], ensure_ascii=False)}",
+            f"audio_sources_json={json.dumps(d['sources'], ensure_ascii=False)}",
+            f"audio_apps_json={json.dumps(d['apps'], ensure_ascii=False)}",
+            f"audio_call_apps_json={json.dumps(d['call_apps'], ensure_ascii=False)}",
+        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def reader():
+    while not STOP.is_set():
+        proc = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        try:
+            assert proc.stdout is not None
+            for ev in proc.stdout:
+                if STOP.is_set():
+                    break
+                if any(k in ev for k in ("'sink'", "'source'", "sink #", "source #", "sink-input", "source-output", "server", "card")):
+                    EV_Q.put("ev")
+        except Exception:
+            pass
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=1)
+            except Exception:
+                proc.kill()
+        if not STOP.is_set():
+            STOP.wait(1.5)
+
+
+emit_and_sync()
+threading.Thread(target=reader, daemon=True).start()
+while not STOP.is_set():
+    item = EV_Q.get()
+    if item == "stop":
+        break
+    # Debounce WebRTC AGC / multi-stream PipeWire bursts (85ms window)
+    deadline = time.monotonic() + 0.085
+    while True:
+        rem = deadline - time.monotonic()
+        if rem <= 0:
+            break
+        try:
+            nx = EV_Q.get(timeout=rem)
+            if nx == "stop":
+                STOP.set()
+                break
+        except queue.Empty:
+            break
+    if not STOP.is_set():
+        emit_and_sync()
+PY
     ;;
   --refresh)
     push_eww
     ;;
   --set)
     VAL="${2:-50}"
+    VAL="$(( VAL < 0 ? 0 : (VAL > 120 ? 120 : VAL) ))"
     pactl set-sink-volume @DEFAULT_SINK@ "${VAL}%" >/dev/null 2>&1 || true
     push_eww
     notify_transient
@@ -185,16 +649,19 @@ case "${1:-}" in
     ;;
   --mic-set)
     VAL="${2:-50}"
+    VAL="$(( VAL < 0 ? 0 : (VAL > 100 ? 100 : VAL) ))"
     pactl set-source-volume @DEFAULT_SOURCE@ "${VAL}%" >/dev/null 2>&1 || true
     push_eww
     ;;
   --mic-mute)
     pactl set-source-mute @DEFAULT_SOURCE@ toggle >/dev/null 2>&1 || true
     push_eww
+    "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true
     ;;
   --app-vol)
     IDX="${2:-}"
     VAL="${3:-50}"
+    VAL="$(( VAL < 0 ? 0 : (VAL > 120 ? 120 : VAL) ))"
     [[ -n "$IDX" ]] && pactl set-sink-input-volume "$IDX" "${VAL}%" >/dev/null 2>&1 || true
     push_eww
     ;;
@@ -203,14 +670,28 @@ case "${1:-}" in
     [[ -n "$IDX" ]] && pactl set-sink-input-mute "$IDX" toggle >/dev/null 2>&1 || true
     push_eww
     ;;
+  --mic-app-vol)
+    IDX="${2:-}"
+    VAL="${3:-100}"
+    VAL="$(( VAL < 0 ? 0 : (VAL > 100 ? 100 : VAL) ))"
+    [[ -n "$IDX" ]] && pactl set-source-output-volume "$IDX" "${VAL}%" >/dev/null 2>&1 || true
+    push_eww
+    ;;
+  --mic-app-mute)
+    IDX="${2:-}"
+    [[ -n "$IDX" ]] && pactl set-source-output-mute "$IDX" toggle >/dev/null 2>&1 || true
+    push_eww
+    ;;
   --set-sink)
-    SINK="${2:-}"
-    if [[ -n "$SINK" ]]; then
-      pactl set-default-sink "$SINK" >/dev/null 2>&1 || true
-      while read -r inp _; do
-        pactl move-sink-input "$inp" "$SINK" >/dev/null 2>&1 || true
-      done < <(pactl list short sink-inputs 2>/dev/null || true)
-      push_eww
-    fi
+    set_sink_and_move "${2:-}"
+    push_eww
+    ;;
+  --set-source)
+    set_source_and_move "${2:-}" || true
+    push_eww
+    "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true
+    ;;
+  --fix-call-audio)
+    fix_call_audio
     ;;
 esac

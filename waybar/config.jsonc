@@ -31,8 +31,10 @@
     "exec": "~/.config/eww/scripts/live-activity.sh",
     "interval": 2,
     "return-type": "json",
-    "escape": true,
-    "on-click": "~/.config/eww/scripts/live-activity.sh --click"
+    "escape": false,
+    "on-click": "~/.config/eww/scripts/live-activity.sh --click",
+    "on-click-right": "~/.config/eww/scripts/audio.sh --mic-mute",
+    "on-click-middle": "~/.config/eww/scripts/privacy.sh --redact-active"
   },
 
   "hyprland/workspaces": {
@@ -225,8 +227,10 @@
   },
 
   "pulseaudio": {
-    "format": "{icon}",
-    "format-muted": "󰝟",
+    "format": "{icon}{format_source}",
+    "format-muted": "󰝟{format_source}",
+    "format-source": "",
+    "format-source-muted": " 󰍭",
     "format-icons": {
       "headphone": "󰋋",
       "hands-free": "󰋎",
@@ -234,8 +238,9 @@
       "bluetooth": "󰂰",
       "default": ["󰕿", "󰖀", "󰕾"]
     },
-    "tooltip-format": "{desc}: {volume}%",
+    "tooltip-format": "{desc}: {volume}%\nLeft: Audio & Call Devices · Right: Mute Mic · Middle: Mute Output",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh volume",
+    "on-click-right": "~/.config/eww/scripts/audio.sh --mic-mute",
     "on-click-middle": "~/.config/eww/scripts/audio.sh --toggle-mute",
     "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
     "on-scroll-down": "~/.config/eww/scripts/audio.sh --step -5"

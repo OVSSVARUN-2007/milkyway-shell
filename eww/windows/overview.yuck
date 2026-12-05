@@ -25,6 +25,10 @@
               (box :orientation "h" :space-evenly false :spacing 8
                 (label :class "stack-badge" :text "W${w.ws}")
                 (label :class "row-icon" :text {w.icon})
-                (label :class "row-label" :hexpand true :halign "start" :limit-width 24 :text {w.title})))
+                (label :class "row-label" :hexpand true :halign "start" :limit-width 22 :text {w.title})))
+            (button :timeout "5s" :class "icon-btn ${w.redacted ? 'active' : ''}"
+              :tooltip {w.redacted ? "Unhide from screen share" : "Hide window from screen share (no_screen_share)"}
+              :onclick "~/.config/eww/scripts/privacy.sh --redact-window '${w.addr}'"
+              {w.redacted ? "󰈉" : "󰈈"})
             (button :timeout "5s" :class "icon-btn" :tooltip "Close Window"
               :onclick "~/.config/eww/scripts/overview.sh --close '${w.addr}'" "󰅖")))))))

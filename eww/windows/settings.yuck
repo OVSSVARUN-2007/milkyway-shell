@@ -66,7 +66,28 @@
         (button :timeout "5s" :class "pill-btn ${cfg_trans_lowbat ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.low_battery" "LowBat")
         (button :timeout "5s" :class "pill-btn ${cfg_trans_notif ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.notification" "Alerts")))
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.notification" "Alerts"))
+
+      (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "Meetings & Screen-Share Privacy")
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${cfg_priv_auto_share ? 'primary' : ''}"
+          :tooltip "Automatically enable DND and privacy shield while screen sharing"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.auto_meeting_on_share"
+          {cfg_priv_auto_share ? "Auto-DND: On" : "Auto-DND: Off"})
+        (button :timeout "5s" :class "pill-btn ${cfg_priv_auto_close ? 'primary' : ''}"
+          :tooltip "Close open popups automatically when screen sharing starts"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.auto_close_popups"
+          {cfg_priv_auto_close ? "Close Popups: On" : "Close Popups: Off"}))
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${cfg_priv_shield_previews ? 'primary' : ''}"
+          :tooltip "Mask notification and clipboard previews during Meeting Privacy"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.shield_previews"
+          {cfg_priv_shield_previews ? "Shield Previews: On" : "Shield Previews: Off"})
+        (button :timeout "5s" :class "pill-btn ${cfg_priv_redact_apps ? 'primary' : ''}"
+          :tooltip "Apply no_screen_share to KeePassXC, Bitwarden, 1Password & pinentry"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.redact_sensitive_apps"
+          {cfg_priv_redact_apps ? "Hide Secrets: On" : "Hide Secrets: Off"})))
 
     (box :visible {cfg_tab == "lock"} :orientation "v" :space-evenly false :spacing 6
       (label :class "section-label" :halign "start" :text "Lock Screen Backend & Theme")

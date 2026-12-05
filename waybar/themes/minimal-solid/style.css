@@ -195,6 +195,27 @@ tooltip label {
   color: @green;
 }
 
+#custom-live-activity.privacy-mic {
+  color: @warning;
+}
+
+#custom-live-activity.privacy-cam {
+  color: @green;
+}
+
+#custom-live-activity.privacy-share,
+#custom-live-activity.privacy-warn {
+  color: @danger;
+}
+
+#custom-live-activity.privacy-shield {
+  color: @accent_bright;
+}
+
+#custom-live-activity.privacy-muted {
+  color: @text_secondary;
+}
+
 #custom-live-activity.hidden,
 #custom-recording.hidden,
 #custom-submap.hidden,

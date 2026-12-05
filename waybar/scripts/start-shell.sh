@@ -16,6 +16,7 @@ mkdir -p "$STATE_DIR"
 THEME="floating-islands"
 [[ -f "$STATE_DIR/theme" ]] && THEME="$(<"$STATE_DIR/theme")"
 [[ -e "$WAYBAR_DIR/active-config.jsonc" ]] || "$WAYBAR_DIR/switch-theme.sh" "$THEME" >/dev/null 2>&1 || true
+[[ -x "$HOME/.config/eww/scripts/privacy.sh" ]] && "$HOME/.config/eww/scripts/privacy.sh" --sync-rules >/dev/null 2>&1 || true
 
 if command -v dbus-update-activation-environment >/dev/null 2>&1; then
   dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE >/dev/null 2>&1 || true

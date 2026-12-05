@@ -118,6 +118,10 @@ print(json.dumps({
     "trans_chg": bool(cfg.get("transients", {}).get("charger", True)),
     "trans_lowbat": bool(cfg.get("transients", {}).get("low_battery", True)),
     "trans_notif": bool(cfg.get("transients", {}).get("notification", True)),
+    "priv_auto_share": bool(cfg.get("privacy", {}).get("auto_meeting_on_share", True)),
+    "priv_auto_close": bool(cfg.get("privacy", {}).get("auto_close_popups", True)),
+    "priv_shield_previews": bool(cfg.get("privacy", {}).get("shield_previews", True)),
+    "priv_redact_apps": bool(cfg.get("privacy", {}).get("redact_sensitive_apps", True)),
     "lock_backend": lock_cfg.get("backend", "quickshell"),
     "lock_theme": lock_cfg.get("theme", "waybar"),
     "lock_clock_style": lock_cfg.get("clock_style", "minimal"),
@@ -146,6 +150,10 @@ PY
     cfg_trans_chg="$(jq -r '.trans_chg' <<<"$data")" \
     cfg_trans_lowbat="$(jq -r '.trans_lowbat' <<<"$data")" \
     cfg_trans_notif="$(jq -r '.trans_notif' <<<"$data")" \
+    cfg_priv_auto_share="$(jq -r '.priv_auto_share' <<<"$data")" \
+    cfg_priv_auto_close="$(jq -r '.priv_auto_close' <<<"$data")" \
+    cfg_priv_shield_previews="$(jq -r '.priv_shield_previews' <<<"$data")" \
+    cfg_priv_redact_apps="$(jq -r '.priv_redact_apps' <<<"$data")" \
     cfg_lock_backend="$(jq -r '.lock_backend' <<<"$data")" \
     cfg_lock_theme="$(jq -r '.lock_theme' <<<"$data")" \
     cfg_lock_clock_style="$(jq -r '.lock_clock_style' <<<"$data")" \
@@ -183,6 +191,11 @@ case "${1:-}" in
       "$SCRIPTS_DIR/shell-config.py" --toggle "$KEY" >/dev/null
       push_eww
       pkill -USR1 -f "clock-daemon.py" >/dev/null 2>&1 || true
+      if [[ "$KEY" == privacy.* ]]; then
+        rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/privacy-reveal"
+        "$SCRIPTS_DIR/privacy.sh" --sync-rules >/dev/null 2>&1 || true
+        "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true
+      fi
     fi
     ;;
   --step-pomo)

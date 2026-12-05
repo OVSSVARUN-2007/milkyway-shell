@@ -39,6 +39,12 @@ DEFAULTS = {
         "low_battery": True,
         "notification": True,
     },
+    "privacy": {
+        "auto_meeting_on_share": True,
+        "auto_close_popups": True,
+        "shield_previews": True,
+        "redact_sensitive_apps": True,
+    },
     "ai": {
         "provider": "auto",
         "model": "",

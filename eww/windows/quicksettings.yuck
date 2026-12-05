@@ -117,6 +117,22 @@
             (label :class "qs-tile-label" :text "StandBy"))))
 
       (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "list-row ${priv_meeting_mode ? 'active' : ''}"
+          :tooltip "Auto DND + suppress toasts + shield clipboard/notification previews"
+          :onclick "~/.config/eww/scripts/privacy.sh --toggle-meeting"
+          (box :orientation "h" :space-evenly false :spacing 6
+            (label :class "row-icon" :text "󰒙")
+            (label :class "row-label" :hexpand true :halign "start" :text "Meet Privacy")
+            (label :class "${priv_meeting_mode ? 'green-text' : 'muted-text'}" :text {priv_meeting_mode ? "On" : "Off"})))
+        (button :timeout "5s" :class "list-row ${priv_redact_active ? 'active' : ''}"
+          :tooltip "Toggle Hyprland no_screen_share redaction on the focused window"
+          :onclick "~/.config/eww/scripts/privacy.sh --redact-active"
+          (box :orientation "h" :space-evenly false :spacing 6
+            (label :class "row-icon" :text {priv_redact_active ? "󰈉" : "󰈈"})
+            (label :class "row-label" :hexpand true :halign "start" :text "Hide Win")
+            (label :class "${priv_redact_active ? 'accent-text' : 'muted-text'}" :text {priv_redact_active ? "Hidden" : "Visible"}))))
+
+      (box :orientation "h" :space-evenly true :spacing 6
         (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/battery.sh --cycle-profile"
           (box :orientation "h" :space-evenly false :spacing 6
             (label :class "row-icon" :text "󰾅")

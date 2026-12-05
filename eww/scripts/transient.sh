@@ -25,6 +25,14 @@ THEME="floating-islands"
 ENABLED="$("$SCRIPTS_DIR/shell-config.py" --get "transients.$KIND" 2>/dev/null || echo true)"
 [[ "$ENABLED" == "true" ]] || exit 0
 
+# Suppress transient island overlays during active screen sharing or Meeting Privacy Shield
+if [[ -f "$STATE_DIR/meeting-privacy" || -f "$STATE_DIR/share-auto-privacy" ]]; then
+  exit 0
+fi
+if [[ -x "$SCRIPTS_DIR/privacy.sh" ]] && "$SCRIPTS_DIR/privacy.sh" --is-sharing >/dev/null 2>&1; then
+  exit 0
+fi
+
 # Never interrupt an open popup or expanded island
 CUR_POPUP=""
 [[ -f "$ACTIVE_POPUP_FILE" ]] && CUR_POPUP="$(<"$ACTIVE_POPUP_FILE")"

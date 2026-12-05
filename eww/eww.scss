@@ -116,6 +116,12 @@ window {
   font-size: 12px;
 }
 
+.danger-text {
+  color: $danger;
+  font-weight: 600;
+  font-size: 12px;
+}
+
 .muted-text {
   color: $text-muted;
   font-size: 12px;

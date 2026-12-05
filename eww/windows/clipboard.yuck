@@ -20,7 +20,16 @@
       (button :timeout "5s" :visible {clip_query != ""} :class "icon-btn"
         :onclick "~/.config/eww/scripts/clipboard.sh --search ''" "󰅖"))
 
-    (box :visible {arraylength(clip_shots_json) > 0} :orientation "v" :space-evenly false :spacing 4
+    (box :visible priv_shielded :class "status-banner" :orientation "v" :space-evenly false :spacing 8
+      (label :class "accent-text" :halign "start" :text "󰒙  Clipboard Shielded for Screen Share")
+      (label :class "muted-text" :halign "start" :wrap true :text "Clipboard items and recent screenshots are hidden while Meeting Privacy or screen sharing is active.")
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn primary"
+          :onclick "~/.config/eww/scripts/privacy.sh --toggle-reveal" "Reveal Once")
+        (button :timeout "5s" :class "pill-btn"
+          :onclick "~/.config/eww/scripts/privacy.sh --toggle-meeting" "End Privacy")))
+
+    (box :visible {!priv_shielded && arraylength(clip_shots_json) > 0} :orientation "v" :space-evenly false :spacing 4
       (label :class "section-label" :halign "start" :text "Recent Screenshots (Click to Copy)")
       (box :orientation "h" :space-evenly true :spacing 6
         (for sh in clip_shots_json
@@ -30,8 +39,8 @@
             (box :class "thumb-img" :style "background-image: url('${sh.path}');"))))
       (box :class "popup-divider"))
 
-    (label :visible {arraylength(clip_items_json) == 0} :class "muted-text" :text "No matching clipboard entries")
-    (scroll :visible {arraylength(clip_items_json) > 0} :vscroll true :hscroll false :height 220
+    (label :visible {!priv_shielded && arraylength(clip_items_json) == 0} :class "muted-text" :text "No matching clipboard entries")
+    (scroll :visible {!priv_shielded && arraylength(clip_items_json) > 0} :vscroll true :hscroll false :height 220
       (box :orientation "v" :space-evenly false :spacing 5
         (for c in clip_items_json
           (box :class "list-row ${c.pinned ? 'active' : ''}" :orientation "h" :space-evenly false :spacing 6

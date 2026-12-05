@@ -28,6 +28,13 @@ def icon_for_cls(c: str):
 
 wins = []
 try:
+    import os
+    from pathlib import Path
+    red_file = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell" / "redacted-windows.json"
+    try:
+        red_set = set(json.loads(red_file.read_text(encoding="utf-8")))
+    except Exception:
+        red_set = set()
     clients = json.loads(subprocess.check_output(["hyprctl", "clients", "-j"], text=True, stderr=subprocess.DEVNULL))
     active = json.loads(subprocess.check_output(["hyprctl", "activewindow", "-j"], text=True, stderr=subprocess.DEVNULL))
     active_addr = active.get("address", "")
@@ -37,13 +44,15 @@ try:
             continue
         cls = c.get("class") or c.get("initialClass") or "App"
         title = c.get("title") or cls
+        addr = c.get("address", "")
         wins.append({
-            "addr": c.get("address", ""),
+            "addr": addr,
             "ws": ws,
             "cls": cls[:16],
             "title": (title[:28] + "…") if len(title) > 29 else title,
             "icon": icon_for_cls(cls),
-            "focused": c.get("address") == active_addr,
+            "focused": addr == active_addr,
+            "redacted": addr in red_set,
         })
     wins.sort(key=lambda w: (w["ws"], not w["focused"], w["cls"].lower()))
 except Exception:
