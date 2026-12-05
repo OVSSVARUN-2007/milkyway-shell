@@ -1,0 +1,14 @@
+# Changelog
+
+All notable releases and milestones for **Milkyway Shell**.
+
+| Version | Highlights |
+| --- | --- |
+| **Present (Next Release)** | **Meeting & Screen-Share Privacy Guard** (`privacy.sh`, auto-DND, transient suppression, notification/clipboard preview shield, Hyprland `no_screen_share` per-window & custom app-class redaction, calendar call auto-privacy + 1-click Month Join button); **Video-Call Audio Fixes** (debounced `pactl` stream, `.monitor` loopback guard, mic source switcher, per-app `source-outputs` call mixer, PipeWire WebRTC noise-cancel mic, 1-click `Fix Call Audio`, wideband BT `msbc` HFP + auto A2DP restore); **Rich Notification Center** (unread badge, Pango preview tooltip, `SIGUSR1` sync, filter search, urgency highlight, clipboard copy); **System & Launcher Telemetry** (GPU utilization/temp, thermal & disk warnings, CPU/MEM process sorting + safe kill, battery health/cycle/watt telemetry, media-popup lyrics/player switcher, launcher privacy & call actions). |
+| **Unified Desktop, Lock Screen & Global Calendar** | **9 Bar Layouts × 12 Palettes + `Frosted Glass` / `Normal Minimal`** dropdowns; separated Date & Clock modules; **Multi-Country (`IN`, `US`, `UK`, `CA`, `AU`, `DE`, `JP`, `SG`, any ISO) + Telugu Holidays** with `.ics`/`RRULE` sync; `Stacks`/`All` focusable Notifications; Wi-Fi rescan & accurate `rx`/`tx` throughput, VPN/Tailscale; **Settings → `Lock`** UI; bundled Quickshell + `hyprlock` **Lock Screen** with user avatar chooser (`~/.face`), notification privacy & power controls; `rofi` scrollbar; one-command `./install.sh`. |
+| **v5 — Live Activities, Bento & StandBy** (`e2897c1`–`cf331fc`) | Live Activity center pill, Control Center Bento (`Quick Settings`), grouped Notification Center (`notif-watcher.py`), Focus Profiles, `StandBy` dashboard, and `rofi` Spotlight. |
+| **v4.1 — Decoupled Layouts & App Mixer** (`b48ea03`) | Decoupled bar layouts from color palettes, Cava Dynamic Island visualizer, PipeWire per-app audio mixer, `Capture`, `Overview`, and `Settings` popups. |
+| **v4 — Liquid Glass, Calendar & Tasks** (`7f06c58`) | Liquid Water Glass styling, Google Calendar `.ics` / `khal` / `gcalcli` sync, Focus Mode, Quick Tasks checklist, and `wl-paste` Clipboard History. |
+| **v3 — Live Telemetry & Clock Tools** (`462ad23`) | 1 Hz CPU/RAM SVG sparklines (`sysperf`), Clock daemon (`Timer`, `Alarm`, `Stopwatch` + laps, `Pomodoro`), Caffeine (`systemd-inhibit`), color picker, and interactive Styles tab. |
+| **v2 — Glassmorphism & Monitor Polish** (`4838deb`–`0f8bd7f`) | Unified bar media pill, monitor-aware popup geometry (`hyprctl` cursor/monitor math), `:focusable` popups, Obsidian styling, live Bluetooth scanning, and Hyprland blur rules. |
+| **v1 — Dual-Theme Foundation** (`5f0ed9a`) | Initial **Waybar + Eww** shell with two themes (`floating-purple` & `flat-blue`), Dynamic Island media pill, core hardware popups, and wallpaper color hooks. |

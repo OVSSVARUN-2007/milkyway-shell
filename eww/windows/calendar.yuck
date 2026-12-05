@@ -43,9 +43,11 @@
 
       ;; Selected Day Details & Quick Add Local Event
       (box :class "popup-divider")
-      (box :orientation "h" :space-evenly false
+      (box :orientation "h" :space-evenly false :spacing 6
         (label :class "section-label" :hexpand true :halign "start" :text cal_selected_label)
-        (label :visible {cal_next_label != ""} :class "accent-text" :limit-width 20 :text cal_next_label))
+        (label :visible {cal_next_label != ""} :class "accent-text" :limit-width 18 :text cal_next_label)
+        (button :timeout "5s" :visible {cal_next_url != ""} :class "pill-btn primary" :tooltip "Join upcoming meeting link"
+          :onclick "~/.config/eww/scripts/calendar.sh --open-url '${cal_next_url}'" "󰍫 Join"))
 
       (box :orientation "h" :space-evenly false :spacing 6
         (input

@@ -788,6 +788,7 @@ try:
         "next_ts": next_ts,
         "next_in_min": next_in_min,
         "next_title": next_ev["title"] if next_ev else "",
+        "next_url": next_ev.get("url", "") if next_ev else "",
         "next_label": next_label,
     }), encoding="utf-8")
 except Exception:
@@ -840,6 +841,7 @@ if shutil.which("eww"):
         f"cal_sync_status={sync_status}",
         f"cal_sources_json={json.dumps(sources_ui)}",
         f"cal_next_label={next_label}",
+        f"cal_next_url={next_ev.get('url', '') if next_ev else ''}",
     ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 PY
 }
@@ -892,6 +894,16 @@ for src in (local_p, tasks_p):
         pass
 
 changed = False
+auto_meet_priv = False
+try:
+    import os
+    sc = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "eww" / "scripts" / "shell-config.py"
+    if sc.exists():
+        cfg_raw = subprocess.check_output([str(sc), "--get", "privacy.auto_on_calendar_meet"], text=True, stderr=subprocess.DEVNULL, timeout=1.5).strip()
+        auto_meet_priv = (cfg_raw == "true")
+except Exception:
+    pass
+
 for ev in candidates:
     if ev.get("all_day"):
         continue
@@ -910,6 +922,14 @@ for ev in candidates:
                      f"Upcoming in {mins}m", f"{ev.get('time_str', '')} — {ev.get('title', '')}".strip(" —")],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 )
+    if auto_meet_priv and ev.get("url") and -60 <= delta <= 120:
+        mkey = f"meetpriv:{int(ts)}:{ev.get('title','')}"
+        if mkey not in reminded:
+            reminded[mkey] = now_ts
+            changed = True
+            priv_sh = Path.home() / ".config" / "eww" / "scripts" / "privacy.sh"
+            if priv_sh.exists():
+                subprocess.Popen([str(priv_sh), "--meeting-on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 if changed:
     rem_p.write_text(json.dumps(reminded), encoding="utf-8")

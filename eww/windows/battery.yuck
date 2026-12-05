@@ -1,12 +1,12 @@
-;; Battery & Power Profile popup
+;; Battery Health, Cycle/Watt Telemetry & Power Profile popup
 
 (defwindow battery_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "300px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "310px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 300
+  (popup_frame :width 310
     (box :class "popup-header" :orientation "h" :space-evenly false
       (label :class "popup-title" :hexpand true :halign "start" :text "Battery")
       (label :class "${bat_charging ? 'green-text' : 'accent-text'}" :text "${bat_pct}%"))
@@ -16,6 +16,11 @@
       (box :orientation "h" :space-evenly false
         (label :class "muted-text" :hexpand true :halign "start" :text bat_state)
         (label :class "muted-text" :text bat_time)))
+
+    (box :class "status-banner" :orientation "h" :space-evenly true :spacing 6 :style "margin-top: 6px;"
+      (label :class "muted-text" :text "󱈑 Health ${bat_health}")
+      (label :class "muted-text" :text "󰑙 ${bat_cycles} cyc")
+      (label :class "accent-text" :text "󱐋 ${bat_power}"))
 
     (box :class "popup-divider")
     (label :class "section-label" :halign "start" :text "Power Profile")

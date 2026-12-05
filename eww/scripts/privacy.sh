@@ -412,18 +412,55 @@ sync_hypr_rules() {
   enabled="$("$SCRIPTS_DIR/shell-config.py" --get privacy.redact_sensitive_apps 2>/dev/null || echo true)"
   [[ "$enabled" == "true" ]] || return 0
   command -v hyprctl >/dev/null 2>&1 || return 0
-  hyprctl eval '
-    hl.window_rule({
-      name = "milkyway-privacy-secrets",
-      match = { class = "^(org\\.keepassxc\\.KeePassXC|Bitwarden|1Password|Gcr-prompter|pinentry.*|polkit-gnome-authentication-agent-1|hyprpolkitagent)$" },
-      no_screen_share = true,
-    })
-    hl.window_rule({
-      name = "milkyway-privacy-tagged",
-      match = { tag = "^private$" },
-      no_screen_share = true,
-    })
-  ' >/dev/null 2>&1 || true
+  python3 - "$SCRIPTS_DIR" <<'PY'
+import json, re, subprocess, sys
+scripts_dir = sys.argv[1]
+try:
+    apps = json.loads(subprocess.check_output([f"{scripts_dir}/shell-config.py", "--get", "privacy.redact_apps"], text=True))
+    if not isinstance(apps, list):
+        apps = []
+except Exception:
+    apps = []
+escaped = [re.escape(str(a)) if ".*" not in str(a) else str(a) for a in apps if str(a).strip()]
+regex = "^(" + "|".join(escaped) + ")$" if escaped else "^__nevermatch__$"
+lua = f"""
+  hl.window_rule({{
+    name = "milkyway-privacy-secrets",
+    match = {{ class = {json.dumps(regex)} }},
+    no_screen_share = true,
+  }})
+  hl.window_rule({{
+    name = "milkyway-privacy-tagged",
+    match = {{ tag = "^private$" }},
+    no_screen_share = true,
+  }})
+"""
+subprocess.run(["hyprctl", "eval", lua], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PY
+}
+
+edit_redact_apps() {
+  local op="$1"
+  local cls="${2:-}"
+  if [[ "$op" == "add-active" ]]; then
+    cls="$(hyprctl activewindow -j 2>/dev/null | jq -r '.class // .initialClass // empty' || true)"
+  fi
+  cls="$(echo "$cls" | tr -d '\r\n' | xargs)"
+  [[ -n "$cls" ]] || return 0
+  python3 - "$SCRIPTS_DIR" "$op" "$cls" <<'PY'
+import json, subprocess, sys
+sdir, op, cls = sys.argv[1:4]
+apps = json.loads(subprocess.check_output([f"{sdir}/shell-config.py", "--get", "privacy.redact_apps"], text=True))
+if not isinstance(apps, list):
+    apps = []
+if op in ("add", "add-active") and cls not in apps:
+    apps.append(cls)
+elif op == "del":
+    apps = [a for a in apps if a != cls]
+subprocess.run([f"{sdir}/shell-config.py", "--set-json", "privacy.redact_apps", json.dumps(apps)], stdout=subprocess.DEVNULL)
+PY
+  sync_hypr_rules
+  "$SCRIPTS_DIR/settings-ui.sh" --refresh >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in
@@ -529,6 +566,18 @@ PY
     "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true
     sync_auto >/dev/null
     ;;
+  --meeting-on)
+    if [[ ! -f "$MEETING_FILE" || "$(<"$MEETING_FILE")" != "manual" ]]; then
+      if [[ ! -f "$PREV_DND_FILE" ]]; then
+        get_swaync_dnd > "$PREV_DND_FILE"
+      fi
+      echo "manual" > "$MEETING_FILE"
+      rm -f "$REVEAL_FILE"
+      set_swaync_dnd "true"
+      "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true
+      sync_auto >/dev/null
+    fi
+    ;;
   --toggle-reveal)
     if [[ -f "$REVEAL_FILE" ]]; then
       rm -f "$REVEAL_FILE"
@@ -543,5 +592,14 @@ PY
     ;;
   --redact-window)
     toggle_window_redact "${2:-}"
+    ;;
+  --add-active-app)
+    edit_redact_apps add-active ""
+    ;;
+  --add-redact-app)
+    edit_redact_apps add "${2:-}"
+    ;;
+  --del-redact-app)
+    edit_redact_apps del "${2:-}"
     ;;
 esac

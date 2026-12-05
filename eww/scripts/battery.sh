@@ -14,7 +14,7 @@ get_battery_json() {
 import json, shutil, subprocess
 from pathlib import Path
 
-out = {"present": False, "pct": 100, "state": "Unknown", "charging": False, "plugged": False, "time_left": "", "profile": "balanced"}
+out = {"present": False, "pct": 100, "state": "Unknown", "charging": False, "plugged": False, "time_left": "", "profile": "balanced", "health": "--", "cycles": "--", "power": "--"}
 bats = sorted(Path("/sys/class/power_supply").glob("BAT*"))
 if not bats:
     print(json.dumps(out))
@@ -44,6 +44,33 @@ try:
     st = (bat / "status").read_text().strip()
     out["state"] = "Plugged In" if (ac_online and st == "Not charging") else st
     out["charging"] = ac_online or (st in ("Charging", "Full"))
+except Exception:
+    pass
+
+try:
+    ef = None
+    ed = None
+    for full_n, des_n in (("energy_full", "energy_full_design"), ("charge_full", "charge_full_design")):
+        if (bat / full_n).exists() and (bat / des_n).exists():
+            ef = int((bat / full_n).read_text().strip())
+            ed = int((bat / des_n).read_text().strip())
+            break
+    if ef and ed and ed > 0:
+        out["health"] = f"{min(100, max(1, round(100.0 * ef / ed)))}%"
+    if (bat / "cycle_count").exists():
+        cc = int((bat / "cycle_count").read_text().strip())
+        if cc >= 0:
+            out["cycles"] = str(cc)
+    if (bat / "power_now").exists():
+        pw = abs(int((bat / "power_now").read_text().strip())) / 1_000_000.0
+        if pw > 0.05:
+            out["power"] = f"{pw:.1f}W"
+    elif (bat / "current_now").exists() and (bat / "voltage_now").exists():
+        cur = abs(int((bat / "current_now").read_text().strip()))
+        volt = abs(int((bat / "voltage_now").read_text().strip()))
+        pw = (cur * volt) / 1e12
+        if pw > 0.05:
+            out["power"] = f"{pw:.1f}W"
 except Exception:
     pass
 
@@ -155,7 +182,10 @@ push_eww() {
     bat_state="$(jq -r '.state' <<<"$data")" \
     bat_charging="$(jq -r '.charging' <<<"$data")" \
     bat_time="$(jq -r '.time_left' <<<"$data")" \
-    bat_profile="$(jq -r '.profile' <<<"$data")" >/dev/null 2>&1 || true
+    bat_profile="$(jq -r '.profile' <<<"$data")" \
+    bat_health="$(jq -r '.health' <<<"$data")" \
+    bat_cycles="$(jq -r '.cycles' <<<"$data")" \
+    bat_power="$(jq -r '.power' <<<"$data")" >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in

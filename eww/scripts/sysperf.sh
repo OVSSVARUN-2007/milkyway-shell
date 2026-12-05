@@ -12,6 +12,8 @@ NET_POPUP_STAT_FILE="/tmp/waybar-shell-net-popup-prev"
 PROC_POPUP_STAT_FILE="/tmp/waybar-shell-proc-popup-prev"
 TICK_FILE="/tmp/waybar-shell-perf-tick"
 WATCH_PID_FILE="/tmp/waybar-shell-sysperf-watch.pid"
+PROC_SORT_FILE="$STATE_DIR/perf-proc-sort"
+[[ -f "$PROC_SORT_FILE" ]] || echo "cpu" > "$PROC_SORT_FILE"
 
 collect_bar_json() {
   local mode="$1"
@@ -103,8 +105,11 @@ PY
 }
 
 collect_json() {
-  python3 - "$STATE_DIR" "$HIST_FILE" "$CPU_POPUP_STAT_FILE" "$NET_POPUP_STAT_FILE" "$PROC_POPUP_STAT_FILE" "$TICK_FILE" <<'PY'
-import json, os, shutil, sys, time
+  local proc_sort="cpu"
+  [[ -f "$PROC_SORT_FILE" ]] && proc_sort="$(<"$PROC_SORT_FILE")"
+  [[ "$proc_sort" == "mem" ]] || proc_sort="cpu"
+  python3 - "$STATE_DIR" "$HIST_FILE" "$CPU_POPUP_STAT_FILE" "$NET_POPUP_STAT_FILE" "$PROC_POPUP_STAT_FILE" "$TICK_FILE" "$proc_sort" <<'PY'
+import json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 state_dir = Path(sys.argv[1])
@@ -113,6 +118,7 @@ cpu_prev_file = Path(sys.argv[3])
 net_prev_file = Path(sys.argv[4])
 proc_prev_file = Path(sys.argv[5])
 tick_file = Path(sys.argv[6])
+proc_sort = sys.argv[7]
 
 # Alternating suffix (0/1) forces GTK3 image widget to reload SVG cleanly
 try:
@@ -251,6 +257,7 @@ else:
 
 # CPU temperature (prefer x86_pkg_temp / k10temp / TCPU)
 temp_str = "--°C"
+temp_val = -1
 try:
     zones = sorted(Path("/sys/class/thermal").glob("thermal_zone*"))
     chosen = None
@@ -264,7 +271,38 @@ try:
         chosen = zones[0]
     if chosen:
         mc = int((chosen / "temp").read_text(encoding="utf-8").strip())
-        temp_str = f"{round(mc / 1000)}°C"
+        temp_val = round(mc / 1000)
+        temp_str = f"{temp_val}°C"
+except Exception:
+    pass
+
+# GPU utilization / temp auto-detect (AMD sysfs or NVIDIA nvidia-smi)
+gpu_pct = -1
+gpu_str = "--"
+try:
+    for gbusy in sorted(Path("/sys/class/drm").glob("card*/device/gpu_busy_percent")):
+        gp = int(gbusy.read_text(encoding="utf-8").strip())
+        gt_str = ""
+        for hw in gbusy.parent.glob("hwmon/hwmon*/temp1_input"):
+            try:
+                gt = round(int(hw.read_text(encoding="utf-8").strip()) / 1000)
+                gt_str = f" · {gt}°C"
+                break
+            except Exception:
+                pass
+        gpu_pct = max(0, min(100, gp))
+        gpu_str = f"{gpu_pct}%{gt_str}"
+        break
+    if gpu_pct < 0 and shutil.which("nvidia-smi"):
+        nv = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"],
+            text=True, stderr=subprocess.DEVNULL, timeout=1.5
+        ).strip().splitlines()
+        if nv and "," in nv[0]:
+            u_s, t_s = [x.strip() for x in nv[0].split(",", 1)]
+            if u_s.isdigit():
+                gpu_pct = max(0, min(100, int(u_s)))
+                gpu_str = f"{gpu_pct}% · {t_s}°C" if t_s.isdigit() else f"{gpu_pct}%"
 except Exception:
     pass
 
@@ -369,10 +407,21 @@ for pid, (name, tot_ticks, rss_pages) in proc_cur_map.items():
     pmem = min(100.0, 100.0 * (rss_pages * page_kib) / mem_total_kib)
     proc_rows.append((pcpu, pmem, pid, name))
 
-proc_rows.sort(key=lambda x: (x[0], x[1]), reverse=True)
+if proc_sort == "mem":
+    proc_rows.sort(key=lambda x: (x[1], x[0]), reverse=True)
+else:
+    proc_rows.sort(key=lambda x: (x[0], x[1]), reverse=True)
+
+protected = {"hyprland", "waybar", "eww", "pipewire", "wireplumber", "systemd", "swaync", "dbus-daemon", "sddm", "gdm"}
 procs = [
-    {"pid": pid, "name": name[:16], "cpu": f"{pcpu:.1f}%", "mem": f"{pmem:.1f}%"}
-    for pcpu, pmem, pid, name in proc_rows[:5]
+    {
+        "pid": pid,
+        "name": name[:16],
+        "cpu": f"{pcpu:.1f}%",
+        "mem": f"{pmem:.1f}%",
+        "killable": name.lower() not in protected,
+    }
+    for pcpu, pmem, pid, name in proc_rows[:6]
 ]
 
 print(json.dumps({
@@ -380,7 +429,12 @@ print(json.dumps({
     "ram_pct": ram_pct,
     "swap_pct": swap_pct,
     "disk_pct": disk_pct,
+    "gpu_pct": gpu_pct,
+    "gpu_str": gpu_str,
     "temp": temp_str,
+    "temp_warn": (temp_val >= 80),
+    "disk_warn": (disk_pct >= 90),
+    "proc_sort": proc_sort,
     "mem_str": mem_str,
     "swap_str": swap_str,
     "disk_str": disk_str,
@@ -401,7 +455,12 @@ push_eww() {
     perf_ram_pct="$(jq -r '.ram_pct' <<<"$data")" \
     perf_swap_pct="$(jq -r '.swap_pct' <<<"$data")" \
     perf_disk_pct="$(jq -r '.disk_pct' <<<"$data")" \
+    perf_gpu_pct="$(jq -r '.gpu_pct' <<<"$data")" \
+    perf_gpu_str="$(jq -r '.gpu_str' <<<"$data")" \
     perf_temp="$(jq -r '.temp' <<<"$data")" \
+    perf_temp_warn="$(jq -r '.temp_warn' <<<"$data")" \
+    perf_disk_warn="$(jq -r '.disk_warn' <<<"$data")" \
+    perf_proc_sort="$(jq -r '.proc_sort' <<<"$data")" \
     perf_mem_str="$(jq -r '.mem_str' <<<"$data")" \
     perf_swap_str="$(jq -r '.swap_str' <<<"$data")" \
     perf_disk_str="$(jq -r '.disk_str' <<<"$data")" \
@@ -433,6 +492,34 @@ case "${1:-}" in
     ;;
   --tab)
     eww update perf_tab="${2:-overview}" >/dev/null 2>&1 || true
+    ;;
+  --sort)
+    S="${2:-cpu}"
+    [[ "$S" == "mem" ]] || S="cpu"
+    echo "$S" > "$PROC_SORT_FILE"
+    DATA="$(collect_json)"
+    push_eww "$DATA"
+    ;;
+  --kill-proc)
+    PID="${2:-}"
+    if [[ "$PID" =~ ^[0-9]+$ ]] && [[ "$PID" -gt 1 ]]; then
+      python3 - "$PID" <<'PY'
+import os, signal, sys
+from pathlib import Path
+pid = int(sys.argv[1])
+protected = {"hyprland", "waybar", "eww", "pipewire", "wireplumber", "systemd", "swaync", "dbus-daemon", "sddm", "gdm"}
+try:
+    st = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+    comm = st[st.find("(") + 1:st.rfind(")")].lower()
+    if comm not in protected:
+        os.kill(pid, signal.SIGTERM)
+except Exception:
+    pass
+PY
+      sleep 0.25
+      DATA="$(collect_json)"
+      push_eww "$DATA"
+    fi
     ;;
   --refresh)
     DATA="$(collect_json)"

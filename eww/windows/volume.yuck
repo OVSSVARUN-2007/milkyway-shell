@@ -1,4 +1,4 @@
-;; Volume, Call Mic Mixer, Input/Output Devices, BT Call Mode & Call Audio Repair popup
+;; Volume, Call Mic Mixer, Echo/Noise Cancel, Input/Output Devices, BT Call Mode & Call Audio Repair popup
 
 (defwindow volume_popup
   :monitor 0
@@ -9,6 +9,10 @@
   (popup_frame :width 360
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "popup-title" :hexpand true :halign "start" :text "Audio & Calls")
+      (button :timeout "5s" :class "pill-btn ${audio_noise_cancel ? 'primary' : ''}"
+        :tooltip "Toggle PipeWire WebRTC Noise Suppression & Echo Cancellation mic"
+        :onclick "~/.config/eww/scripts/audio.sh --toggle-noise-cancel"
+        {audio_noise_cancel ? "󰵅 Clean Mic: On" : "󰵅 Clean Mic"})
       (button :timeout "5s" :class "pill-btn primary"
         :tooltip "Fix call audio: fix monitor mic loopback, switch BT headset to Call Mic, align streams"
         :onclick "~/.config/eww/scripts/audio.sh --fix-call-audio" "󰁪 Fix Call")

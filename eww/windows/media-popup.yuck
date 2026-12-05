@@ -1,4 +1,4 @@
-;; Theme B Media Popup (opened by clicking the Theme B media pill)
+;; Media Popup (opened by clicking the bar media pill; includes player switcher & synced lyric preview)
 
 (defwindow media_popup
   :monitor 0
@@ -13,7 +13,11 @@
         :style "background-image: url('${media_art}');")
       (box :orientation "v" :hexpand true :valign "center" :space-evenly false :spacing 3
         (label :class "expanded-title" :halign "start" :limit-width 24 :text media_title)
-        (label :class "expanded-artist" :halign "start" :limit-width 26 :text media_artist))
+        (label :class "expanded-artist" :halign "start" :limit-width 26 :text media_artist)
+        (box :orientation "h" :space-evenly false :spacing 6
+          (label :visible {media_player != ""} :class "expanded-player" :halign "start" :text media_player)
+          (button :timeout "5s" :visible {media_player_count > 1} :class "pill-btn" :tooltip "Switch active media player"
+            :onclick "~/.config/eww/scripts/island-ctl.sh player-switcher" "⇄ Switch")))
       (box :class "cava-wrap" :orientation "h" :valign "center" :spacing 2 :space-evenly false
         (for bar in cava_bars
           (box :class "cava-bar green-bars" :valign "center" :style "min-height: ${media_status == 'Playing' ? bar : 4}px;"))))
@@ -37,4 +41,9 @@
       (button :timeout "5s" :class "ctrl-play-lg" :onclick "~/.config/eww/scripts/media.sh --play-pause"
         {media_status == "Playing" ? "󰏤" : "󰐊"})
       (button :timeout "5s" :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/media.sh --next" "󰒭")
-      (button :timeout "5s" :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/popup-toggle.sh volume" "󰓃"))))
+      (button :timeout "5s" :class "ctrl-btn-lg" :onclick "~/.config/eww/scripts/popup-toggle.sh volume" "󰓃"))
+
+    (box :visible {lyrics_mode != "none" && lyric_curr != ""} :class "lyrics-box" :orientation "v" :space-evenly false :spacing 2 :style "margin-top: 8px;"
+      (label :visible {lyrics_mode == "synced" && lyric_prev1 != ""} :class "lyric-near" :limit-width 40 :text lyric_prev1)
+      (label :class "lyric-active" :wrap true :text lyric_curr)
+      (label :visible {lyrics_mode == "synced" && lyric_next1 != ""} :class "lyric-near" :limit-width 40 :text lyric_next1))))

@@ -1535,6 +1535,26 @@ def dispatch_trigger(query: str) -> bool:
         if cap.exists():
             spawn_detached(["bash", str(cap), "--shot-region"])
         return True
+    if head in ("privacy", "meeting", "shield"):
+        priv = EWW_SCRIPTS / "privacy.sh"
+        if priv.exists():
+            spawn_detached(["bash", str(priv), "--toggle-meeting"])
+        return True
+    if head in ("redact", "hidewin"):
+        priv = EWW_SCRIPTS / "privacy.sh"
+        if priv.exists():
+            spawn_detached(["bash", str(priv), "--redact-active"])
+        return True
+    if head in ("fixcall", "callfix"):
+        aud = EWW_SCRIPTS / "audio.sh"
+        if aud.exists():
+            spawn_detached(["bash", str(aud), "--fix-call-audio"])
+        return True
+    if head in ("micmute", "mutemic"):
+        aud = EWW_SCRIPTS / "audio.sh"
+        if aud.exists():
+            spawn_detached(["bash", str(aud), "--mic-mute"])
+        return True
     if head == "timer":
         mins = arg or "5"
         ct = EWW_SCRIPTS / "clock-tools.py"

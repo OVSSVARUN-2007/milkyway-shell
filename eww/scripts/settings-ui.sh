@@ -122,6 +122,8 @@ print(json.dumps({
     "priv_auto_close": bool(cfg.get("privacy", {}).get("auto_close_popups", True)),
     "priv_shield_previews": bool(cfg.get("privacy", {}).get("shield_previews", True)),
     "priv_redact_apps": bool(cfg.get("privacy", {}).get("redact_sensitive_apps", True)),
+    "priv_calendar_meet": bool(cfg.get("privacy", {}).get("auto_on_calendar_meet", False)),
+    "priv_redact_list": cfg.get("privacy", {}).get("redact_apps", []),
     "lock_backend": lock_cfg.get("backend", "quickshell"),
     "lock_theme": lock_cfg.get("theme", "waybar"),
     "lock_clock_style": lock_cfg.get("clock_style", "minimal"),
@@ -154,6 +156,8 @@ PY
     cfg_priv_auto_close="$(jq -r '.priv_auto_close' <<<"$data")" \
     cfg_priv_shield_previews="$(jq -r '.priv_shield_previews' <<<"$data")" \
     cfg_priv_redact_apps="$(jq -r '.priv_redact_apps' <<<"$data")" \
+    cfg_priv_calendar_meet="$(jq -r '.priv_calendar_meet' <<<"$data")" \
+    cfg_priv_redact_list_json="$(jq -c '.priv_redact_list' <<<"$data")" \
     cfg_lock_backend="$(jq -r '.lock_backend' <<<"$data")" \
     cfg_lock_theme="$(jq -r '.lock_theme' <<<"$data")" \
     cfg_lock_clock_style="$(jq -r '.lock_clock_style' <<<"$data")" \

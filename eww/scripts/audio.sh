@@ -4,6 +4,11 @@
 set -euo pipefail
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
+mkdir -p "$STATE_DIR"
+NC_MOD_FILE="$STATE_DIR/noise-cancel-mod"
+NC_PREV_SRC_FILE="$STATE_DIR/noise-cancel-prev-src"
+BT_AUTO_HFP_FILE="$STATE_DIR/bt-auto-hfp-card"
 
 get_audio_json() {
   python3 - <<'PY'
@@ -87,6 +92,7 @@ out = {
     "bt_call_can_switch": False,
     "bt_call_mac": "",
     "bt_call_mode": "",
+    "noise_cancel": False,
 }
 try:
     def_sink = subprocess.check_output(["pactl", "get-default-sink"], text=True, stderr=subprocess.DEVNULL).strip()
@@ -97,10 +103,13 @@ try:
 
     for s in sinks:
         pct = extract_vol(s.get("volume", {}))
-        is_def = (s.get("name") == def_sink)
+        sname = str(s.get("name", ""))
+        is_def = (sname == def_sink)
+        if sname == "milkyway_aec_sink" and not is_def:
+            continue
         out["sinks"].append({
-            "name": s.get("name", ""),
-            "desc": s.get("description", s.get("name", "Audio Output")),
+            "name": sname,
+            "desc": s.get("description", sname or "Audio Output"),
             "icon": icon_for_sink(s),
             "active": is_def,
         })
@@ -111,21 +120,24 @@ try:
 
     for src in sources:
         sname = str(src.get("name", ""))
+        if sname == "milkyway_clean_mic":
+            out["noise_cancel"] = True
         is_mon = (".monitor" in sname) or (src.get("monitor_source_name") is not None)
         src_by_idx[src.get("index")] = is_mon
         is_def = (sname == def_src)
+        desc = "Clean Mic (Echo/Noise Cancel)" if sname == "milkyway_clean_mic" else src.get("description", sname or "Microphone")
         if is_def:
             out["mic_vol"] = extract_vol(src.get("volume", {}))
             out["mic_muted"] = bool(src.get("mute", False))
-            out["source_name"] = src.get("description", sname)
+            out["source_name"] = desc
             if is_mon:
                 out["loopback_warn"] = True
         if is_mon:
             continue
         out["sources"].append({
             "name": sname,
-            "desc": src.get("description", sname or "Microphone"),
-            "icon": icon_for_source(src),
+            "desc": desc,
+            "icon": "󰵅" if sname == "milkyway_clean_mic" else icon_for_source(src),
             "active": is_def,
         })
 
@@ -206,6 +218,7 @@ subprocess.Popen([
     f"audio_bt_can_switch={str(bool(d.get('bt_call_can_switch', False))).lower()}",
     f"audio_bt_mac={d.get('bt_call_mac', '')}",
     f"audio_bt_mode={d.get('bt_call_mode', '')}",
+    f"audio_noise_cancel={str(bool(d.get('noise_cancel', False))).lower()}",
     f"audio_sinks_json={json.dumps(d.get('sinks', []), ensure_ascii=False)}",
     f"audio_sources_json={json.dumps(d.get('sources', []), ensure_ascii=False)}",
     f"audio_apps_json={json.dumps(d.get('apps', []), ensure_ascii=False)}",
@@ -306,6 +319,13 @@ try:
             if "a2dp" in ap and hfp:
                 run_q(["pactl", "set-card-profile", cname, hfp])
                 actions.append("Switched BT headset to Call Mic (HFP)")
+                try:
+                    from pathlib import Path
+                    import os
+                    st_dir = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
+                    (st_dir / "bt-auto-hfp-card").write_text(cname, encoding="utf-8")
+                except Exception:
+                    pass
                 for _ in range(8):
                     time.sleep(0.2)
                     sources = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sources"], text=True, stderr=subprocess.DEVNULL))
@@ -384,6 +404,80 @@ PY
   fi
 }
 
+toggle_noise_cancel() {
+  if [[ -f "$NC_MOD_FILE" ]] && pactl list short sources 2>/dev/null | grep -q "milkyway_clean_mic"; then
+    local mid prev_src
+    mid="$(<"$NC_MOD_FILE")"
+    prev_src=""
+    [[ -f "$NC_PREV_SRC_FILE" ]] && prev_src="$(<"$NC_PREV_SRC_FILE")"
+    [[ "$mid" =~ ^[0-9]+$ ]] && pactl unload-module "$mid" >/dev/null 2>&1 || true
+    rm -f "$NC_MOD_FILE" "$NC_PREV_SRC_FILE"
+    if [[ -n "$prev_src" ]] && pactl list short sources 2>/dev/null | awk '{print $2}' | grep -Fxq "$prev_src"; then
+      set_source_and_move "$prev_src" || true
+    fi
+  else
+    local cur_src mod_id
+    cur_src="$(pactl get-default-source 2>/dev/null || true)"
+    [[ -n "$cur_src" && "$cur_src" != *".monitor"* && "$cur_src" != "milkyway_clean_mic" ]] && echo "$cur_src" > "$NC_PREV_SRC_FILE"
+    mod_id="$(pactl load-module module-echo-cancel source_name=milkyway_clean_mic sink_name=milkyway_aec_sink aec_method=webrtc aec_args="noise_suppression=1 voice_detection=1" 2>/dev/null || true)"
+    if [[ "$mod_id" =~ ^[0-9]+$ ]]; then
+      echo "$mod_id" > "$NC_MOD_FILE"
+      sleep 0.15
+      set_source_and_move "milkyway_clean_mic" || true
+    fi
+  fi
+  push_eww
+  "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true
+}
+
+bt_auto_restore() {
+  [[ -f "$BT_AUTO_HFP_FILE" ]] || return 0
+  local enabled
+  enabled="$("$SCRIPTS_DIR/shell-config.py" --get privacy.bt_auto_restore 2>/dev/null || echo true)"
+  [[ "$enabled" == "true" ]] || return 0
+  sleep 4
+  [[ -f "$BT_AUTO_HFP_FILE" ]] || return 0
+  local cname call_cnt
+  cname="$(<"$BT_AUTO_HFP_FILE")"
+  call_cnt="$(python3 - <<'PY'
+import json, subprocess
+try:
+    sources = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sources"], text=True, stderr=subprocess.DEVNULL))
+    mon_idxs = {s.get("index") for s in sources if ".monitor" in str(s.get("name", "")) or s.get("monitor_source_name") is not None}
+    outs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "source-outputs"], text=True, stderr=subprocess.DEVNULL))
+    cnt = 0
+    for so in outs:
+        if so.get("source") in mon_idxs:
+            continue
+        p = so.get("properties", {})
+        low = f"{p.get('application.name','')} {p.get('application.process.binary','')}".lower()
+        if not any(k in low for k in ("cava", "easyeffects", "pulseeffects", "peak detect")):
+            cnt += 1
+    print(cnt)
+except Exception:
+    print(0)
+PY
+)"
+  if [[ "${call_cnt:-0}" -eq 0 ]]; then
+    python3 - "$cname" <<'PY'
+import json, subprocess, sys
+cname = sys.argv[1]
+try:
+    cards = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "cards"], text=True, stderr=subprocess.DEVNULL))
+    for card in cards:
+        if card.get("name") == cname and "headset" in str(card.get("active_profile", "")):
+            a2dp = next((k for k in card.get("profiles", {}) if "a2dp" in k), "")
+            if a2dp:
+                subprocess.run(["pactl", "set-card-profile", cname, a2dp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            break
+except Exception:
+    pass
+PY
+    rm -f "$BT_AUTO_HFP_FILE"
+    push_eww
+  fi
+}
+
 case "${1:-}" in
   --bar)
     exec python3 - "$0" "$SCRIPTS_DIR" <<'PY'
@@ -418,7 +512,7 @@ def fast_snapshot() -> dict:
         "vol": 0, "muted": False, "mic_vol": 0, "mic_muted": False,
         "sinks": [], "sources": [], "apps": [], "call_apps": [],
         "sink_name": "", "source_name": "", "loopback_warn": False,
-        "bt_call_can_switch": False, "bt_call_mac": "", "bt_call_mode": "",
+        "bt_call_can_switch": False, "bt_call_mac": "", "bt_call_mode": "", "noise_cancel": False,
     }
     try:
         def icon_for_sink(s):
@@ -477,8 +571,11 @@ def fast_snapshot() -> dict:
 
         for s in sinks:
             pct = extract_vol(s.get("volume", {}))
-            is_def = s.get("name") == def_sink
-            out["sinks"].append({"name": s.get("name", ""), "desc": s.get("description", s.get("name", "Audio Output")), "icon": icon_for_sink(s), "active": is_def})
+            sname = str(s.get("name", ""))
+            is_def = sname == def_sink
+            if sname == "milkyway_aec_sink" and not is_def:
+                continue
+            out["sinks"].append({"name": sname, "desc": s.get("description", sname or "Audio Output"), "icon": icon_for_sink(s), "active": is_def})
             if is_def:
                 out["vol"] = pct
                 out["muted"] = bool(s.get("mute", False))
@@ -486,18 +583,21 @@ def fast_snapshot() -> dict:
 
         for src in sources:
             sname = str(src.get("name", ""))
+            if sname == "milkyway_clean_mic":
+                out["noise_cancel"] = True
             is_mon = (".monitor" in sname) or (src.get("monitor_source_name") is not None)
             src_by_idx[src.get("index")] = is_mon
             is_def = sname == def_src
+            desc = "Clean Mic (Echo/Noise Cancel)" if sname == "milkyway_clean_mic" else src.get("description", sname or "Microphone")
             if is_def:
                 out["mic_vol"] = extract_vol(src.get("volume", {}))
                 out["mic_muted"] = bool(src.get("mute", False))
-                out["source_name"] = src.get("description", sname)
+                out["source_name"] = desc
                 if is_mon:
                     out["loopback_warn"] = True
             if is_mon:
                 continue
-            out["sources"].append({"name": sname, "desc": src.get("description", sname or "Microphone"), "icon": icon_for_source(src), "active": is_def})
+            out["sources"].append({"name": sname, "desc": desc, "icon": "󰵅" if sname == "milkyway_clean_mic" else icon_for_source(src), "active": is_def})
 
         for cmd, key, fallback, is_source in (
             (["pactl", "-f", "json", "list", "sink-inputs"], "apps", "Playback", False),
@@ -562,11 +662,16 @@ def emit_and_sync():
             f"audio_bt_can_switch={str(bool(d['bt_call_can_switch'])).lower()}",
             f"audio_bt_mac={d['bt_call_mac']}",
             f"audio_bt_mode={d['bt_call_mode']}",
+            f"audio_noise_cancel={str(bool(d['noise_cancel'])).lower()}",
             f"audio_sinks_json={json.dumps(d['sinks'], ensure_ascii=False)}",
             f"audio_sources_json={json.dumps(d['sources'], ensure_ascii=False)}",
             f"audio_apps_json={json.dumps(d['apps'], ensure_ascii=False)}",
             f"audio_call_apps_json={json.dumps(d['call_apps'], ensure_ascii=False)}",
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    state_hfp = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "waybar-shell", "bt-auto-hfp-card")
+    if os.path.isfile(state_hfp) and not d["call_apps"]:
+        subprocess.Popen([AUDIO_SH, "--bt-auto-restore"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def reader():
@@ -693,5 +798,11 @@ PY
     ;;
   --fix-call-audio)
     fix_call_audio
+    ;;
+  --toggle-noise-cancel)
+    toggle_noise_cancel
+    ;;
+  --bt-auto-restore)
+    bt_auto_restore
     ;;
 esac

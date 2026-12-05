@@ -44,6 +44,17 @@ DEFAULTS = {
         "auto_close_popups": True,
         "shield_previews": True,
         "redact_sensitive_apps": True,
+        "auto_on_calendar_meet": False,
+        "bt_auto_restore": True,
+        "redact_apps": [
+            "org.keepassxc.KeePassXC",
+            "Bitwarden",
+            "1Password",
+            "Gcr-prompter",
+            "pinentry.*",
+            "polkit-gnome-authentication-agent-1",
+            "hyprpolkitagent",
+        ],
     },
     "ai": {
         "provider": "auto",

@@ -85,9 +85,24 @@
           :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.shield_previews"
           {cfg_priv_shield_previews ? "Shield Previews: On" : "Shield Previews: Off"})
         (button :timeout "5s" :class "pill-btn ${cfg_priv_redact_apps ? 'primary' : ''}"
-          :tooltip "Apply no_screen_share to KeePassXC, Bitwarden, 1Password & pinentry"
+          :tooltip "Apply no_screen_share to password managers & listed secret apps"
           :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.redact_sensitive_apps"
-          {cfg_priv_redact_apps ? "Hide Secrets: On" : "Hide Secrets: Off"})))
+          {cfg_priv_redact_apps ? "Hide Secrets: On" : "Hide Secrets: Off"}))
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${cfg_priv_calendar_meet ? 'primary' : ''}"
+          :tooltip "Automatically engage Meeting Privacy Shield when a calendar call starts"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.auto_on_calendar_meet"
+          {cfg_priv_calendar_meet ? "Cal Auto-Privacy: On" : "Cal Auto-Privacy: Off"})
+        (button :timeout "5s" :class "pill-btn"
+          :tooltip "Add currently focused window class to auto no_screen_share list"
+          :onclick "~/.config/eww/scripts/privacy.sh --add-active-app" "+ Hide Current App"))
+      (scroll :visible {arraylength(cfg_priv_redact_list_json) > 0} :vscroll true :hscroll false :height 56
+        (box :orientation "v" :space-evenly false :spacing 3
+          (for rapp in cfg_priv_redact_list_json
+            (box :class "status-banner" :orientation "h" :space-evenly false :spacing 6
+              (label :class "muted-text" :hexpand true :halign "start" :limit-width 28 :text rapp)
+              (button :timeout "5s" :class "icon-btn" :tooltip "Remove from redact list"
+                :onclick "~/.config/eww/scripts/privacy.sh --del-redact-app '${rapp}'" "󰅖"))))))
 
     (box :visible {cfg_tab == "lock"} :orientation "v" :space-evenly false :spacing 6
       (label :class "section-label" :halign "start" :text "Lock Screen Backend & Theme")

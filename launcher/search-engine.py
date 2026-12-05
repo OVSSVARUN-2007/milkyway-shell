@@ -1115,6 +1115,10 @@ BUILTIN_TOOLS = [
     ("tool:time", "World Clock", "Check live local time across cities & IANA timezones", "time clock timezone world city", "open_view", "time:", "󰥔"),
     ("tool:theme", "Theme & Palette Switcher", "Switch bar layout, color palette & Frosted Glass/Minimal surface", "theme palette wallpaper dark glass minimal layout customize appearance", "open_view", "theme:", "󰏘"),
     ("tool:shot", "Region Screenshot", "Select screen area to capture & copy", "shot screenshot snip capture photo screen", "shot", "", "󰄀"),
+    ("tool:privacy", "Toggle Meeting Privacy Shield", "Enable/disable DND, suppress popups & mask notifications/clipboard", "privacy meeting shield screen share dnd call guard", "privacy_toggle", "", "󰒙"),
+    ("tool:redact", "Hide Active Window from Share", "Toggle Hyprland no_screen_share on focused window", "redact hide private window screen share blackout", "redact_active", "", "󰈉"),
+    ("tool:callfix", "Fix Video Call Audio", "Fix speaker loopback, route BT Call Mic (HFP) & align streams", "fix call audio video call echo loopback mic bluetooth headset", "fix_call_audio", "", "󰁪"),
+    ("tool:mic", "Toggle Microphone Mute", "Mute or unmute active call microphone", "mic microphone mute unmute call audio voice", "mic_mute", "", "󰍬"),
     ("tool:avatar", "Change Lockscreen User Image", "Pick a new ~/.face user avatar photo for lock screen", "avatar user image photo profile face picture lockscreen", "set_avatar", "", "󰀄"),
     ("tool:power", "Power Menu", "Lock, Suspend, Hibernate, Logout, Reboot, or Shutdown", "power lock suspend sleep hibernate reboot restart shutdown logout", "open_view", "power:", "󰐥"),
 ]
@@ -1441,6 +1445,26 @@ def exec_action(action: str, payload: str, tab: str, query: str) -> dict:
         cap = EWW_SCRIPTS / "capture.sh"
         if cap.exists():
             spawn_detached(["bash", str(cap), "--shot-region"])
+        return {"close": True}
+    if action == "privacy_toggle":
+        priv = EWW_SCRIPTS / "privacy.sh"
+        if priv.exists():
+            spawn_detached(["bash", str(priv), "--toggle-meeting"])
+        return {"close": True}
+    if action == "redact_active":
+        priv = EWW_SCRIPTS / "privacy.sh"
+        if priv.exists():
+            spawn_detached(["bash", str(priv), "--redact-active"])
+        return {"close": True}
+    if action == "fix_call_audio":
+        aud = EWW_SCRIPTS / "audio.sh"
+        if aud.exists():
+            spawn_detached(["bash", str(aud), "--fix-call-audio"])
+        return {"close": True}
+    if action == "mic_mute":
+        aud = EWW_SCRIPTS / "audio.sh"
+        if aud.exists():
+            spawn_detached(["bash", str(aud), "--mic-mute"])
         return {"close": True}
     if action == "set_avatar":
         av = CFG_DIR / "lock" / "scripts" / "set-avatar.sh"

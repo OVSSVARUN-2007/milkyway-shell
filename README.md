@@ -13,7 +13,7 @@
 
 *Event-driven **Waybar + Eww + Quickshell + Rofi** desktop environment built for speed, tiny idle RAM footprint, decoupled theming, synced calendars & tasks, and zero-effort portability across laptops and desktops.*
 
-[Quick Start](#installation) · [Bar Layouts & Palettes](#themes--customization) · [Interactive Widgets](#popups--widgets-overview) · [Lock Screen](#unified-lock-screen) · [Architecture](#architecture--low-ram-design) · [Version History](#version-history-v1--present)
+[Quick Start](#installation) · [Bar Layouts & Palettes](#themes--customization) · [Interactive Widgets](#popups--widgets-overview) · [Lock Screen](#unified-lock-screen) · [Architecture](#architecture--low-ram-design) · [Changelog](CHANGELOG.md)
 
 ![Milkyway Shell Default Wallpaper](assets/wallpapers/milkyway-default.jpg)
 
@@ -305,14 +305,6 @@ milkyway-shell/
 
 ---
 
-## Version History (v1 → Present)
+## Changelog
 
-| Version | Highlights |
-| --- | --- |
-| **v1 — Dual-Theme Foundation** (`5f0ed9a`) | Initial **Waybar + Eww** shell with two themes (`floating-purple` & `flat-blue`), Dynamic Island media pill, core hardware popups, and wallpaper color hooks. |
-| **v2 — Glassmorphism & Monitor Polish** (`4838deb`–`0f8bd7f`) | Unified bar media pill, monitor-aware popup geometry (`hyprctl` cursor/monitor math), `:focusable` popups, Obsidian styling, live Bluetooth scanning, and Hyprland blur rules. |
-| **v3 — Live Telemetry & Clock Tools** (`462ad23`) | 1 Hz CPU/RAM SVG sparklines (`sysperf`), Clock daemon (`Timer`, `Alarm`, `Stopwatch` + laps, `Pomodoro`), Caffeine (`systemd-inhibit`), color picker, and interactive Styles tab. |
-| **v4 — Liquid Glass, Calendar & Tasks** (`7f06c58`) | Liquid Water Glass styling, Google Calendar `.ics` / `khal` / `gcalcli` sync, Focus Mode, Quick Tasks checklist, and `wl-paste` Clipboard History. |
-| **v4.1 — Decoupled Layouts & App Mixer** (`b48ea03`) | Decoupled bar layouts from color palettes, Cava Dynamic Island visualizer, PipeWire per-app audio mixer, `Capture`, `Overview`, and `Settings` popups. |
-| **v5 — Live Activities, Bento & StandBy** (`e2897c1`–`cf331fc`) | Live Activity center pill, Control Center Bento (`Quick Settings`), grouped Notification Center (`notif-watcher.py`), Focus Profiles, `StandBy` dashboard, and `rofi` Spotlight. |
-| **Present — Unified Desktop, Lock Screen & Global Calendar** | **9 Bar Layouts × 12 Palettes + `Frosted Glass` / `Normal Minimal`** dropdowns; separated Date & Clock modules; **Multi-Country (`IN`, `US`, `UK`, `CA`, `AU`, `DE`, `JP`, `SG`, any ISO) + Telugu Holidays** with `.ics`/`RRULE` sync; `Stacks`/`All` focusable Notifications; Network live `↓/↑` speed & VPN/Tailscale; **Settings → `Lock`** UI; bundled Quickshell + `hyprlock` **Lock Screen** synced to Waybar palettes with notification privacy & power controls; `rofi` scrollbar; one-command `./install.sh`. |
+See [CHANGELOG.md](CHANGELOG.md) for the full release history from v1 to the current release (including Meeting & Screen-Share Privacy, Video-Call Audio fixes, GPU/Battery health telemetry, Notification Center upgrades, and Launcher actions).
