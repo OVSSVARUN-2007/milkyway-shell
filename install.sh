@@ -7,21 +7,88 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 TS="$(date +%Y%m%d-%H%M%S)"
 WITH_DEPS=0
+MODE="install"
+ARCHIVE_PATH=""
 
-for arg in "$@"; do
-  case "$arg" in
-    --with-deps) WITH_DEPS=1 ;;
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --with-deps) WITH_DEPS=1; shift ;;
+    --version)
+      cat "$REPO_DIR/VERSION" 2>/dev/null || echo "5.5.1"
+      exit 0
+      ;;
+    --export)
+      MODE="export"
+      if [[ $# -gt 1 && "${2:-}" != --* ]]; then
+        ARCHIVE_PATH="$2"
+        shift 2
+      else
+        shift
+      fi
+      ;;
+    --import)
+      MODE="import"
+      ARCHIVE_PATH="${2:-}"
+      shift $(( $# > 1 ? 2 : 1 ))
+      ;;
     -h|--help)
       cat <<EOF
-Usage: ./install.sh [--with-deps]
+Usage: ./install.sh [--with-deps | --export [file.tar.gz] | --import <file.tar.gz> | --version]
 
 Options:
-  --with-deps   Run ./install-deps.sh first (pacman + AUR packages)
+  --with-deps           Run ./install-deps.sh first (pacman + AUR packages)
+  --export [PATH]       Export Milkyway Shell config, tasks, notes, theme & ~/.face snapshot
+  --import <PATH>       Restore an exported snapshot tarball and reload shell theme
+  --version             Print installed Milkyway Shell version
 EOF
       exit 0
       ;;
+    *) shift ;;
   esac
 done
+
+STATE_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/waybar-shell"
+
+if [[ "$MODE" == "export" ]]; then
+  OUT_DIR="$HOME/Milkyway-Shell-Backups"
+  mkdir -p "$OUT_DIR"
+  DEST="${ARCHIVE_PATH:-$OUT_DIR/milkyway-backup-${TS}.tar.gz}"
+  TMP_STAGE="$(mktemp -d)"
+  trap 'rm -rf "$TMP_STAGE"' EXIT
+  mkdir -p "$TMP_STAGE/config/waybar-shell" "$TMP_STAGE/cache/waybar-shell" "$TMP_STAGE/data/waybar-shell"
+  [[ -f "$CFG_DIR/waybar-shell/config.json" ]] && cp -f "$CFG_DIR/waybar-shell/config.json" "$TMP_STAGE/config/waybar-shell/"
+  for f in theme palette popup-style wallpaper-mode wallpaper-path tasks.json local-events.json; do
+    [[ -f "$STATE_CACHE/$f" ]] && cp -f "$STATE_CACHE/$f" "$TMP_STAGE/cache/waybar-shell/"
+  done
+  for f in notes.json bookmarks.json; do
+    [[ -f "$DATA_DIR/$f" ]] && cp -f "$DATA_DIR/$f" "$TMP_STAGE/data/waybar-shell/"
+  done
+  [[ -f "$HOME/.face" ]] && cp -Lf "$HOME/.face" "$TMP_STAGE/face.png"
+  [[ -f "$REPO_DIR/VERSION" ]] && cp -f "$REPO_DIR/VERSION" "$TMP_STAGE/VERSION"
+  tar -czf "$DEST" -C "$TMP_STAGE" .
+  echo "Snapshot exported -> $DEST"
+  exit 0
+fi
+
+if [[ "$MODE" == "import" ]]; then
+  if [[ -z "$ARCHIVE_PATH" || ! -f "$ARCHIVE_PATH" ]]; then
+    echo "Usage: ./install.sh --import <snapshot.tar.gz>" >&2
+    exit 1
+  fi
+  TMP_STAGE="$(mktemp -d)"
+  trap 'rm -rf "$TMP_STAGE"' EXIT
+  tar -xzf "$ARCHIVE_PATH" -C "$TMP_STAGE"
+  mkdir -p "$CFG_DIR/waybar-shell" "$STATE_CACHE" "$DATA_DIR"
+  [[ -f "$TMP_STAGE/config/waybar-shell/config.json" ]] && cp -f "$TMP_STAGE/config/waybar-shell/config.json" "$CFG_DIR/waybar-shell/"
+  [[ -d "$TMP_STAGE/cache/waybar-shell" ]] && cp -rf "$TMP_STAGE/cache/waybar-shell/." "$STATE_CACHE/"
+  [[ -d "$TMP_STAGE/data/waybar-shell" ]] && cp -rf "$TMP_STAGE/data/waybar-shell/." "$DATA_DIR/"
+  [[ -f "$TMP_STAGE/face.png" ]] && cp -f "$TMP_STAGE/face.png" "$HOME/.face"
+  [[ -x "$CFG_DIR/waybar/scripts/generate-colors.sh" ]] && "$CFG_DIR/waybar/scripts/generate-colors.sh" >/dev/null 2>&1 || true
+  [[ -x "$CFG_DIR/lock/scripts/apply-config.sh" ]] && "$CFG_DIR/lock/scripts/apply-config.sh" >/dev/null 2>&1 || true
+  echo "Snapshot imported cleanly from $ARCHIVE_PATH"
+  exit 0
+fi
 
 if [[ "$WITH_DEPS" -eq 1 ]]; then
   "$REPO_DIR/install-deps.sh"

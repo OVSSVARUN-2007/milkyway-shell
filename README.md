@@ -257,8 +257,14 @@ timeout 3 eww logs
 # Regenerate & preview lockscreen config
 ~/.config/lock/scripts/apply-config.sh && ~/.config/lock/lock.sh --preview
 
-# Verify symlinks, dependencies, JSON config & systemd service health
-./scripts/doctor.sh
+# Verify symlinks, dependencies, JSON config & systemd service health (add --lint for syntax & JSONC smoke tests)
+./scripts/doctor.sh --lint
+
+# Export / import portable config, theme, tasks, notes & ~/.face snapshot
+./install.sh --export
+./install.sh --import ~/Milkyway-Shell-Backups/milkyway-backup-*.tar.gz
+
+# Drop-in user launcher plugins: place JSON manifests in ~/.config/waybar-shell/plugins/*.json
 
 # Cleanly stop units & unlink symlinks (add --restore to recover backups; preserves user config/cache)
 ./uninstall.sh

@@ -9,7 +9,9 @@
   (popup_frame :width 400
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "row-icon" :text "󰒓")
-      (label :class "popup-title" :hexpand true :halign "start" :text "Shell Settings & Keys")
+      (label :class "popup-title" :hexpand true :halign "start" :text "Settings · v${cfg_shell_version}")
+      (button :timeout "5s" :class "pill-btn" :tooltip "Export config, theme, tasks, notes & avatar snapshot"
+        :onclick "~/.config/eww/scripts/settings-ui.sh --export-snapshot" "󰆓 Backup")
       (button :timeout "5s" :class "icon-btn"
         :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1" "󰅖"))
 
@@ -102,7 +104,17 @@
             (box :class "status-banner" :orientation "h" :space-evenly false :spacing 6
               (label :class "muted-text" :hexpand true :halign "start" :limit-width 28 :text rapp)
               (button :timeout "5s" :class "icon-btn" :tooltip "Remove from redact list"
-                :onclick "~/.config/eww/scripts/privacy.sh --del-redact-app '${rapp}'" "󰅖"))))))
+                :onclick "~/.config/eww/scripts/privacy.sh --del-redact-app '${rapp}'" "󰅖")))))
+
+      (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "Card Radius Override")
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${cfg_card_radius == '10px' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --card-radius 10px" "Compact (10px)")
+        (button :timeout "5s" :class "pill-btn ${cfg_card_radius == '' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --card-radius ''" "Theme Default")
+        (button :timeout "5s" :class "pill-btn ${cfg_card_radius == '24px' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --card-radius 24px" "Round (24px)")))
 
     (box :visible {cfg_tab == "lock"} :orientation "v" :space-evenly false :spacing 6
       (label :class "section-label" :halign "start" :text "Lock Screen Backend & Theme")

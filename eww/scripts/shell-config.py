@@ -8,8 +8,23 @@ from pathlib import Path
 
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell"
 CONFIG_FILE = CONFIG_DIR / "config.json"
+REPO_VERSION_FILE = Path(__file__).resolve().parents[2] / "VERSION"
+SCHEMA_VERSION = 551
 
 DEFAULTS = {
+    "schema_version": SCHEMA_VERSION,
+    "appearance": {
+        "card_radius": "",
+        "accent_override": "",
+        "surface_alpha": "",
+    },
+    "sysperf": {
+        "net_iface": "auto",
+        "disk_mount": "/",
+    },
+    "audio": {
+        "pinned_apps": {},
+    },
     "weather": {
         "lat": None,
         "lon": None,
@@ -24,6 +39,7 @@ DEFAULTS = {
     },
     "clock": {
         "format_24h": False,
+        "world_zones": ["UTC", "America/New_York", "Europe/London", "Asia/Tokyo"],
     },
     "calendar": {
         "source": "auto",
@@ -82,12 +98,21 @@ def load_config() -> dict:
         return DEFAULTS
     try:
         user_cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
-        return deep_merge(DEFAULTS, user_cfg)
+        merged = deep_merge(DEFAULTS, user_cfg)
+        # Transparent schema migration: fill new defaults if schema_version bumped
+        if int(user_cfg.get("schema_version", 0) or 0) < SCHEMA_VERSION:
+            merged["schema_version"] = SCHEMA_VERSION
+            CONFIG_FILE.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
+        return merged
     except Exception:
         return DEFAULTS
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--version":
+        ver = REPO_VERSION_FILE.read_text(encoding="utf-8").strip() if REPO_VERSION_FILE.exists() else "5.5.1"
+        print(ver)
+        return
     cfg = load_config()
     if len(sys.argv) > 1 and sys.argv[1] == "--path":
         print(CONFIG_FILE)

@@ -38,13 +38,19 @@
           (progress :class "popup-progress" :hexpand true :value perf_swap_pct)
           (label :class "perf-val" :width 144 :halign "end" :text perf_swap_str))
         (box :class "perf-row" :orientation "h" :space-evenly false :spacing 8
-          (label :class "perf-lbl" :width 54 :halign "start" :text "Disk /")
+          (button :timeout "5s" :style "background: transparent; border: none; padding: 0;"
+            :tooltip "Click to cycle disk mount"
+            :onclick "~/.config/eww/scripts/sysperf.sh --cycle-disk"
+            (label :class "perf-lbl" :width 58 :halign "start" :text "Disk ${perf_disk_mount}"))
           (progress :class "popup-progress" :hexpand true :value perf_disk_pct)
-          (label :class "${perf_disk_warn ? 'danger-text' : 'perf-val'}" :width 144 :halign "end" :text perf_disk_str)))
+          (label :class "${perf_disk_warn ? 'danger-text' : 'perf-val'}" :width 140 :halign "end" :text perf_disk_str)))
 
-      (box :class "status-banner" :orientation "h" :space-evenly true
-        (label :class "muted-text" :text "󰁅 ${perf_net_down}")
-        (label :class "muted-text" :text "󰁝 ${perf_net_up}"))
+      (button :timeout "5s" :class "status-banner" :tooltip "Click to cycle network interface"
+        :onclick "~/.config/eww/scripts/sysperf.sh --cycle-net"
+        (box :orientation "h" :space-evenly true
+          (label :class "muted-text" :text "󰈀 ${perf_net_iface}")
+          (label :class "muted-text" :text "󰁅 ${perf_net_down}")
+          (label :class "muted-text" :text "󰁝 ${perf_net_up}")))
 
       (box :class "spark-row" :orientation "h" :space-evenly true :spacing 10
         (box :class "spark-card" :orientation "v" :space-evenly false :spacing 4

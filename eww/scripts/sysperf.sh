@@ -120,6 +120,16 @@ proc_prev_file = Path(sys.argv[5])
 tick_file = Path(sys.argv[6])
 proc_sort = sys.argv[7]
 
+cfg_file = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell" / "config.json"
+try:
+    sys_cfg = json.loads(cfg_file.read_text(encoding="utf-8")).get("sysperf", {})
+except Exception:
+    sys_cfg = {}
+sel_net_iface = str(sys_cfg.get("net_iface") or "auto")
+sel_disk_mount = str(sys_cfg.get("disk_mount") or "/")
+if not Path(sel_disk_mount).exists():
+    sel_disk_mount = "/"
+
 # Alternating suffix (0/1) forces GTK3 image widget to reload SVG cleanly
 try:
     tick = (int(tick_file.read_text(encoding="utf-8").strip()) + 1) % 2
@@ -151,11 +161,11 @@ def default_route_iface():
     return ""
 
 def read_net_sample():
-    rt = default_route_iface()
+    rt = default_route_iface() if sel_net_iface == "auto" else sel_net_iface
     if rt and Path(f"/sys/class/net/{rt}/statistics/rx_bytes").exists():
         rx = int(Path(f"/sys/class/net/{rt}/statistics/rx_bytes").read_text(encoding="utf-8").strip())
         tx = int(Path(f"/sys/class/net/{rt}/statistics/tx_bytes").read_text(encoding="utf-8").strip())
-        return rx, tx
+        return rx, tx, rt
     rx_bytes = tx_bytes = 0
     with open("/proc/net/dev", encoding="utf-8") as f:
         for line in f.readlines()[2:]:
@@ -167,7 +177,7 @@ def read_net_sample():
             if len(cols) >= 9:
                 rx_bytes += int(cols[0])
                 tx_bytes += int(cols[8])
-    return rx_bytes, tx_bytes
+    return rx_bytes, tx_bytes, "all"
 
 def read_proc_ticks():
     ticks = {}
@@ -204,13 +214,13 @@ if cpu_prev_file.exists():
 
 if need_baseline:
     c_t1, c_i1 = read_cpu_sample()
-    n_r1, n_t1 = read_net_sample()
+    n_r1, n_t1, active_iface = read_net_sample()
     p_s1 = read_proc_ticks()
     t1 = time.time()
     time.sleep(0.20)
     now = time.time()
     c_t2, c_i2 = read_cpu_sample()
-    n_r2, n_t2 = read_net_sample()
+    n_r2, n_t2, active_iface = read_net_sample()
     p_s2 = read_proc_ticks()
     dt_sec = max(0.05, now - t1)
     dt_cpu = max(1, c_t2 - c_t1)
@@ -219,7 +229,7 @@ if need_baseline:
     rx_rate = max(0.0, (n_r2 - n_r1) / dt_sec)
     tx_rate = max(0.0, (n_t2 - n_t1) / dt_sec)
     cpu_prev_file.write_text(f"{c_t2} {c_i2} {now:.3f}", encoding="utf-8")
-    net_prev_file.write_text(f"{now:.3f} {n_r2} {n_t2}", encoding="utf-8")
+    net_prev_file.write_text(f"{now:.3f} {n_r2} {n_t2} {active_iface}", encoding="utf-8")
     proc_prev_dt = dt_sec
     proc_prev_map = {pid: vals[1] for pid, vals in p_s1.items()}
     proc_cur_map = p_s2
@@ -231,17 +241,20 @@ else:
     cpu_pct = max(0, min(100, int(round(100.0 * (dt_cpu - di_cpu) / dt_cpu))))
     cpu_prev_file.write_text(f"{c_t2} {c_i2} {now:.3f}", encoding="utf-8")
 
-    n_r2, n_t2 = read_net_sample()
+    n_r2, n_t2, active_iface = read_net_sample()
     rx_rate = tx_rate = 0.0
     if net_prev_file.exists():
         try:
-            pt, prx, ptx = map(float, net_prev_file.read_text(encoding="utf-8").split())
+            parts = net_prev_file.read_text(encoding="utf-8").split()
+            pt, prx, ptx = float(parts[0]), float(parts[1]), float(parts[2])
+            p_iface = parts[3] if len(parts) > 3 else active_iface
             dt_net = max(0.2, now - pt)
-            rx_rate = max(0.0, (n_r2 - prx) / dt_net)
-            tx_rate = max(0.0, (n_t2 - ptx) / dt_net)
+            if p_iface == active_iface and n_r2 >= prx and n_t2 >= ptx:
+                rx_rate = max(0.0, (n_r2 - prx) / dt_net)
+                tx_rate = max(0.0, (n_t2 - ptx) / dt_net)
         except Exception:
             pass
-    net_prev_file.write_text(f"{now:.3f} {n_r2} {n_t2}", encoding="utf-8")
+    net_prev_file.write_text(f"{now:.3f} {n_r2} {n_t2} {active_iface}", encoding="utf-8")
 
     proc_cur_map = read_proc_ticks()
     proc_prev_map = {}
@@ -327,8 +340,8 @@ gib = 1024 * 1024
 mem_str = f"{mem_used_kib / gib:.1f} / {mem_total_kib / gib:.1f} GiB ({ram_pct}%)"
 swap_str = f"{swap_used_kib / gib:.1f} / {swap_total_kib / gib:.1f} GiB ({swap_pct}%)" if swap_total_kib > 0 else "0.0 / 0.0 GiB (0%)"
 
-# Disk / usage
-du = shutil.disk_usage("/")
+# Disk usage (selectable mount)
+du = shutil.disk_usage(sel_disk_mount)
 disk_pct = max(0, min(100, int(round(100.0 * du.used / du.total))))
 disk_str = f"{du.used / (1024**3):.0f} / {du.total / (1024**3):.0f} GiB ({disk_pct}%)"
 
@@ -429,6 +442,7 @@ print(json.dumps({
     "ram_pct": ram_pct,
     "swap_pct": swap_pct,
     "disk_pct": disk_pct,
+    "disk_mount": sel_disk_mount,
     "gpu_pct": gpu_pct,
     "gpu_str": gpu_str,
     "temp": temp_str,
@@ -438,6 +452,7 @@ print(json.dumps({
     "mem_str": mem_str,
     "swap_str": swap_str,
     "disk_str": disk_str,
+    "net_iface": ("auto (" + active_iface + ")") if sel_net_iface == "auto" else sel_net_iface,
     "net_down": fmt_rate(rx_rate),
     "net_up": fmt_rate(tx_rate),
     "cpu_svg": str(cpu_svg),
@@ -449,26 +464,34 @@ PY
 
 push_eww() {
   local data="$1"
-  command -v eww >/dev/null 2>&1 || return 0
-  eww update \
-    perf_cpu_pct="$(jq -r '.cpu_pct' <<<"$data")" \
-    perf_ram_pct="$(jq -r '.ram_pct' <<<"$data")" \
-    perf_swap_pct="$(jq -r '.swap_pct' <<<"$data")" \
-    perf_disk_pct="$(jq -r '.disk_pct' <<<"$data")" \
-    perf_gpu_pct="$(jq -r '.gpu_pct' <<<"$data")" \
-    perf_gpu_str="$(jq -r '.gpu_str' <<<"$data")" \
-    perf_temp="$(jq -r '.temp' <<<"$data")" \
-    perf_temp_warn="$(jq -r '.temp_warn' <<<"$data")" \
-    perf_disk_warn="$(jq -r '.disk_warn' <<<"$data")" \
-    perf_proc_sort="$(jq -r '.proc_sort' <<<"$data")" \
-    perf_mem_str="$(jq -r '.mem_str' <<<"$data")" \
-    perf_swap_str="$(jq -r '.swap_str' <<<"$data")" \
-    perf_disk_str="$(jq -r '.disk_str' <<<"$data")" \
-    perf_net_down="$(jq -r '.net_down' <<<"$data")" \
-    perf_net_up="$(jq -r '.net_up' <<<"$data")" \
-    perf_cpu_svg="$(jq -r '.cpu_svg' <<<"$data")" \
-    perf_ram_svg="$(jq -r '.ram_svg' <<<"$data")" \
-    perf_procs_json="$(jq -c '.procs' <<<"$data")" >/dev/null 2>&1 || true
+  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  python3 - "$data" <<'PY'
+import json, subprocess, sys
+d = json.loads(sys.argv[1])
+subprocess.Popen([
+    "eww", "update",
+    f"perf_cpu_pct={d.get('cpu_pct', 0)}",
+    f"perf_ram_pct={d.get('ram_pct', 0)}",
+    f"perf_swap_pct={d.get('swap_pct', 0)}",
+    f"perf_disk_pct={d.get('disk_pct', 0)}",
+    f"perf_disk_mount={d.get('disk_mount', '/')}",
+    f"perf_gpu_pct={d.get('gpu_pct', -1)}",
+    f"perf_gpu_str={d.get('gpu_str', '--')}",
+    f"perf_temp={d.get('temp', '--°C')}",
+    f"perf_temp_warn={'true' if d.get('temp_warn') else 'false'}",
+    f"perf_disk_warn={'true' if d.get('disk_warn') else 'false'}",
+    f"perf_proc_sort={d.get('proc_sort', 'cpu')}",
+    f"perf_mem_str={d.get('mem_str', '')}",
+    f"perf_swap_str={d.get('swap_str', '')}",
+    f"perf_disk_str={d.get('disk_str', '')}",
+    f"perf_net_iface={d.get('net_iface', 'auto')}",
+    f"perf_net_down={d.get('net_down', '0 B/s')}",
+    f"perf_net_up={d.get('net_up', '0 B/s')}",
+    f"perf_cpu_svg={d.get('cpu_svg', '')}",
+    f"perf_ram_svg={d.get('ram_svg', '')}",
+    f"perf_procs_json={json.dumps(d.get('procs', []), ensure_ascii=False)}",
+], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PY
 }
 
 case "${1:-}" in
@@ -522,6 +545,43 @@ PY
     fi
     ;;
   --refresh)
+    DATA="$(collect_json)"
+    push_eww "$DATA"
+    ;;
+  --cycle-disk)
+    python3 - "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/shell-config.py" <<'PY'
+import json, os, subprocess, sys
+sc = sys.argv[1]
+cur = subprocess.check_output([sc, "--get", "sysperf.disk_mount"], text=True).strip() or "/"
+cands = ["/"]
+home_p = os.path.expanduser("~")
+for m in ("/home", home_p, "/var", "/tmp"):
+    try:
+        if os.path.exists(m) and os.stat(m).st_dev != os.stat("/").st_dev and m not in cands:
+            cands.append(m)
+    except OSError:
+        pass
+nxt = cands[(cands.index(cur) + 1) % len(cands)] if cur in cands else cands[0]
+subprocess.run([sc, "--set-json", "sysperf.disk_mount", json.dumps(nxt)], stdout=subprocess.DEVNULL)
+PY
+    DATA="$(collect_json)"
+    push_eww "$DATA"
+    ;;
+  --cycle-net)
+    python3 - "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/shell-config.py" <<'PY'
+import json, subprocess, sys
+from pathlib import Path
+sc = sys.argv[1]
+cur = subprocess.check_output([sc, "--get", "sysperf.net_iface"], text=True).strip() or "auto"
+cands = ["auto"]
+for p in sorted(Path("/sys/class/net").iterdir()):
+    n = p.name
+    if n == "lo" or n.startswith(("virbr", "docker", "br-", "veth", "tun", "wg")):
+        continue
+    cands.append(n)
+nxt = cands[(cands.index(cur) + 1) % len(cands)] if cur in cands else "auto"
+subprocess.run([sc, "--set-json", "sysperf.net_iface", json.dumps(nxt)], stdout=subprocess.DEVNULL)
+PY
     DATA="$(collect_json)"
     push_eww "$DATA"
     ;;

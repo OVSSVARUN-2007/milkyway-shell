@@ -91,6 +91,8 @@
 (defvar pomo_running false)
 (defvar pomo_focus_min 25)
 (defvar pomo_break_min 5)
+(defvar pomo_done_today 0)
+(defvar clock_world_json "[]")
 
 ;; Audio state
 (defvar audio_vol 50)
@@ -122,6 +124,8 @@
 
 ;; Brightness state
 (defvar bright_pct 60)
+(defvar bright_ext_pct -1)
+(defvar bright_ext_name "")
 (defvar nightlight_on false)
 
 ;; Network state
@@ -194,6 +198,7 @@
 (defvar perf_ram_pct 0)
 (defvar perf_swap_pct 0)
 (defvar perf_disk_pct 0)
+(defvar perf_disk_mount "/")
 (defvar perf_gpu_pct -1)
 (defvar perf_gpu_str "--")
 (defvar perf_temp "--°C")
@@ -202,6 +207,7 @@
 (defvar perf_mem_str "0.0 / 0.0 GiB (0%)")
 (defvar perf_swap_str "0.0 / 0.0 GiB (0%)")
 (defvar perf_disk_str "0 / 0 GiB (0%)")
+(defvar perf_net_iface "auto")
 (defvar perf_net_down "0 KB/s")
 (defvar perf_net_up "0 KB/s")
 (defvar perf_cpu_svg "/tmp/waybar-shell-cpu-spark-0.svg")
@@ -235,6 +241,8 @@
 (defvar cfg_priv_calendar_meet false)
 (defvar cfg_priv_redact_list_json "[]")
 (defvar cfg_priv_app_input "")
+(defvar cfg_shell_version "5.5.1")
+(defvar cfg_card_radius "")
 (defvar cfg_lock_backend "quickshell")
 (defvar cfg_lock_theme "waybar")
 (defvar cfg_lock_clock_style "minimal")

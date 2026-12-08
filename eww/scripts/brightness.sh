@@ -39,12 +39,39 @@ emit_bar() {
   jq -cn --arg text "$icon" --arg tip "Brightness: ${pct}%" '{text: $text, class: "normal", tooltip: $tip}'
 }
 
+get_ddc_info() {
+  if ! command -v ddcutil >/dev/null 2>&1; then
+    echo "-1|"
+    return
+  fi
+  python3 - <<'PY'
+import re, subprocess
+try:
+    out = subprocess.check_output(["ddcutil", "--sleep-multiplier=.1", "getvcp", "10", "--brief"], text=True, stderr=subprocess.DEVNULL, timeout=2.5)
+    m = re.search(r"VCP\s+10\s+C\s+(\d+)\s+(\d+)", out)
+    if m:
+        cur, mx = int(m.group(1)), max(1, int(m.group(2)))
+        print(f"{round(100.0 * cur / mx)}|External Display")
+        raise SystemExit
+except Exception:
+    pass
+print("-1|")
+PY
+}
+
 push_eww() {
   command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
-  local pct nl="false"
+  local pct nl="false" ext_raw ext_pct="-1" ext_name=""
   pct="$(get_pct)"
   nightlight_on && nl="true"
-  eww update bright_pct="$pct" nightlight_on="$nl" >/dev/null 2>&1 || true
+  if [[ "${1:-0}" == "1" ]]; then
+    ext_raw="$(get_ddc_info)"
+    ext_pct="${ext_raw%%|*}"
+    ext_name="${ext_raw#*|}"
+    eww update bright_pct="$pct" nightlight_on="$nl" bright_ext_pct="$ext_pct" bright_ext_name="$ext_name" >/dev/null 2>&1 || true
+  else
+    eww update bright_pct="$pct" nightlight_on="$nl" >/dev/null 2>&1 || true
+  fi
 }
 
 case "${1:-}" in
@@ -66,7 +93,15 @@ case "${1:-}" in
     fi
     ;;
   --refresh)
-    push_eww
+    push_eww 1
+    ;;
+  --ddc-set)
+    VAL="${2:-50}"
+    VAL="$(( VAL < 0 ? 0 : (VAL > 100 ? 100 : VAL) ))"
+    if command -v ddcutil >/dev/null 2>&1; then
+      ddcutil --sleep-multiplier=.1 setvcp 10 "$VAL" >/dev/null 2>&1 || true
+      eww update bright_ext_pct="$VAL" >/dev/null 2>&1 || true
+    fi
     ;;
   --set)
     has_backlight || exit 0

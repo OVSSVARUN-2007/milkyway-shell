@@ -142,6 +142,14 @@ try:
         })
 
     try:
+        import os
+        from pathlib import Path
+        cfg_p = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell" / "config.json"
+        pinned_map = json.loads(cfg_p.read_text(encoding="utf-8")).get("audio", {}).get("pinned_apps", {}) if cfg_p.exists() else {}
+    except Exception:
+        pinned_map = {}
+
+    try:
         inputs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sink-inputs"], text=True, stderr=subprocess.DEVNULL))
         for inp in inputs:
             props = inp.get("properties", {})
@@ -154,6 +162,7 @@ try:
                 "icon": icon_for_app(app_name),
                 "vol": extract_vol(inp.get("volume", {})),
                 "muted": bool(inp.get("mute", False)),
+                "pinned": bool(pinned_map.get(app_name.lower(), {}).get("sink")),
             })
     except Exception:
         pass
@@ -173,6 +182,7 @@ try:
                 "icon": icon_for_app(app_name),
                 "vol": extract_vol(so.get("volume", {})),
                 "muted": bool(so.get("mute", False)),
+                "pinned": bool(pinned_map.get(app_name.lower(), {}).get("source")),
             })
     except Exception:
         pass
@@ -673,6 +683,25 @@ def emit_and_sync():
     if os.path.isfile(state_hfp) and not d["call_apps"]:
         subprocess.Popen([AUDIO_SH, "--bt-auto-restore"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    # Apply persistent per-app sink/source pins when matching streams appear
+    if d["apps"] or d["call_apps"]:
+        try:
+            cfg_p = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "waybar-shell", "config.json")
+            if os.path.isfile(cfg_p):
+                pins = json.loads(open(cfg_p, encoding="utf-8").read()).get("audio", {}).get("pinned_apps", {})
+                sink_names = {s["name"] for s in d["sinks"]}
+                src_names = {s["name"] for s in d["sources"]}
+                for app_row in d["apps"]:
+                    ps = pins.get(app_row["name"].lower(), {}).get("sink", "")
+                    if ps and ps in sink_names:
+                        subprocess.Popen(["pactl", "move-sink-input", str(app_row["index"]), ps], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                for call_row in d["call_apps"]:
+                    psrc = pins.get(call_row["name"].lower(), {}).get("source", "")
+                    if psrc and psrc in src_names:
+                        subprocess.Popen(["pactl", "move-source-output", str(call_row["index"]), psrc], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
+
 
 def reader():
     while not STOP.is_set():
@@ -804,5 +833,37 @@ PY
     ;;
   --bt-auto-restore)
     bt_auto_restore
+    ;;
+  --toggle-pin-app|--toggle-pin-call)
+    MODE="${1#--toggle-pin-}" # app | call
+    APP="${2:-}"
+    if [[ -n "$APP" ]]; then
+      python3 - "$SCRIPTS_DIR" "$MODE" "$APP" <<'PY'
+import json, subprocess, sys
+sdir, mode, app = sys.argv[1:4]
+key = app.strip().lower()
+sc = f"{sdir}/shell-config.py"
+pins = json.loads(subprocess.check_output([sc, "--get", "audio.pinned_apps"], text=True) or "{}")
+if not isinstance(pins, dict):
+    pins = {}
+entry = pins.get(key, {})
+if not isinstance(entry, dict):
+    entry = {}
+field = "sink" if mode == "app" else "source"
+if entry.get(field):
+    entry.pop(field, None)
+else:
+    cmd = ["pactl", "get-default-sink" if mode == "app" else "get-default-source"]
+    val = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL).strip()
+    if val and not (mode == "call" and ".monitor" in val):
+        entry[field] = val
+if entry:
+    pins[key] = entry
+else:
+    pins.pop(key, None)
+subprocess.run([sc, "--set-json", "audio.pinned_apps", json.dumps(pins)], stdout=subprocess.DEVNULL)
+PY
+      push_eww
+    fi
     ;;
 esac

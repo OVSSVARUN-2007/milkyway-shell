@@ -84,7 +84,7 @@
       (box :class "tool-drawer" :orientation "v" :spacing 6
         (box :orientation "h" :space-evenly false
           (label :class "accent-text" :hexpand true :halign "start" :text "${pomo_phase}")
-          (label :class "muted-text" :text "Cycle ${pomo_cycle}"))
+          (label :class "muted-text" :text "Today ${pomo_done_today} · Cycle ${pomo_cycle}"))
         (label :class "tool-readout" :text pomo_str)
         (box :orientation "h" :space-evenly true :spacing 6
           (button :timeout "5s" :class "pill-btn primary" :onclick "~/.config/eww/scripts/clock-tools.py --pomo-toggle"
@@ -95,6 +95,21 @@
           (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --pomo-adj-focus -5" "-5m F")
           (label :class "muted-text" :text "${pomo_focus_min}/${pomo_break_min}m")
           (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/clock-tools.py --pomo-adj-focus 5" "+5m F"))))
+
+    ;; World Clocks
+    (button :timeout "5s" :class "list-row ${clock_tab == 'world' ? 'active' : ''}"
+      :onclick "~/.config/eww/scripts/clock-tools.py --tab world"
+      (box :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󰥔")
+        (label :class "row-label" :hexpand true :halign "start" :text "World Clocks")
+        (label :class "muted-text" :text "›")))
+    (revealer :transition "slidedown" :reveal {clock_tab == "world"} :duration "200ms"
+      (box :class "tool-drawer" :orientation "v" :spacing 4
+        (for wz in clock_world_json
+          (box :class "status-banner" :orientation "h" :space-evenly false :spacing 6
+            (label :class "row-label" :hexpand true :halign "start" :text {wz.city})
+            (label :class "muted-text" :text {wz.day})
+            (label :class "accent-text" :text {wz.time})))))
 
     (box :class "popup-divider")
     (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/clock-tools.py --settings"

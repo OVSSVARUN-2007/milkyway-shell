@@ -88,6 +88,12 @@ def main():
                 cfg = json.loads(subprocess.check_output([str(SCRIPTS_DIR / "shell-config.py")], text=True)).get("pomodoro", {})
                 cycles_long = int(cfg.get("cycles_before_long", 4))
                 if pomo["phase"] == "focus":
+                    today_s = datetime.datetime.now().strftime("%Y-%m-%d")
+                    pstats = st.setdefault("pomo_stats", {"date": today_s, "done": 0})
+                    if pstats.get("date") != today_s:
+                        pstats["date"] = today_s
+                        pstats["done"] = 0
+                    pstats["done"] = int(pstats.get("done", 0)) + 1
                     if pomo["cycle"] % cycles_long == 0:
                         pomo["phase"] = "long_break"
                         pomo["remaining"] = int(cfg.get("long_break_min", 15)) * 60

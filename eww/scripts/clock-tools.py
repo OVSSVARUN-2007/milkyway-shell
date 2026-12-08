@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 CONFIG_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell" / "config.json"
@@ -90,6 +91,25 @@ def push_eww(st: dict):
     tmr = st["timer"]
     alm = st["alarm"]
     sw = st["stopwatch"]
+    today_s = now.strftime("%Y-%m-%d")
+    pstats = st.get("pomo_stats", {})
+    pomo_done_today = int(pstats.get("done", 0)) if pstats.get("date") == today_s else 0
+
+    world_list = []
+    zones = cfg.get("clock", {}).get("world_zones", ["UTC", "America/New_York", "Europe/London", "Asia/Tokyo"])
+    if isinstance(zones, list):
+        for tz in zones[:5]:
+            try:
+                zt = datetime.datetime.now(ZoneInfo(str(tz)))
+                city = str(tz).split("/")[-1].replace("_", " ")
+                world_list.append({
+                    "tz": str(tz),
+                    "city": city,
+                    "time": zt.strftime("%H:%M" if fmt24 else "%I:%M %p"),
+                    "day": zt.strftime("%a %d"),
+                })
+            except Exception:
+                pass
 
     phase_labels = {"focus": "Focus", "short_break": "Short Break", "long_break": "Long Break"}
     subprocess.Popen(
@@ -112,6 +132,8 @@ def push_eww(st: dict):
             f"pomo_running={'true' if pomo['running'] else 'false'}",
             f"pomo_focus_min={focus_min}",
             f"pomo_break_min={break_min}",
+            f"pomo_done_today={pomo_done_today}",
+            f"clock_world_json={json.dumps(world_list)}",
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

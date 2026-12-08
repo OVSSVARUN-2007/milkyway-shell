@@ -1,4 +1,4 @@
-;; Brightness & Night Light popup
+;; Brightness (built-in backlight + optional external DDC/CI display) & Night Light popup
 
 (defwindow brightness_popup
   :monitor 0
@@ -15,6 +15,15 @@
       (label :class "row-icon" :text "󰃠")
       (scale :timeout "5s" :class "popup-slider" :hexpand true :min 1 :max 101 :value bright_pct
         :onchange "~/.config/eww/scripts/brightness.sh --set {}"))
+
+    (box :visible {bright_ext_pct >= 0} :orientation "v" :space-evenly false :spacing 4 :style "margin-top: 4px;"
+      (box :orientation "h" :space-evenly false
+        (label :class "section-label" :hexpand true :halign "start" :text {bright_ext_name != "" ? bright_ext_name : "External Monitor"})
+        (label :class "accent-text" :text "${bright_ext_pct}%"))
+      (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󰍹")
+        (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 101 :value {bright_ext_pct >= 0 ? bright_ext_pct : 50}
+          :onchange "~/.config/eww/scripts/brightness.sh --ddc-set {}")))
 
     (box :class "popup-divider")
     (button :timeout "5s" :class "list-row ${nightlight_on ? 'active' : ''}"

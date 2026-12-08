@@ -5,6 +5,9 @@ set -uo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
+SHELL_VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "dev")"
+LINT_MODE=0
+[[ "${1:-}" == "--lint" || "${1:-}" == "--smoke" ]] && LINT_MODE=1
 
 PASS=0
 WARN=0
@@ -14,7 +17,7 @@ ok()   { echo "  [PASS] $*"; PASS=$((PASS + 1)); }
 warn() { echo "  [WARN] $*"; WARN=$((WARN + 1)); }
 fail() { echo "  [FAIL] $*"; FAIL=$((FAIL + 1)); }
 
-echo "=== Milkyway Shell Doctor ==="
+echo "=== Milkyway Shell Doctor (v${SHELL_VER}) ==="
 echo "Repo:   $REPO_DIR"
 echo "Config: $CFG_DIR"
 echo
@@ -121,6 +124,41 @@ else
   warn "systemctl not found"
 fi
 echo
+
+if [[ "$LINT_MODE" -eq 1 ]]; then
+  echo "5. Static Lint & Smoke Checks (--lint)"
+  sh_bad=0
+  while IFS= read -r -d '' sf; do
+    if ! bash -n "$sf" 2>/dev/null; then
+      fail "bash syntax error in $sf"
+      sh_bad=$((sh_bad + 1))
+    fi
+  done < <(find "$REPO_DIR" -maxdepth 4 -type f -name '*.sh' -print0)
+  [[ "$sh_bad" -eq 0 ]] && ok "All repo .sh scripts pass bash -n"
+
+  if python3 -B - "$REPO_DIR" <<'PY'; then
+import json, pathlib, py_compile, re, sys, tempfile
+root = pathlib.Path(sys.argv[1])
+for p in sorted(root.rglob("*.py")):
+    if ".git" in p.parts:
+        continue
+    with tempfile.NamedTemporaryFile(suffix=".pyc") as tmp:
+        py_compile.compile(str(p), cfile=tmp.name, doraise=True)
+for jp in sorted(root.rglob("*.json*")):
+    if ".git" in jp.parts:
+        continue
+    raw = jp.read_text(encoding="utf-8")
+    if jp.suffix == ".jsonc":
+        raw = re.sub(r"//.*", "", raw)
+        raw = re.sub(r"/\*.*?\*/", "", raw, flags=re.S)
+    json.loads(raw)
+PY
+    ok "All repo .py files compile and .json/.jsonc configs parse cleanly"
+  else
+    fail "Python compile or JSON/JSONC lint failed"
+  fi
+  echo
+fi
 
 echo "Summary: $PASS passed, $WARN warnings, $FAIL failed"
 [[ "$FAIL" -eq 0 ]]

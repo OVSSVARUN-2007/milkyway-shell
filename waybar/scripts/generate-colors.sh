@@ -848,6 +848,35 @@ if [[ "$WALLPAPER_MODE" -eq 1 ]]; then
   fi
 fi
 
+# User Appearance overrides from ~/.config/waybar-shell/config.json (v5.3+)
+SHELL_JSON="${XDG_CONFIG_HOME:-$HOME/.config}/waybar-shell/config.json"
+if [[ -f "$SHELL_JSON" ]] && command -v python3 >/dev/null 2>&1; then
+  IFS=$'\t' read -r _ov_rad _ov_acc <<EOF
+$(python3 - "$SHELL_JSON" <<'PY' 2>/dev/null || true
+import json, sys
+try:
+    a = json.loads(open(sys.argv[1], encoding="utf-8").read()).get("appearance", {})
+    print(f"{a.get('card_radius', '')}\t{a.get('accent_override', '')}")
+except Exception:
+    print("\t")
+PY
+)
+EOF
+  if [[ "$_ov_rad" =~ ^[0-9]+px$ ]]; then
+    CARD_RADIUS="$_ov_rad"
+  fi
+  if [[ "$_ov_acc" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    ACCENT="$_ov_acc"
+    ACCENT_BRIGHT="$_ov_acc"
+    ACCENT_ALT="$_ov_acc"
+    _oar=$((16#${_ov_acc:1:2})); _oag=$((16#${_ov_acc:3:2})); _oab=$((16#${_ov_acc:5:2}))
+    ACCENT_SOFT="rgba($_oar, $_oag, $_oab, 0.22)"
+    ACCENT_GLOW="rgba($_oar, $_oag, $_oab, 0.42)"
+    BORDER_ACTIVE="rgba($_oar, $_oag, $_oab, 0.72)"
+    LIQUID_GLOW="rgba($_oar, $_oag, $_oab, 0.38)"
+  fi
+fi
+
 # Choose dark or light foreground text on $ACCENT fills based on perceived brightness
 if [[ "$ACCENT" =~ ^#[0-9a-fA-F]{6}$ ]]; then
   _ar=$((16#${ACCENT:1:2}))
@@ -1022,6 +1051,7 @@ waybar_warning = $WARNING
 waybar_tint_hex = $SOLID_BG
 waybar_solid_alt_hex = $SOLID_ALT
 waybar_popup_style = $POPUP_STYLE
+waybar_card_radius = $CARD_RADIUS
 EOF
 fi
 

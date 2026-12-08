@@ -124,6 +124,8 @@ print(json.dumps({
     "priv_redact_apps": bool(cfg.get("privacy", {}).get("redact_sensitive_apps", True)),
     "priv_calendar_meet": bool(cfg.get("privacy", {}).get("auto_on_calendar_meet", False)),
     "priv_redact_list": cfg.get("privacy", {}).get("redact_apps", []),
+    "card_radius": str(cfg.get("appearance", {}).get("card_radius", "")),
+    "shell_version": subprocess.check_output([str(scripts_dir / "shell-config.py"), "--version"], text=True).strip(),
     "lock_backend": lock_cfg.get("backend", "quickshell"),
     "lock_theme": lock_cfg.get("theme", "waybar"),
     "lock_clock_style": lock_cfg.get("clock_style", "minimal"),
@@ -158,6 +160,8 @@ PY
     cfg_priv_redact_apps="$(jq -r '.priv_redact_apps' <<<"$data")" \
     cfg_priv_calendar_meet="$(jq -r '.priv_calendar_meet' <<<"$data")" \
     cfg_priv_redact_list_json="$(jq -c '.priv_redact_list' <<<"$data")" \
+    cfg_card_radius="$(jq -r '.card_radius' <<<"$data")" \
+    cfg_shell_version="$(jq -r '.shell_version' <<<"$data")" \
     cfg_lock_backend="$(jq -r '.lock_backend' <<<"$data")" \
     cfg_lock_theme="$(jq -r '.lock_theme' <<<"$data")" \
     cfg_lock_clock_style="$(jq -r '.lock_clock_style' <<<"$data")" \
@@ -282,6 +286,21 @@ case "${1:-}" in
       esac
       push_eww
       apply_lock_sidecar 1
+    fi
+    ;;
+  --card-radius)
+    RAD="${2:-}"
+    "$SCRIPTS_DIR/shell-config.py" --set-json appearance.card_radius "$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$RAD")" >/dev/null
+    push_eww
+    WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
+    [[ -x "$WAYBAR_DIR/scripts/generate-colors.sh" ]] && "$WAYBAR_DIR/scripts/generate-colors.sh" >/dev/null 2>&1 || true
+    eww reload >/dev/null 2>&1 || true
+    ;;
+  --export-snapshot)
+    REPO_INST="$(readlink -f "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/..")"
+    if [[ -x "$REPO_INST/install.sh" ]]; then
+      OUT_MSG="$("$REPO_INST/install.sh" --export 2>/dev/null || true)"
+      command -v notify-send >/dev/null 2>&1 && notify-send -u normal "Milkyway Shell" "${OUT_MSG:-Snapshot exported}" >/dev/null 2>&1 || true
     fi
     ;;
 esac

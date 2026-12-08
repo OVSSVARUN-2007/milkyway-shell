@@ -54,28 +54,32 @@
       (box :class "popup-divider")
       (label :class "section-label" :halign "start" :text "Call / Mic Streams")
       (for capp in audio_call_apps_json
-        (box :class "slider-row" :orientation "h" :space-evenly false :spacing 8
+        (box :class "slider-row" :orientation "h" :space-evenly false :spacing 6
           (button :timeout "5s" :class "icon-btn" :tooltip "Mute app mic capture"
             :onclick "~/.config/eww/scripts/audio.sh --mic-app-mute ${capp.index}"
             {capp.muted ? "󰍭" : capp.icon})
-          (label :class "row-label" :width 78 :halign "start" :limit-width 11 :text {capp.name})
+          (label :class "row-label" :width 72 :halign "start" :limit-width 10 :text {capp.name})
           (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 101 :value {capp.vol}
             :onchange "~/.config/eww/scripts/audio.sh --mic-app-vol ${capp.index} {}")
-          (label :class "muted-text" :width 34 :halign "end" :text "${capp.vol}%"))))
+          (label :class "muted-text" :width 32 :halign "end" :text "${capp.vol}%")
+          (button :timeout "5s" :class "icon-btn ${capp.pinned ? 'active' : ''}" :tooltip "Pin app to current default mic"
+            :onclick "~/.config/eww/scripts/audio.sh --toggle-pin-call '${capp.name}'" "󰐃"))))
 
     ;; Playback App Mixer
     (box :visible {arraylength(audio_apps_json) > 0} :orientation "v" :space-evenly false :spacing 6
       (box :class "popup-divider")
       (label :class "section-label" :halign "start" :text "Playback Mixer")
       (for app in audio_apps_json
-        (box :class "slider-row" :orientation "h" :space-evenly false :spacing 8
+        (box :class "slider-row" :orientation "h" :space-evenly false :spacing 6
           (button :timeout "5s" :class "icon-btn"
             :onclick "~/.config/eww/scripts/audio.sh --app-mute ${app.index}"
             {app.muted ? "󰝟" : app.icon})
-          (label :class "row-label" :width 78 :halign "start" :limit-width 11 :text {app.name})
+          (label :class "row-label" :width 72 :halign "start" :limit-width 10 :text {app.name})
           (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 121 :value {app.vol}
             :onchange "~/.config/eww/scripts/audio.sh --app-vol ${app.index} {}")
-          (label :class "muted-text" :width 34 :halign "end" :text "${app.vol}%"))))
+          (label :class "muted-text" :width 32 :halign "end" :text "${app.vol}%")
+          (button :timeout "5s" :class "icon-btn ${app.pinned ? 'active' : ''}" :tooltip "Pin app to current default output"
+            :onclick "~/.config/eww/scripts/audio.sh --toggle-pin-app '${app.name}'" "󰐃"))))
 
     ;; Microphones / Input Devices
     (box :visible {arraylength(audio_sources_json) > 0} :orientation "v" :space-evenly false :spacing 4

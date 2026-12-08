@@ -399,6 +399,37 @@ def hybrid_score(query: str, title: str, doc_text: str, sem_tokens: set[str], bo
 # Apps, Emojis & Data Loaders
 # -----------------------------
 
+def load_plugin_items() -> list[dict]:
+    """Load drop-in user plugin tools from ~/.config/waybar-shell/plugins/*.json."""
+    pdir = CFG_DIR / "waybar-shell" / "plugins"
+    if not pdir.is_dir():
+        return []
+    out = []
+    for pf in sorted(pdir.glob("*.json")):
+        try:
+            data = json.loads(pf.read_text(encoding="utf-8"))
+            rows = data if isinstance(data, list) else data.get("items", [])
+            for idx, r in enumerate(rows):
+                if not isinstance(r, dict):
+                    continue
+                title = str(r.get("title") or "").strip()
+                cmd = str(r.get("command") or "").strip()
+                if not (title and cmd):
+                    continue
+                out.append({
+                    "id": str(r.get("id") or f"plug:{pf.stem}:{idx}"),
+                    "title": title,
+                    "subtitle": str(r.get("subtitle") or f"Plugin ({pf.name})"),
+                    "doc": f"{title} {r.get('keywords', '')} {r.get('subtitle', '')} plugin",
+                    "action": "run_shell",
+                    "payload": cmd,
+                    "glyph": str(r.get("icon") or "󰐱"),
+                })
+        except Exception:
+            continue
+    return out
+
+
 _APPS_MEM: list[dict] | None = None
 _EMOJIS_MEM: list[tuple[str, str]] | None = None
 
@@ -1286,6 +1317,11 @@ def query_search(tab: str, text: str) -> dict:
             if sc > 0:
                 ranked.append((sc + 160, make_item(tid, title, sub, "Tool", act, pay, glyph=gly, matchType=mtype)))
 
+        for pl in load_plugin_items():
+            sc, mtype = hybrid_score(q, pl["title"], pl["doc"], sem)
+            if sc > 0:
+                ranked.append((sc + 140, make_item(pl["id"], pl["title"], pl["subtitle"], "Plugin", pl["action"], pl["payload"], glyph=pl["glyph"], matchType=mtype)))
+
         for w in window_items(q)[:6]:
             ranked.append((540, w))
 
@@ -1331,6 +1367,9 @@ def exec_action(action: str, payload: str, tab: str, query: str) -> dict:
         return {"close": True}
     if action == "run_term":
         run_in_terminal(payload)
+        return {"close": True}
+    if action == "run_shell":
+        spawn_detached(["sh", "-lc", payload])
         return {"close": True}
     if action == "man":
         spawn_detached([detect_terminal(), "-e", "man", payload])
