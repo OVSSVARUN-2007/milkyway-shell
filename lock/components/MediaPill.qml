@@ -60,11 +60,11 @@ Item {
         }
     }
 
-    // Live audio bars via cava raw output when playing in Blue or synced Waybar theme
+    // Live audio bars via cava raw output when playing across all themes
     Process {
         id: cavaProc
         command: [root.theme.lockDir + "/scripts/cava-bars"]
-        running: (root.theme.isBlue || root.theme.isWaybar) && root.active && root.playing
+        running: root.theme.showMedia && root.active && root.playing
         stdout: SplitParser {
             onRead: line => {
                 const parts = line.trim().split(";");
@@ -261,9 +261,9 @@ Item {
                 }
             }
 
-            // Animated cava audio bars beside controls while playing (Blue + synced Waybar themes)
+            // Animated cava audio bars beside controls while playing
             Row {
-                visible: (root.theme.isBlue || root.theme.isWaybar) && root.playing
+                visible: root.playing
                 spacing: Math.max(2, root.theme.px(3, root.screenH))
                 height: Math.round(root.pillH * 0.44)
                 anchors.verticalCenter: parent.verticalCenter

@@ -60,6 +60,13 @@ fi
 
 if [[ "$PREVIEW" -eq 0 ]]; then
   printf '%s launching lock backend=%s theme=%s\n' "$(date -Is)" "$BACKEND" "$THEME_CUR" >> "$CACHE_DIR/lock.log"
+  if [[ "$(lock_cfg_get mute_mic_on_lock false)" == "true" ]]; then
+    if command -v wpctl >/dev/null 2>&1; then
+      wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1 >/dev/null 2>&1 || true
+    elif command -v pactl >/dev/null 2>&1; then
+      pactl set-source-mute @DEFAULT_SOURCE@ 1 >/dev/null 2>&1 || true
+    fi
+  fi
 fi
 
 if [[ "$PREVIEW" -eq 1 ]]; then

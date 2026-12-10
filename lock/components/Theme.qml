@@ -130,10 +130,17 @@ QtObject {
     readonly property bool showWeather: (cfgMap["show_weather"] || "true") === "true"
     readonly property bool showNotifications: (cfgMap["show_notifications"] || "true") === "true"
     readonly property bool notifPrivacy: (cfgMap["notif_privacy"] || "false") === "true"
+    readonly property bool strictPrivacy: (cfgMap["strict_privacy"] || "false") === "true"
+    readonly property bool muteMicOnLock: (cfgMap["mute_mic_on_lock"] || "false") === "true"
     readonly property bool fingerprintCfg: (cfgMap["fingerprint"] || "true") === "true"
     readonly property string clockStyle: {
         const s = (cfgMap["clock_style"] || "minimal").toLowerCase();
-        return (s === "split" || s === "compact") ? s : "minimal";
+        return (s === "split" || s === "compact" || s === "ring") ? s : "minimal";
+    }
+    readonly property int cardRadiusPx: {
+        const raw = colMap["waybar_card_radius"] || "";
+        const m = raw.match(/(\d+)/);
+        return m ? parseInt(m[1], 10) : (isBlue ? 12 : 18);
     }
     readonly property string blurLevel: {
         const b = (cfgMap["blur_level"] || "balanced").toLowerCase();

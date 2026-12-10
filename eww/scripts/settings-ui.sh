@@ -132,6 +132,8 @@ print(json.dumps({
     "lock_blur_level": lock_cfg.get("blur_level", "balanced"),
     "lock_avatar_set": (Path.home() / ".face").is_file(),
     "lock_privacy": lock_cfg.get("notif_privacy", "false") == "true",
+    "lock_strict_privacy": lock_cfg.get("strict_privacy", "false") == "true",
+    "lock_mute_mic": lock_cfg.get("mute_mic_on_lock", "false") == "true",
     "lock_fprint": lock_cfg.get("fingerprint", "true") == "true",
     "lock_media": lock_cfg.get("show_media", "true") == "true",
     "lock_weather": lock_cfg.get("show_weather", "true") == "true",
@@ -168,6 +170,8 @@ PY
     cfg_lock_blur_level="$(jq -r '.lock_blur_level' <<<"$data")" \
     cfg_lock_avatar_set="$(jq -r '.lock_avatar_set' <<<"$data")" \
     cfg_lock_privacy="$(jq -r '.lock_privacy' <<<"$data")" \
+    cfg_lock_strict_privacy="$(jq -r '.lock_strict_privacy' <<<"$data")" \
+    cfg_lock_mute_mic="$(jq -r '.lock_mute_mic' <<<"$data")" \
     cfg_lock_fprint="$(jq -r '.lock_fprint' <<<"$data")" \
     cfg_lock_media="$(jq -r '.lock_media' <<<"$data")" \
     cfg_lock_weather="$(jq -r '.lock_weather' <<<"$data")" \

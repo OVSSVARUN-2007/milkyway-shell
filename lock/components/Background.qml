@@ -5,6 +5,7 @@ Item {
     id: root
     required property var theme
     required property string backgroundPath
+    property bool activeState: false
 
     anchors.fill: parent
 
@@ -29,13 +30,14 @@ Item {
         visible: status === Image.Ready
     }
 
-    // Subtle radial depth vignette
+    // Subtle radial depth vignette (deepens gently when typing or opening lock panels)
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
             GradientStop { position: 0.0; color: root.theme.transparent }
             GradientStop { position: 1.0; color: root.theme.vignette }
         }
-        opacity: 0.55
+        opacity: root.activeState ? 0.70 : 0.48
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     }
 }

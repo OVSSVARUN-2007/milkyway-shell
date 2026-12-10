@@ -15,6 +15,7 @@ Item {
 
     property int volPct: 50
     property bool muted: false
+    property bool micMuted: false
     property int brightPct: 50
     property bool btPowered: false
     property string btDevice: ""
@@ -22,10 +23,10 @@ Item {
     property string powerProfile: "balanced"
     property bool caffeine: false
 
-    readonly property real panelW: Math.max(290, Math.round(root.screenW * 0.22))
+    readonly property real panelW: Math.max(296, Math.round(root.screenW * 0.23))
     readonly property real edgeMargin: Math.round(root.screenH * 0.03)
     readonly property real btnSize: Math.max(34, Math.round(root.screenH * 0.040))
-    readonly property real cornerR: root.theme.isBlue ? Math.max(10, root.theme.px(12, root.screenH)) : Math.max(14, root.theme.px(18, root.screenH))
+    readonly property real cornerR: root.theme.isWaybar ? Math.max(8, root.theme.px(root.theme.cardRadiusPx, root.screenH)) : (root.theme.isBlue ? Math.max(10, root.theme.px(12, root.screenH)) : Math.max(14, root.theme.px(18, root.screenH)))
     readonly property real fontPx: Math.max(12, Math.round(root.screenH * 0.0135))
     readonly property real smallPx: Math.max(10, Math.round(root.screenH * 0.0115))
 
@@ -64,6 +65,7 @@ Item {
                     const obj = JSON.parse(this.text.trim());
                     if (obj.vol !== undefined) root.volPct = obj.vol;
                     if (obj.muted !== undefined) root.muted = !!obj.muted;
+                    if (obj.micMuted !== undefined) root.micMuted = !!obj.micMuted;
                     if (obj.brightness !== undefined) root.brightPct = obj.brightness;
                     if (obj.btPowered !== undefined) root.btPowered = !!obj.btPowered;
                     root.btDevice = obj.btDevice || "";
@@ -511,6 +513,55 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.runCtl(["--caffeine-toggle"])
                     }
+                }
+            }
+
+            // Call Microphone Mute Quick Toggle
+            Rectangle {
+                width: parent.width
+                height: Math.max(38, Math.round(root.screenH * 0.040))
+                radius: Math.max(10, root.cornerR * 0.65)
+                color: root.micMuted ? root.theme.surfaceHover : root.theme.surfaceLight
+                border.width: 1
+                border.color: root.micMuted ? root.theme.error : root.theme.border
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Row {
+                    anchors.fill: parent
+                    anchors.margins: root.theme.grid(1, root.screenH)
+                    spacing: root.theme.grid(0.9, root.screenH)
+
+                    Text {
+                        text: root.micMuted ? "󰍭" : "󰍬"
+                        color: root.micMuted ? root.theme.error : root.theme.accentBright
+                        font.family: root.theme.fontMono
+                        font.pixelSize: Math.max(14, Math.round(root.screenH * 0.016))
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: root.micMuted ? "Microphone Muted" : "Microphone Live"
+                        color: root.theme.text
+                        font.family: root.theme.fontSans
+                        font.pixelSize: root.smallPx
+                        font.weight: Font.DemiBold
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: root.micMuted ? "Tap to Unmute" : "Tap to Mute"
+                        color: root.theme.textMuted
+                        font.family: root.theme.fontSans
+                        font.pixelSize: Math.max(9, root.smallPx - 1)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.runCtl(["--mic-toggle"])
                 }
             }
         }

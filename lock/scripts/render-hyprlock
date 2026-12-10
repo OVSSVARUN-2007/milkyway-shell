@@ -125,7 +125,12 @@ if [[ "$THEME" == "blue" ]]; then
   INPUT_OUTER="\$pill_border"
   MEDIA_W=456
 else
-  INPUT_ROUND="-1"
+  _rad="$(col_get "waybar_card_radius" "")"
+  if [[ "$THEME" == "waybar" && "$_rad" =~ ^([0-9]+)px$ ]]; then
+    INPUT_ROUND="${BASH_REMATCH[1]}"
+  else
+    INPUT_ROUND="-1"
+  fi
   INPUT_SHADOW=2
   INPUT_OUTER="\$input_ring \$accent_bright 45deg"
   MEDIA_W=416

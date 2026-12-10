@@ -292,9 +292,9 @@ Item {
             }
         }
 
-        // Privacy-safe next-event countdown pill (never reveals title)
+        // Privacy-safe next-event countdown pill (hidden in strict privacy mode)
         Item {
-            visible: root.nextEventActive && root.nextEventText !== ""
+            visible: root.nextEventActive && root.nextEventText !== "" && !root.theme.strictPrivacy
             width: nextEvRow.implicitWidth + root.pillPadX * 2
             height: root.pillH
 

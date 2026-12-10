@@ -5,7 +5,7 @@ backend = quickshell
 # Active theme: waybar (synced) | purple | blue
 theme = waybar
 
-# Clock layout: minimal | split | compact
+# Clock layout: minimal | split | compact | ring
 clock_style = minimal
 
 # Wallpaper blur intensity: soft | balanced | deep
@@ -20,9 +20,11 @@ lock_timeout = 300
 dpms_timeout = 330
 suspend_timeout = 900
 
-# Optional integrations
+# Optional integrations & privacy
 fingerprint = false
 show_media = true
 show_weather = true
 show_notifications = true
 notif_privacy = true
+strict_privacy = false
+mute_mic_on_lock = false

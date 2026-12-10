@@ -25,7 +25,7 @@ FocusScope {
     readonly property real panelW: Math.max(300, Math.round(root.screenW * 0.24))
     readonly property real edgeMargin: Math.round(root.screenH * 0.03)
     readonly property real pillH: Math.max(32, Math.round(root.screenH * 0.038))
-    readonly property real cornerR: root.theme.isBlue ? Math.max(10, root.theme.px(12, root.screenH)) : Math.max(14, root.theme.px(18, root.screenH))
+    readonly property real cornerR: root.theme.isWaybar ? Math.max(8, root.theme.px(root.theme.cardRadiusPx, root.screenH)) : (root.theme.isBlue ? Math.max(10, root.theme.px(12, root.screenH)) : Math.max(14, root.theme.px(18, root.screenH)))
     readonly property real fontPx: Math.max(12, Math.round(root.screenH * 0.0135))
     readonly property real smallPx: Math.max(10, Math.round(root.screenH * 0.0115))
     readonly property real listH: Math.min(Math.round(root.screenH * 0.30), Math.max(88, root.networks.length * Math.round(root.screenH * 0.044)))

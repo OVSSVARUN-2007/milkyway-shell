@@ -131,13 +131,15 @@
         (button :timeout "5s" :class "pill-btn ${cfg_lock_theme == 'blue' ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set theme blue" "Blue"))
       (label :class "section-label" :halign "start" :text "Clock Style")
-      (box :orientation "h" :space-evenly true :spacing 6
+      (box :orientation "h" :space-evenly true :spacing 5
         (button :timeout "5s" :class "pill-btn ${cfg_lock_clock_style == 'minimal' ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set clock_style minimal" "Minimal")
         (button :timeout "5s" :class "pill-btn ${cfg_lock_clock_style == 'split' ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set clock_style split" "Split")
         (button :timeout "5s" :class "pill-btn ${cfg_lock_clock_style == 'compact' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set clock_style compact" "Compact"))
+          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set clock_style compact" "Compact")
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_clock_style == 'ring' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set clock_style ring" "Ring"))
       (label :class "section-label" :halign "start" :text "Wallpaper Blur & User Avatar")
       (box :orientation "h" :space-evenly true :spacing 6
         (button :timeout "5s" :class "pill-btn ${cfg_lock_blur_level == 'soft' ? 'primary' : ''}"
@@ -159,7 +161,16 @@
       (box :orientation "h" :space-evenly true :spacing 6
         (button :timeout "5s" :class "pill-btn ${cfg_lock_privacy ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle notif_privacy"
-          {cfg_lock_privacy ? "󰌾 Privacy: On" : "󰌿 Privacy: Off"})
+          {cfg_lock_privacy ? "󰌾 Hide Bodies" : "󰌿 Show Bodies"})
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_strict_privacy ? 'primary' : ''}"
+          :tooltip "Hide exact notification count and next-event chip while locked"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle strict_privacy"
+          {cfg_lock_strict_privacy ? "Strict Priv: On" : "Strict Priv: Off"}))
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_mute_mic ? 'primary' : ''}"
+          :tooltip "Automatically mute microphone when locking the screen"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle mute_mic_on_lock"
+          {cfg_lock_mute_mic ? "󰍭 Mic Mute: On" : "󰍬 Mic Mute: Off"})
         (button :timeout "5s" :class "pill-btn ${cfg_lock_fprint ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle fingerprint"
           {cfg_lock_fprint ? "Fingerprint: On" : "Fingerprint: Off"}))

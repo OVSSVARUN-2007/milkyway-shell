@@ -6,15 +6,17 @@ set -euo pipefail
 LOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 get_status() {
-  local vol=0 muted="false" bright=50 bt_on="false" bt_dev="" dnd="false" pprof="balanced" caff="false"
+  local vol=0 muted="false" mic_muted="false" bright=50 bt_on="false" bt_dev="" dnd="false" pprof="balanced" caff="false"
 
   if command -v wpctl >/dev/null 2>&1; then
-    local vline
+    local vline mline
     vline="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || true)"
     if [[ "$vline" =~ ([0-9]+\.[0-9]+) ]]; then
       vol="$(awk -v v="${BASH_REMATCH[1]}" 'BEGIN { printf "%d", int(v * 100 + 0.5) }')"
     fi
     [[ "$vline" == *"[MUTED]"* ]] && muted="true"
+    mline="$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null || true)"
+    [[ "$mline" == *"[MUTED]"* ]] && mic_muted="true"
   fi
 
   if command -v brightnessctl >/dev/null 2>&1; then
@@ -50,13 +52,14 @@ get_status() {
   jq -cn \
     --argjson vol "$vol" \
     --argjson muted "$muted" \
+    --argjson micMuted "$mic_muted" \
     --argjson brightness "$bright" \
     --argjson btPowered "$bt_on" \
     --arg btDevice "$bt_dev" \
     --argjson dnd "$dnd" \
     --arg powerProfile "$pprof" \
     --argjson caffeine "$caff" \
-    '{vol:$vol,muted:$muted,brightness:$brightness,btPowered:$btPowered,btDevice:$btDevice,dnd:$dnd,powerProfile:$powerProfile,caffeine:$caffeine}'
+    '{vol:$vol,muted:$muted,micMuted:$micMuted,brightness:$brightness,btPowered:$btPowered,btDevice:$btDevice,dnd:$dnd,powerProfile:$powerProfile,caffeine:$caffeine}'
 }
 
 cmd="${1:---status}"
@@ -73,6 +76,10 @@ case "$cmd" in
     ;;
   --mute-toggle)
     command -v wpctl >/dev/null 2>&1 && wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 || true
+    get_status
+    ;;
+  --mic-toggle)
+    command -v wpctl >/dev/null 2>&1 && wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle >/dev/null 2>&1 || true
     get_status
     ;;
   --brightness)

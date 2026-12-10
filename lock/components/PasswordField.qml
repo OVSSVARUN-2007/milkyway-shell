@@ -11,15 +11,19 @@ FocusScope {
     required property bool checking
     required property bool capsLockOn
     required property bool fingerprintEnrolled
+    property string fprintStatus: ""
     required property int failedAttempts
     required property string errorText
     property string previewText: ""
     property bool previewMode: false
     property int cooldownSeconds: 0
+    property bool revealPassword: false
+    readonly property bool hasInput: hiddenInput.text.length > 0
 
     signal submitted(string password)
     signal previewEscape()
     signal dpmsSleepRequested()
+    signal capsCheckRequested()
 
     readonly property real boxW: Math.max(260, Math.round(root.screenW * 0.26))
     readonly property real boxH: Math.max(40, Math.round(root.screenH * 0.05))
@@ -37,6 +41,25 @@ FocusScope {
 
     function clearAndFocus() {
         hiddenInput.text = "";
+        root.revealPassword = false;
+        revealResetTimer.stop();
+        focusInput();
+    }
+
+    Timer {
+        id: revealResetTimer
+        interval: 4000
+        onTriggered: root.revealPassword = false
+    }
+
+    function toggleReveal() {
+        if (!root.hasInput) return;
+        root.revealPassword = !root.revealPassword;
+        if (root.revealPassword) {
+            revealResetTimer.restart();
+        } else {
+            revealResetTimer.stop();
+        }
         focusInput();
     }
 
@@ -193,7 +216,7 @@ FocusScope {
                 id: hiddenInput
                 anchors.fill: parent
                 anchors.leftMargin: Math.round(root.boxH * 0.9)
-                anchors.rightMargin: Math.round(root.boxH * 0.5)
+                anchors.rightMargin: Math.round(root.boxH * 1.1)
                 focus: true
                 enabled: root.isPrimary && !root.checking && root.cooldownSeconds <= 0
                 echoMode: TextInput.Password
@@ -208,15 +231,20 @@ FocusScope {
                         autoClearTimer.restart();
                     } else {
                         autoClearTimer.stop();
+                        root.revealPassword = false;
+                        revealResetTimer.stop();
                     }
                 }
                 onAccepted: {
                     if (text.length > 0 && !root.checking && root.cooldownSeconds <= 0) {
                         autoClearTimer.stop();
+                        root.revealPassword = false;
+                        revealResetTimer.stop();
                         root.submitted(text);
                     }
                 }
                 Keys.onPressed: event => {
+                    root.capsCheckRequested();
                     if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_U || event.key === Qt.Key_W || event.key === Qt.Key_Backspace)) {
                         text = "";
                         event.accepted = true;
@@ -274,10 +302,10 @@ FocusScope {
                 anchors.centerIn: parent
             }
 
-            // Animated dot-per-character display
+            // Animated dot-per-character display (hidden while temporarily revealed)
             Row {
                 id: dotsRow
-                visible: hiddenInput.text.length > 0 && !root.checking
+                visible: hiddenInput.text.length > 0 && !root.checking && !root.revealPassword
                 anchors.centerIn: parent
                 spacing: Math.max(6, Math.round(root.boxH * 0.16))
 
@@ -301,6 +329,45 @@ FocusScope {
                             easing.type: Easing.OutBack
                         }
                     }
+                }
+            }
+
+            // Optional 4s temporary plaintext peek
+            Text {
+                visible: hiddenInput.text.length > 0 && !root.checking && root.revealPassword
+                text: hiddenInput.text
+                color: root.theme.text
+                font.family: root.theme.fontMono
+                font.pixelSize: Math.max(12, Math.round(root.boxH * 0.30))
+                elide: Text.ElideLeft
+                width: Math.max(80, parent.width - Math.round(root.boxH * 2.1))
+                horizontalAlignment: Text.AlignHCenter
+                anchors.centerIn: parent
+            }
+
+            // Right-side Show/Hide Eye button
+            Item {
+                visible: hiddenInput.text.length > 0 && !root.checking
+                width: Math.round(root.boxH * 0.72)
+                height: width
+                anchors.right: parent.right
+                anchors.rightMargin: Math.round(root.boxH * 0.22)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Text {
+                    anchors.centerIn: parent
+                    text: root.revealPassword ? "󰈉" : "󰈈"
+                    color: eyeMa.containsMouse || root.revealPassword ? root.theme.accentBright : root.theme.textDim
+                    font.family: root.theme.fontMono
+                    font.pixelSize: Math.max(13, Math.round(root.boxH * 0.34))
+                }
+
+                MouseArea {
+                    id: eyeMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggleReveal()
                 }
             }
         }
@@ -361,8 +428,8 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
-                text: "Touch the sensor or enter password"
-                color: root.theme.text
+                text: root.fprintStatus !== "" ? root.fprintStatus : "Touch the sensor or enter password"
+                color: root.fprintStatus.indexOf("mismatch") >= 0 ? root.theme.warning : root.theme.text
                 font.family: root.theme.fontSans
                 font.pixelSize: Math.max(12, Math.round(root.screenH * 0.014))
                 anchors.verticalCenter: parent.verticalCenter

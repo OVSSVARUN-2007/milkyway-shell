@@ -12,6 +12,7 @@ FocusScope {
     required property bool checking
     required property bool capsLockOn
     required property bool fingerprintEnrolled
+    property string fprintStatus: ""
     required property int failedAttempts
     required property string errorText
     required property string avatarPath
@@ -24,6 +25,8 @@ FocusScope {
 
     signal passwordSubmitted(string password)
     signal previewEscape()
+    signal capsCheckRequested()
+    signal monitorActivated()
 
     anchors.fill: parent
     focus: root.isPrimary
@@ -54,7 +57,51 @@ FocusScope {
         }
     }
 
+    function handleHardwareMediaKey(event) {
+        if (event.key === Qt.Key_CapsLock) {
+            root.capsCheckRequested();
+            return false;
+        }
+        if (event.key === Qt.Key_VolumeUp) {
+            Quickshell.execDetached(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", "5%+"]);
+            if (root.activePopup === "controls") quickPanel.runCtl(["--status"]);
+            return true;
+        }
+        if (event.key === Qt.Key_VolumeDown) {
+            Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"]);
+            if (root.activePopup === "controls") quickPanel.runCtl(["--status"]);
+            return true;
+        }
+        if (event.key === Qt.Key_VolumeMute) {
+            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
+            if (root.activePopup === "controls") quickPanel.runCtl(["--status"]);
+            return true;
+        }
+        if (event.key === Qt.Key_MicMute) {
+            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
+            if (root.activePopup === "controls") quickPanel.runCtl(["--status"]);
+            return true;
+        }
+        if (event.key === Qt.Key_MediaTogglePlayPause || event.key === Qt.Key_MediaPlay || event.key === Qt.Key_MediaPause) {
+            Quickshell.execDetached([root.theme.lockDir + "/scripts/media", "--toggle"]);
+            return true;
+        }
+        if (event.key === Qt.Key_MediaNext) {
+            Quickshell.execDetached([root.theme.lockDir + "/scripts/media", "--next"]);
+            return true;
+        }
+        if (event.key === Qt.Key_MediaPrevious) {
+            Quickshell.execDetached([root.theme.lockDir + "/scripts/media", "--prev"]);
+            return true;
+        }
+        return false;
+    }
+
     Keys.onPressed: event => {
+        if (handleHardwareMediaKey(event)) {
+            event.accepted = true;
+            return;
+        }
         if (root.isPrimary && !wifiPanel.passphraseOpen && !event.accepted) {
             pwdField.handleFallbackKey(event);
         }
@@ -74,21 +121,10 @@ FocusScope {
     Background {
         theme: root.theme
         backgroundPath: root.previewBgOverride !== "" ? root.previewBgOverride : root.theme.bgPath
+        activeState: root.isPrimary && (root.activePopup !== "" || pwdField.hasInput || root.checking || root.failedAttempts > 0)
     }
 
-    // Clicking empty background closes open popups and restores input focus seamlessly
-    MouseArea {
-        anchors.fill: parent
-        enabled: root.isPrimary
-        onClicked: {
-            if (root.activePopup !== "") {
-                root.activePopup = "";
-            }
-            root.focusPassword();
-        }
-    }
-
-    // Secondary or hot-plugged monitors show blurred background + minimal ambient clock
+    // Secondary or hot-plugged monitors show blurred background + minimal ambient clock (click switches unlock focus)
     Item {
         visible: !root.isPrimary
         anchors.fill: parent
@@ -99,6 +135,12 @@ FocusScope {
             screenH: root.height * root.logicalScaleOverride
             ambientMode: true
             anchors.centerIn: parent
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.monitorActivated()
         }
     }
 
@@ -152,6 +194,17 @@ FocusScope {
         readonly property real effW: root.width * root.logicalScaleOverride
         readonly property real effH: root.height * root.logicalScaleOverride
 
+        // Clicking empty foreground closes open popups cleanly and keeps password field focused
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                if (root.activePopup !== "") {
+                    root.activePopup = "";
+                }
+                root.focusPassword();
+            }
+        }
+
         // Top & Bottom-left Status Pills
         StatusPills {
             id: statusPills
@@ -202,6 +255,7 @@ FocusScope {
             checking: root.checking
             capsLockOn: root.capsLockOn
             fingerprintEnrolled: root.fingerprintEnrolled
+            fprintStatus: root.fprintStatus
             failedAttempts: root.failedAttempts
             errorText: root.errorText
             previewText: root.previewInputText
@@ -212,6 +266,7 @@ FocusScope {
                 Math.round(root.height * 0.66 - boxH / 2)
             )
             onSubmitted: pwd => root.passwordSubmitted(pwd)
+            onCapsCheckRequested: root.capsCheckRequested()
             onDpmsSleepRequested: {
                 if (root.activePopup !== "") {
                     root.activePopup = "";

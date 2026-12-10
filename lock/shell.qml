@@ -22,21 +22,28 @@ ShellRoot {
     property bool unlocking: false
     property bool capsLockOn: false
     property bool fingerprintEnrolled: false
+    property int fprintAttempts: 0
+    property string fprintStatus: ""
     property int failedAttempts: previewWrongState ? 1 : 0
     property string errorText: previewWrongState ? "Incorrect password (1)" : ""
     property string layoutCode: "EN"
     property string primaryMonitorName: ""
+    property string activeMonitorName: ""
     property string pendingPassword: ""
 
     Theme { id: appTheme }
 
-    // Detect Caps Lock changes and focused monitor + keyboard layout
+    function refreshCaps() {
+        if (!capsProc.running) capsProc.running = true;
+    }
+
+    // Light safety refresh for Caps Lock (instant refresh also fires on keypress)
     Timer {
-        interval: 250
+        interval: 1500
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: capsProc.running = true
+        onTriggered: root.refreshCaps()
     }
 
     Process {
@@ -58,7 +65,12 @@ ShellRoot {
                 try {
                     const obj = JSON.parse(this.text.trim());
                     if (obj.layout) root.layoutCode = obj.layout;
-                    if (obj.primaryMonitor) root.primaryMonitorName = obj.primaryMonitor;
+                    if (obj.primaryMonitor) {
+                        root.primaryMonitorName = obj.primaryMonitor;
+                        if (root.activeMonitorName === "") {
+                            root.activeMonitorName = obj.primaryMonitor;
+                        }
+                    }
                 } catch (e) {}
             }
         }
@@ -73,6 +85,7 @@ ShellRoot {
             onStreamFinished: {
                 root.fingerprintEnrolled = (this.text.trim() === "true");
                 if (root.fingerprintEnrolled && !root.previewMode && !fprintPam.active) {
+                    root.fprintStatus = "Touch sensor or enter password";
                     fprintPam.start();
                 }
             }
@@ -145,7 +158,33 @@ ShellRoot {
 
         onCompleted: result => {
             if (result === PamResult.Success) {
+                root.fprintStatus = "Fingerprint matched";
                 root.beginUnlock();
+            } else {
+                root.fprintAttempts += 1;
+                if (root.fprintAttempts < 3 && !root.unlocking && !root.previewMode) {
+                    root.fprintStatus = "Sensor mismatch (" + root.fprintAttempts + "/3) — try again";
+                    fprintRetryTimer.restart();
+                } else {
+                    root.fprintStatus = "Fingerprint locked — use password";
+                }
+            }
+        }
+
+        onError: err => {
+            if (!root.unlocking) {
+                root.fprintStatus = "Fingerprint unavailable — use password";
+            }
+        }
+    }
+
+    Timer {
+        id: fprintRetryTimer
+        interval: 850
+        onTriggered: {
+            if (root.fingerprintEnrolled && !root.unlocking && !root.previewMode && !fprintPam.active) {
+                root.fprintStatus = "Touch sensor or enter password";
+                fprintPam.start();
             }
         }
     }
@@ -229,10 +268,18 @@ ShellRoot {
         if (!screen) {
             return Quickshell.screens.length <= 1;
         }
-        if (root.primaryMonitorName !== "") {
-            return screen.name === root.primaryMonitorName;
+        const target = root.activeMonitorName !== "" ? root.activeMonitorName : root.primaryMonitorName;
+        if (target !== "") {
+            return screen.name === target;
         }
         return Quickshell.screens.length > 0 && screen === Quickshell.screens[0];
+    }
+
+    function activateMonitor(screen) {
+        if (screen && screen.name && screen.name !== root.activeMonitorName) {
+            root.activeMonitorName = screen.name;
+            resetFocusTimer.restart();
+        }
     }
 
     property var surfaceRefs: []
@@ -274,6 +321,7 @@ ShellRoot {
                 checking: root.checking
                 capsLockOn: root.capsLockOn
                 fingerprintEnrolled: root.fingerprintEnrolled
+                fprintStatus: root.fprintStatus
                 failedAttempts: root.failedAttempts
                 errorText: root.errorText
                 avatarPath: root.facePath
@@ -282,6 +330,8 @@ ShellRoot {
                 previewBgOverride: ""
                 previewInputText: ""
                 onPasswordSubmitted: pwd => root.authenticate(pwd)
+                onCapsCheckRequested: root.refreshCaps()
+                onMonitorActivated: root.activateMonitor(lockSurface.screen)
             }
         }
     }
@@ -317,6 +367,7 @@ ShellRoot {
                 checking: root.checking
                 capsLockOn: root.capsLockOn
                 fingerprintEnrolled: root.fingerprintEnrolled
+                fprintStatus: root.fprintStatus
                 failedAttempts: root.failedAttempts
                 errorText: root.errorText
                 avatarPath: root.facePath
@@ -326,6 +377,7 @@ ShellRoot {
                 previewInputText: root.previewInputText
                 logicalScaleOverride: root.previewScaleOverride
                 onPasswordSubmitted: pwd => root.authenticate(pwd)
+                onCapsCheckRequested: root.refreshCaps()
                 onPreviewEscape: Qt.quit()
             }
         }
