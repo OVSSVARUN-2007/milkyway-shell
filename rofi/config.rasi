@@ -3,7 +3,8 @@
    ===================================== */
 
 configuration {
-    modes: "Search:~/.config/rofi/scripts/rofi-search.py,drun,window,Clipboard:~/.config/rofi/scripts/rofi-clip.sh,Emoji:~/.config/rofi/scripts/rofi-emoji.sh,Files:~/.config/rofi/scripts/rofi-files.sh";
+    modes: "Search:~/.config/rofi/scripts/rofi-search.py,AI:~/.config/rofi/scripts/rofi-ai.sh,drun,window,Clipboard:~/.config/rofi/scripts/rofi-clip.sh,Emoji:~/.config/rofi/scripts/rofi-emoji.sh,Files:~/.config/rofi/scripts/rofi-files.sh";
+    sidebar-mode: true;
 
     show-icons: true;
     icon-theme: "Papirus-Dark";

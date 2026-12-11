@@ -14,7 +14,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --with-deps) WITH_DEPS=1; shift ;;
     --version)
-      cat "$REPO_DIR/VERSION" 2>/dev/null || echo "6.0.0"
+      cat "$REPO_DIR/VERSION" 2>/dev/null || echo "6.0.1"
       exit 0
       ;;
     --export)

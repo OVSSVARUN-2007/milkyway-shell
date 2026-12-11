@@ -15,13 +15,14 @@ ShellRoot {
     property string activeTab: "all"
     property int currentIndex: 0
     property int reqSeq: 0
-    property string hintText: "Type =math, :emoji, >cmd, or natural language"
+    property string hintText: "Type =math, ? question, :emoji, >cmd, or natural language"
     property var heroItem: null
     property var results: []
     property string wifiPromptSsid: ""
 
     readonly property var tabs: [
         { id: "all",     label: "All",     icon: "󰍉" },
+        { id: "ai",      label: "AI",      icon: "󰚩" },
         { id: "apps",    label: "Apps",    icon: "󰀻" },
         { id: "files",   label: "Files",   icon: "󰈞" },
         { id: "clip",    label: "Clip",    icon: "󰅍" },

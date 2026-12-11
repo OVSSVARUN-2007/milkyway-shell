@@ -1067,7 +1067,8 @@ def query_ai(question: str) -> tuple[str, str]:
     ollama_url = str(cfg.get("ollama_url", "http://127.0.0.1:11434")).rstrip("/")
 
     gemini_key = api_key if provider == "gemini" else os.environ.get("GEMINI_API_KEY", "") or (api_key if api_key.startswith("AIza") else "")
-    openai_key = api_key if provider == "openai" else os.environ.get("OPENAI_API_KEY", "") or (api_key if api_key.startswith("sk-") else "")
+    anthropic_key = api_key if provider == "anthropic" else os.environ.get("ANTHROPIC_API_KEY", "") or (api_key if api_key.startswith("sk-ant-") else "")
+    openai_key = api_key if provider == "openai" else os.environ.get("OPENAI_API_KEY", "") or (api_key if (api_key.startswith("sk-") and not api_key.startswith("sk-ant-")) else "")
     sys_prompt = "Answer concisely in 2-5 crisp plain sentences suitable for a desktop launcher preview."
 
     if provider in ("auto", "gemini") and gemini_key:
@@ -1092,9 +1093,26 @@ def query_ai(question: str) -> tuple[str, str]:
         except Exception as exc:
             return ("OpenAI Error", str(exc))
 
+    if provider in ("auto", "anthropic") and anthropic_key:
+        m = model or "claude-3-5-haiku-latest"
+        payload = json.dumps({"model": m, "max_tokens": 320, "system": sys_prompt, "messages": [{"role": "user", "content": question}]}).encode("utf-8")
+        try:
+            req = urllib.request.Request(
+                "https://api.anthropic.com/v1/messages",
+                data=payload,
+                headers={"Content-Type": "application/json", "x-api-key": anthropic_key, "anthropic-version": "2023-06-01"},
+            )
+            with urllib.request.urlopen(req, timeout=15) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            txt = "".join(p.get("text", "") for p in d.get("content", []) if isinstance(p, dict)).strip()
+            if txt:
+                return (f"Claude ({m})", txt)
+        except Exception as exc:
+            return ("Claude Error", str(exc))
+
     if provider in ("auto", "ollama"):
         try:
-            with urllib.request.urlopen(f"{ollama_url}/api/tags", timeout=1.2) as r:
+            with urllib.request.urlopen(f"{ollama_url}/api/tags", timeout=1.0) as r:
                 tags = json.loads(r.read().decode("utf-8")).get("models", [])
             models = [t.get("name", "") for t in tags if t.get("name")]
             if models:
@@ -1110,21 +1128,47 @@ def query_ai(question: str) -> tuple[str, str]:
     return ("", "")
 
 
+def ai_tab_items(question: str) -> list[dict]:
+    q = question.strip()
+    if not q:
+        return [
+            make_item("ai:prompt", "Ask AI Anything", "Type any question above and press Enter", "AI", "none", glyph="󰚩"),
+            make_item("ai:cgpt", "Open ChatGPT", "https://chatgpt.com/", "Web AI", "open_url", "https://chatgpt.com/", glyph="󰚩"),
+            make_item("ai:perp", "Open Perplexity AI", "https://www.perplexity.ai/", "Web AI", "open_url", "https://www.perplexity.ai/", glyph="󰍉"),
+            make_item("ai:claude", "Open Claude AI", "https://claude.ai/", "Web AI", "open_url", "https://claude.ai/", glyph="󰭹"),
+            make_item("ai:gem", "Open Google Gemini", "https://gemini.google.com/", "Web AI", "open_url", "https://gemini.google.com/", glyph="󰊭"),
+        ]
+    enc = urllib.parse.quote(q)
+    items = [
+        make_item("ai:ask", f"Ask AI (Inline): {q}", "Query Gemini / OpenAI / Claude / local Ollama", "AI", "ai_ask", q, glyph="󰚩", matchType="instant"),
+        make_item("ai:perp", f"Search Perplexity: {q[:55]}", "Open Perplexity AI answer in browser", "Web AI", "open_url", f"https://www.perplexity.ai/search?q={enc}", glyph="󰍉"),
+        make_item("ai:cgpt", f"Ask ChatGPT: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://chatgpt.com/?q={enc}", glyph="󰚩"),
+        make_item("ai:claude", f"Ask Claude: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://claude.ai/new?q={enc}", glyph="󰭹"),
+        make_item("ai:gem", f"Ask Google Gemini: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://gemini.google.com/app?q={enc}", glyph="󰊭"),
+        make_item("ai:gai", f"Google AI Mode: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://www.google.com/search?udm=50&q={enc}", glyph="󰇥"),
+    ]
+    if shutil.which("ollama"):
+        items.append(make_item("ai:oll", "Run with local Ollama in terminal", "Open interactive Ollama prompt", "Local AI", "run_term", f"ollama run llama3.2 {shlex.quote(q)}", glyph=""))
+    return items
+
+
 def ai_items(question: str) -> list[dict]:
     q = question.strip()
-    items = []
     if not q:
-        return [make_item("ai:hint", "Ask AI", "Type ai <question> and press Enter to query Ollama/API or web AI", "AI", "none", glyph="󰚩")]
+        return ai_tab_items("")
     src, ans = query_ai(q)
+    items = []
     if ans:
         copy_text(ans)
         items.append(make_item("ai:ans", f"{src} Answer (copied)", ans[:90] + ("..." if len(ans) > 90 else ""), "AI", "copy", ans, glyph="󰚩", preview=f"{src}\nQuery: {q}\n\n{ans}"))
     enc = urllib.parse.quote(q)
+    items.append(make_item("ai:perp", f"Search Perplexity: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://www.perplexity.ai/search?q={enc}", glyph="󰍉"))
     items.append(make_item("ai:cgpt", f"Ask ChatGPT: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://chatgpt.com/?q={enc}", glyph="󰚩"))
-    items.append(make_item("ai:perp", f"Ask Perplexity: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://www.perplexity.ai/search?q={enc}", glyph="󰍉"))
     items.append(make_item("ai:claude", f"Ask Claude: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://claude.ai/new?q={enc}", glyph="󰭹"))
+    items.append(make_item("ai:gem", f"Ask Google Gemini: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://gemini.google.com/app?q={enc}", glyph="󰊭"))
+    items.append(make_item("ai:gai", f"Google AI Mode: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://www.google.com/search?udm=50&q={enc}", glyph="󰇥"))
     if shutil.which("ollama"):
-        items.append(make_item("ai:oll", "Run with local Ollama in terminal", f"ollama run qwen3:latest", "Local AI", "run_term", f"ollama run qwen3:latest {shlex.quote(q)}", glyph=""))
+        items.append(make_item("ai:oll", "Run with local Ollama in terminal", "ollama run llama3.2", "Local AI", "run_term", f"ollama run llama3.2 {shlex.quote(q)}", glyph=""))
     return items
 
 
@@ -1133,6 +1177,7 @@ def ai_items(question: str) -> list[dict]:
 # -----------------------------
 
 BUILTIN_TOOLS = [
+    ("tool:ai", "AI Search", "Ask Gemini, OpenAI, Claude, Ollama or search Web AI", "ai ask chatgpt claude gemini perplexity ollama explain summarize", "switch_tab", "ai", "󰚩"),
     ("tool:sys", "System Monitor", "Live CPU load, temperature, RAM, disk, battery & top processes", "sys monitor cpu ram disk storage free space disk usage battery temperature usage slow health lag", "open_view", "sys:", "󰍛"),
     ("tool:wifi", "Wi-Fi Manager", "Scan networks, toggle Wi-Fi radio, connect & manage SSIDs", "wifi wireless internet network hotspot ssid connect", "open_view", "wifi:", "󰤨"),
     ("tool:bt", "Bluetooth Manager", "Toggle Bluetooth power & connect paired headphones or devices", "bluetooth bt pair wireless headphones earbuds audio device", "open_view", "bt:", "󰂯"),
@@ -1160,6 +1205,10 @@ def query_search(tab: str, text: str) -> dict:
     hero = None
 
     # Tab-specific views
+    if tab == "ai":
+        items = ai_tab_items(q)
+        return {"tab": tab, "hero": None, "items": items, "hint": "Type a question and press Enter to search in AI"}
+
     if tab == "apps":
         sem = expand_semantic_tokens(q) if q else set()
         scored = []
@@ -1281,6 +1330,10 @@ def query_search(tab: str, text: str) -> dict:
             for c in ("fastfetch", "htop", "btop", "pacman -Qu", "yay -Syu", "journalctl -p 3 -b"):
                 instant_items.append(make_item(f"trig:cmd:{c}", f"Run: {c}", f"Execute in {detect_terminal()}", "Command", "run_term", c, glyph=""))
 
+    if q.startswith("?") and len(q) > 1:
+        arg_q = q[1:].strip()
+        instant_items.append(make_item("trig:ai", f"Ask AI: {arg_q}", "Press Enter to query Gemini / OpenAI / Claude / Ollama / Web AI", "AI", "ai_ask", arg_q, glyph="󰚩", matchType="instant"))
+
     parts = q.split(None, 1)
     head = parts[0].lower() if parts else ""
     arg = parts[1].strip() if len(parts) > 1 else ""
@@ -1297,8 +1350,8 @@ def query_search(tab: str, text: str) -> dict:
         instant_items.append(make_item("trig:web", f"Open Website: {arg}", "Launch URL in default browser", "Web", "open_url", arg, glyph="󰖟", matchType="instant"))
     elif head in ("dict", "define") and arg:
         instant_items.append(make_item("trig:dict", f"Dictionary: Define '{arg}'", "Press Enter to fetch phonetics, definitions & synonyms", "Dict", "dict_lookup", arg, glyph="󰗊", matchType="instant"))
-    elif head == "ai" and arg:
-        instant_items.append(make_item("trig:ai", f"Ask AI: {arg}", "Press Enter to query Gemini / OpenAI / local Ollama / Web AI", "AI", "ai_ask", arg, glyph="󰚩", matchType="instant"))
+    elif head in ("ai", "ask") and arg:
+        instant_items.append(make_item("trig:ai", f"Ask AI: {arg}", "Press Enter to query Gemini / OpenAI / Claude / Ollama / Web AI", "AI", "ai_ask", arg, glyph="󰚩", matchType="instant"))
     elif head == "man" and arg:
         instant_items.append(make_item("trig:man", f"Read Manpage: man {arg}", f"Open manual in {detect_terminal()}", "Manual", "man", arg, glyph="󰈙", matchType="instant"))
     elif head == "timer":

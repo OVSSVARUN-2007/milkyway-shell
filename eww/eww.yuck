@@ -244,7 +244,7 @@
 (defvar cfg_priv_calendar_meet false)
 (defvar cfg_priv_redact_list_json "[]")
 (defvar cfg_priv_app_input "")
-(defvar cfg_shell_version "6.0.0")
+(defvar cfg_shell_version "6.0.1")
 (defvar cfg_card_radius "")
 (defvar cfg_idle_fs true)
 (defvar cfg_idle_media true)

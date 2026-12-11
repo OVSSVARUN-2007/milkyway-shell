@@ -34,7 +34,7 @@ check_json() {
 
 echo "=== Milkyway Shell v$(cat "$REPO_DIR/VERSION") Test Suite ==="
 
-# 1. Isolated schema migration test (legacy -> v600)
+# 1. Isolated schema migration test (legacy -> v601)
 TMP_CFG="$(mktemp -d)"
 trap 'rm -rf "$TMP_CFG"' EXIT
 mkdir -p "$TMP_CFG/waybar-shell"
@@ -48,16 +48,16 @@ EOF
 
 MIG_OK=0
 if XDG_CONFIG_HOME="$TMP_CFG" python3 "$REPO_DIR/eww/scripts/shell-config.py" >/dev/null 2>&1; then
-  if jq -e '.schema_version == 600 and .weather.city == "Hyderabad" and .pomodoro.focus_min == 40 and .pomodoro.auto_dnd == false and .idle.inhibit_on_fullscreen == true and .idle.inhibit_on_media == true' \
+  if jq -e '.schema_version == 601 and .weather.city == "Hyderabad" and .pomodoro.focus_min == 40 and .pomodoro.auto_dnd == false and .idle.inhibit_on_fullscreen == true and .idle.inhibit_on_media == true' \
     "$TMP_CFG/waybar-shell/config.json" >/dev/null 2>&1; then
     MIG_OK=1
   fi
 fi
 if [[ "$MIG_OK" -eq 1 ]]; then
-  printf '  [PASS] schema migration v0 -> v600 preserves user values & adds defaults\n'
+  printf '  [PASS] schema migration v0 -> v601 preserves user values & adds defaults\n'
   PASS=$((PASS + 1))
 else
-  printf '  [FAIL] schema migration v0 -> v600\n' >&2
+  printf '  [FAIL] schema migration v0 -> v601\n' >&2
   FAIL=$((FAIL + 1))
 fi
 
@@ -76,6 +76,7 @@ check_json "lock battery JSON" "$REPO_DIR/lock/scripts/battery"
 check_json "lock weather JSON" "$REPO_DIR/lock/scripts/weather"
 check_json "lock quick-ctl JSON" "$REPO_DIR/lock/scripts/quick-ctl" --status
 check_json "privacy --status-json" "$REPO_DIR/eww/scripts/privacy.sh" --status-json
+check "rofi AI mode startup" bash -c "ROFI_RETV=0 python3 '$REPO_DIR/rofi/scripts/rofi-search.py' --mode ai | grep -q 'mode=ai'"
 
 # 4. Static lint & portability guard
 check "doctor.sh --lint" "$REPO_DIR/scripts/doctor.sh" --lint

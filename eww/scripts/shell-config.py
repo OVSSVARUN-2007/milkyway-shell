@@ -9,7 +9,7 @@ from pathlib import Path
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 REPO_VERSION_FILE = Path(__file__).resolve().parents[2] / "VERSION"
-SCHEMA_VERSION = 600
+SCHEMA_VERSION = 601
 
 DEFAULTS = {
     "schema_version": SCHEMA_VERSION,
@@ -115,7 +115,7 @@ def load_config() -> dict:
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--version":
-        ver = REPO_VERSION_FILE.read_text(encoding="utf-8").strip() if REPO_VERSION_FILE.exists() else "6.0.0"
+        ver = REPO_VERSION_FILE.read_text(encoding="utf-8").strip() if REPO_VERSION_FILE.exists() else "6.0.1"
         print(ver)
         return
     cfg = load_config()

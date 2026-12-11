@@ -13,6 +13,14 @@ if [[ "${1:-}" == "--rofi" ]]; then
   exec rofi -show Search
 fi
 
+if [[ "${1:-}" == "--rofi-ai" ]]; then
+  if pgrep -x rofi >/dev/null 2>&1; then
+    pkill -x rofi
+    exit 0
+  fi
+  exec rofi -show AI
+fi
+
 if command -v qs >/dev/null 2>&1 && [[ -f "$LAUNCHER_DIR/shell.qml" ]]; then
   if qs ipc -p "$LAUNCHER_DIR" call launcher toggle >/dev/null 2>&1; then
     exit 0

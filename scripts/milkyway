@@ -7,7 +7,7 @@ SELF_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 REPO_DIR="$(cd "$(dirname "$SELF_PATH")/.." && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
-VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "6.0.0")"
+VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "6.0.1")"
 
 usage() {
   cat <<EOF
@@ -23,6 +23,7 @@ Usage:
   milkyway theme [--list | ARGS...]     List or switch layout/palette (delegates to switch-theme.sh)
   milkyway privacy [on|off|toggle|json] Control or inspect Meeting & Screen-Share Privacy Guard
   milkyway updates [--refresh|--run|--json] Inspect or launch Arch/AUR package updates
+  milkyway ai [QUESTION...]             Open Rofi AI Search (or query AI directly from terminal)
   milkyway logs [N]                     Tail recent user logs for Milkyway Shell services & hypridle
   milkyway export [PATH]                Export portable snapshot tarball via install.sh --export
   milkyway import <PATH>                Import portable snapshot tarball via install.sh --import
@@ -138,6 +139,22 @@ case "$cmd" in
       --json|--refresh|--run|--bar) exec "$CFG_DIR/eww/scripts/updates.sh" "$flag" ;;
       *) echo "Usage: milkyway updates [--json|--refresh|--run|--bar]" >&2; exit 1 ;;
     esac
+    ;;
+  ai)
+    if [[ $# -eq 0 ]]; then
+      exec "$CFG_DIR/waybar/scripts/launcher.sh" --rofi-ai
+    fi
+    python3 - "$CFG_DIR/rofi/scripts/rofi-search.py" "$*" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("rofi_search", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+src, ans = mod.query_ai(sys.argv[2])
+if ans:
+    print(f"[{src}]\n{ans}")
+else:
+    print("No local Ollama or API key active (GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY). Opening web AI search in Rofi with: milkyway ai")
+PY
     ;;
   logs)
     lines="${1:-40}"

@@ -48,6 +48,7 @@ EMOJI_FILE = SCRIPT_DIR / "emojis.tsv"
 APPS_CACHE = CACHE_DIR / "rofi-apps-cache.json"
 FRECENCY_FILE = CACHE_DIR / "rofi-frecency.json"
 CALC_HIST_FILE = CACHE_DIR / "rofi-calc-history.json"
+AI_HIST_FILE = CACHE_DIR / "ai-history.json"
 NOTES_FILE = DATA_DIR / "notes.json"
 BOOKMARKS_FILE = DATA_DIR / "bookmarks.json"
 LOCK_SCRIPT = CFG_DIR / "lock" / "lock.sh"
@@ -830,6 +831,40 @@ def show_time_view(query: str = "") -> None:
 # AI Search
 # -----------------------------
 
+def list_ollama_models(ollama_url: str) -> list[str]:
+    try:
+        with urllib.request.urlopen(f"{ollama_url}/api/tags", timeout=0.8) as r:
+            tags = json.loads(r.read().decode("utf-8")).get("models", [])
+        return [t.get("name", "") for t in tags if t.get("name")]
+    except Exception:
+        return []
+
+
+def detect_ai_backend() -> tuple[str, str]:
+    cfg = load_shell_config().get("ai", {})
+    provider = str(cfg.get("provider", "auto")).lower()
+    api_key = str(cfg.get("api_key", "")).strip()
+    model = str(cfg.get("model", "")).strip()
+    ollama_url = str(cfg.get("ollama_url", "http://127.0.0.1:11434")).rstrip("/")
+
+    gemini_key = api_key if provider == "gemini" else os.environ.get("GEMINI_API_KEY", "") or (api_key if api_key.startswith("AIza") else "")
+    anthropic_key = api_key if provider == "anthropic" else os.environ.get("ANTHROPIC_API_KEY", "") or (api_key if api_key.startswith("sk-ant-") else "")
+    openai_key = api_key if provider == "openai" else os.environ.get("OPENAI_API_KEY", "") or (api_key if (api_key.startswith("sk-") and not api_key.startswith("sk-ant-")) else "")
+
+    if provider in ("auto", "gemini") and gemini_key:
+        return (f"Gemini ({model or 'gemini-2.5-flash'})", "")
+    if provider in ("auto", "openai") and openai_key:
+        return (f"OpenAI ({model or 'gpt-4o-mini'})", "")
+    if provider in ("auto", "anthropic") and anthropic_key:
+        return (f"Claude ({model or 'claude-3-5-haiku-latest'})", "")
+    if provider in ("auto", "ollama"):
+        models = list_ollama_models(ollama_url)
+        if models:
+            chosen = model if model in models else models[0]
+            return (f"Ollama ({chosen})", chosen)
+    return ("Web AI Search", "")
+
+
 def query_ai(question: str) -> tuple[str, str]:
     cfg = load_shell_config().get("ai", {})
     provider = str(cfg.get("provider", "auto")).lower()
@@ -838,7 +873,8 @@ def query_ai(question: str) -> tuple[str, str]:
     ollama_url = str(cfg.get("ollama_url", "http://127.0.0.1:11434")).rstrip("/")
 
     gemini_key = api_key if provider == "gemini" else os.environ.get("GEMINI_API_KEY", "") or (api_key if api_key.startswith("AIza") else "")
-    openai_key = api_key if provider == "openai" else os.environ.get("OPENAI_API_KEY", "") or (api_key if api_key.startswith("sk-") else "")
+    anthropic_key = api_key if provider == "anthropic" else os.environ.get("ANTHROPIC_API_KEY", "") or (api_key if api_key.startswith("sk-ant-") else "")
+    openai_key = api_key if provider == "openai" else os.environ.get("OPENAI_API_KEY", "") or (api_key if (api_key.startswith("sk-") and not api_key.startswith("sk-ant-")) else "")
     sys_prompt = "Answer concisely in 2-5 short plain-text sentences suitable for a quick launcher popup."
 
     if provider in ("auto", "gemini") and gemini_key:
@@ -872,42 +908,93 @@ def query_ai(question: str) -> tuple[str, str]:
         except Exception as exc:
             return ("OpenAI Error", str(exc))
 
-    if provider in ("auto", "ollama"):
+    if provider in ("auto", "anthropic") and anthropic_key:
+        m = model or "claude-3-5-haiku-latest"
+        payload = json.dumps({
+            "model": m,
+            "max_tokens": 300,
+            "system": sys_prompt,
+            "messages": [{"role": "user", "content": question}],
+        }).encode("utf-8")
         try:
-            with urllib.request.urlopen(f"{ollama_url}/api/tags", timeout=1.2) as r:
-                tags = json.loads(r.read().decode("utf-8")).get("models", [])
-            models = [t.get("name", "") for t in tags if t.get("name")]
-            if models:
-                chosen = model if model in models else models[0]
-                payload = json.dumps({
-                    "model": chosen,
-                    "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}],
-                    "think": False,
-                    "stream": False,
-                }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.anthropic.com/v1/messages",
+                data=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "x-api-key": anthropic_key,
+                    "anthropic-version": "2023-06-01",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=15) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            parts = d.get("content", [])
+            txt = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+            if txt:
+                return (f"Claude ({m})", txt)
+        except Exception as exc:
+            return ("Claude Error", str(exc))
+
+    if provider in ("auto", "ollama"):
+        models = list_ollama_models(ollama_url)
+        if models:
+            chosen = model if model in models else models[0]
+            payload = json.dumps({
+                "model": chosen,
+                "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}],
+                "think": False,
+                "stream": False,
+            }).encode("utf-8")
+            try:
                 req = urllib.request.Request(f"{ollama_url}/api/chat", data=payload, headers={"Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=25) as r:
                     resp = json.loads(r.read().decode("utf-8"))
                 txt = re.sub(r"<think>.*?</think>", "", resp.get("message", {}).get("content", ""), flags=re.DOTALL).strip()
                 if txt:
                     return (f"Ollama ({chosen})", txt)
-        except Exception:
-            pass
+            except Exception:
+                pass
 
     return ("", "")
 
 
-def show_ai_view(question: str = "") -> None:
+def save_ai_history(question: str, src: str, answer: str) -> None:
+    hist = load_json_obj(AI_HIST_FILE, [])
+    if not isinstance(hist, list):
+        hist = []
+    hist = [h for h in hist if isinstance(h, dict) and h.get("q") != question]
+    hist.insert(0, {"q": question, "src": src or "Web AI", "a": answer})
+    save_json_obj(AI_HIST_FILE, hist[:12])
+
+
+def show_ai_view(question: str = "", cached_src: str = "", cached_ans: str = "") -> None:
     rofi_opt("markup-rows", "true")
     rofi_opt("prompt", "AI Search")
     rofi_opt("data", "mode=ai")
     q = question.strip()
+    backend_label, ollama_model = detect_ai_backend()
+
     if not q:
-        rofi_opt("message", "<span alpha='75%' size='small'>Ask any question (uses Gemini/OpenAI API key, local Ollama, or web AI)</span>")
+        rofi_opt("message", f"<span alpha='80%' size='small'><b>{esc(backend_label)}</b> — Type a question and press Enter to search in AI</span>")
+        rofi_row("󰅍  Ask AI about Clipboard Content", info="act:ai-clip", active=True)
+        hist = load_json_obj(AI_HIST_FILE, [])
+        if isinstance(hist, list) and hist:
+            for idx, item in enumerate(hist[:8]):
+                hq = str(item.get("q", ""))
+                hsrc = str(item.get("src", "AI"))
+                if hq:
+                    rofi_row(f"󰚩  {esc(hq[:64])}  <span alpha='55%' size='x-small'>[{esc(hsrc)}]</span>", info=f"act:ai-hist:{idx}")
+            rofi_row("󰆴  Clear AI Search History", info="act:ai-clear")
+        rofi_row("󰚩  Open ChatGPT", info="url:https://chatgpt.com/")
+        rofi_row("󰍉  Open Perplexity AI", info="url:https://www.perplexity.ai/")
+        rofi_row("󰭹  Open Claude AI", info="url:https://claude.ai/")
+        rofi_row("󰊭  Open Google Gemini", info="url:https://gemini.google.com/")
         rofi_row("󰌍  Back to Omni Search", info="nav:home")
         return
 
-    src, answer = query_ai(q)
+    src, answer = (cached_src, cached_ans) if cached_ans else query_ai(q)
+    save_ai_history(q, src, answer)
+
     if answer:
         copy_text(answer)
         rofi_opt("message", f"<b>{esc(src)}</b> — <span alpha='75%'>{esc(q[:65])}</span>  <span alpha='55%'>(copied)</span>")
@@ -919,15 +1006,18 @@ def show_ai_view(question: str = "") -> None:
                 rofi_row(esc(line), info=f"copy:{answer}")
         rofi_row("󰅍  Copy Full Answer", info=f"copy:{answer}", active=True)
     else:
-        rofi_opt("message", "<span alpha='75%'>Local Ollama offline / no API key configured — pick an AI target below:</span>")
+        rofi_opt("message", f"<span alpha='80%'>Search in AI for <b>{esc(q[:65])}</b> (configure GEMINI/OPENAI/ANTHROPIC key or Ollama for inline replies):</span>")
 
     enc_q = urllib.parse.quote(q)
+    rofi_row(f"󰍉  Search Perplexity: {esc(q[:55])}", info=f"url:https://www.perplexity.ai/search?q={enc_q}")
     rofi_row(f"󰚩  Ask ChatGPT: {esc(q[:55])}", info=f"url:https://chatgpt.com/?q={enc_q}")
-    rofi_row(f"󰍉  Ask Perplexity: {esc(q[:55])}", info=f"url:https://www.perplexity.ai/search?q={enc_q}")
     rofi_row(f"󰭹  Ask Claude: {esc(q[:55])}", info=f"url:https://claude.ai/new?q={enc_q}")
-    rofi_row(f"󰇥  Ask Google AI Mode: {esc(q[:55])}", info=f"url:https://www.google.com/search?udm=50&q={enc_q}")
+    rofi_row(f"󰊭  Ask Google Gemini: {esc(q[:55])}", info=f"url:https://gemini.google.com/app?q={enc_q}")
+    rofi_row(f"󰇥  Search Google AI Mode: {esc(q[:55])}", info=f"url:https://www.google.com/search?udm=50&q={enc_q}")
     if shutil.which("ollama"):
-        rofi_row(f"󰐊  Run with local Ollama in terminal", info=f"term:ollama run qwen3:latest {shlex.quote(q)}")
+        om = ollama_model or "llama3.2"
+        rofi_row(f"󰐊  Run with local Ollama ({esc(om)})", info=f"term:ollama run {shlex.quote(om)} {shlex.quote(q)}")
+    rofi_row("󰍉  New AI Search", info="act:ai")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
 
@@ -1424,7 +1514,7 @@ def show_home() -> None:
 
 
 EXPLICIT_TRIGGER_RE = re.compile(
-    r"^(?:=|>|:|~/|/|(?:g|yt|gh|wiki|web|dict|unit|calc|time|power|ai|win|find|fd|note|notes|clip|kill|bm|color|theme|man|timer)(?:\s+.*)?$|(?:sys|wifi|bt|bluetooth|shot)$)",
+    r"^(?:=|>|:|\?|~/|/|(?:g|yt|gh|wiki|web|dict|unit|calc|time|power|ai|ask|win|find|fd|note|notes|clip|kill|bm|color|theme|man|timer)(?:\s+.*)?$|(?:sys|wifi|bt|bluetooth|shot)$)",
     re.I,
 )
 
@@ -1455,6 +1545,9 @@ def dispatch_trigger(query: str) -> bool:
             run_in_terminal(cmd)
         else:
             show_cmd_view()
+        return True
+    if q.startswith("?"):
+        show_ai_view(q[1:])
         return True
     if q.startswith(":"):
         show_emoji_view(q[1:])
@@ -1494,7 +1587,7 @@ def dispatch_trigger(query: str) -> bool:
     if head == "clip":
         show_clipboard_view(arg)
         return True
-    if head == "ai":
+    if head in ("ai", "ask"):
         show_ai_view(arg)
         return True
     if head == "win":
@@ -1659,6 +1752,24 @@ def dispatch_info(info: str) -> None:
         show_time_view()
     elif info == "act:ai":
         show_ai_view()
+    elif info == "act:ai-clip":
+        clip_q = ""
+        if shutil.which("wl-paste"):
+            try:
+                clip_q = subprocess.check_output(["wl-paste", "-n"], text=True, stderr=subprocess.DEVNULL, timeout=1.5).strip()
+            except Exception:
+                clip_q = ""
+        show_ai_view(f"Explain or summarize: {clip_q[:500]}" if clip_q else "")
+    elif info.startswith("act:ai-hist:"):
+        idx = int(info[12:])
+        hist = load_json_obj(AI_HIST_FILE, [])
+        if isinstance(hist, list) and 0 <= idx < len(hist) and isinstance(hist[idx], dict):
+            show_ai_view(hist[idx].get("q", ""), hist[idx].get("src", ""), hist[idx].get("a", ""))
+        else:
+            show_ai_view()
+    elif info == "act:ai-clear":
+        save_json_obj(AI_HIST_FILE, [])
+        show_ai_view()
     elif info == "act:win":
         show_windows_view()
     elif info == "act:files":
@@ -1793,6 +1904,8 @@ def main() -> None:
             show_files_view()
         elif fixed_mode == "calc":
             show_calc_view()
+        elif fixed_mode == "ai":
+            show_ai_view()
         else:
             show_home()
         return
@@ -1812,7 +1925,10 @@ def main() -> None:
     if retv == 2:
         typed = raw_input or arg_text
         if not typed:
-            show_home()
+            if fixed_mode == "ai":
+                show_ai_view()
+            else:
+                show_home()
             return
         if dispatch_trigger(typed):
             return
