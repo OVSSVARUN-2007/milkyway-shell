@@ -63,7 +63,7 @@
     "format": "󰃭  {}",
     "exec": "date '+%a, %d %b %Y'",
     "interval": 60,
-    "tooltip-format": "Click: Calendar & Tasks · Right-click: Clock Tools",
+    "tooltip-format": "Click: Calendar &amp; Tasks · Right-click: Clock Tools",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar",
     "on-click-right": "~/.config/eww/scripts/popup-toggle.sh clock"
   },
@@ -238,7 +238,7 @@
       "bluetooth": "󰂰",
       "default": ["󰕿", "󰖀", "󰕾"]
     },
-    "tooltip-format": "{desc}: {volume}%\nLeft: Audio & Call Devices · Right: Mute Mic · Middle: Mute Output",
+    "tooltip-format": "{desc}: {volume}%\nLeft: Audio &amp; Call Devices · Right: Mute Mic · Middle: Mute Output",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh volume",
     "on-click-right": "~/.config/eww/scripts/audio.sh --mic-mute",
     "on-click-middle": "~/.config/eww/scripts/audio.sh --toggle-mute",
@@ -331,7 +331,7 @@
 
   "custom/quicksettings": {
     "format": "󰒓",
-    "tooltip-format": "Quick Settings (Left) · Lock & Shell Settings (Right) · Change Lock User Image (Middle)",
+    "tooltip-format": "Quick Settings (Left) · Lock &amp; Shell Settings (Right) · Change Lock User Image (Middle)",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh quicksettings",
     "on-click-right": "~/.config/eww/scripts/popup-toggle.sh settings",
     "on-click-middle": "setsid -f ~/.config/lock/scripts/set-avatar.sh >/dev/null 2>&1"

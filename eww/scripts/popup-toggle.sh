@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# popup-toggle.sh — Enforces single-popup rule, collapses expanded island, computes monitor + arrow position.
+# popup-toggle.sh — Serialized single-popup controller with live eww window checks, fast geometry, and non-blocking refresh.
 
 set -euo pipefail
 
@@ -8,6 +8,7 @@ STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 ACTIVE_POPUP_FILE="$STATE_DIR/active-popup"
 ISLAND_STATE_FILE="$STATE_DIR/island-state"
+LOCK_FILE="$STATE_DIR/popup-toggle.lock"
 
 ALL_POPUPS=(
   dynamic_island
@@ -32,22 +33,92 @@ ALL_POPUPS=(
 )
 
 has_eww() {
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1
+  command -v eww >/dev/null 2>&1 || return 1
+  local cnt
+  cnt="$(pgrep -xc eww 2>/dev/null || echo 0)"
+  if [[ "$cnt" -eq 1 ]]; then
+    return 0
+  fi
+  if [[ "$cnt" -gt 1 ]]; then
+    local main_pid="" p
+    if command -v systemctl >/dev/null 2>&1; then
+      main_pid="$(systemctl --user show -p MainPID --value eww-daemon.service 2>/dev/null || true)"
+    fi
+    for p in $(pgrep -x eww 2>/dev/null || true); do
+      [[ -n "$main_pid" && "$main_pid" != "0" && "$p" == "$main_pid" ]] && continue
+      kill "$p" >/dev/null 2>&1 || true
+    done
+    if command -v systemctl >/dev/null 2>&1 && systemctl --user is-enabled --quiet eww-daemon.service 2>/dev/null; then
+      systemctl --user restart eww-daemon.service >/dev/null 2>&1 || true
+      sleep 0.35
+    fi
+  fi
+  pgrep -x eww >/dev/null 2>&1
+}
+
+write_state() {
+  local path="$1" val="$2" tmp
+  tmp="$(mktemp "$STATE_DIR/.tmp.XXXXXX")"
+  printf '%s\n' "$val" > "$tmp"
+  mv -f "$tmp" "$path"
+}
+
+get_active_windows() {
+  has_eww || return 0
+  eww active-windows 2>/dev/null || true
+}
+
+is_window_open() {
+  local wins="$1" target="$2"
+  [[ -n "$wins" ]] || return 1
+  awk -F: -v t="$target" '
+    {
+      a = $1; b = $2
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", a)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", b)
+      if (a == t || b == t) found = 1
+    }
+    END { exit(found ? 0 : 1) }
+  ' <<<"$wins"
+}
+
+has_any_popup_open() {
+  local wins="$1" p
+  [[ -n "$wins" ]] || return 1
+  for p in "${ALL_POPUPS[@]}"; do
+    [[ "$p" == "dynamic_island" || "$p" == "standby_overlay" ]] && continue
+    if is_window_open "$wins" "$p"; then
+      return 0
+    fi
+  done
+  return 1
 }
 
 close_all_popups() {
-  echo "" > "$ACTIVE_POPUP_FILE"
-  echo "pill" > "$ISLAND_STATE_FILE"
+  local active_wins="${1-}"
+  write_state "$ACTIVE_POPUP_FILE" ""
+  write_state "$ISLAND_STATE_FILE" "pill"
   has_eww || return 0
-  local active_wins win_ids
-  active_wins="$(eww active-windows 2>/dev/null || true)"
-  win_ids="$(awk -F: '{gsub(/^[[:space:]]+|[[:space:]]+$/,"",$1); print $1}' <<<"$active_wins")"
-  local to_close=()
-  for w in popup_backdrop "${ALL_POPUPS[@]}"; do
-    if grep -Fxq "$w" <<<"$win_ids"; then
-      to_close+=("$w")
+  [[ -n "$active_wins" ]] || active_wins="$(get_active_windows)"
+  local to_close=() id name matched w seen=""
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    id="${line%%:*}"
+    name="${line#*:}"
+    id="${id#"${id%%[![:space:]]*}"}"; id="${id%"${id##*[![:space:]]}"}"
+    name="${name#"${name%%[![:space:]]*}"}"; name="${name%"${name##*[![:space:]]}"}"
+    matched=0
+    for w in popup_backdrop "${ALL_POPUPS[@]}"; do
+      if [[ "$id" == "$w" || "$name" == "$w" ]]; then
+        matched=1
+        break
+      fi
+    done
+    if [[ "$matched" -eq 1 && -n "$id" && $'\n'"$seen"$'\n' != *$'\n'"$id"$'\n'* ]]; then
+      to_close+=("$id")
+      seen+=$'\n'"$id"
     fi
-  done
+  done <<<"$active_wins"
   if [[ ${#to_close[@]} -gt 0 ]]; then
     eww close "${to_close[@]}" >/dev/null 2>&1 || true
   fi
@@ -104,12 +175,15 @@ map_name() {
 
 refresh_popup_data() {
   case "$1" in
-    dynamic_island) echo "expanded" > "$ISLAND_STATE_FILE"; eww update island_state="expanded" >/dev/null 2>&1 || true ;;
+    dynamic_island) write_state "$ISLAND_STATE_FILE" "expanded"; eww update island_state="expanded" >/dev/null 2>&1 || true ;;
     calendar_popup) "$SCRIPTS_DIR/calendar.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 || true ;;
     clock_popup) "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true ;;
     volume_popup) "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true ;;
     brightness_popup) "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 || true ;;
-    wifi_popup) "$SCRIPTS_DIR/network.sh" --fast-refresh >/dev/null 2>&1 || true ;;
+    wifi_popup)
+      "$SCRIPTS_DIR/network.sh" --fast-refresh >/dev/null 2>&1 || true
+      "$SCRIPTS_DIR/network.sh" --refresh >/dev/null 2>&1 || true
+      ;;
     bluetooth_popup) "$SCRIPTS_DIR/bluetooth.sh" --refresh >/dev/null 2>&1 || true ;;
     battery_popup) "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true ;;
     notifications_popup) "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true ;;
@@ -125,43 +199,57 @@ refresh_popup_data() {
 
 compute_geometry() {
   local pop_w="$1"
-  python3 - "$pop_w" <<'PY'
-import json, subprocess, sys
-pop_w = int(sys.argv[1])
-mon_name = ""
-mon_w = 1536
-rel_x = mon_w // 2
-
-try:
-    cur = json.loads(subprocess.check_output(["hyprctl", "cursorpos", "-j"], text=True, stderr=subprocess.DEVNULL))
-    mons = json.loads(subprocess.check_output(["hyprctl", "monitors", "-j"], text=True, stderr=subprocess.DEVNULL))
-    cx, cy = float(cur.get("x", 0)), float(cur.get("y", 0))
-    chosen = None
-    for m in mons:
-        mx = float(m.get("x", 0))
-        my = float(m.get("y", 0))
-        scale = float(m.get("scale", 1.0)) or 1.0
-        mw = float(m.get("width", 1920)) / scale
-        mh = float(m.get("height", 1080)) / scale
-        if mx <= cx <= mx + mw and my <= cy <= my + mh:
-            chosen = (str(m.get("id", 0)), mw, cx - mx)
-            break
-    if not chosen and mons:
-        m = next((x for x in mons if x.get("focused")), mons[0])
-        scale = float(m.get("scale", 1.0)) or 1.0
-        mw = float(m.get("width", 1920)) / scale
-        chosen = (str(m.get("id", 0)), mw, mw / 2.0)
-    if chosen:
-        mon_name, mon_w, rel_x = chosen[0], int(round(chosen[1])), int(round(chosen[2]))
-except Exception:
-    pass
-
-margin = 14
-win_x = max(margin, min(mon_w - pop_w - margin, rel_x - pop_w // 2))
-arrow_x = max(18, min(pop_w - 30, rel_x - win_x - 6))
-print(f"{mon_name}|{win_x}|{arrow_x}")
-PY
+  if command -v jq >/dev/null 2>&1 && command -v hyprctl >/dev/null 2>&1; then
+    local cur_json mons_json
+    cur_json="$(hyprctl cursorpos -j 2>/dev/null || echo '{}')"
+    mons_json="$(hyprctl monitors -j 2>/dev/null || echo '[]')"
+    local res
+    res="$(jq -rn --argjson pop_w "$pop_w" --argjson cur "${cur_json:-"{}"}" --argjson mons "${mons_json:-"[]"}" '
+      ($cur.x // 0 | tonumber) as $cx |
+      ($cur.y // 0 | tonumber) as $cy |
+      (
+        first(
+          $mons[]? |
+          ((.scale // 1.0) | if . == 0 then 1.0 else . end) as $s |
+          ((.width // 1920) / $s) as $mw |
+          ((.height // 1080) / $s) as $mh |
+          select(((.x // 0) <= $cx) and ($cx <= ((.x // 0) + $mw)) and ((.y // 0) <= $cy) and ($cy <= ((.y // 0) + $mh))) |
+          { id: ((.id // 0) | tostring), mw: $mw, rel: ($cx - (.x // 0)) }
+        ) // (
+          ($mons | map(select(.focused)) | .[0]) // ($mons[0] // null) |
+          if . == null then { id: "", mw: 1536, rel: 768 }
+          else
+            ((.scale // 1.0) | if . == 0 then 1.0 else . end) as $s |
+            ((.width // 1920) / $s) as $mw |
+            { id: ((.id // 0) | tostring), mw: $mw, rel: ($mw / 2.0) }
+          end
+        )
+      ) as $ch |
+      ($ch.mw | round) as $mon_w |
+      ($ch.rel | round) as $rel_x |
+      14 as $margin |
+      ([$margin, ([$mon_w - $pop_w - $margin, ($rel_x - (($pop_w / 2) | floor))] | min)] | max) as $win_x |
+      ([18, ([$pop_w - 30, ($rel_x - $win_x - 6)] | min)] | max) as $arrow_x |
+      "\($ch.id)|\($win_x)|\($arrow_x)"
+    ' 2>/dev/null || true)"
+    if [[ -n "$res" ]]; then
+      printf '%s\n' "$res"
+      return 0
+    fi
+  fi
+  local win_x=$((768 - pop_w / 2))
+  (( win_x < 14 )) && win_x=14
+  echo "|${win_x}|140"
 }
+
+if [[ "${1:-}" == "--refresh-only" && -n "${2:-}" ]]; then
+  refresh_popup_data "$(map_name "$2")"
+  exit 0
+fi
+
+# Serialize all window state transitions so rapid clicks or IPC events never race or desync.
+exec 9>"$LOCK_FILE"
+flock -w 2 9 || exit 0
 
 case "${1:-}" in
   --close-all)
@@ -179,21 +267,20 @@ case "${1:-}" in
     CUR_PIN="false"
     [[ -f "$STATE_DIR/popup-pinned" ]] && CUR_PIN="$(<"$STATE_DIR/popup-pinned")"
     if [[ "$CUR_PIN" == "true" ]]; then
-      echo "false" > "$STATE_DIR/popup-pinned"
+      write_state "$STATE_DIR/popup-pinned" "false"
       eww update popup_pinned=false >/dev/null 2>&1 || true
     else
-      echo "true" > "$STATE_DIR/popup-pinned"
+      write_state "$STATE_DIR/popup-pinned" "true"
       eww update popup_pinned=true >/dev/null 2>&1 || true
     fi
     exit 0
     ;;
   --escape)
-    CUR_POP=""
-    [[ -f "$ACTIVE_POPUP_FILE" ]] && CUR_POP="$(<"$ACTIVE_POPUP_FILE")"
-    if [[ -n "$CUR_POP" ]]; then
-      close_all_popups
-    elif [[ -f "$ISLAND_STATE_FILE" && "$(<"$ISLAND_STATE_FILE")" == "expanded" ]]; then
-      "$SCRIPTS_DIR/island-ctl.sh" collapse
+    ACTIVE_WINS="$(get_active_windows)"
+    if has_any_popup_open "$ACTIVE_WINS"; then
+      close_all_popups "$ACTIVE_WINS"
+    elif is_window_open "$ACTIVE_WINS" "dynamic_island" || [[ -f "$ISLAND_STATE_FILE" && "$(<"$ISLAND_STATE_FILE")" == "expanded" ]]; then
+      close_all_popups "$ACTIVE_WINS"
     fi
     exit 0
     ;;
@@ -203,43 +290,49 @@ case "${1:-}" in
 esac
 
 TARGET="$(map_name "$1")"
-CUR=""
-[[ -f "$ACTIVE_POPUP_FILE" ]] && CUR="$(<"$ACTIVE_POPUP_FILE")"
+ACTIVE_WINS="$(get_active_windows)"
 
-if [[ "$CUR" == "$TARGET" ]]; then
-  close_all_popups
+# Check live eww window visibility first so stale cache files never cause a second click to re-open.
+if is_window_open "$ACTIVE_WINS" "$TARGET"; then
+  close_all_popups "$ACTIVE_WINS"
   exit 0
 fi
 
-# Opening a popup collapses the island
-if [[ -f "$ISLAND_STATE_FILE" && "$(<"$ISLAND_STATE_FILE")" == "expanded" ]]; then
-  "$SCRIPTS_DIR/island-ctl.sh" collapse >/dev/null 2>&1 || true
-fi
-
-close_all_popups
+close_all_popups "$ACTIVE_WINS"
 
 POP_W="$(popup_width "$TARGET")"
 IFS='|' read -r MON_NAME WIN_X ARROW_X <<<"$(compute_geometry "$POP_W")"
 
-refresh_popup_data "$TARGET"
-echo "$TARGET" > "$ACTIVE_POPUP_FILE"
-
 has_eww || exit 0
 POP_STYLE="glass"
 [[ -f "$STATE_DIR/popup-style" ]] && POP_STYLE="$(<"$STATE_DIR/popup-style")"
-eww update popup_x="$WIN_X" popup_arrow_x="$ARROW_X" active_popup="$TARGET" popup_style="$POP_STYLE" >/dev/null 2>&1 || true
+write_state "$ACTIVE_POPUP_FILE" "$TARGET"
+[[ "$TARGET" == "dynamic_island" ]] && write_state "$ISLAND_STATE_FILE" "expanded"
 
+eww update popup_x="$WIN_X" popup_arrow_x="$ARROW_X" active_popup="$TARGET" popup_style="$POP_STYLE" \
+  $( [[ "$TARGET" == "dynamic_island" ]] && printf '%s' 'island_state=expanded' ) >/dev/null 2>&1 || true
+
+OPEN_OK=0
 if [[ -n "$MON_NAME" ]]; then
-  eww open "$TARGET" --screen "$MON_NAME" --pos "${WIN_X}x12" >/dev/null 2>&1 || true
+  eww open --no-daemonize "$TARGET" --screen "$MON_NAME" --pos "${WIN_X}x12" >/dev/null 2>&1 && OPEN_OK=1 || true
 else
-  eww open "$TARGET" --pos "${WIN_X}x12" >/dev/null 2>&1 || true
+  eww open --no-daemonize "$TARGET" --pos "${WIN_X}x12" >/dev/null 2>&1 && OPEN_OK=1 || true
 fi
 
+if [[ "$OPEN_OK" -eq 0 ]]; then
+  write_state "$ACTIVE_POPUP_FILE" ""
+  [[ "$TARGET" == "dynamic_island" ]] && write_state "$ISLAND_STATE_FILE" "pill"
+  eww update active_popup="" island_state="pill" >/dev/null 2>&1 || true
+  exit 1
+fi
+
+# Run heavy data refreshes detached (closing lock fd 9) so popups open instantaneously and closing never blocks.
+setsid -f "$SCRIPTS_DIR/popup-toggle.sh" --refresh-only "$TARGET" 9>&- >/dev/null 2>&1
+
 if [[ "$TARGET" == "sysperf_popup" ]]; then
-  setsid -f "$SCRIPTS_DIR/sysperf.sh" --watch >/dev/null 2>&1
+  setsid -f "$SCRIPTS_DIR/sysperf.sh" --watch 9>&- >/dev/null 2>&1
 elif [[ "$TARGET" == "wifi_popup" ]]; then
-  setsid -f "$SCRIPTS_DIR/network.sh" --watch-speed >/dev/null 2>&1
-  setsid -f "$SCRIPTS_DIR/network.sh" --refresh >/dev/null 2>&1
+  setsid -f "$SCRIPTS_DIR/network.sh" --watch-speed 9>&- >/dev/null 2>&1
 elif [[ "$TARGET" == "clock_popup" ]]; then
   pkill -USR1 -f "clock-daemon.py" >/dev/null 2>&1 || true
 fi

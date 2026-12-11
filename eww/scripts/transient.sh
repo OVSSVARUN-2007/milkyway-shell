@@ -46,9 +46,9 @@ echo "$TOKEN" > "$TOKEN_FILE"
 MON=""
 [[ -f "$STATE_DIR/focused-monitor" ]] && MON="$(<"$STATE_DIR/focused-monitor")"
 if [[ -n "$MON" ]]; then
-  eww open transient_island --screen "$MON" >/dev/null 2>&1 || true
+  eww open --no-daemonize transient_island --screen "$MON" >/dev/null 2>&1 || true
 else
-  eww open transient_island >/dev/null 2>&1 || true
+  eww open --no-daemonize transient_island >/dev/null 2>&1 || true
 fi
 
 eww update \

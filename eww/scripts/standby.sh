@@ -24,9 +24,9 @@ toggle_standby() {
   local mon=""
   [[ -f "${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/focused-monitor" ]] && mon="$(<"${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/focused-monitor")"
   if [[ -n "$mon" ]]; then
-    eww open standby_overlay --screen "$mon" >/dev/null 2>&1 || true
+    eww open --no-daemonize standby_overlay --screen "$mon" >/dev/null 2>&1 || true
   else
-    eww open standby_overlay >/dev/null 2>&1 || true
+    eww open --no-daemonize standby_overlay >/dev/null 2>&1 || true
   fi
 }
 
