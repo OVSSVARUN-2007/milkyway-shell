@@ -831,13 +831,38 @@ def show_time_view(query: str = "") -> None:
 # AI Search
 # -----------------------------
 
-def list_ollama_models(ollama_url: str) -> list[str]:
+def _noproxy_urlopen(req_or_url, timeout: float = 1.5):
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    return opener.open(req_or_url, timeout=timeout)
+
+
+def get_ollama_state(ollama_url: str) -> tuple[list[dict], set[str]]:
+    models = []
+    warm = set()
     try:
-        with urllib.request.urlopen(f"{ollama_url}/api/tags", timeout=0.8) as r:
-            tags = json.loads(r.read().decode("utf-8")).get("models", [])
-        return [t.get("name", "") for t in tags if t.get("name")]
+        with _noproxy_urlopen(f"{ollama_url}/api/tags", timeout=0.6) as r:
+            models = [t for t in json.loads(r.read().decode("utf-8")).get("models", []) if t.get("name")]
     except Exception:
-        return []
+        return [], set()
+    try:
+        with _noproxy_urlopen(f"{ollama_url}/api/ps", timeout=0.5) as r:
+            warm = {m.get("name", "") for m in json.loads(r.read().decode("utf-8")).get("models", []) if m.get("name")}
+    except Exception:
+        warm = set()
+    return models, warm
+
+
+def pick_ollama_model(models: list[dict], preferred: str = "") -> tuple[str, int]:
+    if not models:
+        return ("", 0)
+    if preferred:
+        for m in models:
+            if m.get("name") == preferred:
+                return (preferred, int(m.get("size", 0) or 0))
+    # Prefer smaller / non-r1 models first for quick desktop queries
+    ranked = sorted(models, key=lambda m: (1 if "r1" in (m.get("name") or "").lower() else 0, int(m.get("size", 0) or 0)))
+    top = ranked[0]
+    return (top.get("name", ""), int(top.get("size", 0) or 0))
 
 
 def detect_ai_backend() -> tuple[str, str]:
@@ -858,10 +883,13 @@ def detect_ai_backend() -> tuple[str, str]:
     if provider in ("auto", "anthropic") and anthropic_key:
         return (f"Claude ({model or 'claude-3-5-haiku-latest'})", "")
     if provider in ("auto", "ollama"):
-        models = list_ollama_models(ollama_url)
-        if models:
-            chosen = model if model in models else models[0]
-            return (f"Ollama ({chosen})", chosen)
+        models, warm = get_ollama_state(ollama_url)
+        chosen, size_b = pick_ollama_model(models, model)
+        if chosen:
+            gb = f"{size_b / (1024**3):.1f}GB" if size_b else ""
+            if chosen in warm or (size_b and size_b <= 2_800_000_000) or provider == "ollama":
+                return (f"Ollama ({chosen})", chosen)
+            return (f"Web AI + Terminal Ollama ({chosen} {gb})".strip(), chosen)
     return ("Web AI Search", "")
 
 
@@ -875,7 +903,7 @@ def query_ai(question: str) -> tuple[str, str]:
     gemini_key = api_key if provider == "gemini" else os.environ.get("GEMINI_API_KEY", "") or (api_key if api_key.startswith("AIza") else "")
     anthropic_key = api_key if provider == "anthropic" else os.environ.get("ANTHROPIC_API_KEY", "") or (api_key if api_key.startswith("sk-ant-") else "")
     openai_key = api_key if provider == "openai" else os.environ.get("OPENAI_API_KEY", "") or (api_key if (api_key.startswith("sk-") and not api_key.startswith("sk-ant-")) else "")
-    sys_prompt = "Answer concisely in 2-5 short plain-text sentences suitable for a quick launcher popup."
+    sys_prompt = "Answer concisely in 2-4 short plain-text sentences suitable for a quick launcher popup."
 
     if provider in ("auto", "gemini") and gemini_key:
         m = model or "gemini-2.5-flash"
@@ -883,7 +911,7 @@ def query_ai(question: str) -> tuple[str, str]:
         payload = json.dumps({"contents": [{"parts": [{"text": f"{sys_prompt}\n\nQuestion: {question}"}]}]}).encode("utf-8")
         try:
             req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with urllib.request.urlopen(req, timeout=12) as r:
                 d = json.loads(r.read().decode("utf-8"))
             return (f"Gemini ({m})", d["candidates"][0]["content"]["parts"][0]["text"].strip())
         except Exception as exc:
@@ -894,7 +922,7 @@ def query_ai(question: str) -> tuple[str, str]:
         payload = json.dumps({
             "model": m,
             "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}],
-            "max_tokens": 300,
+            "max_tokens": 240,
         }).encode("utf-8")
         try:
             req = urllib.request.Request(
@@ -902,7 +930,7 @@ def query_ai(question: str) -> tuple[str, str]:
                 data=payload,
                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {openai_key}"},
             )
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with urllib.request.urlopen(req, timeout=12) as r:
                 d = json.loads(r.read().decode("utf-8"))
             return (f"OpenAI ({m})", d["choices"][0]["message"]["content"].strip())
         except Exception as exc:
@@ -912,7 +940,7 @@ def query_ai(question: str) -> tuple[str, str]:
         m = model or "claude-3-5-haiku-latest"
         payload = json.dumps({
             "model": m,
-            "max_tokens": 300,
+            "max_tokens": 240,
             "system": sys_prompt,
             "messages": [{"role": "user", "content": question}],
         }).encode("utf-8")
@@ -926,7 +954,7 @@ def query_ai(question: str) -> tuple[str, str]:
                     "anthropic-version": "2023-06-01",
                 },
             )
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with urllib.request.urlopen(req, timeout=12) as r:
                 d = json.loads(r.read().decode("utf-8"))
             parts = d.get("content", [])
             txt = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
@@ -936,18 +964,20 @@ def query_ai(question: str) -> tuple[str, str]:
             return ("Claude Error", str(exc))
 
     if provider in ("auto", "ollama"):
-        models = list_ollama_models(ollama_url)
-        if models:
-            chosen = model if model in models else models[0]
+        models, warm = get_ollama_state(ollama_url)
+        chosen, size_b = pick_ollama_model(models, model)
+        # Heavy cold models (>2.8GB on CPU) take 30s+ and freeze Rofi; run inline only if warm, small, or forced.
+        if chosen and (provider == "ollama" or chosen in warm or (size_b and size_b <= 2_800_000_000)):
             payload = json.dumps({
                 "model": chosen,
                 "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}],
                 "think": False,
                 "stream": False,
+                "options": {"num_predict": 140},
             }).encode("utf-8")
             try:
                 req = urllib.request.Request(f"{ollama_url}/api/chat", data=payload, headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=25) as r:
+                with _noproxy_urlopen(req, timeout=12 if provider == "auto" else 45) as r:
                     resp = json.loads(r.read().decode("utf-8"))
                 txt = re.sub(r"<think>.*?</think>", "", resp.get("message", {}).get("content", ""), flags=re.DOTALL).strip()
                 if txt:
@@ -971,24 +1001,24 @@ def show_ai_view(question: str = "", cached_src: str = "", cached_ans: str = "")
     rofi_opt("markup-rows", "true")
     rofi_opt("prompt", "AI Search")
     rofi_opt("data", "mode=ai")
-    q = question.strip()
+    q = " ".join(question.split()).strip()
     backend_label, ollama_model = detect_ai_backend()
 
     if not q:
-        rofi_opt("message", f"<span alpha='80%' size='small'><b>{esc(backend_label)}</b> — Type a question and press Enter to search in AI</span>")
+        rofi_opt("message", f"<span alpha='80%' size='small'><b>{esc(backend_label)}</b> — Type any question and press Enter to search in AI</span>")
         rofi_row("󰅍  Ask AI about Clipboard Content", info="act:ai-clip", active=True)
         hist = load_json_obj(AI_HIST_FILE, [])
         if isinstance(hist, list) and hist:
             for idx, item in enumerate(hist[:8]):
-                hq = str(item.get("q", ""))
+                hq = " ".join(str(item.get("q", "")).split())
                 hsrc = str(item.get("src", "AI"))
                 if hq:
                     rofi_row(f"󰚩  {esc(hq[:64])}  <span alpha='55%' size='x-small'>[{esc(hsrc)}]</span>", info=f"act:ai-hist:{idx}")
             rofi_row("󰆴  Clear AI Search History", info="act:ai-clear")
-        rofi_row("󰚩  Open ChatGPT", info="url:https://chatgpt.com/")
-        rofi_row("󰍉  Open Perplexity AI", info="url:https://www.perplexity.ai/")
-        rofi_row("󰭹  Open Claude AI", info="url:https://claude.ai/")
-        rofi_row("󰊭  Open Google Gemini", info="url:https://gemini.google.com/")
+        rofi_row("󰍉  Open Perplexity AI", info="ai-open:https://www.perplexity.ai/")
+        rofi_row("󰚩  Open ChatGPT", info="ai-open:https://chatgpt.com/")
+        rofi_row("󰭹  Open Claude AI", info="ai-open:https://claude.ai/")
+        rofi_row("󰊭  Open Google Gemini", info="ai-open:https://gemini.google.com/")
         rofi_row("󰌍  Back to Omni Search", info="nav:home")
         return
 
@@ -1005,8 +1035,10 @@ def show_ai_view(question: str = "", cached_src: str = "", cached_ans: str = "")
             for line in textwrap.wrap(para, width=82):
                 rofi_row(esc(line), info=f"copy:{answer}")
         rofi_row("󰅍  Copy Full Answer", info=f"copy:{answer}", active=True)
+    elif ollama_model:
+        rofi_opt("message", f"<span alpha='80%'>Instant Web AI or Terminal Ollama (<b>{esc(ollama_model)}</b>) ready for <b>{esc(q[:55])}</b>:</span>")
     else:
-        rofi_opt("message", f"<span alpha='80%'>Search in AI for <b>{esc(q[:65])}</b> (configure GEMINI/OPENAI/ANTHROPIC key or Ollama for inline replies):</span>")
+        rofi_opt("message", f"<span alpha='80%'>Search in AI for <b>{esc(q[:65])}</b> (add GEMINI/OPENAI/ANTHROPIC key or Ollama for inline replies):</span>")
 
     enc_q = urllib.parse.quote(q)
     rofi_row(f"󰍉  Search Perplexity: {esc(q[:55])}", info=f"url:https://www.perplexity.ai/search?q={enc_q}")
@@ -1015,8 +1047,8 @@ def show_ai_view(question: str = "", cached_src: str = "", cached_ans: str = "")
     rofi_row(f"󰊭  Ask Google Gemini: {esc(q[:55])}", info=f"url:https://gemini.google.com/app?q={enc_q}")
     rofi_row(f"󰇥  Search Google AI Mode: {esc(q[:55])}", info=f"url:https://www.google.com/search?udm=50&q={enc_q}")
     if shutil.which("ollama"):
-        om = ollama_model or "llama3.2"
-        rofi_row(f"󰐊  Run with local Ollama ({esc(om)})", info=f"term:ollama run {shlex.quote(om)} {shlex.quote(q)}")
+        om = ollama_model or "qwen3:latest"
+        rofi_row(f"󰐊  Run live with local Ollama ({esc(om)})", info=f"term:ollama run {shlex.quote(om)} {shlex.quote(q)}")
     rofi_row("󰍉  New AI Search", info="act:ai")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
@@ -1673,6 +1705,8 @@ def dispatch_info(info: str) -> None:
         notify("Copied", val[:120])
     elif info.startswith("url:"):
         open_url(info[4:])
+    elif info.startswith("ai-open:"):
+        open_url(info[8:])
     elif info.startswith("term:"):
         run_in_terminal(info[5:])
     elif info.startswith("clip:"):
@@ -1759,7 +1793,7 @@ def dispatch_info(info: str) -> None:
                 clip_q = subprocess.check_output(["wl-paste", "-n"], text=True, stderr=subprocess.DEVNULL, timeout=1.5).strip()
             except Exception:
                 clip_q = ""
-        show_ai_view(f"Explain or summarize: {clip_q[:500]}" if clip_q else "")
+        show_ai_view(" ".join(clip_q.split())[:500] if clip_q else "")
     elif info.startswith("act:ai-hist:"):
         idx = int(info[12:])
         hist = load_json_obj(AI_HIST_FILE, [])
@@ -1875,7 +1909,7 @@ def should_override_fuzzy_match(mode: str, info: str, raw_input: str) -> bool:
         return True
     if mode == "unit" and (info.startswith(("copy:", "act:unit:")) and re.search(r"\s+(?:to|in|->|as)\s+", raw_input, re.I)):
         return True
-    if mode in ("dict", "ai", "color", "time", "g", "yt", "gh", "wiki", "web") and info.startswith(("copy:", "nav:", "act:")) and not raw_input.lower().startswith("back"):
+    if mode in ("dict", "ai", "color", "time", "g", "yt", "gh", "wiki", "web") and info.startswith(("copy:", "nav:", "act:", "ai-open:")) and not raw_input.lower().startswith("back"):
         return True
     return False
 

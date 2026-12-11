@@ -1059,6 +1059,39 @@ def dict_lookup(word: str) -> list[dict]:
     return items
 
 
+def _noproxy_urlopen(req_or_url, timeout: float = 1.5):
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    return opener.open(req_or_url, timeout=timeout)
+
+
+def get_ollama_state(ollama_url: str) -> tuple[list[dict], set[str]]:
+    models = []
+    warm = set()
+    try:
+        with _noproxy_urlopen(f"{ollama_url}/api/tags", timeout=0.6) as r:
+            models = [t for t in json.loads(r.read().decode("utf-8")).get("models", []) if t.get("name")]
+    except Exception:
+        return [], set()
+    try:
+        with _noproxy_urlopen(f"{ollama_url}/api/ps", timeout=0.5) as r:
+            warm = {m.get("name", "") for m in json.loads(r.read().decode("utf-8")).get("models", []) if m.get("name")}
+    except Exception:
+        warm = set()
+    return models, warm
+
+
+def pick_ollama_model(models: list[dict], preferred: str = "") -> tuple[str, int]:
+    if not models:
+        return ("", 0)
+    if preferred:
+        for m in models:
+            if m.get("name") == preferred:
+                return (preferred, int(m.get("size", 0) or 0))
+    ranked = sorted(models, key=lambda m: (1 if "r1" in (m.get("name") or "").lower() else 0, int(m.get("size", 0) or 0)))
+    top = ranked[0]
+    return (top.get("name", ""), int(top.get("size", 0) or 0))
+
+
 def query_ai(question: str) -> tuple[str, str]:
     cfg = load_shell_config().get("ai", {})
     provider = str(cfg.get("provider", "auto")).lower()
@@ -1069,14 +1102,14 @@ def query_ai(question: str) -> tuple[str, str]:
     gemini_key = api_key if provider == "gemini" else os.environ.get("GEMINI_API_KEY", "") or (api_key if api_key.startswith("AIza") else "")
     anthropic_key = api_key if provider == "anthropic" else os.environ.get("ANTHROPIC_API_KEY", "") or (api_key if api_key.startswith("sk-ant-") else "")
     openai_key = api_key if provider == "openai" else os.environ.get("OPENAI_API_KEY", "") or (api_key if (api_key.startswith("sk-") and not api_key.startswith("sk-ant-")) else "")
-    sys_prompt = "Answer concisely in 2-5 crisp plain sentences suitable for a desktop launcher preview."
+    sys_prompt = "Answer concisely in 2-4 crisp plain sentences suitable for a desktop launcher preview."
 
     if provider in ("auto", "gemini") and gemini_key:
         m = model or "gemini-2.5-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={urllib.parse.quote(gemini_key)}"
         payload = json.dumps({"contents": [{"parts": [{"text": f"{sys_prompt}\n\n{question}"}]}]}).encode("utf-8")
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}), timeout=15) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}), timeout=12) as r:
                 d = json.loads(r.read().decode("utf-8"))
             return (f"Gemini ({m})", d["candidates"][0]["content"]["parts"][0]["text"].strip())
         except Exception as exc:
@@ -1084,10 +1117,10 @@ def query_ai(question: str) -> tuple[str, str]:
 
     if provider in ("auto", "openai") and openai_key:
         m = model or "gpt-4o-mini"
-        payload = json.dumps({"model": m, "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}], "max_tokens": 320}).encode("utf-8")
+        payload = json.dumps({"model": m, "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}], "max_tokens": 240}).encode("utf-8")
         try:
             req = urllib.request.Request("https://api.openai.com/v1/chat/completions", data=payload, headers={"Content-Type": "application/json", "Authorization": f"Bearer {openai_key}"})
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with urllib.request.urlopen(req, timeout=12) as r:
                 d = json.loads(r.read().decode("utf-8"))
             return (f"OpenAI ({m})", d["choices"][0]["message"]["content"].strip())
         except Exception as exc:
@@ -1095,14 +1128,14 @@ def query_ai(question: str) -> tuple[str, str]:
 
     if provider in ("auto", "anthropic") and anthropic_key:
         m = model or "claude-3-5-haiku-latest"
-        payload = json.dumps({"model": m, "max_tokens": 320, "system": sys_prompt, "messages": [{"role": "user", "content": question}]}).encode("utf-8")
+        payload = json.dumps({"model": m, "max_tokens": 240, "system": sys_prompt, "messages": [{"role": "user", "content": question}]}).encode("utf-8")
         try:
             req = urllib.request.Request(
                 "https://api.anthropic.com/v1/messages",
                 data=payload,
                 headers={"Content-Type": "application/json", "x-api-key": anthropic_key, "anthropic-version": "2023-06-01"},
             )
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with urllib.request.urlopen(req, timeout=12) as r:
                 d = json.loads(r.read().decode("utf-8"))
             txt = "".join(p.get("text", "") for p in d.get("content", []) if isinstance(p, dict)).strip()
             if txt:
@@ -1111,36 +1144,42 @@ def query_ai(question: str) -> tuple[str, str]:
             return ("Claude Error", str(exc))
 
     if provider in ("auto", "ollama"):
-        try:
-            with urllib.request.urlopen(f"{ollama_url}/api/tags", timeout=1.0) as r:
-                tags = json.loads(r.read().decode("utf-8")).get("models", [])
-            models = [t.get("name", "") for t in tags if t.get("name")]
-            if models:
-                chosen = model if model in models else models[0]
-                payload = json.dumps({"model": chosen, "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}], "think": False, "stream": False}).encode("utf-8")
-                with urllib.request.urlopen(urllib.request.Request(f"{ollama_url}/api/chat", data=payload, headers={"Content-Type": "application/json"}), timeout=25) as r:
+        models, warm = get_ollama_state(ollama_url)
+        chosen, size_b = pick_ollama_model(models, model)
+        if chosen and (provider == "ollama" or chosen in warm or (size_b and size_b <= 2_800_000_000)):
+            payload = json.dumps({
+                "model": chosen,
+                "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": question}],
+                "think": False,
+                "stream": False,
+                "options": {"num_predict": 140},
+            }).encode("utf-8")
+            try:
+                with _noproxy_urlopen(urllib.request.Request(f"{ollama_url}/api/chat", data=payload, headers={"Content-Type": "application/json"}), timeout=12 if provider == "auto" else 45) as r:
                     resp = json.loads(r.read().decode("utf-8"))
                 txt = re.sub(r"<think>.*?</think>", "", resp.get("message", {}).get("content", ""), flags=re.DOTALL).strip()
                 if txt:
                     return (f"Ollama ({chosen})", txt)
-        except Exception:
-            pass
+            except Exception:
+                pass
     return ("", "")
 
 
 def ai_tab_items(question: str) -> list[dict]:
-    q = question.strip()
+    q = " ".join(question.split()).strip()
     if not q:
         return [
             make_item("ai:prompt", "Ask AI Anything", "Type any question above and press Enter", "AI", "none", glyph="󰚩"),
-            make_item("ai:cgpt", "Open ChatGPT", "https://chatgpt.com/", "Web AI", "open_url", "https://chatgpt.com/", glyph="󰚩"),
             make_item("ai:perp", "Open Perplexity AI", "https://www.perplexity.ai/", "Web AI", "open_url", "https://www.perplexity.ai/", glyph="󰍉"),
+            make_item("ai:cgpt", "Open ChatGPT", "https://chatgpt.com/", "Web AI", "open_url", "https://chatgpt.com/", glyph="󰚩"),
             make_item("ai:claude", "Open Claude AI", "https://claude.ai/", "Web AI", "open_url", "https://claude.ai/", glyph="󰭹"),
             make_item("ai:gem", "Open Google Gemini", "https://gemini.google.com/", "Web AI", "open_url", "https://gemini.google.com/", glyph="󰊭"),
         ]
     enc = urllib.parse.quote(q)
+    models, _ = get_ollama_state(str(load_shell_config().get("ai", {}).get("ollama_url", "http://127.0.0.1:11434")).rstrip("/"))
+    om, _ = pick_ollama_model(models, str(load_shell_config().get("ai", {}).get("model", "")).strip())
     items = [
-        make_item("ai:ask", f"Ask AI (Inline): {q}", "Query Gemini / OpenAI / Claude / local Ollama", "AI", "ai_ask", q, glyph="󰚩", matchType="instant"),
+        make_item("ai:ask", f"Ask AI (Inline): {q}", "Query Gemini / OpenAI / Claude / warm Ollama", "AI", "ai_ask", q, glyph="󰚩", matchType="instant"),
         make_item("ai:perp", f"Search Perplexity: {q[:55]}", "Open Perplexity AI answer in browser", "Web AI", "open_url", f"https://www.perplexity.ai/search?q={enc}", glyph="󰍉"),
         make_item("ai:cgpt", f"Ask ChatGPT: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://chatgpt.com/?q={enc}", glyph="󰚩"),
         make_item("ai:claude", f"Ask Claude: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://claude.ai/new?q={enc}", glyph="󰭹"),
@@ -1148,12 +1187,13 @@ def ai_tab_items(question: str) -> list[dict]:
         make_item("ai:gai", f"Google AI Mode: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://www.google.com/search?udm=50&q={enc}", glyph="󰇥"),
     ]
     if shutil.which("ollama"):
-        items.append(make_item("ai:oll", "Run with local Ollama in terminal", "Open interactive Ollama prompt", "Local AI", "run_term", f"ollama run llama3.2 {shlex.quote(q)}", glyph=""))
+        mname = om or "qwen3:latest"
+        items.append(make_item("ai:oll", f"Run live in terminal ({mname})", f"ollama run {mname}", "Local AI", "run_term", f"ollama run {mname} {shlex.quote(q)}", glyph=""))
     return items
 
 
 def ai_items(question: str) -> list[dict]:
-    q = question.strip()
+    q = " ".join(question.split()).strip()
     if not q:
         return ai_tab_items("")
     src, ans = query_ai(q)
@@ -1162,13 +1202,16 @@ def ai_items(question: str) -> list[dict]:
         copy_text(ans)
         items.append(make_item("ai:ans", f"{src} Answer (copied)", ans[:90] + ("..." if len(ans) > 90 else ""), "AI", "copy", ans, glyph="󰚩", preview=f"{src}\nQuery: {q}\n\n{ans}"))
     enc = urllib.parse.quote(q)
+    models, _ = get_ollama_state(str(load_shell_config().get("ai", {}).get("ollama_url", "http://127.0.0.1:11434")).rstrip("/"))
+    om, _ = pick_ollama_model(models, str(load_shell_config().get("ai", {}).get("model", "")).strip())
     items.append(make_item("ai:perp", f"Search Perplexity: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://www.perplexity.ai/search?q={enc}", glyph="󰍉"))
     items.append(make_item("ai:cgpt", f"Ask ChatGPT: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://chatgpt.com/?q={enc}", glyph="󰚩"))
     items.append(make_item("ai:claude", f"Ask Claude: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://claude.ai/new?q={enc}", glyph="󰭹"))
     items.append(make_item("ai:gem", f"Ask Google Gemini: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://gemini.google.com/app?q={enc}", glyph="󰊭"))
     items.append(make_item("ai:gai", f"Google AI Mode: {q[:55]}", "Open in browser", "Web AI", "open_url", f"https://www.google.com/search?udm=50&q={enc}", glyph="󰇥"))
     if shutil.which("ollama"):
-        items.append(make_item("ai:oll", "Run with local Ollama in terminal", "ollama run llama3.2", "Local AI", "run_term", f"ollama run llama3.2 {shlex.quote(q)}", glyph=""))
+        mname = om or "qwen3:latest"
+        items.append(make_item("ai:oll", f"Run live in terminal ({mname})", f"ollama run {mname}", "Local AI", "run_term", f"ollama run {mname} {shlex.quote(q)}", glyph=""))
     return items
 
 
