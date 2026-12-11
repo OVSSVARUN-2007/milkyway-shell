@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """hypr-ipc-watcher.py — Hyprland socket2 listener for fullscreen bar auto-hide, multi-monitor island,
-submap updates, unpinned popup workspace auto-close, and automatic wallpaper palette sync."""
+submap updates, unpinned popup workspace auto-close, auto idle inhibition (fullscreen/media), and wallpaper sync."""
 
+import atexit
 import json
 import os
 import re
 import shutil
-import socket
 import signal
+import socket
 import subprocess
 import time
 from pathlib import Path
 
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
 STATE_DIR.mkdir(parents=True, exist_ok=True)
+CFG_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar-shell" / "config.json"
 EWW_SCRIPTS = Path.home() / ".config" / "eww" / "scripts"
 WAYBAR_SCRIPTS = Path.home() / ".config" / "waybar" / "scripts"
 THEME_FILE = STATE_DIR / "theme"
@@ -24,6 +26,11 @@ WP_PATH_FILE = STATE_DIR / "wallpaper-path"
 
 BAR_HIDDEN = False
 STOP = False
+INHIBIT_PROC = None
+LAST_FS_ANY = False
+LAST_MEDIA_PLAYING = False
+_CFG_MTIME = -1.0
+_CFG_IDLE = {"inhibit_on_fullscreen": True, "inhibit_on_media": True}
 
 
 def read_text(path: Path, default: str = "") -> str:
@@ -33,22 +40,88 @@ def read_text(path: Path, default: str = "") -> str:
         return default
 
 
+def get_idle_cfg() -> dict:
+    global _CFG_MTIME, _CFG_IDLE
+    try:
+        st = CFG_FILE.stat()
+        if st.st_mtime != _CFG_MTIME:
+            _CFG_MTIME = st.st_mtime
+            idle_sec = json.loads(CFG_FILE.read_text(encoding="utf-8")).get("idle", {})
+            _CFG_IDLE = {
+                "inhibit_on_fullscreen": bool(idle_sec.get("inhibit_on_fullscreen", True)),
+                "inhibit_on_media": bool(idle_sec.get("inhibit_on_media", True)),
+            }
+    except Exception:
+        pass
+    return _CFG_IDLE
+
+
+def update_idle_inhibitor():
+    """Hold a single systemd-inhibit --what=idle lock only while fullscreen or media playback requires it."""
+    global INHIBIT_PROC
+    cfg = get_idle_cfg()
+    want = (cfg["inhibit_on_fullscreen"] and LAST_FS_ANY) or (cfg["inhibit_on_media"] and LAST_MEDIA_PLAYING)
+    alive = INHIBIT_PROC is not None and INHIBIT_PROC.poll() is None
+
+    if want and not alive:
+        if shutil.which("systemd-inhibit"):
+            try:
+                INHIBIT_PROC = subprocess.Popen(
+                    [
+                        "systemd-inhibit",
+                        "--what=idle",
+                        "--who=waybar-shell",
+                        "--why=Fullscreen app or media playback active",
+                        "sleep",
+                        "infinity",
+                    ],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+            except Exception:
+                INHIBIT_PROC = None
+    elif not want and alive:
+        release_idle_inhibitor()
+
+
+def release_idle_inhibitor():
+    global INHIBIT_PROC
+    if INHIBIT_PROC is not None:
+        try:
+            INHIBIT_PROC.terminate()
+            INHIBIT_PROC.wait(timeout=1.0)
+        except Exception:
+            try:
+                INHIBIT_PROC.kill()
+            except Exception:
+                pass
+        INHIBIT_PROC = None
+
+
+atexit.register(release_idle_inhibitor)
+
+
 def get_focused_monitor_state():
     try:
         mons = json.loads(subprocess.check_output(["hyprctl", "monitors", "-j"], text=True, stderr=subprocess.DEVNULL))
         active = next((m for m in mons if m.get("focused")), mons[0] if mons else None)
         if not active:
-            return "", False
+            return "", False, False
         mon_id = str(active.get("id", 0))
         ws_id = active.get("activeWorkspace", {}).get("id")
+        vis_ws = {m.get("activeWorkspace", {}).get("id") for m in mons}
         clients = json.loads(subprocess.check_output(["hyprctl", "clients", "-j"], text=True, stderr=subprocess.DEVNULL))
-        is_fs = any(
+        is_fs_focused = any(
             c.get("workspace", {}).get("id") == ws_id and int(c.get("fullscreen", 0) or 0) != 0
             for c in clients
         )
-        return mon_id, is_fs
+        is_fs_any = any(
+            c.get("workspace", {}).get("id") in vis_ws and int(c.get("fullscreen", 0) or 0) != 0
+            for c in clients
+        )
+        return mon_id, is_fs_focused, is_fs_any
     except Exception:
-        return "", False
+        return "", False, False
 
 
 def set_bar_hidden(hide: bool):
@@ -65,7 +138,11 @@ def set_bar_hidden(hide: bool):
 
 
 def sync_focus_and_fullscreen():
-    mon, is_fs = get_focused_monitor_state()
+    global LAST_FS_ANY
+    mon, is_fs, is_fs_any = get_focused_monitor_state()
+    LAST_FS_ANY = is_fs_any
+    update_idle_inhibitor()
+
     prev_mon = read_text(FOCUSED_MON_FILE, "")
     if mon:
         FOCUSED_MON_FILE.write_text(mon, encoding="utf-8")
@@ -80,15 +157,33 @@ def sync_focus_and_fullscreen():
                 subprocess.run(["eww", "open", "dynamic_island", "--screen", mon], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def check_media_idle_inhibit():
+    global LAST_MEDIA_PLAYING
+    if not get_idle_cfg()["inhibit_on_media"] or not shutil.which("playerctl"):
+        if LAST_MEDIA_PLAYING:
+            LAST_MEDIA_PLAYING = False
+            update_idle_inhibitor()
+        return
+    try:
+        out = subprocess.check_output(["playerctl", "-a", "status"], text=True, stderr=subprocess.DEVNULL, timeout=1.0)
+        playing = any(line.strip() == "Playing" for line in out.splitlines())
+    except Exception:
+        playing = False
+    if playing != LAST_MEDIA_PLAYING:
+        LAST_MEDIA_PLAYING = playing
+        update_idle_inhibitor()
+
+
 def detect_wallpaper() -> str:
-    if shutil.which("swww"):
-        try:
-            out = subprocess.check_output(["swww", "query"], text=True, stderr=subprocess.DEVNULL, timeout=1.5)
-            m = re.search(r"currently displaying: image:\s*(.+)$", out, re.M)
-            if m and Path(m.group(1).strip()).is_file():
-                return m.group(1).strip()
-        except Exception:
-            pass
+    for backend in ("awww", "swww"):
+        if shutil.which(backend):
+            try:
+                out = subprocess.check_output([backend, "query"], text=True, stderr=subprocess.DEVNULL, timeout=1.5)
+                m = re.search(r"currently displaying: image:\s*(.+)$", out, re.M)
+                if m and Path(m.group(1).strip()).is_file():
+                    return m.group(1).strip()
+            except Exception:
+                pass
     try:
         loaded = subprocess.check_output(["hyprctl", "hyprpaper", "listloaded"], text=True, stderr=subprocess.DEVNULL, timeout=1.5).splitlines()
         for line in loaded:
@@ -122,6 +217,7 @@ def main():
     def handle_sig(*_):
         global STOP
         STOP = True
+        release_idle_inhibitor()
         raise SystemExit(0)
     signal.signal(signal.SIGTERM, handle_sig)
     signal.signal(signal.SIGINT, handle_sig)
@@ -136,38 +232,43 @@ def main():
         return
 
     sync_focus_and_fullscreen()
-    last_wp_check = time.time()
+    check_media_idle_inhibit()
+    last_periodic_check = time.time()
 
-    while not STOP:
-        try:
-            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
-                s.settimeout(1.0)
-                s.connect(str(sock_path))
-                buf = ""
-                while not STOP:
-                    try:
-                        chunk = s.recv(4096)
-                    except socket.timeout:
-                        if time.time() - last_wp_check >= 5.0:
-                            last_wp_check = time.time()
-                            check_wallpaper_sync()
-                        continue
-                    if not chunk:
-                        break
-                    buf += chunk.decode("utf-8", errors="ignore")
-                    while "\n" in buf:
-                        line, buf = buf.split("\n", 1)
-                        ev, _, payload = line.partition(">>")
-                        if ev == "submap":
-                            SUBMAP_FILE.write_text("" if payload == "reset" else payload, encoding="utf-8")
-                            subprocess.run(["pkill", "-RTMIN+12", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                        elif ev == "workspace":
-                            subprocess.Popen([str(EWW_SCRIPTS / "popup-toggle.sh"), "--workspace-change"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                            sync_focus_and_fullscreen()
-                        elif ev in ("fullscreen", "focusedmon", "activewindow", "monitoradded", "monitorremoved"):
-                            sync_focus_and_fullscreen()
-        except Exception:
-            time.sleep(1.0)
+    try:
+        while not STOP:
+            try:
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                    s.settimeout(1.0)
+                    s.connect(str(sock_path))
+                    buf = ""
+                    while not STOP:
+                        try:
+                            chunk = s.recv(4096)
+                        except socket.timeout:
+                            if time.time() - last_periodic_check >= 5.0:
+                                last_periodic_check = time.time()
+                                check_media_idle_inhibit()
+                                check_wallpaper_sync()
+                            continue
+                        if not chunk:
+                            break
+                        buf += chunk.decode("utf-8", errors="ignore")
+                        while "\n" in buf:
+                            line, buf = buf.split("\n", 1)
+                            ev, _, payload = line.partition(">>")
+                            if ev == "submap":
+                                SUBMAP_FILE.write_text("" if payload == "reset" else payload, encoding="utf-8")
+                                subprocess.run(["pkill", "-RTMIN+12", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            elif ev == "workspace":
+                                subprocess.Popen([str(EWW_SCRIPTS / "popup-toggle.sh"), "--workspace-change"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                sync_focus_and_fullscreen()
+                            elif ev in ("fullscreen", "focusedmon", "activewindow", "monitoradded", "monitorremoved"):
+                                sync_focus_and_fullscreen()
+            except Exception:
+                time.sleep(1.0)
+    finally:
+        release_idle_inhibitor()
 
 
 if __name__ == "__main__":

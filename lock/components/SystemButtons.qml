@@ -218,7 +218,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: if (!root.previewMode) Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "off"])
+                onClicked: if (!root.previewMode) Quickshell.execDetached([root.theme.lockDir + "/scripts/dpms-ctl", "off"])
             }
         }
 

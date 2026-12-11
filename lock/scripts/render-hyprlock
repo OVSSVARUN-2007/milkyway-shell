@@ -108,6 +108,7 @@ AMPM_X=$(( CLOCK_FS * 145 / 100 ))
 DATE_Y=$(( CLOCK_Y - CLOCK_FS * 82 / 100 ))
 AVATAR_Y=$(( LOG_H * 2 / 100 ))
 USER_Y=$(( AVATAR_Y - AVATAR_SZ / 2 - 22 ))
+GREET_Y=$(( USER_Y - 22 ))
 INPUT_Y=$(( - (LOG_H * 15 / 100) ))
 HINT_Y=$(( INPUT_Y - IN_H / 2 - 22 ))
 
@@ -181,7 +182,7 @@ background {
 # Center Clock (~0.26H) + AM/PM + Date
 label {
     monitor = $PRIMARY_MON
-    text = cmd[update:1000] date +"%I:%M"
+    text = cmd[update:5000] date +"%I:%M"
     font_size = $CLOCK_FS
     font_family = Inter Display Thin
     color = \$text_primary
@@ -196,7 +197,7 @@ label {
 
 label {
     monitor = $PRIMARY_MON
-    text = cmd[update:1000] date +"%p"
+    text = cmd[update:5000] date +"%p"
     font_size = $AMPM_FS
     font_family = Inter Display Medium
     color = \$text_dim
@@ -242,6 +243,18 @@ label {
     font_family = Inter Display SemiBold
     color = \$text_primary
     position = 0, $USER_Y
+    halign = center
+    valign = center
+    zindex = 2
+}
+
+label {
+    monitor = $PRIMARY_MON
+    text = cmd[update:60000] $LOCK_DIR/scripts/pango-emit greeting
+    font_size = 13
+    font_family = Inter
+    color = \$text_dim
+    position = 0, $GREET_Y
     halign = center
     valign = center
     zindex = 2

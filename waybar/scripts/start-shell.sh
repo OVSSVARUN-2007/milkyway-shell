@@ -6,7 +6,14 @@ set -euo pipefail
 [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || exit 0
 
 if command -v swaync >/dev/null 2>&1 && ! pgrep -x swaync >/dev/null 2>&1; then
-  nohup swaync >/dev/null 2>&1 &
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user reset-failed swaync.service >/dev/null 2>&1 || true
+    if ! systemctl --user start swaync.service >/dev/null 2>&1; then
+      nohup swaync >/dev/null 2>&1 &
+    fi
+  else
+    nohup swaync >/dev/null 2>&1 &
+  fi
 fi
 
 WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"

@@ -71,7 +71,8 @@ for target in \
   "$CFG_DIR/rofi" \
   "$CFG_DIR/wlogout" \
   "$CFG_DIR/swaync" \
-  "$CFG_DIR/hypr/waybar-eww.conf"; do
+  "$CFG_DIR/hypr/waybar-eww.conf" \
+  "$HOME/.local/bin/milkyway"; do
   unlink_if_repo "$target"
 done
 

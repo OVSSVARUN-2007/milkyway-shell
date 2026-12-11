@@ -64,10 +64,30 @@ resolve_wallpaper() {
 }
 
 SRC_IMG=""
-if [[ "$BG_SETTING" == "wallpaper" || -z "$BG_SETTING" ]]; then
-  SRC_IMG="$(resolve_wallpaper || true)"
-else
-  SRC_IMG="${BG_SETTING/#\~/$HOME}"
+TMP_SHOT=""
+cleanup_tmp() {
+  [[ -n "${TMP_SHOT:-}" && -f "$TMP_SHOT" ]] && rm -f "$TMP_SHOT" || true
+}
+trap cleanup_tmp EXIT
+
+if [[ "$BG_SETTING" == "screenshot" ]] && command -v grim >/dev/null 2>&1 && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  TMP_SHOT="$(mktemp --tmpdir="$LOCK_CACHE" shot-XXXXXX.png)"
+  chmod 600 "$TMP_SHOT"
+  if ! grim "$TMP_SHOT" >/dev/null 2>&1 || [[ ! -s "$TMP_SHOT" ]]; then
+    rm -f "$TMP_SHOT"
+    TMP_SHOT=""
+  else
+    SRC_IMG="$TMP_SHOT"
+    FORCE=1
+  fi
+fi
+
+if [[ -z "${SRC_IMG:-}" ]]; then
+  if [[ "$BG_SETTING" == "wallpaper" || "$BG_SETTING" == "screenshot" || -z "$BG_SETTING" ]]; then
+    SRC_IMG="$(resolve_wallpaper || true)"
+  else
+    SRC_IMG="${BG_SETTING/#\~/$HOME}"
+  fi
 fi
 
 RES="1920x1200"

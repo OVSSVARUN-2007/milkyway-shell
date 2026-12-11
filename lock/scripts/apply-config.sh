@@ -27,7 +27,7 @@ cat > "$HYPRIDLE_CONF" <<EOF
 general {
     lock_cmd = $LOCK_DIR/lock.sh
     before_sleep_cmd = loginctl lock-session
-    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({action = "on"})'
+    after_sleep_cmd = $LOCK_DIR/scripts/dpms-ctl on
     inhibit_sleep = 3
     ignore_dbus_inhibit = false
     ignore_systemd_inhibit = false
@@ -50,8 +50,8 @@ listener {
 # Turn display off (DPMS) and restore on activity
 listener {
     timeout = $DPMS_T
-    on-timeout = hyprctl dispatch 'hl.dsp.dpms({action = "off"})'
-    on-resume = hyprctl dispatch 'hl.dsp.dpms({action = "on"})'
+    on-timeout = $LOCK_DIR/scripts/dpms-ctl off
+    on-resume = $LOCK_DIR/scripts/dpms-ctl on
 }
 
 # Suspend (skipped while audio or fullscreen video is active)

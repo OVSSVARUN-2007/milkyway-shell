@@ -45,7 +45,7 @@ get_status() {
     pprof="$(powerprofilesctl get 2>/dev/null || echo balanced)"
   fi
 
-  if [[ -x "$LOCK_DIR/scripts/caffeine" ]] && [[ "$("$LOCK_DIR/scripts/caffeine" status 2>/dev/null || echo off)" == "on" ]]; then
+  if [[ -x "$LOCK_DIR/scripts/caffeine" ]] && "$LOCK_DIR/scripts/caffeine" status 2>/dev/null | grep -q '"active"'; then
     caff="true"
   fi
 

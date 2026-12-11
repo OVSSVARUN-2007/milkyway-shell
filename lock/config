@@ -11,7 +11,7 @@ clock_style = minimal
 # Wallpaper blur intensity: soft | balanced | deep
 blur_level = balanced
 
-# Background source: wallpaper | /absolute/path/to/image.jpg
+# Background source: wallpaper | screenshot | /absolute/path/to/image.jpg
 background = wallpaper
 
 # Idle management timeouts in seconds (2.5m dim, 5m lock, 5.5m dpms off, 15m suspend)
@@ -22,6 +22,7 @@ suspend_timeout = 900
 
 # Optional integrations & privacy
 fingerprint = false
+show_greeting = true
 show_media = true
 show_weather = true
 show_notifications = true

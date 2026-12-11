@@ -29,6 +29,8 @@ ShellRoot {
     property string layoutCode: "EN"
     property string primaryMonitorName: ""
     property string activeMonitorName: ""
+    property string displayName: ""
+    property string uptimeStr: ""
     property string pendingPassword: ""
 
     Theme { id: appTheme }
@@ -65,6 +67,8 @@ ShellRoot {
                 try {
                     const obj = JSON.parse(this.text.trim());
                     if (obj.layout) root.layoutCode = obj.layout;
+                    if (obj.displayName) root.displayName = obj.displayName;
+                    if (obj.uptime !== undefined) root.uptimeStr = obj.uptime;
                     if (obj.primaryMonitor) {
                         root.primaryMonitorName = obj.primaryMonitor;
                         if (root.activeMonitorName === "") {
@@ -326,11 +330,19 @@ ShellRoot {
                 errorText: root.errorText
                 avatarPath: root.facePath
                 username: root.username
+                displayName: root.displayName
+                uptimeStr: root.uptimeStr
                 layoutCode: root.layoutCode
                 previewBgOverride: ""
                 previewInputText: ""
                 onPasswordSubmitted: pwd => root.authenticate(pwd)
+                onInputTyped: {
+                    if (!root.previewWrongState && root.errorText !== "") {
+                        root.errorText = "";
+                    }
+                }
                 onCapsCheckRequested: root.refreshCaps()
+                onRefreshSysStatusRequested: if (!sysProc.running) sysProc.running = true
                 onMonitorActivated: root.activateMonitor(lockSurface.screen)
             }
         }
@@ -372,12 +384,20 @@ ShellRoot {
                 errorText: root.errorText
                 avatarPath: root.facePath
                 username: root.username
+                displayName: root.displayName
+                uptimeStr: root.uptimeStr
                 layoutCode: root.layoutCode
                 previewBgOverride: root.previewBgOverride
                 previewInputText: root.previewInputText
                 logicalScaleOverride: root.previewScaleOverride
                 onPasswordSubmitted: pwd => root.authenticate(pwd)
+                onInputTyped: {
+                    if (!root.previewWrongState && root.errorText !== "") {
+                        root.errorText = "";
+                    }
+                }
                 onCapsCheckRequested: root.refreshCaps()
+                onRefreshSysStatusRequested: if (!sysProc.running) sysProc.running = true
                 onPreviewEscape: Qt.quit()
             }
         }

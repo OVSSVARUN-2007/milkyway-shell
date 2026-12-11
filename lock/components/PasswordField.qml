@@ -21,6 +21,7 @@ FocusScope {
     readonly property bool hasInput: hiddenInput.text.length > 0
 
     signal submitted(string password)
+    signal inputTyped()
     signal previewEscape()
     signal dpmsSleepRequested()
     signal capsCheckRequested()
@@ -229,6 +230,7 @@ FocusScope {
                 onTextChanged: {
                     if (text.length > 0) {
                         autoClearTimer.restart();
+                        root.inputTyped();
                     } else {
                         autoClearTimer.stop();
                         root.revealPassword = false;

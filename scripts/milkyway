@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# milkyway — Unified CLI entrypoint for Milkyway Shell (version, status, doctor, lock, reload, theme, config).
+
+set -euo pipefail
+
+SELF_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+REPO_DIR="$(cd "$(dirname "$SELF_PATH")/.." && pwd)"
+CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
+VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "5.5.6")"
+
+usage() {
+  cat <<EOF
+Milkyway Shell v${VER}
+
+Usage:
+  milkyway [--version | -V | version]    Show Milkyway Shell version
+  milkyway status                       Show active theme, lock backend, compositor & services
+  milkyway doctor [--lint]              Run health checks (--lint includes syntax/JSON verification)
+  milkyway lock [--suspend]             Lock active session (--suspend locks & suspends safely)
+  milkyway reload                       Hot-reload Waybar, Eww styles, and lockscreen config
+  milkyway theme [ARGS...]              Switch layout/palette (delegates to switch-theme.sh)
+  milkyway config [ARGS...]             Query or update waybar-shell/config.json
+  milkyway --help                       Show this help message
+EOF
+}
+
+cmd="${1:-status}"
+shift || true
+
+case "$cmd" in
+  --version|-V|version)
+    printf 'Milkyway Shell v%s\n' "$VER"
+    ;;
+  -h|--help|help)
+    usage
+    ;;
+  status)
+    theme="unknown"
+    palette="unknown"
+    pstyle="unknown"
+    [[ -f "$CACHE_DIR/theme" ]] && theme="$(<"$CACHE_DIR/theme")"
+    [[ -f "$CACHE_DIR/palette" ]] && palette="$(<"$CACHE_DIR/palette")"
+    [[ -f "$CACHE_DIR/popup-style" ]] && pstyle="$(<"$CACHE_DIR/popup-style")"
+    lock_backend="quickshell"
+    lock_theme="waybar"
+    if [[ -x "$CFG_DIR/lock/scripts/lib.sh" || -f "$CFG_DIR/lock/scripts/lib.sh" ]]; then
+      # shellcheck disable=SC1091
+      source "$CFG_DIR/lock/scripts/lib.sh"
+      lock_backend="$(lock_cfg_get backend quickshell)"
+      lock_theme="$(lock_cfg_get theme waybar)"
+    fi
+    target_state="unknown"
+    idle_state="unknown"
+    if command -v systemctl >/dev/null 2>&1; then
+      target_state="$(systemctl --user is-active waybar-shell.target 2>/dev/null || echo inactive)"
+      idle_state="$(systemctl --user is-active hypridle.service 2>/dev/null || echo inactive)"
+    fi
+    wp="$(cat "$CACHE_DIR/wallpaper-path" 2>/dev/null || echo unset)"
+    printf 'Milkyway Shell : v%s\n' "$VER"
+    printf 'Theme / Style  : %s / %s (%s)\n' "$theme" "$palette" "$pstyle"
+    printf 'Lockscreen     : %s (theme=%s)\n' "$lock_backend" "$lock_theme"
+    printf 'Services       : waybar-shell.target=%s, hypridle.service=%s\n' "$target_state" "$idle_state"
+    printf 'Wallpaper      : %s\n' "$wp"
+    ;;
+  doctor)
+    exec "$REPO_DIR/scripts/doctor.sh" "$@"
+    ;;
+  lock)
+    if [[ "${1:-}" == "--suspend" || "${1:-}" == "--lock-suspend" ]]; then
+      exec "$CFG_DIR/lock/lock.sh" --lock-suspend
+    fi
+    exec "$CFG_DIR/lock/lock.sh" "$@"
+    ;;
+  reload)
+    if [[ -x "$CFG_DIR/waybar/scripts/reload.sh" ]]; then
+      "$CFG_DIR/waybar/scripts/reload.sh" "$@"
+    fi
+    if [[ -x "$CFG_DIR/lock/scripts/apply-config.sh" ]]; then
+      "$CFG_DIR/lock/scripts/apply-config.sh" >/dev/null 2>&1 || true
+    fi
+    ;;
+  theme)
+    exec "$CFG_DIR/waybar/switch-theme.sh" "$@"
+    ;;
+  config)
+    exec python3 "$CFG_DIR/eww/scripts/shell-config.py" "$@"
+    ;;
+  *)
+    echo "Unknown command: $cmd" >&2
+    usage >&2
+    exit 1
+    ;;
+esac

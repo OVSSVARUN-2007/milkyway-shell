@@ -28,6 +28,10 @@
     "low_battery": true,
     "notification": true
   },
+  "idle": {
+    "inhibit_on_fullscreen": true,
+    "inhibit_on_media": true
+  },
   "ai": {
     "provider": "auto",
     "model": "",

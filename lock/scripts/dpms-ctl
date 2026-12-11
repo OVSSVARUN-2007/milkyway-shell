@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# dpms-ctl — Cross-config Hyprland DPMS helper supporting both hyprland.lua and hyprland.conf.
+
+set -euo pipefail
+
+action="${1:-on}"
+case "$action" in
+  on|off) ;;
+  *)
+    echo "Usage: $0 [on|off]" >&2
+    exit 1
+    ;;
+esac
+
+command -v hyprctl >/dev/null 2>&1 || exit 0
+[[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || exit 0
+
+HYPR_LUA="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
+if [[ -f "$HYPR_LUA" ]]; then
+  if out="$(hyprctl dispatch "hl.dsp.dpms({action = \"${action}\"})" 2>&1)" && [[ "$out" == "ok" ]]; then
+    exit 0
+  fi
+fi
+
+if out="$(hyprctl dispatch dpms "$action" 2>&1)" && [[ "$out" == "ok" ]]; then
+  exit 0
+fi
+
+hyprctl dispatch "hl.dsp.dpms({action = \"${action}\"})" >/dev/null 2>&1 || true

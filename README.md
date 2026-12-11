@@ -239,7 +239,12 @@ Runtime personal data and secrets are **never stored inside the repository**. Ev
 ## Common Commands & Troubleshooting
 
 ```bash
-# Hot-reload Waybar + Eww styles
+# Check version, status, reload, or run diagnostics via the unified CLI
+milkyway --version
+milkyway status
+milkyway doctor --lint
+
+# Hot-reload Waybar + Eww styles (or: milkyway reload)
 ~/.config/waybar/scripts/reload.sh
 
 # Restart all shell background services cleanly
@@ -288,7 +293,8 @@ milkyway-shell/
 │   └── wallpapers/
 │       └── milkyway-default.jpg  # Bundled default Milkyway wallpaper for desktop & lockscreen
 ├── scripts/
-│   └── doctor.sh                 # Health check for symlinks, binaries, active theme, JSON & services
+│   ├── doctor.sh                 # Health check for symlinks, binaries, active theme, JSON & services
+│   └── milkyway                  # Unified CLI (--version, status, doctor, lock, reload, theme, config)
 ├── hypr/waybar-eww.conf          # Hyprland env propagation, autostart, blur rules & Escape close bind
 ├── systemd/user/                 # Hyprland-scoped systemd services & waybar-shell.target umbrella
 ├── waybar/

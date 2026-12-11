@@ -98,6 +98,17 @@ Item {
         border.width: 1
         border.color: root.theme.border
 
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                if (event.angleDelta.y > 0) {
+                    Quickshell.execDetached(["wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", "5%+"]);
+                } else if (event.angleDelta.y < 0) {
+                    Quickshell.execDetached(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"]);
+                }
+            }
+        }
+
         Row {
             id: mainRow
             anchors.centerIn: parent

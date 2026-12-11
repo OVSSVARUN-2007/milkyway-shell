@@ -1,4 +1,4 @@
-// Avatar.qml — Circular user avatar (~0.11H) with 3px accent ring, soft glow, and semibold username around 0.52H.
+// Avatar.qml — Circular user avatar (~0.11H) with accent ring, greeting, and username/uptime label.
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -10,15 +10,35 @@ Item {
     required property real screenH
     required property string avatarPath
     required property string username
+    property string displayName: ""
+    property string uptimeStr: ""
 
     readonly property real avatarSize: Math.round(root.screenH * 0.11)
-    width: Math.max(avatarSize + 32, userLabel.implicitWidth + 16)
+    width: Math.max(avatarSize + 32, userLabel.implicitWidth + 16, greetingLabel.implicitWidth + 16)
     implicitHeight: col.implicitHeight
+
+    SystemClock {
+        id: greetClock
+        precision: SystemClock.Minutes
+    }
+
+    readonly property string greetingPrefix: {
+        const h = greetClock.date.getHours();
+        if (h >= 5 && h < 12) return "Good morning";
+        if (h >= 12 && h < 17) return "Good afternoon";
+        if (h >= 17 && h < 22) return "Good evening";
+        return "Good night";
+    }
+    readonly property string shownName: {
+        if (root.displayName && root.displayName.trim() !== "") return root.displayName.trim();
+        const u = (root.username || "user").trim();
+        return u.length > 0 ? (u[0].toUpperCase() + u.slice(1)) : "User";
+    }
 
     Column {
         id: col
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: root.theme.grid(1.5, root.screenH)
+        spacing: root.theme.grid(1.1, root.screenH)
 
         Item {
             id: ringHolder
@@ -79,13 +99,24 @@ Item {
         }
 
         Text {
+            id: greetingLabel
+            visible: root.theme.showGreeting
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.greetingPrefix + ", " + root.shownName
+            color: root.theme.text
+            font.family: root.theme.fontDisplay
+            font.pixelSize: Math.max(15, Math.round(root.screenH * 0.020))
+            font.weight: Font.DemiBold
+        }
+
+        Text {
             id: userLabel
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.username
-            color: root.theme.text
+            text: root.uptimeStr !== "" ? (root.username + " · " + root.uptimeStr) : root.username
+            color: root.theme.showGreeting ? root.theme.textDim : root.theme.text
             font.family: root.theme.fontSans
-            font.pixelSize: Math.max(14, Math.round(root.screenH * 0.020))
-            font.weight: Font.DemiBold
+            font.pixelSize: root.theme.showGreeting ? Math.max(12, Math.round(root.screenH * 0.0135)) : Math.max(14, Math.round(root.screenH * 0.020))
+            font.weight: root.theme.showGreeting ? Font.Medium : Font.DemiBold
         }
     }
 }

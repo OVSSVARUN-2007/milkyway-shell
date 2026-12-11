@@ -129,6 +129,7 @@ QtObject {
     readonly property bool showMedia: (cfgMap["show_media"] || "true") === "true"
     readonly property bool showWeather: (cfgMap["show_weather"] || "true") === "true"
     readonly property bool showNotifications: (cfgMap["show_notifications"] || "true") === "true"
+    readonly property bool showGreeting: (cfgMap["show_greeting"] || "true") === "true"
     readonly property bool notifPrivacy: (cfgMap["notif_privacy"] || "false") === "true"
     readonly property bool strictPrivacy: (cfgMap["strict_privacy"] || "false") === "true"
     readonly property bool muteMicOnLock: (cfgMap["mute_mic_on_lock"] || "false") === "true"

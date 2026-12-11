@@ -1,13 +1,23 @@
 #!/usr/bin/env bash
-# weather — Reads cached Open-Meteo weather JSON from Waybar cache (zero network calls).
+# weather — Reads cached Open-Meteo weather JSON + forecast from Waybar cache (zero network calls).
 
 set -euo pipefail
 
 CACHE_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/weather.json"
+FALLBACK='{"icon":"󰖐","temp":"--°C","city":"","feels":"","humidity":"","wind":"","desc":"Offline","forecast":[]}'
+
 if [[ ! -f "$CACHE_FILE" ]]; then
-  printf '{"icon":"󰖐","temp":"--°C"}\n'
+  printf '%s\n' "$FALLBACK"
   exit 0
 fi
 
-jq -cn --slurpfile w "$CACHE_FILE" '{icon: ($w[0].icon // "󰖐"), temp: ($w[0].temp // "--°C")}' 2>/dev/null \
-  || printf '{"icon":"󰖐","temp":"--°C"}\n'
+jq -cn --slurpfile w "$CACHE_FILE" '{
+  icon: ($w[0].icon // "󰖐"),
+  temp: ($w[0].temp // "--°C"),
+  city: ($w[0].city // ""),
+  feels: ($w[0].feels // ""),
+  humidity: ($w[0].humidity // ""),
+  wind: ($w[0].wind // ""),
+  desc: ($w[0].desc // ""),
+  forecast: ($w[0].forecast // [] | .[:4])
+}' 2>/dev/null || printf '%s\n' "$FALLBACK"

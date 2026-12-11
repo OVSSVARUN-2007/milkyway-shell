@@ -24,7 +24,7 @@ Item {
 
     SystemClock {
         id: sysClock
-        precision: SystemClock.Seconds
+        precision: root.styleName === "ring" ? SystemClock.Seconds : SystemClock.Minutes
     }
 
     readonly property string hourStr: {

@@ -35,6 +35,12 @@ Item {
     readonly property string clockStatePath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/waybar-shell/clock-state.json"
     property string weatherIcon: "󰖐"
     property string weatherTemp: "--°C"
+    property string weatherCity: ""
+    property string weatherFeels: ""
+    property string weatherHumidity: ""
+    property string weatherWind: ""
+    property string weatherDesc: ""
+    property var weatherForecast: []
     property bool batPresent: true
     property string batIcon: "󰁹"
     property string batText: "100%"
@@ -45,8 +51,10 @@ Item {
 
     property bool wifiOpen: false
     property bool notifOpen: false
+    property bool weatherOpen: false
     signal wifiClicked()
     signal notifClicked()
+    signal weatherClicked()
 
     function refreshAll() {
         if (root.theme.showNotifications) notifProc.running = true;
@@ -173,6 +181,12 @@ Item {
                     const obj = JSON.parse(this.text.trim());
                     root.weatherIcon = obj.icon || "󰖐";
                     root.weatherTemp = obj.temp || "--°C";
+                    root.weatherCity = obj.city || "";
+                    root.weatherFeels = obj.feels || "";
+                    root.weatherHumidity = obj.humidity || "";
+                    root.weatherWind = obj.wind || "";
+                    root.weatherDesc = obj.desc || "";
+                    root.weatherForecast = obj.forecast || [];
                 } catch (e) {}
             }
         }
@@ -385,7 +399,7 @@ Item {
         }
     }
 
-    // ── Top-Right: Cached Weather Pill ─────────────────────────────────────────
+    // ── Top-Right: Interactive Cached Weather Pill ─────────────────────────────
     Item {
         visible: root.theme.showWeather
         anchors.top: parent.top
@@ -394,6 +408,8 @@ Item {
         anchors.rightMargin: root.edgeMargin
         width: weatherRow.implicitWidth + root.pillPadX * 2
         height: root.pillH
+        scale: weatherMa.pressed ? 0.96 : (weatherMa.containsMouse ? 1.03 : 1.0)
+        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
         MultiEffect {
             source: weatherPill
@@ -408,9 +424,11 @@ Item {
             id: weatherPill
             anchors.fill: parent
             radius: height / 2
-            color: root.theme.surface
+            color: (root.weatherOpen || weatherMa.containsMouse) ? root.theme.surfaceHover : root.theme.surface
             border.width: 1
-            border.color: root.theme.border
+            border.color: (root.weatherOpen || weatherMa.containsMouse) ? root.theme.borderTyping : root.theme.border
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on border.color { ColorAnimation { duration: 120 } }
 
             Row {
                 id: weatherRow
@@ -431,6 +449,14 @@ Item {
                     font.weight: Font.Medium
                     anchors.verticalCenter: parent.verticalCenter
                 }
+            }
+
+            MouseArea {
+                id: weatherMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.weatherClicked()
             }
         }
     }

@@ -31,7 +31,8 @@ for pair in \
   "rofi:$CFG_DIR/rofi" \
   "wlogout:$CFG_DIR/wlogout" \
   "swaync:$CFG_DIR/swaync" \
-  "hypr/waybar-eww.conf:$CFG_DIR/hypr/waybar-eww.conf"; do
+  "hypr/waybar-eww.conf:$CFG_DIR/hypr/waybar-eww.conf" \
+  "scripts/milkyway:$HOME/.local/bin/milkyway"; do
   src="$REPO_DIR/${pair%%:*}"
   dst="${pair##*:}"
   if [[ -L "$dst" ]]; then
@@ -133,7 +134,7 @@ if [[ "$LINT_MODE" -eq 1 ]]; then
       fail "bash syntax error in $sf"
       sh_bad=$((sh_bad + 1))
     fi
-  done < <(find "$REPO_DIR" -maxdepth 4 -type f -name '*.sh' -print0)
+  done < <(find "$REPO_DIR" -maxdepth 4 -type f \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" \) -print0)
   [[ "$sh_bad" -eq 0 ]] && ok "All repo .sh scripts pass bash -n"
 
   if python3 -B - "$REPO_DIR" <<'PY'; then

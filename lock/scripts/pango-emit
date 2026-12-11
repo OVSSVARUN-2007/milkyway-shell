@@ -155,6 +155,26 @@ case "${1:-}" in
       printf "<span foreground='%s'>󰪛  Caps Lock is on</span>\n" "$WARN"
     fi
     ;;
+  greeting)
+    [[ "$(lock_cfg_get show_greeting true)" == "true" ]] || exit 0
+    MUTED="$(col_get "${PREFIX}text_muted" "#a7a0c0")"
+    hr="$(date +%-H)"
+    if (( hr >= 5 && hr < 12 )); then greet="Good morning"
+    elif (( hr >= 12 && hr < 17 )); then greet="Good afternoon"
+    elif (( hr >= 17 && hr < 22 )); then greet="Good evening"
+    else greet="Good night"
+    fi
+    sjson="$("$LOCK_DIR/scripts/sys-status" 2>/dev/null || echo '{}')"
+    dname="$(jq -r '.displayName // empty' <<<"$sjson")"
+    up="$(jq -r '.uptime // empty' <<<"$sjson")"
+    [[ -n "$dname" ]] || dname="${USER:-user}"
+    if [[ -n "$up" ]]; then
+      printf "%s, %s  <span foreground='%s' alpha='70%%'>·  %s</span>\n" \
+        "$greet" "$(printf '%s' "$dname" | escape_pango)" "$MUTED" "$(printf '%s' "$up" | escape_pango)"
+    else
+      printf "%s, %s\n" "$greet" "$(printf '%s' "$dname" | escape_pango)"
+    fi
+    ;;
   media-title)
     [[ "$(lock_cfg_get show_media true)" == "true" ]] || exit 0
     json="$("$LOCK_DIR/scripts/media" --once)"

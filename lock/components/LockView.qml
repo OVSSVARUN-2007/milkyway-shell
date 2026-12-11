@@ -17,6 +17,8 @@ FocusScope {
     required property string errorText
     required property string avatarPath
     required property string username
+    property string displayName: ""
+    property string uptimeStr: ""
     required property string layoutCode
     required property string previewBgOverride
     required property string previewInputText
@@ -24,6 +26,8 @@ FocusScope {
     property string activePopup: previewMode ? (Quickshell.env("LOCK_PREVIEW_POPUP") || "") : ""
 
     signal passwordSubmitted(string password)
+    signal inputTyped()
+    signal refreshSysStatusRequested()
     signal previewEscape()
     signal capsCheckRequested()
     signal monitorActivated()
@@ -97,8 +101,73 @@ FocusScope {
         return false;
     }
 
+    Timer {
+        id: layoutRefreshTimer
+        interval: 140
+        onTriggered: root.refreshSysStatusRequested()
+    }
+
+    function togglePopupPanel(name) {
+        root.activePopup = (root.activePopup === name) ? "" : name;
+        if (root.activePopup === "") {
+            root.focusPassword();
+        }
+    }
+
+    function handleLockShortcut(event) {
+        if (!root.isPrimary) return false;
+        if (event.key === Qt.Key_Escape) {
+            if (root.activePopup !== "") {
+                root.activePopup = "";
+                root.focusPassword();
+                return true;
+            }
+            if (!pwdField.hasInput) {
+                if (root.previewMode) {
+                    root.previewEscape();
+                } else {
+                    Quickshell.execDetached([root.theme.lockDir + "/scripts/dpms-ctl", "off"]);
+                }
+                return true;
+            }
+            return false;
+        }
+        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_Space) {
+            Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]);
+            layoutRefreshTimer.restart();
+            return true;
+        }
+        if (event.key === Qt.Key_F1) {
+            togglePopupPanel("shortcuts");
+            return true;
+        }
+        if (event.modifiers & Qt.AltModifier) {
+            if (event.key === Qt.Key_W) {
+                togglePopupPanel("wifi");
+                return true;
+            }
+            if (event.key === Qt.Key_N) {
+                togglePopupPanel("notifs");
+                return true;
+            }
+            if (event.key === Qt.Key_K) {
+                togglePopupPanel("controls");
+                return true;
+            }
+            if (event.key === Qt.Key_C) {
+                togglePopupPanel("weather");
+                return true;
+            }
+            if (event.key === Qt.Key_R) {
+                pwdField.toggleReveal();
+                return true;
+            }
+        }
+        return false;
+    }
+
     Keys.onPressed: event => {
-        if (handleHardwareMediaKey(event)) {
+        if (handleHardwareMediaKey(event) || handleLockShortcut(event)) {
             event.accepted = true;
             return;
         }
@@ -128,13 +197,27 @@ FocusScope {
     Item {
         visible: !root.isPrimary
         anchors.fill: parent
-        opacity: 0.76
+        opacity: 0.78
 
-        Clock {
-            theme: root.theme
-            screenH: root.height * root.logicalScaleOverride
-            ambientMode: true
+        Column {
             anchors.centerIn: parent
+            spacing: root.theme.grid(1.5, root.height * root.logicalScaleOverride)
+
+            Clock {
+                theme: root.theme
+                screenH: root.height * root.logicalScaleOverride
+                ambientMode: true
+                anchors.horizontalCenter: parent.horizontalCenter
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Click anywhere to unlock here"
+                color: root.theme.textMuted
+                font.family: root.theme.fontSans
+                font.pixelSize: Math.max(12, Math.round(root.height * root.logicalScaleOverride * 0.014))
+                font.weight: Font.Medium
+            }
         }
 
         MouseArea {
@@ -213,12 +296,17 @@ FocusScope {
             screenW: foregroundUi.effW
             wifiOpen: root.activePopup === "wifi"
             notifOpen: root.activePopup === "notifs"
+            weatherOpen: root.activePopup === "weather"
             onWifiClicked: {
                 root.activePopup = (root.activePopup === "wifi") ? "" : "wifi";
                 if (root.activePopup === "") root.focusPassword();
             }
             onNotifClicked: {
                 root.activePopup = (root.activePopup === "notifs") ? "" : "notifs";
+                root.focusPassword();
+            }
+            onWeatherClicked: {
+                root.activePopup = (root.activePopup === "weather") ? "" : "weather";
                 root.focusPassword();
             }
         }
@@ -232,13 +320,15 @@ FocusScope {
             y: Math.max(Math.round(foregroundUi.effH * 0.08), Math.round(root.height * 0.285 - height / 2))
         }
 
-        // Circular Avatar + Semibold Username around 0.505H (never collides with Clock/Date)
+        // Circular Avatar + Greeting + Username/Uptime
         Avatar {
             id: avatarItem
             theme: root.theme
             screenH: foregroundUi.effH
             avatarPath: root.avatarPath
             username: root.username
+            displayName: root.displayName
+            uptimeStr: root.uptimeStr
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.max(clockItem.y + clockItem.height + root.theme.grid(2, foregroundUi.effH), Math.round(root.height * 0.505 - height / 2))
         }
@@ -266,13 +356,14 @@ FocusScope {
                 Math.round(root.height * 0.66 - boxH / 2)
             )
             onSubmitted: pwd => root.passwordSubmitted(pwd)
+            onInputTyped: root.inputTyped()
             onCapsCheckRequested: root.capsCheckRequested()
             onDpmsSleepRequested: {
                 if (root.activePopup !== "") {
                     root.activePopup = "";
                     root.focusPassword();
                 } else if (!root.previewMode) {
-                    Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "off"]);
+                    Quickshell.execDetached([root.theme.lockDir + "/scripts/dpms-ctl", "off"]);
                 }
             }
             onPreviewEscape: {
@@ -346,6 +437,40 @@ FocusScope {
             screenW: foregroundUi.effW
             open: root.activePopup === "notifs"
             onNotificationsUpdated: statusPills.refreshNotifs()
+            onCloseRequested: {
+                root.activePopup = "";
+                root.focusPassword();
+            }
+        }
+
+        // Top-right interactive Cached Weather & Forecast popover
+        WeatherPanel {
+            id: weatherPanel
+            theme: root.theme
+            screenH: foregroundUi.effH
+            screenW: foregroundUi.effW
+            open: root.activePopup === "weather"
+            weatherIcon: statusPills.weatherIcon
+            weatherTemp: statusPills.weatherTemp
+            weatherCity: statusPills.weatherCity
+            weatherFeels: statusPills.weatherFeels
+            weatherHumidity: statusPills.weatherHumidity
+            weatherWind: statusPills.weatherWind
+            weatherDesc: statusPills.weatherDesc
+            forecast: statusPills.weatherForecast
+            onCloseRequested: {
+                root.activePopup = "";
+                root.focusPassword();
+            }
+        }
+
+        // Centered F1 Keyboard Shortcuts Cheat-Sheet
+        ShortcutsOverlay {
+            id: shortcutsOverlay
+            theme: root.theme
+            screenH: foregroundUi.effH
+            screenW: foregroundUi.effW
+            open: root.activePopup === "shortcuts"
             onCloseRequested: {
                 root.activePopup = "";
                 root.focusPassword();

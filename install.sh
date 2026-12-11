@@ -14,7 +14,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --with-deps) WITH_DEPS=1; shift ;;
     --version)
-      cat "$REPO_DIR/VERSION" 2>/dev/null || echo "5.5.1"
+      cat "$REPO_DIR/VERSION" 2>/dev/null || echo "5.5.6"
       exit 0
       ;;
     --export)
@@ -102,7 +102,9 @@ backup_if_real() {
   fi
 }
 
-mkdir -p "$CFG_DIR/hypr" "$CFG_DIR/systemd/user"
+mkdir -p "$CFG_DIR/hypr" "$CFG_DIR/systemd/user" "$HOME/.local/bin"
+
+ln -sfn "$REPO_DIR/scripts/milkyway" "$HOME/.local/bin/milkyway"
 
 for pair in \
   "waybar:$CFG_DIR/waybar" \

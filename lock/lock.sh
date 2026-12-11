@@ -9,11 +9,37 @@ EWW_POPUP_CTL="${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/popup-toggle.sh"
 source "$LOCK_DIR/scripts/lib.sh"
 
 PREVIEW=0
+LOCK_SUSPEND=0
 for arg in "$@"; do
   case "$arg" in
     --preview) PREVIEW=1 ;;
+    --lock-suspend) LOCK_SUSPEND=1 ;;
   esac
 done
+
+is_lock_active() {
+  pgrep -x hyprlock >/dev/null 2>&1 && return 0
+  pgrep -f "quickshell.*lock/shell\.qml" >/dev/null 2>&1 && return 0
+  if sid="$(resolve_graphical_session 2>/dev/null)" && [[ -n "$sid" ]]; then
+    [[ "$(loginctl show-session "$sid" -p LockedHint --value 2>/dev/null || echo no)" == "yes" ]] && return 0
+  fi
+  return 1
+}
+
+if [[ "$LOCK_SUSPEND" -eq 1 && "$PREVIEW" -eq 0 ]]; then
+  if ! is_lock_active; then
+    lock_active_session || setsid -f "$0" >/dev/null 2>&1 || true
+    for _ in $(seq 1 30); do
+      is_lock_active && break
+      sleep 0.1
+    done
+  fi
+  if is_lock_active; then
+    exec systemctl suspend
+  fi
+  command -v notify-send >/dev/null 2>&1 && notify-send -u critical "Lock Failed" "Aborted suspend because screen lock did not engage." >/dev/null 2>&1 || true
+  exit 1
+fi
 
 LOCAL_QS="$HOME/.local/bin/quickshell"
 if [[ -x "$LOCAL_QS" ]]; then
@@ -49,13 +75,14 @@ elif command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
 fi
 
 THEME_CUR="$(lock_cfg_get theme purple)"
+BG_SETTING="$(lock_cfg_get background wallpaper)"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/lock"
 mkdir -p "$CACHE_DIR"
 BG_CACHE="$CACHE_DIR/bg-$THEME_CUR.png"
-if [[ -f "$BG_CACHE" ]]; then
-  "$LOCK_DIR/scripts/blur-background" >/dev/null 2>&1 &
-else
+if [[ "$PREVIEW" -eq 0 && "$BG_SETTING" == "screenshot" ]] || [[ ! -f "$BG_CACHE" ]]; then
   "$LOCK_DIR/scripts/blur-background" >/dev/null || true
+else
+  "$LOCK_DIR/scripts/blur-background" >/dev/null 2>&1 &
 fi
 
 if [[ "$PREVIEW" -eq 0 ]]; then

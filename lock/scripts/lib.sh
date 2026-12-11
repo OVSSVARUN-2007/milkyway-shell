@@ -47,3 +47,34 @@ p.parent.mkdir(parents=True, exist_ok=True)
 p.write_text("\n".join(lines) + "\n", encoding="utf-8")
 PY
 }
+
+# Resolve active graphical logind session ID when XDG_SESSION_ID is unset.
+resolve_graphical_session() {
+  if [[ -n "${XDG_SESSION_ID:-}" ]]; then
+    printf '%s' "$XDG_SESSION_ID"
+    return 0
+  fi
+  command -v loginctl >/dev/null 2>&1 || return 1
+  local uid sid stype sclass sactive
+  uid="$(id -u)"
+  while read -r sid _suid _suser _sseat _stty; do
+    [[ -n "$sid" ]] || continue
+    sactive="$(loginctl show-session "$sid" -p Active --value 2>/dev/null || echo no)"
+    sclass="$(loginctl show-session "$sid" -p Class --value 2>/dev/null || true)"
+    stype="$(loginctl show-session "$sid" -p Type --value 2>/dev/null || true)"
+    if [[ "$sclass" == "user" && "$sactive" == "yes" && ( "$stype" == "wayland" || "$stype" == "x11" || "$stype" == "tty" ) ]]; then
+      printf '%s' "$sid"
+      return 0
+    fi
+  done < <(loginctl list-sessions --no-legend 2>/dev/null | awk -v u="$uid" '$2 == u { print $1, $2, $3, $4, $6 }')
+  return 1
+}
+
+# Trigger loginctl lock-session safely against the active graphical session.
+lock_active_session() {
+  local sid
+  if sid="$(resolve_graphical_session 2>/dev/null)" && [[ -n "$sid" ]]; then
+    loginctl lock-session "$sid" >/dev/null 2>&1 && return 0
+  fi
+  loginctl lock-session >/dev/null 2>&1
+}
