@@ -14,7 +14,7 @@ get_battery_json() {
 import json, shutil, subprocess
 from pathlib import Path
 
-out = {"present": False, "pct": 100, "state": "Unknown", "charging": False, "plugged": False, "time_left": "", "profile": "balanced", "health": "--", "cycles": "--", "power": "--"}
+out = {"present": False, "pct": 100, "state": "Unknown", "charging": False, "plugged": False, "time_left": "", "profile": "balanced", "health": "--", "cycles": "--", "power": "--", "limit": "--"}
 bats = sorted(Path("/sys/class/power_supply").glob("BAT*"))
 if not bats:
     print(json.dumps(out))
@@ -71,6 +71,12 @@ try:
         pw = (cur * volt) / 1e12
         if pw > 0.05:
             out["power"] = f"{pw:.1f}W"
+    for cm in sorted(Path("/sys/bus/platform/drivers/ideapad_acpi").glob("VPC*/conservation_mode")):
+        val = cm.read_text().strip()
+        out["limit"] = "Conserv: On" if val == "1" else "Conserv: Off"
+        break
+    if out["limit"] == "--" and (bat / "charge_control_end_threshold").exists():
+        out["limit"] = f"Limit: {(bat / 'charge_control_end_threshold').read_text().strip()}%"
 except Exception:
     pass
 
@@ -185,7 +191,8 @@ push_eww() {
     bat_profile="$(jq -r '.profile' <<<"$data")" \
     bat_health="$(jq -r '.health' <<<"$data")" \
     bat_cycles="$(jq -r '.cycles' <<<"$data")" \
-    bat_power="$(jq -r '.power' <<<"$data")" >/dev/null 2>&1 || true
+    bat_power="$(jq -r '.power' <<<"$data")" \
+    bat_limit="$(jq -r '.limit' <<<"$data")" >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in

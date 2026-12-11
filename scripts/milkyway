@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# milkyway — Unified CLI entrypoint for Milkyway Shell (version, status, doctor, lock, reload, theme, config).
+# milkyway — Unified CLI entrypoint for Milkyway Shell (version, status, doctor, test, lock, reload, theme, privacy, updates, logs, config).
 
 set -euo pipefail
 
@@ -7,7 +7,7 @@ SELF_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 REPO_DIR="$(cd "$(dirname "$SELF_PATH")/.." && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
-VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "5.5.6")"
+VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "6.0.0")"
 
 usage() {
   cat <<EOF
@@ -15,11 +15,17 @@ Milkyway Shell v${VER}
 
 Usage:
   milkyway [--version | -V | version]    Show Milkyway Shell version
-  milkyway status                       Show active theme, lock backend, compositor & services
+  milkyway status                       Show active theme, lockscreen, idle guard & services
   milkyway doctor [--lint]              Run health checks (--lint includes syntax/JSON verification)
+  milkyway test                         Run automated non-destructive shell verification suite
   milkyway lock [--suspend]             Lock active session (--suspend locks & suspends safely)
   milkyway reload                       Hot-reload Waybar, Eww styles, and lockscreen config
-  milkyway theme [ARGS...]              Switch layout/palette (delegates to switch-theme.sh)
+  milkyway theme [--list | ARGS...]     List or switch layout/palette (delegates to switch-theme.sh)
+  milkyway privacy [on|off|toggle|json] Control or inspect Meeting & Screen-Share Privacy Guard
+  milkyway updates [--refresh|--run|--json] Inspect or launch Arch/AUR package updates
+  milkyway logs [N]                     Tail recent user logs for Milkyway Shell services & hypridle
+  milkyway export [PATH]                Export portable snapshot tarball via install.sh --export
+  milkyway import <PATH>                Import portable snapshot tarball via install.sh --import
   milkyway config [ARGS...]             Query or update waybar-shell/config.json
   milkyway --help                       Show this help message
 EOF
@@ -44,11 +50,13 @@ case "$cmd" in
     [[ -f "$CACHE_DIR/popup-style" ]] && pstyle="$(<"$CACHE_DIR/popup-style")"
     lock_backend="quickshell"
     lock_theme="waybar"
-    if [[ -x "$CFG_DIR/lock/scripts/lib.sh" || -f "$CFG_DIR/lock/scripts/lib.sh" ]]; then
+    lock_bg="wallpaper"
+    if [[ -f "$CFG_DIR/lock/scripts/lib.sh" ]]; then
       # shellcheck disable=SC1091
       source "$CFG_DIR/lock/scripts/lib.sh"
       lock_backend="$(lock_cfg_get backend quickshell)"
       lock_theme="$(lock_cfg_get theme waybar)"
+      lock_bg="$(lock_cfg_get background wallpaper)"
     fi
     target_state="unknown"
     idle_state="unknown"
@@ -56,15 +64,25 @@ case "$cmd" in
       target_state="$(systemctl --user is-active waybar-shell.target 2>/dev/null || echo inactive)"
       idle_state="$(systemctl --user is-active hypridle.service 2>/dev/null || echo inactive)"
     fi
+    inhibit_fs="true"
+    inhibit_media="true"
+    if command -v python3 >/dev/null 2>&1 && [[ -f "$CFG_DIR/eww/scripts/shell-config.py" ]]; then
+      inhibit_fs="$(python3 "$CFG_DIR/eww/scripts/shell-config.py" --get idle.inhibit_on_fullscreen 2>/dev/null || echo true)"
+      inhibit_media="$(python3 "$CFG_DIR/eww/scripts/shell-config.py" --get idle.inhibit_on_media 2>/dev/null || echo true)"
+    fi
     wp="$(cat "$CACHE_DIR/wallpaper-path" 2>/dev/null || echo unset)"
     printf 'Milkyway Shell : v%s\n' "$VER"
     printf 'Theme / Style  : %s / %s (%s)\n' "$theme" "$palette" "$pstyle"
-    printf 'Lockscreen     : %s (theme=%s)\n' "$lock_backend" "$lock_theme"
+    printf 'Lockscreen     : %s (theme=%s, bg=%s)\n' "$lock_backend" "$lock_theme" "$lock_bg"
+    printf 'Idle Guard     : fullscreen=%s, media=%s\n' "$inhibit_fs" "$inhibit_media"
     printf 'Services       : waybar-shell.target=%s, hypridle.service=%s\n' "$target_state" "$idle_state"
     printf 'Wallpaper      : %s\n' "$wp"
     ;;
   doctor)
     exec "$REPO_DIR/scripts/doctor.sh" "$@"
+    ;;
+  test)
+    exec "$REPO_DIR/scripts/test.sh" "$@"
     ;;
   lock)
     if [[ "${1:-}" == "--suspend" || "${1:-}" == "--lock-suspend" ]]; then
@@ -81,7 +99,55 @@ case "$cmd" in
     fi
     ;;
   theme)
+    if [[ "${1:-}" == "--list" || "${1:-}" == "list" ]]; then
+      echo "Layouts:  glassmorphism, liquid-glass, floating-islands, neumorphism, cyberpunk-neon, minimal-flat, dock-center, minimal-solid, split-pills"
+      echo "Palettes: style-default, catppuccin, rose-pine, tokyo-night, nord, gruvbox, obsidian, minimal-dark, dracula, everforest, kanagawa, synthwave"
+      echo "Surfaces: glass, minimal"
+      exit 0
+    fi
     exec "$CFG_DIR/waybar/switch-theme.sh" "$@"
+    ;;
+  privacy)
+    sub="${1:-status}"
+    case "$sub" in
+      on|enable)
+        [[ -f "$CACHE_DIR/meeting-privacy" ]] && grep -qxE '1|true|on|manual' "$CACHE_DIR/meeting-privacy" && exit 0
+        exec "$CFG_DIR/eww/scripts/privacy.sh" --toggle-meeting
+        ;;
+      off|disable)
+        if [[ -f "$CACHE_DIR/meeting-privacy" ]] && grep -qxE '1|true|on|manual' "$CACHE_DIR/meeting-privacy"; then
+          exec "$CFG_DIR/eww/scripts/privacy.sh" --toggle-meeting
+        fi
+        exit 0
+        ;;
+      toggle)
+        exec "$CFG_DIR/eww/scripts/privacy.sh" --toggle-meeting
+        ;;
+      json|status)
+        exec "$CFG_DIR/eww/scripts/privacy.sh" --status-json
+        ;;
+      *)
+        echo "Usage: milkyway privacy [on|off|toggle|json]" >&2
+        exit 1
+        ;;
+    esac
+    ;;
+  updates)
+    flag="${1:---json}"
+    case "$flag" in
+      --json|--refresh|--run|--bar) exec "$CFG_DIR/eww/scripts/updates.sh" "$flag" ;;
+      *) echo "Usage: milkyway updates [--json|--refresh|--run|--bar]" >&2; exit 1 ;;
+    esac
+    ;;
+  logs)
+    lines="${1:-40}"
+    exec journalctl --user -u waybar-shell -u eww-daemon -u waybar-media -u waybar-clock -u waybar-hypr-ipc -u hypridle -n "$lines" --no-pager
+    ;;
+  export)
+    exec "$REPO_DIR/install.sh" --export "$@"
+    ;;
+  import)
+    exec "$REPO_DIR/install.sh" --import "$@"
     ;;
   config)
     exec python3 "$CFG_DIR/eww/scripts/shell-config.py" "$@"

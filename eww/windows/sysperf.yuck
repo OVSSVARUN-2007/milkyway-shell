@@ -55,12 +55,12 @@
       (box :class "spark-row" :orientation "h" :space-evenly true :spacing 10
         (box :class "spark-card" :orientation "v" :space-evenly false :spacing 4
           (box :orientation "h" :space-evenly false
-            (label :class "muted-text" :hexpand true :halign "start" :text "CPU")
+            (label :class "muted-text" :hexpand true :halign "start" :text "CPU · ${perf_cpu_freq}")
             (label :class "perf-val" :text "${perf_cpu_pct}%"))
           (image :path perf_cpu_svg :image-width 144 :image-height 40))
         (box :class "spark-card" :orientation "v" :space-evenly false :spacing 4
           (box :orientation "h" :space-evenly false
-            (label :class "muted-text" :hexpand true :halign "start" :text "RAM")
+            (label :class "muted-text" :hexpand true :halign "start" :text "RAM · Load ${perf_load}")
             (label :class "perf-val" :text "${perf_ram_pct}%"))
           (image :path perf_ram_svg :image-width 144 :image-height 40))))
 

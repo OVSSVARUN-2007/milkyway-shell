@@ -19,7 +19,7 @@ STOP_EVT = threading.Event()
 
 def play_alert(title: str, body: str):
     if shutil.which("notify-send"):
-        subprocess.Popen(["notify-send", "-u", "normal", "-a", "Clock", title, body])
+        subprocess.Popen(["notify-send", "-u", "normal", "-a", "Milkyway Shell", title, body])
     for sound in [
         "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga",
         "/usr/share/sounds/freedesktop/stereo/complete.oga",
@@ -102,11 +102,15 @@ def main():
                         pomo["phase"] = "short_break"
                         pomo["remaining"] = int(cfg.get("short_break_min", 5)) * 60
                         play_alert("Pomodoro", "Focus complete! Time for a short break.")
+                    if cfg.get("auto_dnd") and shutil.which("swaync-client"):
+                        subprocess.Popen(["swaync-client", "-df", "-sw"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 else:
                     pomo["phase"] = "focus"
                     pomo["cycle"] += 1
                     pomo["remaining"] = int(cfg.get("focus_min", 25)) * 60
                     play_alert("Pomodoro", f"Break finished! Starting focus cycle {pomo['cycle']}.")
+                    if cfg.get("auto_dnd") and shutil.which("swaync-client"):
+                        subprocess.Popen(["swaync-client", "-dn", "-sw"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         # Alarm check
         alm = st["alarm"]

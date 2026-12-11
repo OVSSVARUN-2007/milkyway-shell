@@ -21,6 +21,9 @@
       (label :class "muted-text" :text "󱈑 Health ${bat_health}")
       (label :class "muted-text" :text "󰑙 ${bat_cycles} cyc")
       (label :class "accent-text" :text "󱐋 ${bat_power}"))
+    (box :visible {bat_limit != "--"} :class "status-banner" :orientation "h" :space-evenly false :style "margin-top: 4px;"
+      (label :class "muted-text" :hexpand true :halign "start" :text "Charge Guard")
+      (label :class "accent-text" :text bat_limit))
 
     (box :class "popup-divider")
     (label :class "section-label" :halign "start" :text "Power Profile")

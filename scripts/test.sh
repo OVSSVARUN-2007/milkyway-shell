@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# test.sh — Automated non-destructive verification suite for Milkyway Shell.
+
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PASS=0
+FAIL=0
+
+check() {
+  local label="$1"
+  shift
+  if "$@" >/dev/null 2>&1; then
+    printf '  [PASS] %s\n' "$label"
+    PASS=$((PASS + 1))
+  else
+    printf '  [FAIL] %s\n' "$label" >&2
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+check_json() {
+  local label="$1"
+  shift
+  local out
+  if out="$("$@" 2>/dev/null)" && [[ -n "$out" ]] && jq -e . >/dev/null 2>&1 <<<"$out"; then
+    printf '  [PASS] %s\n' "$label"
+    PASS=$((PASS + 1))
+  else
+    printf '  [FAIL] %s\n' "$label" >&2
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+echo "=== Milkyway Shell v$(cat "$REPO_DIR/VERSION") Test Suite ==="
+
+# 1. Isolated schema migration test (legacy -> v600)
+TMP_CFG="$(mktemp -d)"
+trap 'rm -rf "$TMP_CFG"' EXIT
+mkdir -p "$TMP_CFG/waybar-shell"
+cat > "$TMP_CFG/waybar-shell/config.json" <<'EOF'
+{
+  "schema_version": 0,
+  "weather": { "city": "Hyderabad" },
+  "pomodoro": { "focus_min": 40 }
+}
+EOF
+
+MIG_OK=0
+if XDG_CONFIG_HOME="$TMP_CFG" python3 "$REPO_DIR/eww/scripts/shell-config.py" >/dev/null 2>&1; then
+  if jq -e '.schema_version == 600 and .weather.city == "Hyderabad" and .pomodoro.focus_min == 40 and .pomodoro.auto_dnd == false and .idle.inhibit_on_fullscreen == true and .idle.inhibit_on_media == true' \
+    "$TMP_CFG/waybar-shell/config.json" >/dev/null 2>&1; then
+    MIG_OK=1
+  fi
+fi
+if [[ "$MIG_OK" -eq 1 ]]; then
+  printf '  [PASS] schema migration v0 -> v600 preserves user values & adds defaults\n'
+  PASS=$((PASS + 1))
+else
+  printf '  [FAIL] schema migration v0 -> v600\n' >&2
+  FAIL=$((FAIL + 1))
+fi
+
+# 2. CLI smoke checks
+check "milkyway --version" "$REPO_DIR/scripts/milkyway" --version
+check "milkyway status" "$REPO_DIR/scripts/milkyway" status
+check "milkyway theme --list" "$REPO_DIR/scripts/milkyway" theme --list
+check "install.sh --version" "$REPO_DIR/install.sh" --version
+
+# 3. JSON output contracts
+check_json "sysperf --bar-cpu JSON" "$REPO_DIR/eww/scripts/sysperf.sh" --bar-cpu
+check_json "sysperf --bar-ram JSON" "$REPO_DIR/eww/scripts/sysperf.sh" --bar-ram
+check_json "updates --bar JSON" "$REPO_DIR/eww/scripts/updates.sh" --bar
+check_json "lock sys-status JSON" "$REPO_DIR/lock/scripts/sys-status"
+check_json "lock battery JSON" "$REPO_DIR/lock/scripts/battery"
+check_json "lock weather JSON" "$REPO_DIR/lock/scripts/weather"
+check_json "lock quick-ctl JSON" "$REPO_DIR/lock/scripts/quick-ctl" --status
+check_json "privacy --status-json" "$REPO_DIR/eww/scripts/privacy.sh" --status-json
+
+# 4. Static lint & portability guard
+check "doctor.sh --lint" "$REPO_DIR/scripts/doctor.sh" --lint
+if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' --exclude-dir=.git --exclude='lint.yml' "$REPO_DIR" >/dev/null 2>&1; then
+  printf '  [FAIL] hardcoded user path found in repo\n' >&2
+  FAIL=$((FAIL + 1))
+else
+  printf '  [PASS] no hardcoded user paths in repo\n'
+  PASS=$((PASS + 1))
+fi
+
+echo
+echo "Test Summary: $PASS passed, $FAIL failed"
+[[ "$FAIL" -eq 0 ]]

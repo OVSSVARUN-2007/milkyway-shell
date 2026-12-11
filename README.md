@@ -33,6 +33,14 @@
 
 ---
 
+## Requirements
+
+- **OS:** Arch Linux (rolling release; untested on other distributions)
+- **Session:** Wayland + **Hyprland** (`hyprland.lua` or `hyprland.conf`)
+- **Core Stack:** `waybar`, `eww`, `quickshell`, `hyprlock`, `hypridle`, `rofi`, `swaync`, `python3`, `jq`
+
+---
+
 ## Installation
 
 ### 1. Clone the Repository
@@ -239,10 +247,15 @@ Runtime personal data and secrets are **never stored inside the repository**. Ev
 ## Common Commands & Troubleshooting
 
 ```bash
-# Check version, status, reload, or run diagnostics via the unified CLI
+# Check version, status, diagnostics, or automated test suite via the unified CLI
 milkyway --version
 milkyway status
 milkyway doctor --lint
+milkyway test
+milkyway theme --list
+milkyway privacy status
+milkyway updates --json
+milkyway logs 40
 
 # Hot-reload Waybar + Eww styles (or: milkyway reload)
 ~/.config/waybar/scripts/reload.sh
@@ -294,7 +307,8 @@ milkyway-shell/
 │       └── milkyway-default.jpg  # Bundled default Milkyway wallpaper for desktop & lockscreen
 ├── scripts/
 │   ├── doctor.sh                 # Health check for symlinks, binaries, active theme, JSON & services
-│   └── milkyway                  # Unified CLI (--version, status, doctor, lock, reload, theme, config)
+│   ├── milkyway                  # Unified CLI (--version, status, doctor, test, lock, reload, theme, privacy, updates, logs)
+│   └── test.sh                   # Automated non-destructive schema, CLI, JSON contract & lint suite
 ├── hypr/waybar-eww.conf          # Hyprland env propagation, autostart, blur rules & Escape close bind
 ├── systemd/user/                 # Hyprland-scoped systemd services & waybar-shell.target umbrella
 ├── waybar/

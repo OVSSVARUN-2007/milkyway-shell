@@ -125,6 +125,9 @@ print(json.dumps({
     "priv_calendar_meet": bool(cfg.get("privacy", {}).get("auto_on_calendar_meet", False)),
     "priv_redact_list": cfg.get("privacy", {}).get("redact_apps", []),
     "card_radius": str(cfg.get("appearance", {}).get("card_radius", "")),
+    "idle_fs": bool(cfg.get("idle", {}).get("inhibit_on_fullscreen", True)),
+    "idle_media": bool(cfg.get("idle", {}).get("inhibit_on_media", True)),
+    "pomo_auto_dnd": bool(cfg.get("pomodoro", {}).get("auto_dnd", False)),
     "shell_version": subprocess.check_output([str(scripts_dir / "shell-config.py"), "--version"], text=True).strip(),
     "lock_backend": lock_cfg.get("backend", "quickshell"),
     "lock_theme": lock_cfg.get("theme", "waybar"),
@@ -135,6 +138,8 @@ print(json.dumps({
     "lock_strict_privacy": lock_cfg.get("strict_privacy", "false") == "true",
     "lock_mute_mic": lock_cfg.get("mute_mic_on_lock", "false") == "true",
     "lock_fprint": lock_cfg.get("fingerprint", "true") == "true",
+    "lock_greeting": lock_cfg.get("show_greeting", "true") == "true",
+    "lock_bg": "screenshot" if lock_cfg.get("background", "wallpaper") == "screenshot" else "wallpaper",
     "lock_media": lock_cfg.get("show_media", "true") == "true",
     "lock_weather": lock_cfg.get("show_weather", "true") == "true",
     "lock_notifs": lock_cfg.get("show_notifications", "true") == "true",
@@ -163,6 +168,9 @@ PY
     cfg_priv_calendar_meet="$(jq -r '.priv_calendar_meet' <<<"$data")" \
     cfg_priv_redact_list_json="$(jq -c '.priv_redact_list' <<<"$data")" \
     cfg_card_radius="$(jq -r '.card_radius' <<<"$data")" \
+    cfg_idle_fs="$(jq -r '.idle_fs' <<<"$data")" \
+    cfg_idle_media="$(jq -r '.idle_media' <<<"$data")" \
+    cfg_pomo_auto_dnd="$(jq -r '.pomo_auto_dnd' <<<"$data")" \
     cfg_shell_version="$(jq -r '.shell_version' <<<"$data")" \
     cfg_lock_backend="$(jq -r '.lock_backend' <<<"$data")" \
     cfg_lock_theme="$(jq -r '.lock_theme' <<<"$data")" \
@@ -173,6 +181,8 @@ PY
     cfg_lock_strict_privacy="$(jq -r '.lock_strict_privacy' <<<"$data")" \
     cfg_lock_mute_mic="$(jq -r '.lock_mute_mic' <<<"$data")" \
     cfg_lock_fprint="$(jq -r '.lock_fprint' <<<"$data")" \
+    cfg_lock_greeting="$(jq -r '.lock_greeting' <<<"$data")" \
+    cfg_lock_bg="$(jq -r '.lock_bg' <<<"$data")" \
     cfg_lock_media="$(jq -r '.lock_media' <<<"$data")" \
     cfg_lock_weather="$(jq -r '.lock_weather' <<<"$data")" \
     cfg_lock_notifs="$(jq -r '.lock_notifs' <<<"$data")" \

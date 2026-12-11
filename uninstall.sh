@@ -72,9 +72,14 @@ for target in \
   "$CFG_DIR/wlogout" \
   "$CFG_DIR/swaync" \
   "$CFG_DIR/hypr/waybar-eww.conf" \
+  "$CFG_DIR/hypr/milkyway-shell.conf" \
   "$HOME/.local/bin/milkyway"; do
   unlink_if_repo "$target"
 done
+if [[ -L "$CFG_DIR/milkyway-shell" && "$(readlink -f "$CFG_DIR/milkyway-shell" || true)" == "$(readlink -f "$CFG_DIR/waybar-shell" || true)" ]]; then
+  rm -f "$CFG_DIR/milkyway-shell"
+  echo "Removed alias: $CFG_DIR/milkyway-shell"
+fi
 
 for unit in "$REPO_DIR"/systemd/user/*.service "$REPO_DIR"/systemd/user/*.target; do
   [[ -e "$unit" ]] || continue

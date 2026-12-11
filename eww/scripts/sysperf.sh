@@ -289,6 +289,34 @@ try:
 except Exception:
     pass
 
+# CPU frequency (GHz) and 1m load average
+cpu_freq_str="--"
+try:
+    khz_vals = []
+    for fp in Path("/sys/devices/system/cpu").glob("cpu[0-9]*/cpufreq/scaling_cur_freq"):
+        try:
+            khz_vals.append(int(fp.read_text(encoding="utf-8").strip()))
+        except Exception:
+            pass
+    if khz_vals:
+        cpu_freq_str = f"{(sum(khz_vals) / len(khz_vals)) / 1_000_000.0:.2f} GHz"
+    else:
+        mhz_vals = []
+        with open("/proc/cpuinfo", encoding="utf-8") as cf:
+            for ln in cf:
+                if ln.startswith("cpu MHz"):
+                    mhz_vals.append(float(ln.split(":", 1)[1].strip()))
+        if mhz_vals:
+            cpu_freq_str = f"{(sum(mhz_vals) / len(mhz_vals)) / 1000.0:.2f} GHz"
+except Exception:
+    pass
+
+load_str = "--"
+try:
+    load_str = Path("/proc/loadavg").read_text(encoding="utf-8").split()[0]
+except Exception:
+    pass
+
 # GPU utilization / temp auto-detect (AMD sysfs or NVIDIA nvidia-smi)
 gpu_pct = -1
 gpu_str = "--"
@@ -448,6 +476,8 @@ print(json.dumps({
     "temp": temp_str,
     "temp_warn": (temp_val >= 80),
     "disk_warn": (disk_pct >= 90),
+    "cpu_freq": cpu_freq_str,
+    "load": load_str,
     "proc_sort": proc_sort,
     "mem_str": mem_str,
     "swap_str": swap_str,
@@ -480,6 +510,8 @@ subprocess.Popen([
     f"perf_temp={d.get('temp', '--°C')}",
     f"perf_temp_warn={'true' if d.get('temp_warn') else 'false'}",
     f"perf_disk_warn={'true' if d.get('disk_warn') else 'false'}",
+    f"perf_cpu_freq={d.get('cpu_freq', '--')}",
+    f"perf_load={d.get('load', '--')}",
     f"perf_proc_sort={d.get('proc_sort', 'cpu')}",
     f"perf_mem_str={d.get('mem_str', '')}",
     f"perf_swap_str={d.get('swap_str', '')}",

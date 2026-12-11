@@ -77,6 +77,9 @@ case "${1:-}" in
       echo '{"text":"","class":"hidden"}'
     fi
     ;;
+  --json)
+    fetch_updates 0
+    ;;
   --refresh)
     DATA="$(fetch_updates 1)"
     push_eww "$DATA"

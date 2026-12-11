@@ -107,6 +107,22 @@
                 :onclick "~/.config/eww/scripts/privacy.sh --del-redact-app '${rapp}'" "󰅖")))))
 
       (box :class "popup-divider")
+      (label :class "section-label" :halign "start" :text "Idle & Focus Automation")
+      (box :orientation "h" :space-evenly true :spacing 5
+        (button :timeout "5s" :class "pill-btn ${cfg_idle_fs ? 'primary' : ''}"
+          :tooltip "Automatically inhibit idle/lock when a fullscreen window is active"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle idle.inhibit_on_fullscreen"
+          {cfg_idle_fs ? "FS Inhibit: On" : "FS Inhibit: Off"})
+        (button :timeout "5s" :class "pill-btn ${cfg_idle_media ? 'primary' : ''}"
+          :tooltip "Automatically inhibit idle/lock while media is playing"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle idle.inhibit_on_media"
+          {cfg_idle_media ? "Media Inhibit: On" : "Media Inhibit: Off"})
+        (button :timeout "5s" :class "pill-btn ${cfg_pomo_auto_dnd ? 'primary' : ''}"
+          :tooltip "Enable Do Not Disturb during active Pomodoro focus sessions"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle pomodoro.auto_dnd"
+          {cfg_pomo_auto_dnd ? "Pomo DND: On" : "Pomo DND: Off"}))
+
+      (box :class "popup-divider")
       (label :class "section-label" :halign "start" :text "Card Radius Override")
       (box :orientation "h" :space-evenly true :spacing 6
         (button :timeout "5s" :class "pill-btn ${cfg_card_radius == '10px' ? 'primary' : ''}"
@@ -180,7 +196,14 @@
         (button :timeout "5s" :class "pill-btn ${cfg_lock_weather ? 'primary' : ''}"
           :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle show_weather" "Weather")
         (button :timeout "5s" :class "pill-btn ${cfg_lock_notifs ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle show_notifications" "Notifs"))
+          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle show_notifications" "Notifs")
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_greeting ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle show_greeting" "Greeting"))
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_bg == 'wallpaper' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set background wallpaper" "BG: Wallpaper")
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_bg == 'screenshot' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set background screenshot" "BG: Blurred Shot"))
 
       (box :class "popup-divider")
       (label :class "section-label" :halign "start" :text "Idle & Suspend Timers")

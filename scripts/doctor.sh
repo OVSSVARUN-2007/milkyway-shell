@@ -32,6 +32,7 @@ for pair in \
   "wlogout:$CFG_DIR/wlogout" \
   "swaync:$CFG_DIR/swaync" \
   "hypr/waybar-eww.conf:$CFG_DIR/hypr/waybar-eww.conf" \
+  "hypr/waybar-eww.conf:$CFG_DIR/hypr/milkyway-shell.conf" \
   "scripts/milkyway:$HOME/.local/bin/milkyway"; do
   src="$REPO_DIR/${pair%%:*}"
   dst="${pair##*:}"
@@ -61,11 +62,30 @@ for unit in "$REPO_DIR"/systemd/user/*.service "$REPO_DIR"/systemd/user/*.target
   fi
 done
 
-if [[ -f "$CFG_DIR/hypr/hyprland.conf" ]]; then
-  if grep -q "waybar-eww.conf" "$CFG_DIR/hypr/hyprland.conf"; then
-    ok "hyprland.conf sources waybar-eww.conf"
+if [[ -L "$CFG_DIR/milkyway-shell" ]]; then
+  ok "$CFG_DIR/milkyway-shell -> $(readlink -f "$CFG_DIR/milkyway-shell" || true)"
+elif [[ -e "$CFG_DIR/milkyway-shell" ]]; then
+  ok "$CFG_DIR/milkyway-shell present"
+else
+  warn "$CFG_DIR/milkyway-shell alias missing (run ./install.sh)"
+fi
+
+if [[ -f "$CFG_DIR/hypr/hyprland.lua" ]]; then
+  if grep -q "start-shell\.sh" "$CFG_DIR/hypr/hyprland.lua"; then
+    ok "hyprland.lua launches start-shell.sh"
   else
-    warn "hyprland.conf does not source waybar-eww.conf"
+    warn "hyprland.lua does not launch start-shell.sh"
+  fi
+  if grep -qE "lock\.sh|loginctl lock-session|milkyway lock" "$CFG_DIR/hypr/hyprland.lua"; then
+    ok "hyprland.lua configures a lock keybinding"
+  else
+    warn "hyprland.lua missing lock keybinding"
+  fi
+elif [[ -f "$CFG_DIR/hypr/hyprland.conf" ]]; then
+  if grep -qE "waybar-eww\.conf|milkyway-shell\.conf" "$CFG_DIR/hypr/hyprland.conf"; then
+    ok "hyprland.conf sources Milkyway Shell config"
+  else
+    warn "hyprland.conf does not source waybar-eww.conf or milkyway-shell.conf"
   fi
 fi
 echo

@@ -14,7 +14,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --with-deps) WITH_DEPS=1; shift ;;
     --version)
-      cat "$REPO_DIR/VERSION" 2>/dev/null || echo "5.5.6"
+      cat "$REPO_DIR/VERSION" 2>/dev/null || echo "6.0.0"
       exit 0
       ;;
     --export)
@@ -105,6 +105,7 @@ backup_if_real() {
 mkdir -p "$CFG_DIR/hypr" "$CFG_DIR/systemd/user" "$HOME/.local/bin"
 
 ln -sfn "$REPO_DIR/scripts/milkyway" "$HOME/.local/bin/milkyway"
+ln -sfn "$REPO_DIR/hypr/waybar-eww.conf" "$CFG_DIR/hypr/milkyway-shell.conf"
 
 for pair in \
   "waybar:$CFG_DIR/waybar" \
@@ -128,6 +129,9 @@ done
 
 # Ensure default config.json exists without overwriting user customizations
 python3 "$REPO_DIR/eww/scripts/shell-config.py" >/dev/null 2>&1 || true
+if [[ ! -e "$CFG_DIR/milkyway-shell" ]]; then
+  ln -sfn "$CFG_DIR/waybar-shell" "$CFG_DIR/milkyway-shell"
+fi
 
 # Apply bundled default Milkyway wallpaper if user hasn't set one yet
 STATE_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
@@ -143,10 +147,15 @@ else
 fi
 [[ -x "$CFG_DIR/lock/scripts/apply-config.sh" ]] && "$CFG_DIR/lock/scripts/apply-config.sh" >/dev/null 2>&1 || true
 
-# Auto-add source line to hyprland.conf when present and not already included
+# Auto-add source line to hyprland.conf when present and not already included (skip if hyprland.lua is primary)
 HYPR_CONF="$CFG_DIR/hypr/hyprland.conf"
-if [[ -f "$HYPR_CONF" ]] && ! grep -q "waybar-eww.conf" "$HYPR_CONF"; then
-  printf '\n# Waybar + Eww Shell\nsource = ~/.config/hypr/waybar-eww.conf\n' >> "$HYPR_CONF"
+HYPR_LUA="$CFG_DIR/hypr/hyprland.lua"
+if [[ -f "$HYPR_LUA" ]]; then
+  if ! grep -q "start-shell\.sh" "$HYPR_LUA"; then
+    echo "Note: $HYPR_LUA detected without start-shell.sh — add ~/.config/waybar/scripts/start-shell.sh to hl.on(\"hyprland.start\")."
+  fi
+elif [[ -f "$HYPR_CONF" ]] && ! grep -qE "waybar-eww\.conf|milkyway-shell\.conf" "$HYPR_CONF"; then
+  printf '\n# Milkyway Shell\nsource = ~/.config/hypr/waybar-eww.conf\n' >> "$HYPR_CONF"
   echo "Added source = ~/.config/hypr/waybar-eww.conf to $HYPR_CONF"
 fi
 
