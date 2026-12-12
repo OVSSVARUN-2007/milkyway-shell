@@ -96,6 +96,36 @@ check "distro-logo multi-distro detection" bash -c "
 "
 check "rofi AI mode startup" bash -c "ROFI_RETV=0 python3 '$REPO_DIR/rofi/scripts/rofi-search.py' --mode ai | grep -q 'mode=ai'"
 
+test_install_deps_multidistro() {
+  local td spec id fam mgr out
+  td="$(mktemp -d)"
+  for spec in \
+    'arch|arch|pacman' \
+    'omarchy|arch|pacman' \
+    'fedora|fedora|dnf' \
+    'nobara|fedora|dnf' \
+    'debian|debian|apt-get' \
+    'ubuntu|debian|apt-get' \
+    'opensuse-tumbleweed|opensuse|zypper' \
+    'void|void|xbps-install' \
+    'alpine|alpine|apk' \
+    'nixos|nixos|nix-declarative'; do
+    IFS='|' read -r id fam mgr <<<"$spec"
+    printf 'ID=%s\nPRETTY_NAME="%s"\n' "$id" "$id" > "$td/os-release"
+    if ! out="$(MILKYWAY_OS_RELEASE="$td/os-release" "$REPO_DIR/install-deps.sh" --dry-run 2>/dev/null)"; then
+      rm -rf "$td"
+      return 1
+    fi
+    if ! grep -q "family=${fam}" <<<"$out" || ! grep -q "manager=${mgr}" <<<"$out"; then
+      rm -rf "$td"
+      return 1
+    fi
+  done
+  rm -rf "$td"
+}
+check "install-deps multi-distro dry-run" test_install_deps_multidistro
+check "install-deps --check" "$REPO_DIR/install-deps.sh" --check
+
 # 4. Static lint & portability guard
 check "doctor.sh --lint" "$REPO_DIR/scripts/doctor.sh" --lint
 if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' --exclude-dir=.git --exclude='lint.yml' "$REPO_DIR" >/dev/null 2>&1; then

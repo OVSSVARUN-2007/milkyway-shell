@@ -36,7 +36,7 @@ while [[ $# -gt 0 ]]; do
 Usage: ./install.sh [--with-deps | --export [file.tar.gz] | --import <file.tar.gz> | --version]
 
 Options:
-  --with-deps           Run ./install-deps.sh first (pacman + AUR packages)
+  --with-deps           Run ./install-deps.sh first (Arch/Omarchy, Fedora, Debian/Ubuntu, openSUSE, Void, Alpine, NixOS)
   --export [PATH]       Export Milkyway Shell config, tasks, notes, theme & ~/.face snapshot
   --import <PATH>       Restore an exported snapshot tarball and reload shell theme
   --version             Print installed Milkyway Shell version
@@ -147,6 +147,11 @@ else
 fi
 [[ -x "$CFG_DIR/lock/scripts/apply-config.sh" ]] && "$CFG_DIR/lock/scripts/apply-config.sh" >/dev/null 2>&1 || true
 
+# On Debian/Ubuntu where fd is packaged as fdfind, expose fd in ~/.local/bin if missing
+if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
+  ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"
+fi
+
 # Auto-add source line to hyprland.conf when present and not already included (skip if hyprland.lua is primary)
 HYPR_CONF="$CFG_DIR/hypr/hyprland.conf"
 HYPR_LUA="$CFG_DIR/hypr/hyprland.lua"
@@ -159,9 +164,13 @@ elif [[ -f "$HYPR_CONF" ]] && ! grep -qE "waybar-eww\.conf|milkyway-shell\.conf"
   echo "Added source = ~/.config/hypr/waybar-eww.conf to $HYPR_CONF"
 fi
 
-if command -v systemctl >/dev/null 2>&1; then
+if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
   systemctl --user daemon-reload >/dev/null 2>&1 || true
   systemctl --user enable --now waybar-shell.target >/dev/null 2>&1 || true
+else
+  echo "Note: systemd user session not active (e.g. Void/Alpine/OpenRC). Ensure ~/.config/waybar/scripts/start-shell.sh starts with Hyprland."
 fi
 
-echo "Milkyway Shell installed cleanly."
+DISTRO_MSG=""
+[[ -x "$CFG_DIR/waybar/scripts/distro-logo.sh" ]] && DISTRO_MSG="$("$CFG_DIR/waybar/scripts/distro-logo.sh" --info 2>/dev/null || true)"
+echo "Milkyway Shell installed cleanly.${DISTRO_MSG:+ ($DISTRO_MSG)}"
