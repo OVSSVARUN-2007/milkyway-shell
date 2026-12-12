@@ -3,6 +3,8 @@
 
 set -euo pipefail
 
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+
 # Close any open eww popup before showing power menu
 if command -v eww >/dev/null 2>&1; then
   ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1 || true

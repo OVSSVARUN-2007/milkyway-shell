@@ -88,7 +88,7 @@ supervise() {
 
 pkill -x waybar >/dev/null 2>&1 || true
 pkill -x eww >/dev/null 2>&1 || true
-command -v eww >/dev/null 2>&1 && supervise "eww daemon --no-daemonize"
+command -v eww >/dev/null 2>&1 && supervise "eww daemon --force-wayland --no-daemonize"
 sleep 0.4
 command -v waybar >/dev/null 2>&1 && supervise "waybar -c $WAYBAR_DIR/active-config.jsonc -s $WAYBAR_DIR/active-style.css"
 command -v qs >/dev/null 2>&1 && [[ -f "$HOME/.config/launcher/shell.qml" ]] && supervise "qs -n -p $HOME/.config/launcher"

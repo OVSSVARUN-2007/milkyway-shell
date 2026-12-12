@@ -3,6 +3,7 @@
 
 set -euo pipefail
 
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 LAUNCHER_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/launcher"
 
 if [[ "${1:-}" == "--rofi" ]]; then

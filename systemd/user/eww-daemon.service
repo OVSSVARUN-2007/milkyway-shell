@@ -8,7 +8,7 @@ ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
 Type=simple
 Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
 ExecCondition=/usr/bin/env sh -c 'command -v eww >/dev/null 2>&1'
-ExecStart=/usr/bin/env eww daemon --no-daemonize
+ExecStart=/usr/bin/env eww daemon --force-wayland --no-daemonize
 TimeoutStopSec=3
 Restart=on-failure
 RestartSec=2

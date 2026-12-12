@@ -3,12 +3,15 @@
 
 set -euo pipefail
 
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 ACTIVE_POPUP_FILE="$STATE_DIR/active-popup"
 ISLAND_STATE_FILE="$STATE_DIR/island-state"
 LOCK_FILE="$STATE_DIR/popup-toggle.lock"
+LOG_FILE="$STATE_DIR/popup-toggle.log"
 
 ALL_POPUPS=(
   dynamic_island
@@ -39,6 +42,19 @@ has_eww() {
   if [[ "$cnt" -eq 1 ]]; then
     return 0
   fi
+  if [[ "$cnt" -eq 0 ]]; then
+    if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
+      systemctl --user start eww-daemon.service 9>&- >/dev/null 2>&1 || true
+    fi
+    if ! pgrep -x eww >/dev/null 2>&1; then
+      setsid -f eww daemon --force-wayland --no-daemonize 9>&- >/dev/null 2>&1 || true
+    fi
+    for _ in 1 2 3 4 5 6; do
+      pgrep -x eww >/dev/null 2>&1 && return 0
+      sleep 0.1
+    done
+    return 1
+  fi
   if [[ "$cnt" -gt 1 ]]; then
     local main_pid="" p
     if command -v systemctl >/dev/null 2>&1; then
@@ -49,7 +65,7 @@ has_eww() {
       kill "$p" >/dev/null 2>&1 || true
     done
     if command -v systemctl >/dev/null 2>&1 && systemctl --user is-enabled --quiet eww-daemon.service 2>/dev/null; then
-      systemctl --user restart eww-daemon.service >/dev/null 2>&1 || true
+      systemctl --user restart eww-daemon.service 9>&- >/dev/null 2>&1 || true
       sleep 0.35
     fi
   fi
@@ -313,13 +329,25 @@ eww update popup_x="$WIN_X" popup_arrow_x="$ARROW_X" active_popup="$TARGET" popu
   $( [[ "$TARGET" == "dynamic_island" ]] && printf '%s' 'island_state=expanded' ) >/dev/null 2>&1 || true
 
 OPEN_OK=0
+OPEN_ERR=""
 if [[ -n "$MON_NAME" ]]; then
-  eww open --no-daemonize "$TARGET" --screen "$MON_NAME" --pos "${WIN_X}x12" >/dev/null 2>&1 && OPEN_OK=1 || true
-else
-  eww open --no-daemonize "$TARGET" --pos "${WIN_X}x12" >/dev/null 2>&1 && OPEN_OK=1 || true
+  if OPEN_ERR="$(eww open --no-daemonize "$TARGET" --screen "$MON_NAME" --pos "${WIN_X}x12" 2>&1 >/dev/null)"; then
+    OPEN_OK=1
+  fi
+fi
+if [[ "$OPEN_OK" -eq 0 ]]; then
+  if OPEN_ERR="$(eww open --no-daemonize "$TARGET" --pos "${WIN_X}x12" 2>&1 >/dev/null)"; then
+    OPEN_OK=1
+  elif OPEN_ERR="$(eww open "$TARGET" --pos "${WIN_X}x12" 2>&1 >/dev/null)"; then
+    OPEN_OK=1
+  elif OPEN_ERR="$(eww open "$TARGET" 2>&1 >/dev/null)"; then
+    OPEN_OK=1
+  fi
 fi
 
 if [[ "$OPEN_OK" -eq 0 ]]; then
+  printf '[%s] target=%s mon=%s x=%s err=%s\n' "$(date -Is)" "$TARGET" "${MON_NAME:-none}" "$WIN_X" "${OPEN_ERR//$'\n'/ | }" >> "$LOG_FILE"
+  command -v notify-send >/dev/null 2>&1 && notify-send -u normal "Milkyway Shell Popup Error" "${OPEN_ERR:-Failed to open $TARGET}" 9>&- >/dev/null 2>&1 || true
   write_state "$ACTIVE_POPUP_FILE" ""
   [[ "$TARGET" == "dynamic_island" ]] && write_state "$ISLAND_STATE_FILE" "pill"
   eww update active_popup="" island_state="pill" >/dev/null 2>&1 || true
