@@ -2,9 +2,9 @@
 
 # Milkyway Shell
 
-**A modular, ultra-low-RAM Desktop Shell, Semantic Launcher & Unified Lock Screen for Arch Linux + Hyprland**
+**A modular, ultra-low-RAM Desktop Shell, Semantic Launcher & Unified Lock Screen for Linux + Hyprland**
 
-[![Arch Linux](https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&logo=arch-linux&logoColor=white)](https://archlinux.org/)
+[![Linux](https://img.shields.io/badge/Linux-Multi--Distro-1793D1?style=for-the-badge&logo=linux&logoColor=white)](https://kernel.org/)
 [![Hyprland](https://img.shields.io/badge/Hyprland-58E1FF?style=for-the-badge&logo=wayland&logoColor=black)](https://hyprland.org/)
 [![Waybar](https://img.shields.io/badge/Waybar-Status_Bar-7AA2F7?style=for-the-badge)](https://github.com/Alexays/Waybar)
 [![Eww](https://img.shields.io/badge/Eww-0.5.0_Widgets-CBA6F7?style=for-the-badge)](https://github.com/elkowar/eww)
@@ -35,7 +35,7 @@
 
 ## Requirements
 
-- **OS:** Arch Linux / Omarchy (native `pacman` + AUR) and **Fedora / Nobara, Debian / Ubuntu / Mint / Pop!_OS, openSUSE, Void, Alpine, NixOS** (`--with-deps` + distro auto-detection)
+- **OS:** **Arch Linux / Omarchy** (native `pacman` + AUR), **Fedora / Nobara / RHEL** (`dnf`), **Fedora Atomic / Silverblue / Kinoite / Bazzite** (`rpm-ostree`), **Debian / Ubuntu / Mint / Pop!_OS / Kali** (`apt`), **openSUSE** (`zypper`), **Void** (`xbps`), **Alpine** (`apk`), **Gentoo** (`emerge`), and **NixOS** (`--with-deps` + distro auto-detection)
 - **Session:** Wayland + **Hyprland** (`hyprland.lua` or `hyprland.conf`)
 - **Core Stack:** `waybar`, `eww`, `hyprlock`, `hypridle`, `rofi`, `swaync`, `python3`, `jq` (plus optional `quickshell` with automatic `rofi` + `hyprlock` fallbacks)
 
@@ -58,7 +58,7 @@ chmod +x ./install.sh ./install-deps.sh
 ```
 
 `install.sh` automatically handles:
-- Detecting your Linux distro (`/etc/os-release` + Omarchy) and installing packages via `pacman`+AUR, `dnf` (with `solopasha/hyprland` COPR), `apt`, `zypper`, `xbps`, or `apk`, plus installing **JetBrainsMono Nerd Font**, a wallpaper daemon (`swww`/`hyprpaper`/`swaybg`), and Wayland `eww` fallback build when needed.
+- Detecting your Linux distro (`/etc/os-release` + Omarchy) and installing packages via `pacman`+AUR, `dnf` (with `solopasha/hyprland` COPR), `rpm-ostree`, `apt`, `zypper`, `xbps`, `apk`, or `emerge`, plus **JetBrainsMono Nerd Font**, a wallpaper daemon (`swww`/`hyprpaper`/`swaybg`), Wayland `eww` Cargo fallback, and `ImageMagick` (`magick`/`convert`) / `fd` (`fd`/`fdfind`) compatibility.
 - Backing up existing unlinked directories & Hyprland configs in `~/.config/` with a timestamp (`*.bak-YYYYMMDD-HHMMSS`).
 - Symlinking `waybar`, `eww`, `lock`, `launcher`, `rofi`, `wlogout`, `swaync`, `hypr/waybar-eww.conf`, `systemd/user/*`, and installing the `git pull` `post-merge` security check hook.
 - Auto-wiring `hyprland.lua` or `hyprland.conf` with Milkyway Shell autostart, shortcuts (`SUPER + R`, `SUPER + L`, `SUPER + SHIFT + L`, `Escape`, `SUPER + SHIFT + V/C`), glass blur rules, default wallpaper, and running `milkyway security`.
@@ -70,7 +70,7 @@ chmod +x ./install.sh ./install-deps.sh
 
 - **Supported package managers:**
   - **Arch / Omarchy (`pacman` + AUR):** `waybar`, `hyprlock`, `hypridle`, `swaync`, `rofi`, `cava`, `playerctl`, `brightnessctl`, `grim`, `slurp`, `wf-recorder`, `hyprsunset`, `swww`, `hyprpolkitagent`, `networkmanager`, `bluez`, `bluez-utils`, `power-profiles-daemon`, `matugen`, `python-pillow`, `imagemagick`, `jq`, `socat`, `curl`, `bc`, `pamixer`, `libpulse`, `pipewire-pulse`, `wireplumber`, `inotify-tools`, `wl-clipboard`, `cliphist`, `fd`, `fzf`, `libqalculate`, `noto-fonts-emoji`, `inter-font`, `ttf-jetbrains-mono-nerd`, `khal`, plus AUR `eww`, `wlogout`, `quickshell`
-  - **Fedora / Debian / Ubuntu / openSUSE / Void / Alpine / NixOS:** `./install-deps.sh --dry-run` previews exact distro packages, COPR setup, `JetBrainsMono Nerd Font`, and `eww` build fallback before installing.
+  - **Fedora / Fedora Atomic / Debian / Ubuntu / openSUSE / Void / Alpine / Gentoo / NixOS:** `./install-deps.sh --dry-run` previews exact distro packages, COPR/overlay setup, `JetBrainsMono Nerd Font`, `cliphist`, and Wayland `eww` build fallback before installing.
 
 Manual linking (if you prefer not to run `install.sh`):
 ```bash
@@ -299,7 +299,7 @@ milkyway-shell/
 ├── .github/workflows/lint.yml    # CI syntax checks (bash, Python, JSON/JSONC, hardcoded-path guard)
 ├── config.example.json           # Clean default template for ~/.config/waybar-shell/config.json
 ├── install.sh                    # One-command installer: backup, symlink, systemd enable & setup
-├── install-deps.sh               # Arch pacman + AUR (yay/paru) dependency installer
+├── install-deps.sh               # Cross-distro dependency, Nerd Font & Wayland eww installer
 ├── uninstall.sh                  # Reversible uninstaller (--restore supported; preserves user data)
 ├── assets/
 │   └── wallpapers/
