@@ -17,12 +17,14 @@ Usage:
   milkyway [--version | -V | version]    Show Milkyway Shell version
   milkyway status                       Show active theme, lockscreen, idle guard & services
   milkyway doctor [--lint]              Run health checks (--lint includes syntax/JSON verification)
+  milkyway security [--strict|--quiet]  Run security, permissions, secrets & auth checks
+  milkyway update [--check]             Update local Linux packages + Milkyway Shell + run security check
   milkyway test                         Run automated non-destructive shell verification suite
   milkyway lock [--suspend]             Lock active session (--suspend locks & suspends safely)
   milkyway reload                       Hot-reload Waybar, Eww styles, and lockscreen config
   milkyway theme [--list | ARGS...]     List or switch layout/palette (delegates to switch-theme.sh)
   milkyway privacy [on|off|toggle|json] Control or inspect Meeting & Screen-Share Privacy Guard
-  milkyway updates [--refresh|--run|--json] Inspect or launch Arch/AUR package updates
+  milkyway updates [--refresh|--run|--json] Inspect or launch distro + Milkyway Shell updates
   milkyway ai [QUESTION...]             Open Rofi AI Search (or query AI directly from terminal)
   milkyway logs [N]                     Tail recent user logs for Milkyway Shell services & hypridle
   milkyway export [PATH]                Export portable snapshot tarball via install.sh --export
@@ -81,6 +83,12 @@ case "$cmd" in
     ;;
   doctor)
     exec "$REPO_DIR/scripts/doctor.sh" "$@"
+    ;;
+  security)
+    exec "$REPO_DIR/scripts/security-check.sh" "$@"
+    ;;
+  update)
+    exec "$REPO_DIR/scripts/update.sh" "$@"
     ;;
   test)
     exec "$REPO_DIR/scripts/test.sh" "$@"

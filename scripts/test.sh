@@ -124,7 +124,10 @@ test_install_deps_multidistro() {
   rm -rf "$td"
 }
 check "install-deps multi-distro dry-run" test_install_deps_multidistro
+check "install-deps fedora copr/font dry-run" bash -c "MILKYWAY_OS_RELEASE=/dev/null '$REPO_DIR/install-deps.sh' --distro fedora --dry-run | grep -qE 'solopasha/hyprland|JetBrainsMono Nerd Font'"
 check "install-deps --check" "$REPO_DIR/install-deps.sh" --check
+check "milkyway security" "$REPO_DIR/scripts/milkyway" security --quiet
+check "milkyway update --check" "$REPO_DIR/scripts/milkyway" update --check
 
 # 4. Static lint & portability guard
 check "doctor.sh --lint" "$REPO_DIR/scripts/doctor.sh" --lint

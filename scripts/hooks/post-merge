@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# post-merge — Git hook executed automatically after `git pull` / `git merge` to verify Milkyway Shell security.
+
+REPO_DIR="$(git rev-parse --show-toplevel 2>/dev/null || cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SEC_SCRIPT="$REPO_DIR/scripts/security-check.sh"
+
+if [[ -x "$SEC_SCRIPT" ]]; then
+  echo "[milkyway-hook] Running post-pull security check..."
+  if ! "$SEC_SCRIPT" --quiet; then
+    echo "[milkyway-hook] SECURITY CHECK FAILED after pull. Inspect warnings/errors before reloading shell." >&2
+    exit 1
+  fi
+fi

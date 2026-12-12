@@ -6,9 +6,10 @@ ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
 
 [Service]
 Type=simple
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONOPTIMIZE=1
-ExecStart=/usr/bin/python3 %h/.config/waybar/scripts/hypr-ipc-watcher.py
+ExecStart=/usr/bin/env python3 %h/.config/waybar/scripts/hypr-ipc-watcher.py
 TimeoutStopSec=3
 Restart=on-failure
 RestartSec=2

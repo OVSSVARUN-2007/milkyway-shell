@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install-deps.sh — Multi-distro dependency installer for Milkyway Shell
+# install-deps.sh — Multi-distro dependency & Nerd Font installer for Milkyway Shell
 # Supports Arch / Omarchy / CachyOS / EndeavourOS / Manjaro, Fedora / Nobara / RHEL,
 # Debian / Ubuntu / Pop!_OS / Mint / Kali, openSUSE, Void, Alpine, and NixOS.
 
@@ -7,6 +7,8 @@ set -euo pipefail
 
 DRY_RUN=0
 CHECK_ONLY=0
+FONTS_ONLY=0
+NO_BUILD=0
 OVERRIDE_DISTRO=""
 
 while [[ $# -gt 0 ]]; do
@@ -19,15 +21,23 @@ while [[ $# -gt 0 ]]; do
       CHECK_ONLY=1
       shift
       ;;
+    --fonts-only)
+      FONTS_ONLY=1
+      shift
+      ;;
+    --no-build)
+      NO_BUILD=1
+      shift
+      ;;
     --distro)
       OVERRIDE_DISTRO="${2:-}"
       shift $(( $# > 1 ? 2 : 1 ))
       ;;
     -h|--help)
       cat <<'EOF'
-Usage: ./install-deps.sh [--dry-run] [--check] [--distro <id>]
+Usage: ./install-deps.sh [--dry-run] [--check] [--fonts-only] [--no-build] [--distro <id>]
 
-Installs Milkyway Shell runtime dependencies across Linux distributions:
+Installs Milkyway Shell runtime dependencies, wallpaper daemons, and JetBrainsMono Nerd Font:
   - Arch family:     Arch Linux, Omarchy, CachyOS, EndeavourOS, Manjaro, Garuda, Artix
   - Fedora family:   Fedora, Nobara, RHEL, Rocky, AlmaLinux, CentOS Stream
   - Debian family:   Debian, Ubuntu, Pop!_OS, Linux Mint, Kali, Zorin, Elementary
@@ -35,7 +45,9 @@ Installs Milkyway Shell runtime dependencies across Linux distributions:
 
 Options:
   --dry-run, -n      Print detected distro, package manager, and packages without installing
-  --check            Verify required/optional runtime binaries on PATH and exit
+  --check            Verify required/optional runtime binaries, wallpaper daemon & fonts on PATH
+  --fonts-only       Install JetBrainsMono Nerd Font to ~/.local/share/fonts if missing
+  --no-build         Skip building eww from source via Cargo when unavailable in distro repos
   --distro <id>      Override detected distribution ID (useful for preview/testing)
 EOF
       exit 0
@@ -46,6 +58,8 @@ EOF
       ;;
   esac
 done
+
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
 strip_quotes() {
   local v="$1"
@@ -153,38 +167,109 @@ resolve_family() {
   echo "unknown"
 }
 
+has_nerd_font() {
+  command -v fc-list >/dev/null 2>&1 || return 1
+  local fams
+  fams="$(fc-list : family 2>/dev/null || true)"
+  [[ "${fams,,}" == *"jetbrainsmono nerd"* || "${fams,,}" == *"jetbrainsmono nf"* ]]
+}
+
+ensure_nerd_font() {
+  if has_nerd_font; then
+    return 0
+  fi
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[dry-run] Would install JetBrainsMono Nerd Font into ${XDG_DATA_HOME:-$HOME/.local/share}/fonts/JetBrainsMonoNerdFont"
+    return 0
+  fi
+  if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+    echo "Warning: curl/tar required to download JetBrainsMono Nerd Font." >&2
+    return 1
+  fi
+
+  local font_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/JetBrainsMonoNerdFont"
+  local tmp_dir url="https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz"
+  tmp_dir="$(mktemp -d)"
+  echo "Installing JetBrainsMono Nerd Font into $font_dir..."
+  if curl -fsSL --retry 2 --connect-timeout 15 "$url" -o "$tmp_dir/JetBrainsMono.tar.xz"; then
+    mkdir -p "$font_dir"
+    if tar -xf "$tmp_dir/JetBrainsMono.tar.xz" -C "$font_dir"; then
+      command -v fc-cache >/dev/null 2>&1 && fc-cache -f "$font_dir" >/dev/null 2>&1 || true
+      echo "Installed JetBrainsMono Nerd Font cleanly."
+    else
+      echo "Warning: failed to extract JetBrainsMono.tar.xz" >&2
+    fi
+  else
+    echo "Warning: could not download JetBrainsMono Nerd Font from GitHub releases." >&2
+  fi
+  rm -rf "$tmp_dir"
+}
+
+build_eww_wayland() {
+  command -v eww >/dev/null 2>&1 && return 0
+  [[ "$NO_BUILD" -eq 0 && "$DRY_RUN" -eq 0 ]] || return 0
+  command -v cargo >/dev/null 2>&1 && command -v git >/dev/null 2>&1 || {
+    echo "Warning: cargo/git not available to build eww fallback from source." >&2
+    return 1
+  }
+
+  local build_dir
+  build_dir="$(mktemp -d)"
+  echo "eww not found in distro packages; building Wayland eww into ~/.local/bin/eww..."
+  if git clone --depth 1 https://github.com/elkowar/eww.git "$build_dir/eww"; then
+    if (cd "$build_dir/eww" && cargo build --release --no-default-features --features wayland); then
+      mkdir -p "$HOME/.local/bin"
+      install -m 755 "$build_dir/eww/target/release/eww" "$HOME/.local/bin/eww"
+      echo "Built and installed ~/.local/bin/eww cleanly."
+    else
+      echo "Warning: eww Cargo build failed (verify GTK3 + gtk-layer-shell dev libraries)." >&2
+    fi
+  fi
+  rm -rf "$build_dir"
+}
+
 check_runtime_bins() {
-  local missing_core=() missing_opt=() bin
-  for bin in waybar hyprlock hypridle rofi jq python3 socat curl pamixer playerctl inotifywait; do
+  local missing_core=() missing_opt=() bin wp_found=0
+  for bin in waybar eww hyprlock hypridle rofi jq python3 socat curl pamixer playerctl inotifywait; do
     command -v "$bin" >/dev/null 2>&1 || missing_core+=("$bin")
   done
-  for bin in eww quickshell wlogout swaync cava brightnessctl grim slurp wf-recorder hyprsunset matugen khal wl-copy cliphist nmcli bluetoothctl powerprofilesctl bc qalc convert pactl; do
+  for bin in swaync wlogout quickshell cava brightnessctl grim slurp wf-recorder hyprsunset matugen khal wl-copy cliphist nmcli bluetoothctl powerprofilesctl bc qalc pactl; do
     command -v "$bin" >/dev/null 2>&1 || missing_opt+=("$bin")
   done
   if ! command -v fd >/dev/null 2>&1 && ! command -v fdfind >/dev/null 2>&1; then
     missing_opt+=("fd")
   fi
+  for bin in awww swww hyprpaper swaybg; do
+    command -v "$bin" >/dev/null 2>&1 && { wp_found=1; break; }
+  done
 
-  echo "=== Runtime Binary Check (${OS_PRETTY} / family: ${FAMILY}) ==="
+  echo "=== Runtime Dependency Check (${OS_PRETTY} / family: ${FAMILY}) ==="
   if [[ ${#missing_core[@]} -eq 0 ]]; then
-    echo "  Core dependencies: all present"
+    echo "  Core binaries: all present"
   else
     echo "  Missing core binaries: ${missing_core[*]}"
   fi
-  if [[ ${#missing_opt[@]} -eq 0 ]]; then
-    echo "  Optional dependencies: all present"
+  if [[ "$wp_found" -eq 1 ]]; then
+    echo "  Wallpaper backend: present"
   else
-    echo "  Missing optional/shell binaries: ${missing_opt[*]}"
+    echo "  Missing wallpaper backend: install swww, hyprpaper, awww, or swaybg"
   fi
-  if command -v fc-list >/dev/null 2>&1 && ! fc-list : family 2>/dev/null | grep -qi "JetBrainsMono Nerd"; then
-    echo "  Note: JetBrainsMono Nerd Font not detected in fontconfig (recommended for bar/distro icons)."
+  if has_nerd_font; then
+    echo "  Fonts: JetBrainsMono Nerd Font detected"
+  else
+    echo "  Missing font: JetBrainsMono Nerd Font (run ./install-deps.sh --fonts-only)"
+  fi
+  if [[ ${#missing_opt[@]} -eq 0 ]]; then
+    echo "  Optional binaries: all present"
+  else
+    echo "  Missing optional binaries: ${missing_opt[*]}"
   fi
 }
 
 install_arch() {
   local pacman_pkgs=(
     waybar hyprlock hypridle swaync rofi cava playerctl brightnessctl
-    grim slurp wf-recorder hyprsunset networkmanager bluez bluez-utils
+    grim slurp wf-recorder hyprsunset swww networkmanager bluez bluez-utils
     power-profiles-daemon matugen python-pillow imagemagick jq socat curl bc
     pamixer libpulse pipewire-pulse wireplumber inotify-tools wl-clipboard
     cliphist fd fzf libqalculate noto-fonts-emoji inter-font
@@ -196,6 +281,7 @@ install_arch() {
     echo "[dry-run] family=arch distro=$OS_ID manager=pacman"
     echo "[dry-run] sudo pacman -S --needed ${pacman_pkgs[*]}"
     echo "[dry-run] AUR (yay/paru): ${aur_pkgs[*]}"
+    ensure_nerd_font
     return 0
   fi
 
@@ -206,41 +292,46 @@ install_arch() {
   for cmd in "${aur_pkgs[@]}"; do
     command -v "$cmd" >/dev/null 2>&1 || missing_aur+=("$cmd")
   done
-  if [[ ${#missing_aur[@]} -eq 0 ]]; then
-    echo "All AUR shell components (${aur_pkgs[*]}) are already installed."
-    return 0
+  if [[ ${#missing_aur[@]} -gt 0 ]]; then
+    if command -v yay >/dev/null 2>&1; then
+      echo "Installing AUR packages via yay (${missing_aur[*]})..."
+      yay -S --needed "${missing_aur[@]}"
+    elif command -v paru >/dev/null 2>&1; then
+      echo "Installing AUR packages via paru (${missing_aur[*]})..."
+      paru -S --needed "${missing_aur[@]}"
+    else
+      echo "No AUR helper (yay/paru) found. Install manually: ${missing_aur[*]}" >&2
+    fi
   fi
 
-  if command -v yay >/dev/null 2>&1; then
-    echo "Installing AUR packages via yay (${missing_aur[*]})..."
-    yay -S --needed "${missing_aur[@]}"
-  elif command -v paru >/dev/null 2>&1; then
-    echo "Installing AUR packages via paru (${missing_aur[*]})..."
-    paru -S --needed "${missing_aur[@]}"
-  else
-    echo "No AUR helper (yay/paru) found. Install manually: ${missing_aur[*]}" >&2
-    exit 1
-  fi
+  ensure_nerd_font || true
 }
 
 install_fedora() {
   local dnf_pkgs=(
-    waybar rofi-wayland rofi swaynotificationcenter swaync playerctl brightnessctl
-    grim slurp wf-recorder cava hyprlock hypridle hyprsunset wlogout eww quickshell
-    matugen NetworkManager bluez power-profiles-daemon python3-pillow ImageMagick
-    jq socat curl bc pamixer pulseaudio-utils pipewire-pulseaudio wireplumber
-    inotify-tools wl-clipboard cliphist fd-find fzf libqalculate khal
-    google-noto-emoji-fonts rsms-inter-fonts jetbrains-mono-fonts
+    waybar rofi-wayland rofi SwayNotificationCenter swaync playerctl brightnessctl
+    grim slurp wf-recorder cava hyprlock hypridle hyprsunset hyprpaper swww swaybg
+    wlogout eww-git eww eww-wayland-git cliphist matugen NetworkManager bluez
+    power-profiles-daemon python3-pillow ImageMagick jq socat curl bc pamixer
+    pulseaudio-utils pipewire-pulseaudio wireplumber inotify-tools wl-clipboard
+    fd-find fzf libqalculate khal google-noto-emoji-fonts rsms-inter-fonts tar xz
   )
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] family=fedora distro=$OS_ID manager=dnf"
-    echo "[dry-run] sudo dnf install -y --skip-unavailable ${dnf_pkgs[*]}"
+    echo "[dry-run] sudo dnf copr enable -y solopasha/hyprland"
+    echo "[dry-run] sudo dnf install -y ${dnf_pkgs[*]}"
+    echo "[dry-run] quickshell: try dnf install quickshell (or errornointernet/quickshell if compatible with installed Qt6)"
+    echo "[dry-run] eww fallback: cargo build --release --no-default-features --features wayland -> ~/.local/bin/eww"
+    ensure_nerd_font
     return 0
   fi
 
-  if ! dnf repolist 2>/dev/null | grep -qiE "solopasha|hyprland"; then
-    echo "Note: Some Hyprland/Eww/Quickshell packages on Fedora come from COPR (e.g. solopasha/hyprland)."
+  if ! command -v eww >/dev/null 2>&1 || ! command -v hyprlock >/dev/null 2>&1 || ! command -v swww >/dev/null 2>&1; then
+    if dnf copr --help >/dev/null 2>&1 && ! dnf repolist 2>/dev/null | grep -qi "solopasha"; then
+      echo "Enabling Fedora Hyprland ecosystem COPR (solopasha/hyprland)..."
+      sudo dnf copr enable -y solopasha/hyprland || true
+    fi
   fi
 
   local avail=() p
@@ -251,31 +342,56 @@ install_fedora() {
   done
 
   if [[ ${#avail[@]} -gt 0 ]]; then
-    echo "Installing Fedora/RHEL packages via dnf..."
-    sudo dnf install -y "${avail[@]}"
-  else
-    echo "Installing Fedora/RHEL packages via dnf (--skip-unavailable)..."
-    sudo dnf install -y --skip-unavailable "${dnf_pkgs[@]}" || true
+    echo "Installing available Fedora packages via dnf..."
+    sudo dnf install -y "${avail[@]}" || sudo dnf install -y --skip-unavailable "${avail[@]}" || true
   fi
 
+  # Try quickshell without forcing incompatible Qt6 replacement over Hyprland
+  if ! command -v quickshell >/dev/null 2>&1 && ! command -v qs >/dev/null 2>&1; then
+    if dnf -q info quickshell >/dev/null 2>&1; then
+      sudo dnf install -y quickshell || true
+    elif dnf copr --help >/dev/null 2>&1; then
+      if sudo dnf copr enable -y errornointernet/quickshell >/dev/null 2>&1; then
+        if ! sudo dnf install -y quickshell; then
+          echo "Note: errornointernet/quickshell conflicts with current Qt6 packages; disabling COPR. Rofi launcher fallback remains active."
+          sudo dnf copr disable -y errornointernet/quickshell >/dev/null 2>&1 || true
+        fi
+      fi
+    fi
+  fi
+
+  # Build Wayland eww via Cargo if not packaged in Fedora repos/COPR
+  if ! command -v eww >/dev/null 2>&1 && [[ "$NO_BUILD" -eq 0 ]]; then
+    local build_pkgs=() bp
+    for bp in cargo rust git pkgconf-pkg-config gtk3-devel gtk-layer-shell-devel libdbusmenu-gtk3-devel pango-devel gdk-pixbuf2-devel glib2-devel atk-devel; do
+      dnf -q info "$bp" >/dev/null 2>&1 && build_pkgs+=("$bp")
+    done
+    if [[ ${#build_pkgs[@]} -gt 0 ]]; then
+      sudo dnf install -y "${build_pkgs[@]}" || true
+    fi
+    build_eww_wayland || true
+  fi
+
+  ensure_nerd_font || true
   echo
   check_runtime_bins
-  echo "Tip: If eww, quickshell, hyprlock, hypridle, or cliphist are missing, enable COPR solopasha/hyprland or install via cargo/upstream."
 }
 
 install_debian() {
   local apt_pkgs=(
     waybar rofi sway-notification-center playerctl brightnessctl
     grim slurp wf-recorder cava wlogout hyprlock hypridle hyprsunset
-    network-manager bluez power-profiles-daemon python3-pil imagemagick
-    jq socat curl bc pamixer pulseaudio-utils pipewire-pulse wireplumber
-    inotify-tools wl-clipboard fd-find fzf qalc khal
-    fonts-noto-color-emoji fonts-inter
+    hyprpaper swaybg network-manager bluez power-profiles-daemon
+    python3-pil imagemagick jq socat curl bc pamixer pulseaudio-utils
+    pipewire-pulse wireplumber inotify-tools wl-clipboard fd-find fzf qalc
+    khal fonts-noto-color-emoji fonts-inter xz-utils
   )
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] family=debian distro=$OS_ID manager=apt-get"
     echo "[dry-run] sudo apt-get update && sudo apt-get install -y (repo-filtered): ${apt_pkgs[*]}"
+    echo "[dry-run] eww fallback: cargo build --release --no-default-features --features wayland -> ~/.local/bin/eww"
+    ensure_nerd_font
     return 0
   fi
 
@@ -290,35 +406,45 @@ install_debian() {
   done
 
   if [[ ${#avail[@]} -gt 0 ]]; then
-    echo "Installing Debian/Ubuntu packages via apt-get (${avail[*]})..."
+    echo "Installing available Debian/Ubuntu packages via apt-get..."
     sudo apt-get install -y "${avail[@]}"
   fi
 
-  # Debian/Ubuntu ships fd as fdfind; expose fd in ~/.local/bin if missing
   if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
     mkdir -p "$HOME/.local/bin"
     ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"
     echo "Linked fdfind -> $HOME/.local/bin/fd"
   fi
 
+  if ! command -v eww >/dev/null 2>&1 && [[ "$NO_BUILD" -eq 0 ]]; then
+    local deb_build=(cargo rustc git pkg-config libgtk-3-dev libgtk-layer-shell-dev libdbusmenu-gtk3-dev libpango1.0-dev libgdk-pixbuf-2.0-dev)
+    local deb_avail=()
+    for p in "${deb_build[@]}"; do
+      apt-cache show "$p" >/dev/null 2>&1 && deb_avail+=("$p")
+    done
+    [[ ${#deb_avail[@]} -gt 0 ]] && sudo apt-get install -y "${deb_avail[@]}" || true
+    build_eww_wayland || true
+  fi
+
+  ensure_nerd_font || true
   echo
   check_runtime_bins
-  echo "Tip: On Debian/Ubuntu, install eww / quickshell / matugen / cliphist / JetBrainsMono Nerd Font from upstream releases or Cargo if not packaged in your apt release."
 }
 
 install_opensuse() {
   local zypper_pkgs=(
-    waybar hyprlock hypridle hyprsunset SwayNotificationCenter rofi cava
-    playerctl brightnessctl grim slurp wf-recorder wlogout eww quickshell
-    NetworkManager bluez power-profiles-daemon python3-Pillow ImageMagick
-    jq socat curl bc pamixer pulseaudio-utils pipewire-pulseaudio wireplumber
-    inotify-tools wl-clipboard cliphist fd fzf libqalculate-devel khal
-    noto-coloremoji-fonts inter-fonts jetbrains-mono-fonts
+    waybar hyprlock hypridle hyprsunset hyprpaper swww swaybg SwayNotificationCenter
+    rofi cava playerctl brightnessctl grim slurp wf-recorder wlogout eww quickshell
+    NetworkManager bluez power-profiles-daemon python3-Pillow ImageMagick jq socat curl
+    bc pamixer pulseaudio-utils pipewire-pulseaudio wireplumber inotify-tools
+    wl-clipboard cliphist fd fzf libqalculate-devel khal noto-coloremoji-fonts
+    inter-fonts tar xz
   )
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] family=opensuse distro=$OS_ID manager=zypper"
     echo "[dry-run] sudo zypper --non-interactive install ${zypper_pkgs[*]}"
+    ensure_nerd_font
     return 0
   fi
 
@@ -333,22 +459,29 @@ install_opensuse() {
     echo "Installing openSUSE packages via zypper..."
     sudo zypper --non-interactive install "${avail[@]}"
   fi
+
+  if ! command -v eww >/dev/null 2>&1 && [[ "$NO_BUILD" -eq 0 ]]; then
+    build_eww_wayland || true
+  fi
+
+  ensure_nerd_font || true
   echo
   check_runtime_bins
 }
 
 install_void() {
   local xbps_pkgs=(
-    Waybar hyprlock hypridle rofi cava playerctl brightnessctl
-    grim slurp wf-recorder NetworkManager bluez power-profiles-daemon
-    python3-Pillow ImageMagick jq socat curl bc pamixer pulseaudio-utils
-    wireplumber inotify-tools wl-clipboard cliphist fd fzf libqalculate
-    khal noto-fonts-emoji font-inter
+    Waybar hyprlock hypridle hyprpaper swww swaybg rofi cava playerctl
+    brightnessctl grim slurp wf-recorder NetworkManager bluez
+    power-profiles-daemon python3-Pillow ImageMagick jq socat curl bc pamixer
+    pulseaudio-utils wireplumber inotify-tools wl-clipboard cliphist fd fzf
+    libqalculate khal noto-fonts-emoji font-inter xz
   )
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] family=void distro=$OS_ID manager=xbps-install"
     echo "[dry-run] sudo xbps-install -Sy ${xbps_pkgs[*]}"
+    ensure_nerd_font
     return 0
   fi
 
@@ -363,27 +496,36 @@ install_void() {
     echo "Installing Void Linux packages via xbps-install..."
     sudo xbps-install -Sy "${avail[@]}"
   fi
+
+  if ! command -v eww >/dev/null 2>&1 && [[ "$NO_BUILD" -eq 0 ]]; then
+    build_eww_wayland || true
+  fi
+
+  ensure_nerd_font || true
   echo
   check_runtime_bins
 }
 
 install_alpine() {
   local apk_pkgs=(
-    waybar hyprlock hypridle rofi playerctl brightnessctl grim slurp
-    wf-recorder networkmanager bluez power-profiles-daemon py3-pillow
+    waybar hyprlock hypridle hyprpaper swaybg rofi playerctl brightnessctl grim
+    slurp wf-recorder networkmanager bluez power-profiles-daemon py3-pillow
     imagemagick jq socat curl bc pamixer pulseaudio-utils wireplumber
     inotify-tools wl-clipboard cliphist fd fzf libqalculate khal
-    font-noto-emoji font-inter
+    font-noto-emoji font-inter tar xz
   )
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] family=alpine distro=$OS_ID manager=apk"
     echo "[dry-run] sudo apk add ${apk_pkgs[*]}"
+    ensure_nerd_font
     return 0
   fi
 
   echo "Installing Alpine packages via apk..."
   sudo apk add "${apk_pkgs[@]}" || true
+
+  ensure_nerd_font || true
   echo
   check_runtime_bins
 }
@@ -393,12 +535,12 @@ install_nixos() {
 NixOS uses declarative package management. Add these packages to your
 /etc/nixos/configuration.nix (or Home Manager environment.systemPackages / home.packages):
 
-  waybar eww quickshell hyprlock hypridle hyprsunset swaynotificationcenter
-  wlogout rofi cava playerctl brightnessctl grim slurp wf-recorder
-  matugen imagemagick python3Packages.pillow jq socat curl bc pamixer
-  pulseaudio wireplumber inotify-tools wl-clipboard cliphist fd fzf
-  libqalculate khal networkmanager bluez power-profiles-daemon
-  noto-fonts-color-emoji inter nerd-fonts.jetbrains-mono
+  waybar eww quickshell hyprlock hypridle hyprsunset hyprpaper swww
+  swaynotificationcenter wlogout rofi cava playerctl brightnessctl grim
+  slurp wf-recorder matugen imagemagick python3Packages.pillow jq socat
+  curl bc pamixer pulseaudio wireplumber inotify-tools wl-clipboard
+  cliphist fd fzf libqalculate khal networkmanager bluez
+  power-profiles-daemon noto-fonts-color-emoji inter nerd-fonts.jetbrains-mono
 
 EOF
   if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -410,6 +552,11 @@ EOF
 
 detect_os
 FAMILY="$(resolve_family "$OS_ID" "$OS_ID_LIKE")"
+
+if [[ "$FONTS_ONLY" -eq 1 ]]; then
+  ensure_nerd_font
+  exit 0
+fi
 
 echo "Detected OS: ${OS_PRETTY} (id=${OS_ID:-unknown}, family=${FAMILY})"
 
@@ -428,6 +575,7 @@ case "$FAMILY" in
   nixos)    install_nixos ;;
   *)
     echo "Unsupported or unrecognized Linux distribution (${OS_ID:-unknown})." >&2
+    ensure_nerd_font || true
     check_runtime_bins
     exit 1
     ;;

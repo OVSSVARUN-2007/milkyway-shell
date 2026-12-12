@@ -6,9 +6,11 @@ ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
 
 [Service]
 Type=simple
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONOPTIMIZE=1
-ExecStart=/usr/bin/qs -n -p %h/.config/launcher
+ExecCondition=/usr/bin/env sh -c 'command -v qs >/dev/null 2>&1'
+ExecStart=/usr/bin/env qs -n -p %h/.config/launcher
 TimeoutStopSec=3
 Restart=on-failure
 RestartSec=2

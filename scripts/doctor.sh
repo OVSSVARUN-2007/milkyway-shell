@@ -3,6 +3,7 @@
 
 set -uo pipefail
 
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 SHELL_VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "dev")"
@@ -127,6 +128,17 @@ for bin in "${OPT_BINS[@]}"; do
     warn "optional binary not found: $bin"
   fi
 done
+if command -v awww >/dev/null 2>&1 || command -v swww >/dev/null 2>&1 || command -v hyprpaper >/dev/null 2>&1 || command -v swaybg >/dev/null 2>&1; then
+  ok "wallpaper backend installed (awww/swww/hyprpaper/swaybg)"
+else
+  warn "no wallpaper backend found (install swww, hyprpaper, awww, or swaybg)"
+fi
+font_fams="$(fc-list : family 2>/dev/null || true)"
+if [[ "${font_fams,,}" == *"jetbrainsmono nerd"* || "${font_fams,,}" == *"jetbrainsmono nf"* ]]; then
+  ok "font: JetBrainsMono Nerd Font installed"
+else
+  warn "JetBrainsMono Nerd Font not found (run ./install-deps.sh --fonts-only)"
+fi
 echo
 
 echo "4. Systemd user services"
@@ -138,7 +150,13 @@ if command -v systemctl >/dev/null 2>&1; then
     case "$state" in
       active) ok "$name is active" ;;
       activating|reloading) warn "$name is $state" ;;
-      *) warn "$name is ${state:-inactive}" ;;
+      *)
+        if [[ "$name" == "waybar-launcher.service" ]] && ! command -v qs >/dev/null 2>&1; then
+          ok "$name skipped (optional quickshell not installed)"
+        else
+          warn "$name is ${state:-inactive}"
+        fi
+        ;;
     esac
   done
 else

@@ -6,6 +6,8 @@ ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
 
 [Service]
 Type=simple
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+ExecCondition=/usr/bin/env sh -c 'command -v wl-paste >/dev/null 2>&1'
 ExecStart=/usr/bin/env bash %h/.config/eww/scripts/clipboard.sh
 TimeoutStopSec=3
 Restart=on-failure

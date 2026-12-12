@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# start-shell.sh — Starts Waybar + eww shell under Hyprland via systemd user services (with supervisor fallback).
+# start-shell.sh — Starts Waybar + eww shell + wallpaper under Hyprland via systemd user services (with supervisor fallback).
 
 set -euo pipefail
 
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || exit 0
 
 if command -v swaync >/dev/null 2>&1 && ! pgrep -x swaync >/dev/null 2>&1; then
@@ -17,6 +18,7 @@ if command -v swaync >/dev/null 2>&1 && ! pgrep -x swaync >/dev/null 2>&1; then
 fi
 
 WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
+REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 
@@ -25,12 +27,24 @@ THEME="floating-islands"
 [[ -e "$WAYBAR_DIR/active-config.jsonc" ]] || "$WAYBAR_DIR/switch-theme.sh" "$THEME" >/dev/null 2>&1 || true
 [[ -x "$HOME/.config/eww/scripts/privacy.sh" ]] && "$HOME/.config/eww/scripts/privacy.sh" --sync-rules >/dev/null 2>&1 || true
 
-if command -v dbus-update-activation-environment >/dev/null 2>&1; then
-  dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE >/dev/null 2>&1 || true
+# Ensure saved or bundled Milkyway wallpaper is applied when no wallpaper daemon is displaying one yet
+WP_TARGET="$REPO_DIR/assets/wallpapers/milkyway-default.jpg"
+[[ -f "$STATE_DIR/wallpaper-path" ]] && WP_TARGET="$(<"$STATE_DIR/wallpaper-path")"
+if [[ -f "$WP_TARGET" ]] && [[ -x "$WAYBAR_DIR/scripts/set-wallpaper.sh" ]]; then
+  if ! (command -v awww >/dev/null 2>&1 && awww query >/dev/null 2>&1) \
+    && ! (command -v swww >/dev/null 2>&1 && swww query >/dev/null 2>&1) \
+    && ! pgrep -x hyprpaper >/dev/null 2>&1 \
+    && ! pgrep -x swaybg >/dev/null 2>&1; then
+    setsid -f "$WAYBAR_DIR/scripts/set-wallpaper.sh" "$WP_TARGET" >/dev/null 2>&1
+  fi
 fi
 
-if command -v systemctl >/dev/null 2>&1; then
-  systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE >/dev/null 2>&1 || true
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment --systemd PATH WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE >/dev/null 2>&1 || true
+fi
+
+if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
+  systemctl --user import-environment PATH WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE >/dev/null 2>&1 || true
   systemctl --user daemon-reload >/dev/null 2>&1 || true
   if systemctl --user start waybar-shell.target >/dev/null 2>&1; then
     exit 0
@@ -52,7 +66,8 @@ pkill -x waybar >/dev/null 2>&1 || true
 pkill -x eww >/dev/null 2>&1 || true
 command -v eww >/dev/null 2>&1 && supervise "eww daemon --no-daemonize"
 sleep 0.4
-supervise "waybar -c $WAYBAR_DIR/active-config.jsonc -s $WAYBAR_DIR/active-style.css"
+command -v waybar >/dev/null 2>&1 && supervise "waybar -c $WAYBAR_DIR/active-config.jsonc -s $WAYBAR_DIR/active-style.css"
+command -v qs >/dev/null 2>&1 && [[ -f "$HOME/.config/launcher/shell.qml" ]] && supervise "qs -n -p $HOME/.config/launcher"
 supervise "python3 $HOME/.config/eww/scripts/media-daemon.py"
 supervise "python3 $HOME/.config/eww/scripts/clock-daemon.py"
 supervise "python3 $HOME/.config/eww/scripts/notif-watcher.py"

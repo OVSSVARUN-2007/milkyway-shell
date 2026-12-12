@@ -3,16 +3,19 @@
 
 set -euo pipefail
 
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 TS="$(date +%Y%m%d-%H%M%S)"
 WITH_DEPS=0
+NO_DEPS=0
 MODE="install"
 ARCHIVE_PATH=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --with-deps) WITH_DEPS=1; shift ;;
+    --no-deps) NO_DEPS=1; shift ;;
     --version)
       cat "$REPO_DIR/VERSION" 2>/dev/null || echo "6.0.1"
       exit 0
@@ -33,10 +36,11 @@ while [[ $# -gt 0 ]]; do
       ;;
     -h|--help)
       cat <<EOF
-Usage: ./install.sh [--with-deps | --export [file.tar.gz] | --import <file.tar.gz> | --version]
+Usage: ./install.sh [--with-deps | --no-deps | --export [file.tar.gz] | --import <file.tar.gz> | --version]
 
 Options:
-  --with-deps           Run ./install-deps.sh first (Arch/Omarchy, Fedora, Debian/Ubuntu, openSUSE, Void, Alpine, NixOS)
+  --with-deps           Install system dependencies, wallpaper backend & Nerd Font first
+  --no-deps             Skip automatic prompt/install of missing dependencies
   --export [PATH]       Export Milkyway Shell config, tasks, notes, theme & ~/.face snapshot
   --import <PATH>       Restore an exported snapshot tarball and reload shell theme
   --version             Print installed Milkyway Shell version
@@ -92,6 +96,26 @@ fi
 
 if [[ "$WITH_DEPS" -eq 1 ]]; then
   "$REPO_DIR/install-deps.sh"
+elif [[ "$NO_DEPS" -eq 0 ]]; then
+  MISSING_CRITICAL=0
+  for dep_bin in waybar eww rofi jq hyprlock hypridle; do
+    command -v "$dep_bin" >/dev/null 2>&1 || MISSING_CRITICAL=1
+  done
+  if ! command -v awww >/dev/null 2>&1 && ! command -v swww >/dev/null 2>&1 && ! command -v hyprpaper >/dev/null 2>&1 && ! command -v swaybg >/dev/null 2>&1; then
+    MISSING_CRITICAL=1
+  fi
+  if [[ "$MISSING_CRITICAL" -eq 1 ]]; then
+    if [[ -t 0 ]]; then
+      printf 'Some Milkyway Shell dependencies (waybar/eww/wallpaper/etc.) are missing. Install now via ./install-deps.sh? [Y/n] '
+      read -r REPLY || REPLY="y"
+      if [[ -z "$REPLY" || "${REPLY,,}" == y* ]]; then
+        "$REPO_DIR/install-deps.sh"
+      fi
+    else
+      echo "Note: Missing dependencies detected. Run ./install-deps.sh (or ./install.sh --with-deps) to install them."
+    fi
+  fi
+  "$REPO_DIR/install-deps.sh" --fonts-only >/dev/null 2>&1 || true
 fi
 
 backup_if_real() {
@@ -127,13 +151,21 @@ for unit in "$REPO_DIR"/systemd/user/*.service "$REPO_DIR"/systemd/user/*.target
   ln -sfn "$unit" "$CFG_DIR/systemd/user/$(basename "$unit")"
 done
 
+# Install git post-merge hook so every `git pull` automatically runs security checks
+if [[ -d "$REPO_DIR/.git/hooks" && -x "$REPO_DIR/scripts/hooks/post-merge" ]]; then
+  ln -sfn "$REPO_DIR/scripts/hooks/post-merge" "$REPO_DIR/.git/hooks/post-merge"
+fi
+
+# Run security audit cleanly during installation
+[[ -x "$REPO_DIR/scripts/security-check.sh" ]] && "$REPO_DIR/scripts/security-check.sh" --quiet || true
+
 # Ensure default config.json exists without overwriting user customizations
 python3 "$REPO_DIR/eww/scripts/shell-config.py" >/dev/null 2>&1 || true
 if [[ ! -e "$CFG_DIR/milkyway-shell" ]]; then
   ln -sfn "$CFG_DIR/waybar-shell" "$CFG_DIR/milkyway-shell"
 fi
 
-# Apply bundled default Milkyway wallpaper if user hasn't set one yet
+# Apply bundled default Milkyway wallpaper if user hasn't set one yet (or re-apply on install when missing backend)
 STATE_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 if [[ ! -f "$STATE_CACHE/wallpaper-path" ]] && [[ -x "$CFG_DIR/waybar/scripts/set-wallpaper.sh" ]]; then
   "$CFG_DIR/waybar/scripts/set-wallpaper.sh" "$REPO_DIR/assets/wallpapers/milkyway-default.jpg" >/dev/null 2>&1 || true
@@ -152,23 +184,114 @@ if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
   ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"
 fi
 
-# Auto-add source line to hyprland.conf when present and not already included (skip if hyprland.lua is primary)
+# Auto-wire Hyprland (hyprland.lua or hyprland.conf) with Milkyway Shell autostart, shortcuts & glass rules
 HYPR_CONF="$CFG_DIR/hypr/hyprland.conf"
 HYPR_LUA="$CFG_DIR/hypr/hyprland.lua"
 if [[ -f "$HYPR_LUA" ]]; then
-  if ! grep -q "start-shell\.sh" "$HYPR_LUA"; then
-    echo "Note: $HYPR_LUA detected without start-shell.sh — add ~/.config/waybar/scripts/start-shell.sh to hl.on(\"hyprland.start\")."
+  LUA_BAK_DONE=0
+  backup_lua_once() {
+    if [[ "$LUA_BAK_DONE" -eq 0 ]]; then
+      cp -a "$HYPR_LUA" "${HYPR_LUA}.bak-${TS}"
+      LUA_BAK_DONE=1
+    fi
+  }
+
+  # Point Hyprland's $menu / local menu to Milkyway launcher so SUPER+R opens Milkyway Launcher
+  if grep -Eq '^[[:space:]]*local[[:space:]]+menu[[:space:]]*=' "$HYPR_LUA" && ! grep -q 'waybar/scripts/launcher\.sh' "$HYPR_LUA"; then
+    backup_lua_once
+    sed -i -E 's|^([[:space:]]*local[[:space:]]+menu[[:space:]]*=).*|\1 "~/.config/waybar/scripts/launcher.sh"|' "$HYPR_LUA"
+    echo "Updated launcher menu in $HYPR_LUA -> ~/.config/waybar/scripts/launcher.sh"
   fi
-elif [[ -f "$HYPR_CONF" ]] && ! grep -qE "waybar-eww\.conf|milkyway-shell\.conf" "$HYPR_CONF"; then
-  printf '\n# Milkyway Shell\nsource = ~/.config/hypr/waybar-eww.conf\n' >> "$HYPR_CONF"
-  echo "Added source = ~/.config/hypr/waybar-eww.conf to $HYPR_CONF"
+
+  if ! grep -q "start-shell\.sh" "$HYPR_LUA"; then
+    backup_lua_once
+    cat >> "$HYPR_LUA" <<'LUA_EOF'
+
+-- Milkyway Shell autostart
+hl.on("hyprland.start", function ()
+  hl.exec_cmd("~/.config/waybar/scripts/start-shell.sh")
+end)
+LUA_EOF
+    echo "Added start-shell.sh autostart to $HYPR_LUA"
+  fi
+
+  if ! grep -qE "lock\.sh|loginctl lock-session|milkyway lock" "$HYPR_LUA"; then
+    backup_lua_once
+    cat >> "$HYPR_LUA" <<'LUA_EOF'
+
+-- Milkyway Shell lockscreen shortcuts
+hl.bind("SUPER + L", hl.dsp.exec_cmd("~/.config/lock/lock.sh"))
+hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd("~/.config/lock/lock.sh --lock-suspend"), { locked = true })
+LUA_EOF
+    echo "Added SUPER+L lockscreen shortcuts to $HYPR_LUA"
+  fi
+
+  if ! grep -q 'popup-toggle\.sh --escape' "$HYPR_LUA"; then
+    backup_lua_once
+    cat >> "$HYPR_LUA" <<'LUA_EOF'
+
+-- Milkyway Shell popups & shortcuts
+hl.bind("Escape", hl.dsp.exec_cmd("~/.config/eww/scripts/popup-toggle.sh --escape"), { non_consuming = true })
+hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("~/.config/eww/scripts/popup-toggle.sh clipboard"))
+hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("~/.config/eww/scripts/popup-toggle.sh capture"))
+hl.bind("SUPER + ALT + K", hl.dsp.exec_cmd("~/.config/eww/scripts/popup-toggle.sh settings"))
+LUA_EOF
+    echo "Added Milkyway Shell popup shortcuts to $HYPR_LUA"
+  fi
+
+  if ! grep -q 'waybar-eww-glass' "$HYPR_LUA"; then
+    backup_lua_once
+    cat >> "$HYPR_LUA" <<'LUA_EOF'
+
+-- Milkyway Shell glass layer rules
+hl.layer_rule({
+  name         = "waybar-eww-glass",
+  match        = { namespace = "^(waybar|eww-popup|eww-island|quickshell-launcher|rofi)$" },
+  blur         = true,
+  blur_popups  = true,
+  ignore_alpha = 0.08,
+})
+LUA_EOF
+    echo "Added Milkyway glass layer rules to $HYPR_LUA"
+  fi
+elif [[ -f "$HYPR_CONF" ]]; then
+  if grep -Eq '^[[:space:]]*\$menu[[:space:]]*=' "$HYPR_CONF" && ! grep -q 'waybar/scripts/launcher\.sh' "$HYPR_CONF"; then
+    cp -a "$HYPR_CONF" "${HYPR_CONF}.bak-${TS}"
+    sed -i -E 's|^([[:space:]]*\$menu[[:space:]]*=).*|\1 ~/.config/waybar/scripts/launcher.sh|' "$HYPR_CONF"
+    echo "Updated \$menu in $HYPR_CONF -> ~/.config/waybar/scripts/launcher.sh"
+  elif ! grep -Eq ',\s*[rR]\s*,' "$HYPR_CONF"; then
+    cp -a "$HYPR_CONF" "${HYPR_CONF}.bak-${TS}"
+    printf '\nbind = SUPER, R, exec, ~/.config/waybar/scripts/launcher.sh\n' >> "$HYPR_CONF"
+  fi
+  if ! grep -qE "waybar-eww\.conf|milkyway-shell\.conf" "$HYPR_CONF"; then
+    [[ -f "${HYPR_CONF}.bak-${TS}" ]] || cp -a "$HYPR_CONF" "${HYPR_CONF}.bak-${TS}"
+    printf '\n# Milkyway Shell\nsource = ~/.config/hypr/waybar-eww.conf\n' >> "$HYPR_CONF"
+    echo "Added source = ~/.config/hypr/waybar-eww.conf to $HYPR_CONF"
+  fi
+else
+  cat > "$HYPR_CONF" <<'CONF_EOF'
+# Minimal Hyprland configuration for Milkyway Shell
+source = ~/.config/hypr/waybar-eww.conf
+bind = SUPER, R, exec, ~/.config/waybar/scripts/launcher.sh
+CONF_EOF
+  echo "Created starter $HYPR_CONF sourcing Milkyway Shell"
 fi
 
 if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
+  systemctl --user import-environment PATH WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE >/dev/null 2>&1 || true
   systemctl --user daemon-reload >/dev/null 2>&1 || true
   systemctl --user enable --now waybar-shell.target >/dev/null 2>&1 || true
 else
   echo "Note: systemd user session not active (e.g. Void/Alpine/OpenRC). Ensure ~/.config/waybar/scripts/start-shell.sh starts with Hyprland."
+fi
+
+# Apply wallpaper, reload Hyprland bindings, and start shell immediately inside live Hyprland
+if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+  command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
+  WP_CUR="$REPO_DIR/assets/wallpapers/milkyway-default.jpg"
+  [[ -f "$STATE_CACHE/wallpaper-path" ]] && WP_CUR="$(<"$STATE_CACHE/wallpaper-path")"
+  [[ -x "$CFG_DIR/waybar/scripts/set-wallpaper.sh" && -f "$WP_CUR" ]] && "$CFG_DIR/waybar/scripts/set-wallpaper.sh" "$WP_CUR" >/dev/null 2>&1 || true
+  [[ -x "$CFG_DIR/waybar/scripts/start-shell.sh" ]] && "$CFG_DIR/waybar/scripts/start-shell.sh" >/dev/null 2>&1 || true
 fi
 
 DISTRO_MSG=""

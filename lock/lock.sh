@@ -51,6 +51,10 @@ else
 fi
 
 BACKEND="$(lock_cfg_get backend quickshell)"
+if [[ "$PREVIEW" -eq 0 && "$BACKEND" != "hyprlock" ]] && ! command -v "$QS_BIN" >/dev/null 2>&1; then
+  # Distros without quickshell (e.g. Fedora Qt conflict or Debian) cleanly use Hyprlock
+  BACKEND="hyprlock"
+fi
 
 # Avoid spawning duplicate lock instances
 if [[ "$PREVIEW" -eq 0 ]]; then
