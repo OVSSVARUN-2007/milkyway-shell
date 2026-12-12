@@ -3,6 +3,7 @@
 
 import colorsys
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -45,8 +46,11 @@ def from_pillow(image_path):
 
 
 def from_magick(image_path):
+    im_bin = shutil.which("magick") or shutil.which("convert")
+    if not im_bin:
+        return None
     out = subprocess.check_output(
-        ["magick", str(image_path), "-resize", "64x64!", "-colors", "16", "-format", "%c", "histogram:info:-"],
+        [im_bin, str(image_path), "-resize", "64x64!", "-colors", "16", "-format", "%c", "histogram:info:-"],
         text=True,
         stderr=subprocess.DEVNULL,
     )

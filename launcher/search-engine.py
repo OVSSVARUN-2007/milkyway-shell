@@ -922,12 +922,13 @@ def file_items(q: str = "") -> list[dict]:
                 ))
             return out
 
-    if not shutil.which("fd"):
-        return [make_item("file:nofd", "fd not installed", "Install fd for fast file search", "File", "none")]
+    fd_bin = shutil.which("fd") or shutil.which("fdfind")
+    if not fd_bin:
+        return [make_item("file:nofd", "fd not installed", "Install fd / fd-find for fast file search", "File", "none")]
     if q_s:
-        cmd = ["fd", "--max-results", "180", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", q_s, str(HOME)]
+        cmd = [fd_bin, "--max-results", "180", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", q_s, str(HOME)]
     else:
-        cmd = ["fd", "--max-results", "220", "--max-depth", "3", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", ".", str(HOME)]
+        cmd = [fd_bin, "--max-results", "220", "--max-depth", "3", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", ".", str(HOME)]
     try:
         paths = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, timeout=3).splitlines()
     except Exception:

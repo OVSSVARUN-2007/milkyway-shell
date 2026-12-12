@@ -84,7 +84,9 @@ check "distro-logo multi-distro detection" bash -c "
   for spec in \
     'arch|rolling|Arch Linux|distro-arch' \
     'fedora|41|Fedora Linux 41|distro-fedora' \
+    'bazzite|41|Bazzite 41|distro-fedora' \
     'debian|12|Debian GNU/Linux 12|distro-debian' \
+    'gentoo|2.17|Gentoo Linux|distro-gentoo' \
     'omarchy|1.8.0|Omarchy 1.8.0|distro-omarchy' \
     'ubuntu|24.04|Ubuntu 24.04 LTS|distro-ubuntu' \
     'nixos|24.11|NixOS 24.11|distro-nixos'; do
@@ -104,11 +106,13 @@ test_install_deps_multidistro() {
     'omarchy|arch|pacman' \
     'fedora|fedora|dnf' \
     'nobara|fedora|dnf' \
+    'bazzite|fedora-atomic|rpm-ostree' \
     'debian|debian|apt-get' \
     'ubuntu|debian|apt-get' \
     'opensuse-tumbleweed|opensuse|zypper' \
     'void|void|xbps-install' \
     'alpine|alpine|apk' \
+    'gentoo|gentoo|emerge' \
     'nixos|nixos|nix-declarative'; do
     IFS='|' read -r id fam mgr <<<"$spec"
     printf 'ID=%s\nPRETTY_NAME="%s"\n' "$id" "$id" > "$td/os-release"
@@ -125,6 +129,7 @@ test_install_deps_multidistro() {
 }
 check "install-deps multi-distro dry-run" test_install_deps_multidistro
 check "install-deps fedora copr/font dry-run" bash -c "MILKYWAY_OS_RELEASE=/dev/null '$REPO_DIR/install-deps.sh' --distro fedora --dry-run | grep -qE 'solopasha/hyprland|JetBrainsMono Nerd Font'"
+check "lock lib resolve_magick fallback" bash -c "source '$REPO_DIR/lock/scripts/lib.sh' && [[ -n \"\$(resolve_magick)\" || ! -x \"\$(command -v magick || command -v convert || echo /nonexistent)\" ]]"
 check "install-deps --check" "$REPO_DIR/install-deps.sh" --check
 check "milkyway security" "$REPO_DIR/scripts/milkyway" security --quiet
 check "milkyway update --check" "$REPO_DIR/scripts/milkyway" update --check

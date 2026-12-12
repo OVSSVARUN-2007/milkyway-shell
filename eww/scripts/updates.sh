@@ -30,7 +30,7 @@ if not force and cache_file.exists():
         pass
 
 def detect_distro():
-    os_id, os_like = "", ""
+    os_id, os_like, os_variant = "", "", ""
     os_file = os.environ.get("MILKYWAY_OS_RELEASE", "")
     candidates = [Path(os_file)] if os_file else [Path("/etc/os-release"), Path("/usr/lib/os-release")]
     for p in candidates:
@@ -44,10 +44,18 @@ def detect_distro():
                     os_id = v
                 elif k.strip() == "ID_LIKE":
                     os_like = v
+                elif k.strip() == "VARIANT_ID":
+                    os_variant = v
             break
+    if os_id == "fedora" and os_variant in ("silverblue", "kinoite", "sericea", "onyx", "sway-atomic", "bazzite"):
+        return os_id, "fedora-atomic"
     if os_id in ("arch", "archlinux", "omarchy", "cachyos", "endeavouros", "manjaro", "garuda", "artix") or "arch" in os_like.split():
         return os_id or "arch", "arch"
+    if os_id in ("bazzite", "silverblue", "kinoite", "sericea", "aurora", "bluefin", "fedora-atomic"):
+        return os_id, "fedora-atomic"
     if os_id in ("fedora", "nobara", "rhel", "centos", "rocky", "almalinux") or any(x in os_like.split() for x in ("fedora", "rhel")):
+        if shutil.which("rpm-ostree") and not shutil.which("dnf"):
+            return os_id or "fedora", "fedora-atomic"
         return os_id or "fedora", "fedora"
     if os_id in ("debian", "ubuntu", "pop", "pop_os", "linuxmint", "mint", "kali", "zorin", "elementary", "devuan") or any(x in os_like.split() for x in ("debian", "ubuntu")):
         return os_id or "debian", "debian"
@@ -57,6 +65,8 @@ def detect_distro():
         return "void", "void"
     if os_id == "alpine":
         return "alpine", "alpine"
+    if os_id in ("gentoo", "funtoo", "calculate") or "gentoo" in os_like.split():
+        return os_id or "gentoo", "gentoo"
     if os_id == "nixos":
         return "nixos", "nixos"
     return os_id or "linux", "unknown"
@@ -89,6 +99,13 @@ if family == "arch" or shutil.which("checkupdates") or shutil.which("pacman"):
         except Exception:
             pass
     manager = "+".join(mgrs) if mgrs else "pacman"
+elif family == "fedora-atomic" or (shutil.which("rpm-ostree") and not shutil.which("dnf")):
+    manager = "rpm-ostree"
+    try:
+        out = subprocess.check_output(["rpm-ostree", "upgrade", "--check"], text=True, stderr=subprocess.DEVNULL, timeout=15)
+        repo_pkgs = [l.strip() for l in out.splitlines() if l.strip() and (":" in l or "->" in l)]
+    except Exception:
+        pass
 elif family == "fedora" or shutil.which("dnf"):
     manager = "dnf"
     try:
@@ -129,6 +146,13 @@ elif family == "alpine" or shutil.which("apk"):
     try:
         out = subprocess.check_output(["apk", "version", "-l", "<"], text=True, stderr=subprocess.DEVNULL, timeout=15)
         repo_pkgs = [l.strip() for l in out.splitlines() if l.strip() and not l.startswith("Installed:")]
+    except Exception:
+        pass
+elif family == "gentoo" or shutil.which("emerge"):
+    manager = "emerge"
+    try:
+        out = subprocess.check_output(["emerge", "-puq", "@world"], text=True, stderr=subprocess.DEVNULL, timeout=15)
+        repo_pkgs = [l.strip() for l in out.splitlines() if l.strip().startswith("[ebuild")]
     except Exception:
         pass
 

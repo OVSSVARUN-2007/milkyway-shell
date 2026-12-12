@@ -17,13 +17,14 @@ FLAT_ART="/tmp/waybar-shell-flat-art.png"
 HASH="$(printf '%s' "$TRACK_KEY|$ART_URL" | sha256sum | cut -c1-20)"
 ISLAND_ART="/tmp/waybar-shell-island-art-${HASH}.png"
 ISLAND_THUMB="/tmp/waybar-shell-island-thumb.png"
+MAGICK_BIN="$(command -v magick 2>/dev/null || command -v convert 2>/dev/null || true)"
 
 ensure_placeholder() {
   if [[ -f "$PLACEHOLDER" ]]; then
     return 0
   fi
-  if command -v magick >/dev/null 2>&1; then
-    magick -size 256x256 xc:'#1e1838' \
+  if [[ -n "$MAGICK_BIN" ]]; then
+    "$MAGICK_BIN" -size 256x256 xc:'#1e1838' \
       -fill '#8b5cf6' -draw 'circle 128,128 128,60' \
       -fill '#f3f0ff' -pointsize 72 -gravity center -annotate +0+0 '♪' \
       "$PLACEHOLDER" 2>/dev/null || true
@@ -42,8 +43,8 @@ if [[ ! -f "$CACHED" ]]; then
     # Decode basic %20 etc. via python
     SRC="$(python3 -c 'import urllib.parse,sys; print(urllib.parse.unquote(sys.argv[1]))' "$SRC" 2>/dev/null || echo "$SRC")"
     if [[ -f "$SRC" ]]; then
-      if command -v magick >/dev/null 2>&1; then
-        magick "$SRC" -resize 256x256^ -gravity center -extent 256x256 "$CACHED" 2>/dev/null || cp "$SRC" "$CACHED"
+      if [[ -n "$MAGICK_BIN" ]]; then
+        "$MAGICK_BIN" "$SRC" -resize 256x256^ -gravity center -extent 256x256 "$CACHED" 2>/dev/null || cp "$SRC" "$CACHED"
       else
         cp "$SRC" "$CACHED"
       fi
@@ -51,8 +52,8 @@ if [[ ! -f "$CACHED" ]]; then
   elif [[ "$ART_URL" == http://* || "$ART_URL" == https://* ]]; then
     TMP_DL="$ART_CACHE/$HASH.tmp"
     if curl -fsSL --max-time 6 "$ART_URL" -o "$TMP_DL" 2>/dev/null; then
-      if command -v magick >/dev/null 2>&1; then
-        magick "$TMP_DL" -resize 256x256^ -gravity center -extent 256x256 "$CACHED" 2>/dev/null || mv "$TMP_DL" "$CACHED"
+      if [[ -n "$MAGICK_BIN" ]]; then
+        "$MAGICK_BIN" "$TMP_DL" -resize 256x256^ -gravity center -extent 256x256 "$CACHED" 2>/dev/null || mv "$TMP_DL" "$CACHED"
       else
         mv "$TMP_DL" "$CACHED"
       fi
@@ -69,11 +70,11 @@ fi
 cp -f "$ACTIVE_ART" "$ISLAND_ART" 2>/dev/null || true
 
 # Build circular 48x48 PNG for Theme B Waybar image module & 48x48 rounded-square for Theme A pill
-if command -v magick >/dev/null 2>&1 && [[ -f "$ACTIVE_ART" ]]; then
-  magick "$ACTIVE_ART" -resize 48x48^ -gravity center -extent 48x48 \
+if [[ -n "$MAGICK_BIN" && -f "$ACTIVE_ART" ]]; then
+  "$MAGICK_BIN" "$ACTIVE_ART" -resize 48x48^ -gravity center -extent 48x48 \
     \( -size 48x48 xc:none -fill white -draw "circle 24,24 24,0" \) \
     -compose CopyOpacity -composite "$FLAT_ART" 2>/dev/null || cp -f "$ACTIVE_ART" "$FLAT_ART"
-  magick "$ACTIVE_ART" -resize 48x48^ -gravity center -extent 48x48 \
+  "$MAGICK_BIN" "$ACTIVE_ART" -resize 48x48^ -gravity center -extent 48x48 \
     \( -size 48x48 xc:none -fill white -draw "roundrectangle 0,0 47,47 10,10" \) \
     -compose CopyOpacity -composite "$ISLAND_THUMB" 2>/dev/null || cp -f "$ACTIVE_ART" "$ISLAND_THUMB"
 else

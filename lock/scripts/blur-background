@@ -98,6 +98,7 @@ fi
 
 OUT_BG="$LOCK_CACHE/bg-${THEME}.png"
 KEY_FILE="$LOCK_CACHE/bg-${THEME}.key"
+MAGICK_BIN="$(resolve_magick)"
 
 if [[ -z "${SRC_IMG:-}" || ! -f "$SRC_IMG" ]]; then
   KEY="fallback|$THEME|$WB_TINT|$RES|qs-v2"
@@ -105,15 +106,20 @@ if [[ -z "${SRC_IMG:-}" || ! -f "$SRC_IMG" ]]; then
     printf '%s\n' "$OUT_BG"
     exit 0
   fi
-  if [[ "$THEME" == "blue" ]]; then
-    magick -size "$RES" -define gradient:angle=135 gradient:'#0b1230-#1a2a6c' \
-      -attenuate 0.14 +noise Gaussian "$OUT_BG"
-  elif [[ "$THEME" == "waybar" ]]; then
-    magick -size "$RES" -define gradient:angle=135 gradient:"${WB_ALT}-${WB_TINT}" \
-      -attenuate 0.12 +noise Gaussian "$OUT_BG"
-  else
-    magick -size "$RES" radial-gradient:'#2a154b-#090614' \
-      -attenuate 0.14 +noise Gaussian "$OUT_BG"
+  if [[ -n "$MAGICK_BIN" ]]; then
+    if [[ "$THEME" == "blue" ]]; then
+      "$MAGICK_BIN" -size "$RES" -define gradient:angle=135 gradient:'#0b1230-#1a2a6c' \
+        -attenuate 0.14 +noise Gaussian "$OUT_BG" 2>/dev/null \
+        || "$MAGICK_BIN" -size "$RES" gradient:'#0b1230-#1a2a6c' "$OUT_BG" 2>/dev/null || true
+    elif [[ "$THEME" == "waybar" ]]; then
+      "$MAGICK_BIN" -size "$RES" -define gradient:angle=135 gradient:"${WB_ALT}-${WB_TINT}" \
+        -attenuate 0.12 +noise Gaussian "$OUT_BG" 2>/dev/null \
+        || "$MAGICK_BIN" -size "$RES" gradient:"${WB_ALT}-${WB_TINT}" "$OUT_BG" 2>/dev/null || true
+    else
+      "$MAGICK_BIN" -size "$RES" radial-gradient:'#2a154b-#090614' \
+        -attenuate 0.14 +noise Gaussian "$OUT_BG" 2>/dev/null \
+        || "$MAGICK_BIN" -size "$RES" gradient:'#2a154b-#090614' "$OUT_BG" 2>/dev/null || true
+    fi
   fi
   printf '%s' "$KEY" > "$KEY_FILE"
   printf '%s\n' "$OUT_BG"
@@ -129,34 +135,45 @@ if [[ "$FORCE" -eq 0 && -f "$OUT_BG" && -f "$KEY_FILE" && "$(<"$KEY_FILE")" == "
 fi
 
 TMP_BG="$LOCK_CACHE/bg-${THEME}.tmp.png"
-if [[ "$THEME" == "blue" ]]; then
-  magick "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
+if [[ -z "$MAGICK_BIN" ]]; then
+  cp -f "$SRC_IMG" "$TMP_BG"
+elif [[ "$THEME" == "blue" ]]; then
+  "$MAGICK_BIN" "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
     -blur "0x${SIGMA}" -modulate "${MOD_BRIGHT},110,100" \
     \( -size "$RES" -define gradient:angle=135 gradient:'#0b1230-#1a2a6c' \) \
     -compose Blend -define compose:args=42,58 -composite \
     \( -size "$RES" radial-gradient:'rgba(0,0,0,0)-rgba(5,8,24,0.45)' \) \
     -compose Over -composite \
     -attenuate 0.14 +noise Gaussian \
-    "$TMP_BG"
+    "$TMP_BG" 2>/dev/null \
+  || "$MAGICK_BIN" "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
+    -blur "0x${SIGMA}" -modulate "${MOD_BRIGHT},110,100" "$TMP_BG" 2>/dev/null \
+  || cp -f "$SRC_IMG" "$TMP_BG"
 elif [[ "$THEME" == "waybar" ]]; then
   _tr=$((16#${WB_TINT:1:2})); _tg=$((16#${WB_TINT:3:2})); _tb=$((16#${WB_TINT:5:2}))
-  magick "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
+  "$MAGICK_BIN" "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
     -blur "0x${SIGMA}" -modulate "${MOD_BRIGHT},105,100" \
     \( -size "$RES" xc:"rgba(${_tr},${_tg},${_tb},0.46)" \) \
     -compose Over -composite \
     \( -size "$RES" radial-gradient:"rgba(0,0,0,0)-rgba(${_tr},${_tg},${_tb},0.62)" \) \
     -compose Over -composite \
     -attenuate 0.12 +noise Gaussian \
-    "$TMP_BG"
+    "$TMP_BG" 2>/dev/null \
+  || "$MAGICK_BIN" "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
+    -blur "0x${SIGMA}" -modulate "${MOD_BRIGHT},105,100" "$TMP_BG" 2>/dev/null \
+  || cp -f "$SRC_IMG" "$TMP_BG"
 else
-  magick "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
+  "$MAGICK_BIN" "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
     -blur "0x${SIGMA}" -modulate "${MOD_BRIGHT},112,100" \
     \( -size "$RES" xc:'rgba(88,44,140,0.35)' \) \
     -compose Over -composite \
     \( -size "$RES" radial-gradient:'rgba(0,0,0,0)-rgba(8,5,18,0.48)' \) \
     -compose Over -composite \
     -attenuate 0.14 +noise Gaussian \
-    "$TMP_BG"
+    "$TMP_BG" 2>/dev/null \
+  || "$MAGICK_BIN" "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
+    -blur "0x${SIGMA}" -modulate "${MOD_BRIGHT},112,100" "$TMP_BG" 2>/dev/null \
+  || cp -f "$SRC_IMG" "$TMP_BG"
 fi
 
 mv -f "$TMP_BG" "$OUT_BG"

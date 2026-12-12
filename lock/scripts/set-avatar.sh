@@ -3,7 +3,10 @@
 
 set -euo pipefail
 
-LOCK_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+_SA_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=lib.sh
+source "$_SA_DIR/lib.sh"
+LOCK_DIR="$(cd "$_SA_DIR/.." && pwd)"
 AVATAR_DST="$HOME/.face"
 BACKUP_FILE="$HOME/.face.bak"
 EWW_SETTINGS="$HOME/.config/eww/scripts/settings-ui.sh"
@@ -40,8 +43,10 @@ pick_image() {
     return 0
   fi
 
-  if command -v fd >/dev/null 2>&1 && command -v rofi >/dev/null 2>&1; then
-    fd -t f -e png -e jpg -e jpeg -e webp -e bmp . "$HOME" 2>/dev/null \
+  local fd_bin
+  fd_bin="$(resolve_fd)"
+  if [[ -n "$fd_bin" ]] && command -v rofi >/dev/null 2>&1; then
+    "$fd_bin" -t f -e png -e jpg -e jpeg -e webp -e bmp . "$HOME" 2>/dev/null \
       | rofi -dmenu -i -p "Select User Image" || true
     return 0
   fi
@@ -60,11 +65,10 @@ apply_avatar() {
     cp -f "$AVATAR_DST" "$BACKUP_FILE" 2>/dev/null || true
   fi
 
-  local tmp="${AVATAR_DST}.tmp"
-  if command -v magick >/dev/null 2>&1; then
-    magick "$src" -auto-orient -resize "512x512^" -gravity center -extent 512x512 -strip "png:${tmp}"
-  elif command -v convert >/dev/null 2>&1; then
-    convert "$src" -auto-orient -resize "512x512^" -gravity center -extent 512x512 -strip "png:${tmp}"
+  local tmp="${AVATAR_DST}.tmp" magick_bin
+  magick_bin="$(resolve_magick)"
+  if [[ -n "$magick_bin" ]]; then
+    "$magick_bin" "$src" -auto-orient -resize "512x512^" -gravity center -extent 512x512 -strip "png:${tmp}"
   else
     cp -f "$src" "$tmp"
   fi

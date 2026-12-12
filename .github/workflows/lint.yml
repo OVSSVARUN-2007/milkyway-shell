@@ -84,11 +84,13 @@ jobs:
             'arch|arch|pacman|distro-arch' \
             'omarchy|arch|pacman|distro-omarchy' \
             'fedora|fedora|dnf|distro-fedora' \
+            'bazzite|fedora-atomic|rpm-ostree|distro-fedora' \
             'debian|debian|apt-get|distro-debian' \
             'ubuntu|debian|apt-get|distro-ubuntu' \
             'opensuse-tumbleweed|opensuse|zypper|distro-opensuse' \
             'void|void|xbps-install|distro-void' \
             'alpine|alpine|apk|distro-alpine' \
+            'gentoo|gentoo|emerge|distro-gentoo' \
             'nixos|nixos|nix-declarative|distro-nixos'; do
             IFS='|' read -r id fam mgr cls <<<"$spec"
             printf 'ID=%s\nPRETTY_NAME="%s"\n' "$id" "$id" > "$td/os-release"

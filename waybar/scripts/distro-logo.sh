@@ -106,7 +106,7 @@ resolve_icon_and_class() {
     artix)                  printf '%s|%s\n' $'\uf31f' "distro-artix" ;;
     archcraft)              printf '%s|%s\n' $'\uf345' "distro-archcraft" ;;
     arcolinux*)             printf '%s|%s\n' $'\uf346' "distro-arcolinux" ;;
-    fedora*)                printf '%s|%s\n' $'\uf30a' "distro-fedora" ;;
+    fedora*|bazzite|silverblue|kinoite|sericea|aurora|bluefin) printf '%s|%s\n' $'\uf30a' "distro-fedora" ;;
     nobara)                 printf '%s|%s\n' $'\uf380' "distro-nobara" ;;
     rhel|redhat)            printf '%s|%s\n' $'\uf316' "distro-redhat" ;;
     centos*)                printf '%s|%s\n' $'\uf304' "distro-centos" ;;

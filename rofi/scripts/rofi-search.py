@@ -707,7 +707,8 @@ def show_man_view(query: str = "") -> None:
         spawn_detached([detect_terminal(), "-e", "man", q])
         return
     rofi_opt("message", "<span alpha='75%' size='small'>Type a command (e.g. <b>systemctl</b>, <b>hyprctl</b>, <b>fd</b>) to open its manpage</span>")
-    for c in ("hyprctl", "waybar", "rofi", "systemctl", "nmcli", "fd", "pacman", "git"):
+    pkg_hint = next((m for m in ("pacman", "dnf", "apt", "zypper", "xbps-install", "apk", "emerge") if shutil.which(m)), "pacman")
+    for c in ("hyprctl", "waybar", "rofi", "systemctl", "nmcli", "fd", pkg_hint, "git"):
         rofi_row(f"󰈙  man {esc(c)}", info=f"man:{c}")
     rofi_row("󰌍  Back to Omni Search", info="nav:home")
 
@@ -1114,15 +1115,16 @@ def show_files_view(query: str = "", base_dir: Path | None = None) -> None:
         rofi_row("󰌍  Back to Omni Search", info="nav:home")
         return
 
-    if not shutil.which("fd"):
-        rofi_opt("message", "fd is not installed.")
+    fd_bin = shutil.which("fd") or shutil.which("fdfind")
+    if not fd_bin:
+        rofi_opt("message", "fd / fdfind is not installed.")
         rofi_row("󰌍  Back to Omni Search", info="nav:home")
         return
 
     if q:
-        cmd = ["fd", "--max-results", "300", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", q, str(HOME)]
+        cmd = [fd_bin, "--max-results", "300", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", q, str(HOME)]
     else:
-        cmd = ["fd", "--max-results", "1000", "--max-depth", "4", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", ".", str(HOME)]
+        cmd = [fd_bin, "--max-results", "1000", "--max-depth", "4", "--hidden", "--exclude", ".git", "--exclude", "node_modules", "--exclude", "__pycache__", ".", str(HOME)]
     try:
         paths = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, timeout=3.5).splitlines()
     except Exception:

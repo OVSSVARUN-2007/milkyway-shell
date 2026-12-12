@@ -70,6 +70,16 @@ resolve_graphical_session() {
   return 1
 }
 
+# Resolve ImageMagick binary (v7 'magick' or v6 'convert').
+resolve_magick() {
+  command -v magick 2>/dev/null || command -v convert 2>/dev/null || true
+}
+
+# Resolve fd file finder binary ('fd' or Debian/Ubuntu 'fdfind').
+resolve_fd() {
+  command -v fd 2>/dev/null || command -v fdfind 2>/dev/null || true
+}
+
 # Trigger loginctl lock-session safely against the active graphical session.
 lock_active_session() {
   local sid

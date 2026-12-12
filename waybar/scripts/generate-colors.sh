@@ -806,9 +806,11 @@ apply_wallpaper_palette() {
 
   local glass_a="0.72"
   local surf_a="0.78"
-  if command -v magick >/dev/null 2>&1; then
+  local _im_bin
+  _im_bin="$(command -v magick 2>/dev/null || command -v convert 2>/dev/null || true)"
+  if [[ -n "$_im_bin" ]]; then
     local lum
-    lum="$(magick "$img" -colorspace Gray -format "%[fx:mean]" info: 2>/dev/null || echo 0.35)"
+    lum="$("$_im_bin" "$img" -colorspace Gray -format "%[fx:mean]" info: 2>/dev/null || echo 0.35)"
     if awk "BEGIN{exit !($lum > 0.55)}"; then
       glass_a="0.86"
       surf_a="0.90"

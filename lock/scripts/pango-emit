@@ -212,14 +212,19 @@ case "${1:-}" in
   media-art)
     CURR="$LOCK_CACHE/current-art.png"
     PH="$LOCK_CACHE/art/placeholder.png"
-    [[ -f "$PH" ]] || magick -size 96x96 xc:'#1a1432' -fill '#8b5cf6' -draw 'circle 48,48 48,22' -fill '#ffffff' -pointsize 28 -gravity center -annotate +0+0 '♪' "$PH" 2>/dev/null || true
+    MAGICK_BIN="$(resolve_magick)"
+    if [[ ! -f "$PH" && -n "$MAGICK_BIN" ]]; then
+      "$MAGICK_BIN" -size 96x96 xc:'#1a1432' -fill '#8b5cf6' -draw 'circle 48,48 48,22' -fill '#ffffff' -pointsize 28 -gravity center -annotate +0+0 '♪' "$PH" 2>/dev/null || true
+    fi
     json="$("$LOCK_DIR/scripts/media" --once)"
     if [[ "$(jq -r '.active' <<<"$json")" != "true" ]]; then
       cp -f "$PH" "$CURR" 2>/dev/null || true
     else
       art="$(jq -r '.art' <<<"$json")"
-      if [[ -n "$art" && -f "$art" ]]; then
-        magick "$art" -resize 96x96^ -gravity center -extent 96x96 "$CURR" 2>/dev/null || cp -f "$PH" "$CURR" 2>/dev/null || true
+      if [[ -n "$art" && -f "$art" && -n "$MAGICK_BIN" ]]; then
+        "$MAGICK_BIN" "$art" -resize 96x96^ -gravity center -extent 96x96 "$CURR" 2>/dev/null || cp -f "$PH" "$CURR" 2>/dev/null || true
+      elif [[ -n "$art" && -f "$art" ]]; then
+        cp -f "$art" "$CURR" 2>/dev/null || true
       else
         cp -f "$PH" "$CURR" 2>/dev/null || true
       fi

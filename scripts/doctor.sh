@@ -137,6 +137,16 @@ if command -v eww >/dev/null 2>&1; then
     ok "eww built with Wayland layer-shell support"
   fi
 fi
+if command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1; then
+  ok "optional binary: imagemagick ($(command -v magick 2>/dev/null || command -v convert 2>/dev/null))"
+else
+  warn "optional binary not found: imagemagick (magick/convert)"
+fi
+if command -v fd >/dev/null 2>&1 || command -v fdfind >/dev/null 2>&1; then
+  ok "optional binary: fd ($(command -v fd 2>/dev/null || command -v fdfind 2>/dev/null))"
+else
+  warn "optional binary not found: fd/fdfind"
+fi
 if command -v awww >/dev/null 2>&1 || command -v swww >/dev/null 2>&1 || command -v hyprpaper >/dev/null 2>&1 || command -v swaybg >/dev/null 2>&1; then
   ok "wallpaper backend installed (awww/swww/hyprpaper/swaybg)"
 else

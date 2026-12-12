@@ -123,9 +123,10 @@ def query_live() -> dict:
     if os.environ.get("LOCK_PREVIEW_SAMPLE_MEDIA") == "1":
         paused = os.environ.get("LOCK_PREVIEW_MEDIA_PAUSED") == "1"
         demo_art = art_dir / "demo-cover.png"
-        if not demo_art.exists() and shutil.which("magick"):
+        im_bin = shutil.which("magick") or shutil.which("convert")
+        if not demo_art.exists() and im_bin:
             subprocess.run(
-                ["magick", "-size", "128x128", "gradient:#4f6bff-#a855f7", str(demo_art)],
+                [im_bin, "-size", "128x128", "gradient:#4f6bff-#a855f7", str(demo_art)],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
             )
         dur = 228
