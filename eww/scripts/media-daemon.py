@@ -23,6 +23,7 @@ LIKES_FILE = STATE_DIR / "likes.json"
 THEME_FILE = STATE_DIR / "theme"
 ISLAND_STATE_FILE = STATE_DIR / "island-state"
 ACTIVE_POPUP_FILE = STATE_DIR / "active-popup"
+SEEK_TS_FILE = STATE_DIR / "media-seek-ts"
 
 FMT = "{{playerName}}\x1f{{status}}\x1f{{title}}\x1f{{artist}}\x1f{{album}}\x1f{{mpris:artUrl}}\x1f{{mpris:length}}"
 
@@ -553,6 +554,13 @@ def position_loop():
                 pass
 
         pct = round((pos / dur) * 100.0, 2) if dur > 0 else 0.0
+        # Avoid snapping the seekbar back right after a manual user seek while MPRIS catches up
+        try:
+            seek_ts = float(read_text(SEEK_TS_FILE, "0") or 0)
+        except Exception:
+            seek_ts = 0.0
+        if (time.time() - seek_ts) < 2.0:
+            continue
         with lock:
             current_state["duration"] = dur
             current_state["position"] = pos

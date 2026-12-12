@@ -28,7 +28,7 @@
         :class "media-slider"
         :hexpand true
         :min 0
-        :max 100
+        :max 101
         :value media_progress
         :onchange "~/.config/eww/scripts/media.sh --seek {}")
       (label :class "time-label" :text media_duration_str))

@@ -23,6 +23,8 @@ if [[ "$MODE" == "--title-stream" || "$MODE" == "--island-title-stream" ]]; then
     s="${s//\\/\\\\}"
     s="${s//\"/\\\"}"
     s="${s//$'\t'/ }"
+    s="${s//$'\n'/ }"
+    s="${s//$'\r'/ }"
     printf '%s' "$s"
   }
 

@@ -195,7 +195,6 @@ map_name() {
 
 refresh_popup_data() {
   case "$1" in
-    dynamic_island) write_state "$ISLAND_STATE_FILE" "expanded"; eww update island_state="expanded" >/dev/null 2>&1 || true ;;
     calendar_popup) "$SCRIPTS_DIR/calendar.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 || true ;;
     clock_popup) "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true ;;
     volume_popup) "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true ;;
@@ -210,6 +209,10 @@ refresh_popup_data() {
     quicksettings_popup) "$SCRIPTS_DIR/quicksettings.sh" --refresh >/dev/null 2>&1 || true ;;
     weather_popup) "$SCRIPTS_DIR/weather.sh" --refresh >/dev/null 2>&1 || true ;;
     sysperf_popup) "$SCRIPTS_DIR/sysperf.sh" --refresh >/dev/null 2>&1 || true ;;
+    media_popup|dynamic_island)
+      [[ "$1" == "dynamic_island" ]] && { write_state "$ISLAND_STATE_FILE" "expanded"; eww update island_state="expanded" >/dev/null 2>&1 || true; }
+      "$SCRIPTS_DIR/media.sh" --sync-pos >/dev/null 2>&1 || true
+      ;;
     clipboard_popup) "$SCRIPTS_DIR/clipboard.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true ;;
     overview_popup) "$SCRIPTS_DIR/overview.sh" --refresh >/dev/null 2>&1 || true; "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true ;;
     capture_popup) "$SCRIPTS_DIR/capture.sh" --refresh >/dev/null 2>&1 || true ;;
