@@ -38,7 +38,7 @@ CUR_POPUP=""
 [[ -f "$ACTIVE_POPUP_FILE" ]] && CUR_POPUP="$(<"$ACTIVE_POPUP_FILE")"
 [[ -z "$CUR_POPUP" ]] || exit 0
 
-command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || exit 0
+command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || exit 0
 
 TOKEN="$(date +%s%N)"
 echo "$TOKEN" > "$TOKEN_FILE"

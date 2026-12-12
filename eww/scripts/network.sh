@@ -229,7 +229,7 @@ emit_bar() {
 
 push_eww() {
   local with_speed="${1:-1}"
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   local data
   data="$(get_net_json "$with_speed")"
   eww update \

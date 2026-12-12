@@ -6,7 +6,7 @@ set -euo pipefail
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 has_eww() {
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1
 }
 
 toggle_standby() {

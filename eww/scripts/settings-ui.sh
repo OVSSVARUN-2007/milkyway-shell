@@ -148,7 +148,7 @@ print(json.dumps({
 }, ensure_ascii=False))
 PY
 )"
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   eww update \
     cfg_clock_24h="$(jq -r '.clock_24h' <<<"$data")" \
     cfg_weather_unit="$(jq -r '.weather_unit' <<<"$data")" \

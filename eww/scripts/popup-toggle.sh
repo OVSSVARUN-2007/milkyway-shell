@@ -35,10 +35,14 @@ ALL_POPUPS=(
   standby_overlay
 )
 
+EWW_PROC_RE='eww(-wayland|-x11)?'
+
 has_eww() {
   command -v eww >/dev/null 2>&1 || return 1
   local cnt
-  cnt="$(pgrep -xc eww 2>/dev/null || echo 0)"
+  cnt="$(pgrep -xc "$EWW_PROC_RE" 2>/dev/null || true)"
+  cnt="${cnt//[^0-9]/}"
+  cnt="${cnt:-0}"
   if [[ "$cnt" -eq 1 ]]; then
     return 0
   fi
@@ -46,11 +50,11 @@ has_eww() {
     if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
       systemctl --user start eww-daemon.service 9>&- >/dev/null 2>&1 || true
     fi
-    if ! pgrep -x eww >/dev/null 2>&1; then
+    if ! pgrep -x "$EWW_PROC_RE" >/dev/null 2>&1; then
       setsid -f eww daemon --force-wayland --no-daemonize 9>&- >/dev/null 2>&1 || true
     fi
     for _ in 1 2 3 4 5 6; do
-      pgrep -x eww >/dev/null 2>&1 && return 0
+      pgrep -x "$EWW_PROC_RE" >/dev/null 2>&1 && return 0
       sleep 0.1
     done
     return 1
@@ -60,7 +64,7 @@ has_eww() {
     if command -v systemctl >/dev/null 2>&1; then
       main_pid="$(systemctl --user show -p MainPID --value eww-daemon.service 2>/dev/null || true)"
     fi
-    for p in $(pgrep -x eww 2>/dev/null || true); do
+    for p in $(pgrep -x "$EWW_PROC_RE" 2>/dev/null || true); do
       [[ -n "$main_pid" && "$main_pid" != "0" && "$p" == "$main_pid" ]] && continue
       kill "$p" >/dev/null 2>&1 || true
     done
@@ -69,7 +73,7 @@ has_eww() {
       sleep 0.35
     fi
   fi
-  pgrep -x eww >/dev/null 2>&1
+  pgrep -x "$EWW_PROC_RE" >/dev/null 2>&1
 }
 
 write_state() {

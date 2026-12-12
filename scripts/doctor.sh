@@ -128,6 +128,15 @@ for bin in "${OPT_BINS[@]}"; do
     warn "optional binary not found: $bin"
   fi
 done
+if command -v eww >/dev/null 2>&1; then
+  eww_real="$(readlink -f "$(command -v eww)" 2>/dev/null || command -v eww)"
+  eww_ldd="$(ldd "$eww_real" 2>/dev/null || true)"
+  if [[ "$(basename "$eww_real")" == *x11* ]] || [[ "${eww_ldd,,}" != *"gtk-layer-shell"* ]]; then
+    warn "eww ($eww_real) is X11-only; run ./install-deps.sh to install Wayland eww into ~/.local/bin/eww"
+  else
+    ok "eww built with Wayland layer-shell support"
+  fi
+fi
 if command -v awww >/dev/null 2>&1 || command -v swww >/dev/null 2>&1 || command -v hyprpaper >/dev/null 2>&1 || command -v swaybg >/dev/null 2>&1; then
   ok "wallpaper backend installed (awww/swww/hyprpaper/swaybg)"
 else

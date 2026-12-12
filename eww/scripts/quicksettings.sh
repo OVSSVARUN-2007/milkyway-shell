@@ -34,7 +34,7 @@ is_caffeine() {
 }
 
 refresh_all() {
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   "$SCRIPTS_DIR/network.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/bluetooth.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 || true

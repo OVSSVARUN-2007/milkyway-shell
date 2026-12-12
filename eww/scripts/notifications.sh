@@ -24,7 +24,7 @@ signal_bar() {
 
 push_eww() {
   signal_bar
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   local dnd="false"
   if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
     [[ "$(timeout 1 swaync-client -D -sw 2>/dev/null || echo false)" == "true" ]] && dnd="true"

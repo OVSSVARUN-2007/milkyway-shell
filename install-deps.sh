@@ -205,22 +205,35 @@ ensure_nerd_font() {
   rm -rf "$tmp_dir"
 }
 
+is_eww_wayland() {
+  command -v eww >/dev/null 2>&1 || return 1
+  local eww_bin ldd_out
+  eww_bin="$(readlink -f "$(command -v eww)" 2>/dev/null || command -v eww)"
+  [[ "$(basename "$eww_bin")" == *x11* ]] && return 1
+  if command -v ldd >/dev/null 2>&1; then
+    ldd_out="$(ldd "$eww_bin" 2>/dev/null || true)"
+    [[ "${ldd_out,,}" == *"gtk-layer-shell"* ]] && return 0
+    return 1
+  fi
+  return 0
+}
+
 build_eww_wayland() {
-  command -v eww >/dev/null 2>&1 && return 0
+  is_eww_wayland && return 0
   [[ "$NO_BUILD" -eq 0 && "$DRY_RUN" -eq 0 ]] || return 0
   command -v cargo >/dev/null 2>&1 && command -v git >/dev/null 2>&1 || {
-    echo "Warning: cargo/git not available to build eww fallback from source." >&2
+    echo "Warning: cargo/git not available to build Wayland eww fallback from source." >&2
     return 1
   }
 
   local build_dir
   build_dir="$(mktemp -d)"
-  echo "eww not found in distro packages; building Wayland eww into ~/.local/bin/eww..."
+  echo "Building Wayland eww into ~/.local/bin/eww..."
   if git clone --depth 1 https://github.com/elkowar/eww.git "$build_dir/eww"; then
     if (cd "$build_dir/eww" && cargo build --release --no-default-features --features wayland); then
       mkdir -p "$HOME/.local/bin"
       install -m 755 "$build_dir/eww/target/release/eww" "$HOME/.local/bin/eww"
-      echo "Built and installed ~/.local/bin/eww cleanly."
+      echo "Built and installed Wayland ~/.local/bin/eww cleanly."
     else
       echo "Warning: eww Cargo build failed (verify GTK3 + gtk-layer-shell dev libraries)." >&2
     fi
@@ -371,8 +384,14 @@ install_fedora() {
     sudo dnf install -y "$cp" >/dev/null 2>&1 || true
   done
 
-  if ! command -v eww >/dev/null 2>&1; then
-    install_first_dnf eww eww eww-git eww-wayland-git || true
+  if ! is_eww_wayland; then
+    # Replace X11-only eww-x11 if Fedora COPR/repo offers eww-wayland or eww-wayland-git
+    local epkg
+    for epkg in eww-wayland eww-wayland-git eww-git; do
+      if sudo dnf install -y --allowerasing "$epkg" >/dev/null 2>&1 && is_eww_wayland; then
+        break
+      fi
+    done
   fi
 
   # Try quickshell without forcing incompatible Qt6 replacement over Hyprland
@@ -387,11 +406,11 @@ install_fedora() {
     fi
   fi
 
-  # Build Wayland eww via Cargo if not packaged in Fedora repos/COPR
-  if ! command -v eww >/dev/null 2>&1 && [[ "$NO_BUILD" -eq 0 ]]; then
+  # Build Wayland eww into ~/.local/bin/eww via Cargo if missing or X11-only
+  if ! is_eww_wayland && [[ "$NO_BUILD" -eq 0 ]]; then
     sudo dnf install -y --skip-unavailable \
       cargo rust git pkgconf-pkg-config gtk3-devel gtk-layer-shell-devel \
-      libdbusmenu-gtk3-devel pango-devel gdk-pixbuf2-devel glib2-devel atk-devel 2>/dev/null || true
+      libdbusmenu-gtk3-devel pango-devel gdk-pixbuf2-devel glib2-devel atk-devel cairo-devel 2>/dev/null || true
     build_eww_wayland || true
   fi
 
@@ -439,7 +458,7 @@ install_debian() {
     echo "Linked fdfind -> $HOME/.local/bin/fd"
   fi
 
-  if ! command -v eww >/dev/null 2>&1 && [[ "$NO_BUILD" -eq 0 ]]; then
+  if ! is_eww_wayland && [[ "$NO_BUILD" -eq 0 ]]; then
     local deb_build=(cargo rustc git pkg-config libgtk-3-dev libgtk-layer-shell-dev libdbusmenu-gtk3-dev libpango1.0-dev libgdk-pixbuf-2.0-dev)
     local deb_avail=()
     for p in "${deb_build[@]}"; do
@@ -483,7 +502,7 @@ install_opensuse() {
     sudo zypper --non-interactive install "${avail[@]}"
   fi
 
-  if ! command -v eww >/dev/null 2>&1 && [[ "$NO_BUILD" -eq 0 ]]; then
+  if ! is_eww_wayland && [[ "$NO_BUILD" -eq 0 ]]; then
     build_eww_wayland || true
   fi
 
@@ -520,7 +539,7 @@ install_void() {
     sudo xbps-install -Sy "${avail[@]}"
   fi
 
-  if ! command -v eww >/dev/null 2>&1 && [[ "$NO_BUILD" -eq 0 ]]; then
+  if ! is_eww_wayland && [[ "$NO_BUILD" -eq 0 ]]; then
     build_eww_wayland || true
   fi
 

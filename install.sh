@@ -101,6 +101,13 @@ elif [[ "$NO_DEPS" -eq 0 ]]; then
   for dep_bin in waybar eww rofi jq hyprlock hypridle; do
     command -v "$dep_bin" >/dev/null 2>&1 || MISSING_CRITICAL=1
   done
+  if command -v eww >/dev/null 2>&1; then
+    _eww_real="$(readlink -f "$(command -v eww)" 2>/dev/null || command -v eww)"
+    _eww_ldd="$(ldd "$_eww_real" 2>/dev/null || true)"
+    if [[ "$(basename "$_eww_real")" == *x11* ]] || [[ "${_eww_ldd,,}" != *"gtk-layer-shell"* ]]; then
+      MISSING_CRITICAL=1
+    fi
+  fi
   if ! command -v awww >/dev/null 2>&1 && ! command -v swww >/dev/null 2>&1 && ! command -v hyprpaper >/dev/null 2>&1 && ! command -v swaybg >/dev/null 2>&1; then
     MISSING_CRITICAL=1
   fi

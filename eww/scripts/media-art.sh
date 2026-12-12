@@ -118,12 +118,12 @@ EOF
 EOF
   fi
 
-  if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+  if command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
     eww update media_art="$ISLAND_ART" art_accent="${HEX:-}" >/dev/null 2>&1 || true
     eww reload >/dev/null 2>&1 || true
   fi
 else
-  if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+  if command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
     eww update media_art="$ISLAND_ART" >/dev/null 2>&1 || true
   fi
 fi

@@ -61,7 +61,7 @@ print(f"{t}\t{s // 60}:{s % 60:02d}")
 PY
     )
     run_pctl position "$TARGET"
-    if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+    if command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
       eww update media_position="${TARGET%.*}" media_position_str="$POS_STR" media_progress="$PCT" >/dev/null 2>&1 || true
     fi
     ;;

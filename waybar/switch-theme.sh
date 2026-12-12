@@ -47,7 +47,7 @@ while [[ $# -gt 0 ]]; do
       PSTYLE="${2:-glass}"
       [[ "$PSTYLE" == "minimal" ]] || PSTYLE="glass"
       echo "$PSTYLE" > "$STATE_DIR/popup-style"
-      if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+      if command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
         eww update popup_style="$PSTYLE" >/dev/null 2>&1 || true
       fi
       shift 2
@@ -148,7 +148,7 @@ python3 "${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/media-daemon.py" --sync-c
 
 [[ -x "$HOME/.config/lock/scripts/apply-config.sh" ]] && setsid -f "$HOME/.config/lock/scripts/apply-config.sh" >/dev/null 2>&1 || true
 
-if command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+if command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
   WP_BOOL="false"
   [[ "$WP_MODE" == "1" ]] && WP_BOOL="true"
   (

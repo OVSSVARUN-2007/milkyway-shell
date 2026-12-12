@@ -19,7 +19,7 @@ push_eww() {
   fi
   [[ -f "$REC_AUDIO_FILE" && "$(<"$REC_AUDIO_FILE")" == "1" ]] && aud="true"
   [[ -f "$LAST_SHOT_FILE" && -f "$(<"$LAST_SHOT_FILE")" ]] && last="$(<"$LAST_SHOT_FILE")"
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   eww update qs_recording="$rec" cap_audio="$aud" cap_last_shot="$last" >/dev/null 2>&1 || true
 }
 

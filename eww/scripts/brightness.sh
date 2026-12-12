@@ -60,7 +60,7 @@ PY
 }
 
 push_eww() {
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   local pct nl="false" ext_raw ext_pct="-1" ext_name=""
   pct="$(get_pct)"
   nightlight_on && nl="true"

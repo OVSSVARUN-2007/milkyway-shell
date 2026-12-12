@@ -60,7 +60,7 @@ except Exception:
 print(json.dumps(wins, ensure_ascii=False))
 PY
 )"
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   eww update overview_wins_json="$data" >/dev/null 2>&1 || true
 }
 

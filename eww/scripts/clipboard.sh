@@ -56,7 +56,7 @@ if shots_dir.exists():
 print(json.dumps({"entries": entries[:20], "shots": shots}, ensure_ascii=False))
 PY
 )"
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   eww update \
     clip_items_json="$(jq -c '.entries' <<<"$data")" \
     clip_shots_json="$(jq -c '.shots' <<<"$data")" >/dev/null 2>&1 || true

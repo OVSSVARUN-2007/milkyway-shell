@@ -175,7 +175,7 @@ PY
 
 push_eww() {
   local data="$1"
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   eww update \
     weather_icon="$(jq -r '.icon' <<<"$data")" \
     weather_temp="$(jq -r '.temp' <<<"$data")" \

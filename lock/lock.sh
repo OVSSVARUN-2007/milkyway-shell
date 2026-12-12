@@ -74,7 +74,7 @@ fi
 
 if [[ -x "$EWW_POPUP_CTL" ]]; then
   "$EWW_POPUP_CTL" --close-all >/dev/null 2>&1 || true
-elif command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1; then
+elif command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
   eww close-all >/dev/null 2>&1 || true
 fi
 

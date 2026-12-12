@@ -48,7 +48,7 @@ stop_event = threading.Event()
 
 def has_eww_daemon() -> bool:
     return shutil.which("eww") is not None and subprocess.run(
-        ["pgrep", "-x", "eww"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        ["pgrep", "-x", "eww(-wayland|-x11)?"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     ).returncode == 0
 
 

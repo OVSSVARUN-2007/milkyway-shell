@@ -212,7 +212,7 @@ PY
 
 push_eww() {
   local data="${1:-}"
-  command -v eww >/dev/null 2>&1 && pgrep -x eww >/dev/null 2>&1 || return 0
+  command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
   [[ -n "$data" ]] || data="$(get_audio_json)"
   python3 - "$data" <<'PY'
 import json, subprocess, sys
@@ -660,7 +660,7 @@ def emit_and_sync():
     tip = f"{d['sink_name'] or 'Volume'}: {vol}%\nMic: {mic_state}\nLeft: Audio & Call Devices · Right: Mute Mic · Middle: Mute Output"
     print(json.dumps({"text": icon, "class": cls, "tooltip": tip}, ensure_ascii=False), flush=True)
 
-    if shutil.which("eww") and subprocess.run(["pgrep", "-x", "eww"], stdout=subprocess.DEVNULL).returncode == 0:
+    if shutil.which("eww") and subprocess.run(["pgrep", "-x", "eww(-wayland|-x11)?"], stdout=subprocess.DEVNULL).returncode == 0:
         subprocess.Popen([
             "eww", "update",
             f"audio_vol={vol}",
