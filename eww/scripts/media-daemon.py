@@ -31,6 +31,7 @@ lock = threading.Lock()
 current_state = {
     "active": False,
     "player": "",
+    "player_instance": "",
     "status": "Stopped",
     "title": "",
     "artist": "",
@@ -39,6 +40,7 @@ current_state = {
     "art": str(STATE_DIR / "art" / "placeholder.png"),
     "duration": 0.0,
     "position": 0.0,
+    "pos_updated_at": 0.0,
     "players": [],
     "liked": False,
 }
@@ -349,34 +351,56 @@ def async_track_assets(title: str, artist: str, album: str, art_url: str, durati
     threading.Thread(target=worker, daemon=True).start()
 
 
+def resolve_instance(base_player: str, players: list) -> str:
+    """Resolve exact playerctl -l instance (e.g. firefox.instance_1_52) for accurate position queries."""
+    if not base_player or not players:
+        return base_player
+    if base_player in players:
+        return base_player
+    for p in players:
+        if p.startswith(base_player + ".") or base_player.startswith(p + "."):
+            return p
+    return base_player
+
+
 def pick_best_snapshot():
-    """Return prioritized MPRIS metadata line (followed -> Playing -> Paused) or None."""
-    try:
-        out = subprocess.check_output(
-            ["playerctl", "-a", "metadata", "--format", FMT],
-            text=True,
-            stderr=subprocess.DEVNULL,
-        )
-    except Exception:
-        return None
-    lines = [ln for ln in out.splitlines() if ln.strip()]
-    if not lines:
+    """Return prioritized MPRIS metadata line (followed -> Playing -> Paused) with exact instance, or None."""
+    players = get_players()
+    if not players:
         return None
     followed = read_text(FOLLOWED_FILE, "")
+    ordered = []
+    if followed and followed in players:
+        ordered.append(followed)
+    for p in players:
+        if p not in ordered:
+            ordered.append(p)
+
     playing_cand = None
     paused_cand = None
-    for ln in lines:
+    for inst in ordered:
+        try:
+            ln = subprocess.check_output(
+                ["playerctl", "-p", inst, "metadata", "--format", FMT],
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+        except Exception:
+            continue
+        if not ln:
+            continue
         parts = ln.split("\x1f")
         if len(parts) < 7:
             continue
         p, st, title = parts[0].strip(), parts[1].strip(), parts[2].strip()
-        if followed and (p == followed or followed.startswith(p + ".") or p.startswith(followed + ".")):
+        tagged = f"{inst}\x1f" + "\x1f".join(parts[1:])
+        if followed and (inst == followed or p == followed):
             if st in ("Playing", "Paused") or title:
-                return ln
+                return tagged
         if st == "Playing" and playing_cand is None:
-            playing_cand = ln
+            playing_cand = tagged
         elif (st == "Paused" or title) and paused_cand is None:
-            paused_cand = ln
+            paused_cand = tagged
     return playing_cand or paused_cand
 
 
@@ -391,6 +415,7 @@ def apply_line(line: str, force_best: bool = True):
         return
     player, status, title, artist, album, art_url, length_us = parts[:7]
     players = get_players()
+    player_inst = resolve_instance(player, players)
     followed = read_text(FOLLOWED_FILE, "")
     if followed and followed not in players:
         FOLLOWED_FILE.unlink(missing_ok=True)
@@ -401,10 +426,10 @@ def apply_line(line: str, force_best: bool = True):
         dur = 0.0
 
     pos = None
-    if player:
+    if player_inst:
         try:
             pos_out = subprocess.check_output(
-                ["playerctl", "-p", player, "position"], text=True, stderr=subprocess.DEVNULL
+                ["playerctl", "-p", player_inst, "position"], text=True, stderr=subprocess.DEVNULL
             ).strip()
             if pos_out:
                 pos = float(pos_out)
@@ -415,34 +440,45 @@ def apply_line(line: str, force_best: bool = True):
     likes = load_likes()
     liked = track_sig in likes
     player_items = [
-        {"name": p, "icon": player_icon(p), "active": (p == player or p.startswith(player + ".") or player.startswith(p + "."))} for p in players
+        {"name": p, "icon": player_icon(p), "active": (p == player_inst or p == player or p.startswith(player + ".") or player.startswith(p + "."))} for p in players
     ]
 
     try:
         seek_ts = float(read_text(SEEK_TS_FILE, "0") or 0)
     except Exception:
         seek_ts = 0.0
-    in_seek_holdoff = (time.time() - seek_ts) < 2.5
+    now_t = time.time()
+    in_seek_holdoff = (now_t - seek_ts) < 2.5
 
     with lock:
         same_track = track_sig == last_track_sig and bool(track_sig.strip("|"))
         if dur <= 0 and same_track and float(current_state.get("duration") or 0.0) > 0:
             dur = float(current_state["duration"])
+        prev_pos = float(current_state.get("position") or 0.0)
+        prev_ts = float(current_state.get("pos_updated_at") or now_t)
         if in_seek_holdoff and same_track:
             try:
                 st_disk = json.loads(STATE_JSON.read_text(encoding="utf-8"))
-                pos = float(st_disk.get("position") or current_state.get("position") or 0.0)
+                pos = float(st_disk.get("position") or prev_pos)
             except Exception:
-                pos = float(current_state.get("position") or 0.0)
-        elif pos is None:
-            pos = float(current_state.get("position") or 0.0) if same_track else 0.0
+                pos = prev_pos
+        elif pos is None or (pos <= 0.05 and same_track and prev_pos > 1.0):
+            # Keep/advance software position when browser MPRIS temporarily omits or zeros Position
+            if status == "Playing" and same_track and prev_pos > 0.0:
+                dt = max(0.0, min(5.0, now_t - prev_ts))
+                pos = min(dur, prev_pos + dt) if dur > 0 else (prev_pos + dt)
+            elif same_track:
+                pos = prev_pos
+            else:
+                pos = 0.0
         is_active = bool(players and title and (status != "Stopped" or bool(title)))
         prev_status = current_state.get("status")
         prev_active = current_state.get("active")
         current_state.update(
             {
                 "active": is_active,
-                "player": player,
+                "player": player_inst or player,
+                "player_instance": player_inst,
                 "status": status or "Stopped",
                 "title": title,
                 "artist": artist,
@@ -450,6 +486,7 @@ def apply_line(line: str, force_best: bool = True):
                 "art_url": art_url,
                 "duration": dur,
                 "position": pos,
+                "pos_updated_at": now_t,
                 "players": player_items,
                 "liked": liked,
             }
@@ -553,13 +590,15 @@ def position_loop():
         if b_status != "Playing" or not b_player:
             continue
 
+        pos = None
         try:
             pos_out = subprocess.check_output(
                 ["playerctl", "-p", b_player, "position"], text=True, stderr=subprocess.DEVNULL
             ).strip()
-            pos = float(pos_out) if pos_out else 0.0
+            if pos_out:
+                pos = float(pos_out)
         except Exception:
-            continue
+            pos = None
 
         if dur <= 0:
             try:
@@ -571,17 +610,24 @@ def position_loop():
             except Exception:
                 pass
 
-        pct = round((pos / dur) * 100.0, 2) if dur > 0 else 0.0
-        # Avoid snapping the seekbar back right after a manual user seek while MPRIS catches up
+        now_t = time.time()
         try:
             seek_ts = float(read_text(SEEK_TS_FILE, "0") or 0)
         except Exception:
             seek_ts = 0.0
-        if (time.time() - seek_ts) < 2.0:
+        if (now_t - seek_ts) < 2.5:
             continue
+
         with lock:
+            prev_pos = float(current_state.get("position") or 0.0)
+            prev_ts = float(current_state.get("pos_updated_at") or now_t)
+            if pos is None or (pos <= 0.05 and prev_pos > 1.0):
+                dt = max(0.0, min(5.0, now_t - prev_ts))
+                pos = min(dur, prev_pos + dt) if dur > 0 else (prev_pos + dt)
+            pct = round((pos / dur) * 100.0, 2) if dur > 0 else 0.0
             current_state["duration"] = dur
             current_state["position"] = pos
+            current_state["pos_updated_at"] = now_t
             write_state_file(current_state, notify_waybar=False)
             if is_position_needed():
                 eww_update(

@@ -89,31 +89,20 @@ case "${1:-}" in
 
     if [[ -n "$player" ]]; then
       cur_pos="$(playerctl -p "$player" position 2>/dev/null || echo "")"
-      playerctl -p "$player" position "$target" >/dev/null 2>&1 \
-        || playerctl -p "$player" position "$target_int" >/dev/null 2>&1 \
-        || true
-
-      # Firefox / some browsers ignore MPRIS SetPosition() cleanly and only honor relative Seek(offset).
-      # Verify whether position actually moved toward target; if not, fall back to relative +/- seek.
-      if [[ -n "$cur_pos" ]]; then
-        sleep 0.06
-        new_pos="$(playerctl -p "$player" position 2>/dev/null || echo "")"
-        if [[ -n "$new_pos" ]]; then
-          rel_arg="$(awk -v cur="$cur_pos" -v np="$new_pos" -v tgt="$target" '
-            BEGIN {
-              moved = (np - cur); if (moved < 0) moved = -moved;
-              want = (tgt - cur); if (want < 0) want = -want;
-              if (want > 3.0 && moved < 1.5) {
-                d = tgt - np;
-                if (d >= 0.5) printf "%.2f+\n", d;
-                else if (d <= -0.5) printf "%.2f-\n", -d;
-              }
-            }
-          ')"
-          if [[ -n "$rel_arg" ]]; then
-            playerctl -p "$player" position "$rel_arg" >/dev/null 2>&1 || true
-          fi
-        fi
+      seek_done=0
+      if playerctl -p "$player" position "$target" >/dev/null 2>&1 || playerctl -p "$player" position "$target_int" >/dev/null 2>&1; then
+        seek_done=1
+      fi
+      # Fallback to relative Seek(offset) ONLY if SetPosition failed (avoid double-seeking browsers whose Position reads 0)
+      if [[ "$seek_done" -eq 0 && -n "$cur_pos" ]]; then
+        rel_arg="$(awk -v cur="$cur_pos" -v tgt="$target" '
+          BEGIN {
+            d = tgt - cur;
+            if (d >= 0.5) printf "%.2f+\n", d;
+            else if (d <= -0.5) printf "%.2f-\n", -d;
+          }
+        ')"
+        [[ -n "$rel_arg" ]] && playerctl -p "$player" position "$rel_arg" >/dev/null 2>&1 || true
       fi
     fi
 
@@ -182,6 +171,11 @@ case "${1:-}" in
     fi
     POS_OUT="$(playerctl -p "$P" position 2>/dev/null || true)"
     [[ -n "$POS_OUT" ]] || exit 0
+    # If player reports 0 while STATE_JSON already tracks a non-zero position (e.g. Firefox MPRIS), keep STATE_JSON pos
+    if awk -v po="$POS_OUT" 'BEGIN{exit !(po+0 <= 0.05)}' && [[ -f "$STATE_JSON" ]] && command -v jq >/dev/null 2>&1; then
+      JSON_POS="$(jq -r '.position // 0' "$STATE_JSON" 2>/dev/null || echo 0)"
+      awk -v jp="$JSON_POS" 'BEGIN{exit !(jp+0 > 1.0)}' && POS_OUT="$JSON_POS"
+    fi
     IFS=$'\t' read -r POS_INT POS_STR PCT_STR < <(
       awk -v pos="$POS_OUT" -v dur="$DUR" '
         BEGIN {
