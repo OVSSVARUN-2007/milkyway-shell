@@ -47,6 +47,8 @@ mkdir -p "$STATE_DIR"
 THEME="floating-islands"
 [[ -f "$STATE_DIR/theme" ]] && THEME="$(<"$STATE_DIR/theme")"
 [[ -e "$WAYBAR_DIR/active-config.jsonc" ]] || "$WAYBAR_DIR/switch-theme.sh" "$THEME" >/dev/null 2>&1 || true
+[[ -f "$WAYBAR_DIR/colors.css" && -f "$HOME/.config/eww/colors.scss" && -f "$HOME/.config/rofi/themes/colors.rasi" ]] || "$WAYBAR_DIR/scripts/generate-colors.sh" >/dev/null 2>&1 || true
+[[ -f "$WAYBAR_DIR/island-state.css" ]] || : > "$WAYBAR_DIR/island-state.css"
 [[ -x "$HOME/.config/eww/scripts/privacy.sh" ]] && "$HOME/.config/eww/scripts/privacy.sh" --sync-rules >/dev/null 2>&1 || true
 
 # Ensure saved or bundled Milkyway wallpaper is applied when no wallpaper daemon is displaying one yet

@@ -134,7 +134,7 @@ else
   warn "no wallpaper backend found (install swww, hyprpaper, awww, or swaybg)"
 fi
 font_fams="$(fc-list : family 2>/dev/null || true)"
-if [[ "${font_fams,,}" == *"jetbrainsmono nerd"* || "${font_fams,,}" == *"jetbrainsmono nf"* ]]; then
+if [[ "${font_fams,,}" == *"jetbrainsmono nerd font"* ]]; then
   ok "font: JetBrainsMono Nerd Font installed"
 else
   warn "JetBrainsMono Nerd Font not found (run ./install-deps.sh --fonts-only)"

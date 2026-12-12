@@ -171,7 +171,7 @@ has_nerd_font() {
   command -v fc-list >/dev/null 2>&1 || return 1
   local fams
   fams="$(fc-list : family 2>/dev/null || true)"
-  [[ "${fams,,}" == *"jetbrainsmono nerd"* || "${fams,,}" == *"jetbrainsmono nf"* ]]
+  [[ "${fams,,}" == *"jetbrainsmono nerd font"* ]]
 }
 
 ensure_nerd_font() {
@@ -310,9 +310,9 @@ install_arch() {
 install_fedora() {
   local dnf_pkgs=(
     waybar rofi-wayland rofi SwayNotificationCenter swaync playerctl brightnessctl
-    grim slurp wf-recorder cava hyprlock hypridle hyprsunset hyprpaper swww swaybg
+    grim slurp wf-recorder cava hyprlock hypridle hyprsunset swaybg swww hyprpaper
     wlogout eww-git eww eww-wayland-git cliphist matugen NetworkManager bluez
-    power-profiles-daemon python3-pillow ImageMagick jq socat curl bc pamixer
+    tuned-ppd power-profiles-daemon python3-pillow ImageMagick jq socat curl bc pamixer
     pulseaudio-utils pipewire-pulseaudio wireplumber inotify-tools wl-clipboard
     fd-find fzf libqalculate hyprpolkitagent polkit-gnome khal google-noto-emoji-fonts rsms-inter-fonts tar xz
   )
@@ -320,7 +320,7 @@ install_fedora() {
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] family=fedora distro=$OS_ID manager=dnf"
     echo "[dry-run] sudo dnf copr enable -y solopasha/hyprland"
-    echo "[dry-run] sudo dnf install -y ${dnf_pkgs[*]}"
+    echo "[dry-run] sudo dnf install -y --skip-unavailable ${dnf_pkgs[*]}"
     echo "[dry-run] quickshell: try dnf install quickshell (or errornointernet/quickshell if compatible with installed Qt6)"
     echo "[dry-run] eww fallback: cargo build --release --no-default-features --features wayland -> ~/.local/bin/eww"
     ensure_nerd_font
@@ -334,24 +334,15 @@ install_fedora() {
     fi
   fi
 
-  local avail=() p
-  for p in "${dnf_pkgs[@]}"; do
-    if dnf -q info "$p" >/dev/null 2>&1; then
-      avail+=("$p")
-    fi
-  done
-
-  if [[ ${#avail[@]} -gt 0 ]]; then
-    echo "Installing available Fedora packages via dnf..."
-    sudo dnf install -y "${avail[@]}" || sudo dnf install -y --skip-unavailable "${avail[@]}" || true
-  fi
+  echo "Installing Fedora packages via dnf (--skip-unavailable)..."
+  sudo dnf install -y --skip-unavailable "${dnf_pkgs[@]}" 2>/dev/null \
+    || sudo dnf install -y --skip-broken "${dnf_pkgs[@]}" 2>/dev/null \
+    || true
 
   # Try quickshell without forcing incompatible Qt6 replacement over Hyprland
   if ! command -v quickshell >/dev/null 2>&1 && ! command -v qs >/dev/null 2>&1; then
-    if dnf -q info quickshell >/dev/null 2>&1; then
-      sudo dnf install -y quickshell || true
-    elif dnf copr --help >/dev/null 2>&1; then
-      if sudo dnf copr enable -y errornointernet/quickshell >/dev/null 2>&1; then
+    if ! sudo dnf install -y --skip-unavailable quickshell 2>/dev/null; then
+      if dnf copr --help >/dev/null 2>&1 && sudo dnf copr enable -y errornointernet/quickshell >/dev/null 2>&1; then
         if ! sudo dnf install -y quickshell; then
           echo "Note: errornointernet/quickshell conflicts with current Qt6 packages; disabling COPR. Rofi launcher fallback remains active."
           sudo dnf copr disable -y errornointernet/quickshell >/dev/null 2>&1 || true
@@ -362,13 +353,9 @@ install_fedora() {
 
   # Build Wayland eww via Cargo if not packaged in Fedora repos/COPR
   if ! command -v eww >/dev/null 2>&1 && [[ "$NO_BUILD" -eq 0 ]]; then
-    local build_pkgs=() bp
-    for bp in cargo rust git pkgconf-pkg-config gtk3-devel gtk-layer-shell-devel libdbusmenu-gtk3-devel pango-devel gdk-pixbuf2-devel glib2-devel atk-devel; do
-      dnf -q info "$bp" >/dev/null 2>&1 && build_pkgs+=("$bp")
-    done
-    if [[ ${#build_pkgs[@]} -gt 0 ]]; then
-      sudo dnf install -y "${build_pkgs[@]}" || true
-    fi
+    sudo dnf install -y --skip-unavailable \
+      cargo rust git pkgconf-pkg-config gtk3-devel gtk-layer-shell-devel \
+      libdbusmenu-gtk3-devel pango-devel gdk-pixbuf2-devel glib2-devel atk-devel 2>/dev/null || true
     build_eww_wayland || true
   fi
 

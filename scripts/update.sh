@@ -98,6 +98,10 @@ if [[ "$DO_PROJECT" -eq 1 && -d "$REPO_DIR/.git" ]] && command -v git >/dev/null
   if git -C "$REPO_DIR" rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
     echo "Checking Milkyway Shell upstream updates..."
     git -C "$REPO_DIR" fetch --quiet 2>/dev/null || true
+    # Restore any legacy tracked generated theme files so git pull is never blocked by theme generation
+    for gf in waybar/colors.css waybar/island-state.css eww/colors.scss rofi/themes/colors.rasi; do
+      git -C "$REPO_DIR" ls-files --error-unmatch "$gf" >/dev/null 2>&1 && git -C "$REPO_DIR" checkout -- "$gf" >/dev/null 2>&1 || true
+    done
     BEHIND="$(git -C "$REPO_DIR" rev-list --count 'HEAD..@{u}' 2>/dev/null || echo 0)"
     if [[ "$BEHIND" -gt 0 ]]; then
       if [[ -z "$(git -C "$REPO_DIR" status --porcelain 2>/dev/null)" ]]; then

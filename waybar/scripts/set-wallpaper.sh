@@ -53,9 +53,16 @@ apply_wayland_wallpaper() {
     fi
   fi
 
+  if command -v swaybg >/dev/null 2>&1; then
+    pkill -x swaybg >/dev/null 2>&1 || true
+    pkill -x hyprpaper >/dev/null 2>&1 || true
+    setsid -f swaybg -m fill -i "$TARGET" >/dev/null 2>&1
+    return 0
+  fi
+
   if command -v hyprpaper >/dev/null 2>&1; then
     local hp_conf="$STATE_DIR/hyprpaper.conf"
-    printf 'preload = %s\nwallpaper = ,%s\n' "$TARGET" "$TARGET" > "$hp_conf"
+    printf 'ipc = on\nsplash = false\npreload = %s\nwallpaper = ,%s\n' "$TARGET" "$TARGET" > "$hp_conf"
     if pgrep -x hyprpaper >/dev/null 2>&1 && command -v hyprctl >/dev/null 2>&1; then
       hyprctl hyprpaper preload "$TARGET" >/dev/null 2>&1 || true
       hyprctl hyprpaper wallpaper ",$TARGET" >/dev/null 2>&1 || hyprctl hyprpaper reload ",$TARGET" >/dev/null 2>&1 || true
@@ -66,14 +73,14 @@ apply_wayland_wallpaper() {
     return 0
   fi
 
-  if command -v swaybg >/dev/null 2>&1; then
-    pkill -x swaybg >/dev/null 2>&1 || true
-    setsid -f swaybg -m fill -i "$TARGET" >/dev/null 2>&1
-    return 0
-  fi
+  echo "Warning: No Wayland wallpaper backend running/installed (install swww, swaybg, or hyprpaper)." >&2
+  return 1
 }
 
-apply_wayland_wallpaper
+WP_APPLIED=0
+if apply_wayland_wallpaper; then
+  WP_APPLIED=1
+fi
 
 if [[ -f "$STATE_DIR/wallpaper-mode" ]] && [[ "$(<"$STATE_DIR/wallpaper-mode")" == "1" ]]; then
   "$WAYBAR_DIR/scripts/generate-colors.sh" --wallpaper "$TARGET" >/dev/null 2>&1 || true
@@ -85,4 +92,6 @@ elif [[ -x "$LOCK_DIR/scripts/blur-background" ]]; then
   "$LOCK_DIR/scripts/blur-background" --force >/dev/null 2>&1 || true
 fi
 
-echo "Wallpaper set: $TARGET"
+if [[ "$WP_APPLIED" -eq 1 ]]; then
+  echo "Wallpaper set: $TARGET"
+fi
