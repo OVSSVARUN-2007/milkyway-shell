@@ -3,6 +3,7 @@
 
 set -euo pipefail
 
+export LC_ALL=C
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
@@ -63,6 +64,42 @@ case "${1:-}" in
   --prev)
     run_pctl previous
     ;;
+  --apply-seek)
+    token="${2:-}"
+    player="${3:-}"
+    target="${4:-0}"
+    target_int="${5:-0}"
+    pct="${6:-0}"
+    pos_str="${7:-0:00}"
+    sleep 0.12
+    [[ -f "$SEEK_TOKEN_FILE" && "$(<"$SEEK_TOKEN_FILE")" == "$token" ]] || exit 0
+    date +%s > "$SEEK_TS_FILE"
+    if [[ -n "$player" ]]; then
+      playerctl -p "$player" position "$target" >/dev/null 2>&1 \
+        || playerctl -p "$player" position "$target_int" >/dev/null 2>&1 \
+        || true
+    fi
+    if [[ -f "$STATE_JSON" ]] && command -v jq >/dev/null 2>&1; then
+      tmp_j="${STATE_JSON}.tmp.$$"
+      if jq --argjson pos "$target" --argjson pct "$pct" --arg ps "$pos_str" \
+        '.position = $pos | .progress = $pct | .position_str = $ps' "$STATE_JSON" > "$tmp_j" 2>/dev/null; then
+        mv -f "$tmp_j" "$STATE_JSON" 2>/dev/null || rm -f "$tmp_j"
+      else
+        rm -f "$tmp_j"
+      fi
+    fi
+    if [[ -f "$STATE_TSV" ]] && command -v awk >/dev/null 2>&1; then
+      tmp_t="${STATE_TSV}.tmp.$$"
+      if awk -F'\t' -v OFS='\t' -v ps="$pos_str" -v pct="$pct" '{$3=ps; $5=pct; print}' "$STATE_TSV" > "$tmp_t" 2>/dev/null; then
+        mv -f "$tmp_t" "$STATE_TSV" 2>/dev/null || rm -f "$tmp_t"
+      else
+        rm -f "$tmp_t"
+      fi
+    fi
+    if has_eww; then
+      eww update media_position="$target_int" media_position_str="$pos_str" media_progress="$pct" >/dev/null 2>&1 || true
+    fi
+    ;;
   --seek)
     PCT_RAW="${2:-0}"
     P="$(active_player)"
@@ -90,33 +127,14 @@ case "${1:-}" in
     )
 
     date +%s > "$SEEK_TS_FILE"
+    # Update only labels immediately so GTK slider thumb is never snapped backwards mid-drag
     if has_eww; then
-      eww update media_position="$TARGET_INT" media_position_str="$POS_STR" media_progress="$PCT_CLAMP" >/dev/null 2>&1 || true
+      eww update media_position="$TARGET_INT" media_position_str="$POS_STR" >/dev/null 2>&1 || true
     fi
 
-    # Debounce MPRIS D-Bus seek so dragging the slider sends only the settled target position
     TOKEN="$(date +%s%N)-$$"
     printf '%s\n' "$TOKEN" > "$SEEK_TOKEN_FILE"
-    setsid -f bash -c '
-      token="$1"; token_file="$2"; ts_file="$3"; player="$4"; target="$5"; pct="$6"; pos_str="$7"; state_json="$8"; state_tsv="$9"
-      sleep 0.12
-      [[ -f "$token_file" && "$(<"$token_file")" == "$token" ]] || exit 0
-      date +%s > "$ts_file"
-      playerctl -p "$player" position "$target" >/dev/null 2>&1 || true
-      if [[ -f "$state_json" ]] && command -v jq >/dev/null 2>&1; then
-        tmp="${state_json}.tmp.$$"
-        if jq --argjson pos "$target" --argjson pct "$pct" --arg ps "$pos_str" \
-          ".position = \$pos | .progress = \$pct | .position_str = \$ps" "$state_json" > "$tmp" 2>/dev/null; then
-          mv -f "$tmp" "$state_json" 2>/dev/null || rm -f "$tmp"
-        else
-          rm -f "$tmp"
-        fi
-      fi
-      if [[ -f "$state_tsv" ]] && command -v awk >/dev/null 2>&1; then
-        tmp_t="${state_tsv}.tmp.$$"
-        awk -F"\t" -v OFS="\t" -v ps="$pos_str" -v pct="$pct" "{$3=ps; $5=pct; print}" "$state_tsv" > "$tmp_t" 2>/dev/null && mv -f "$tmp_t" "$state_tsv" 2>/dev/null || rm -f "$tmp_t"
-      fi
-    ' _ "$TOKEN" "$SEEK_TOKEN_FILE" "$SEEK_TS_FILE" "$P" "$TARGET" "$PCT_CLAMP" "$POS_STR" "$STATE_JSON" "$STATE_TSV" >/dev/null 2>&1
+    setsid -f "$0" --apply-seek "$TOKEN" "$P" "$TARGET" "$TARGET_INT" "$PCT_CLAMP" "$POS_STR" >/dev/null 2>&1
     ;;
   --sync-pos)
     P="$(active_player)"

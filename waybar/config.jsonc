@@ -110,7 +110,9 @@
     "tooltip": false,
     "on-click": "~/.config/eww/scripts/island-ctl.sh toggle",
     "on-click-middle": "~/.config/eww/scripts/media.sh --play-pause",
-    "on-click-right": "~/.config/eww/scripts/island-ctl.sh player-switcher"
+    "on-click-right": "~/.config/eww/scripts/island-ctl.sh player-switcher",
+    "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
+    "on-scroll-down": "~/.config/eww/scripts/audio.sh --step -5"
   },
 
   "custom/island-title": {
@@ -157,7 +159,9 @@
     "exec": "~/.config/eww/scripts/media-bar.sh --island-bars",
     "return-type": "json",
     "tooltip": false,
-    "on-click": "~/.config/eww/scripts/island-ctl.sh toggle"
+    "on-click": "~/.config/eww/scripts/island-ctl.sh toggle",
+    "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
+    "on-scroll-down": "~/.config/eww/scripts/audio.sh --step -5"
   },
 
   "group/flat-media": {
@@ -175,7 +179,9 @@
     "signal": 8,
     "tooltip": false,
     "on-click": "~/.config/eww/scripts/popup-toggle.sh media",
-    "on-click-middle": "playerctl play-pause"
+    "on-click-middle": "playerctl play-pause",
+    "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
+    "on-scroll-down": "~/.config/eww/scripts/audio.sh --step -5"
   },
 
   "custom/flat-media-title": {
@@ -195,7 +201,9 @@
     "return-type": "json",
     "tooltip": false,
     "on-click": "~/.config/eww/scripts/popup-toggle.sh media",
-    "on-click-middle": "playerctl play-pause"
+    "on-click-middle": "playerctl play-pause",
+    "on-scroll-up": "~/.config/eww/scripts/audio.sh --step +5",
+    "on-scroll-down": "~/.config/eww/scripts/audio.sh --step -5"
   },
 
   "custom/notifications": {
