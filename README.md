@@ -35,9 +35,9 @@
 
 ## Requirements
 
-- **OS:** Arch Linux (rolling release; untested on other distributions)
+- **OS:** Arch Linux / Omarchy (native `pacman` + AUR) and **Fedora / Nobara, Debian / Ubuntu / Mint / Pop!_OS, openSUSE, Void, Alpine, NixOS** (`--with-deps` + distro auto-detection)
 - **Session:** Wayland + **Hyprland** (`hyprland.lua` or `hyprland.conf`)
-- **Core Stack:** `waybar`, `eww`, `quickshell`, `hyprlock`, `hypridle`, `rofi`, `swaync`, `python3`, `jq`
+- **Core Stack:** `waybar`, `eww`, `hyprlock`, `hypridle`, `rofi`, `swaync`, `python3`, `jq` (plus optional `quickshell` with automatic `rofi` + `hyprlock` fallbacks)
 
 ---
 
@@ -46,8 +46,8 @@
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/OVSSVARUN-2007/waybar-arch-V.git ~/Desktop/Projects/waybar-arch
-cd ~/Desktop/Projects/waybar-arch
+git clone https://github.com/OVSSVARUN-2007/waybar-arch-V.git ~/.local/src/milkyway-shell
+cd ~/.local/src/milkyway-shell
 ```
 
 ### 2. Run the Installer
@@ -58,20 +58,19 @@ chmod +x ./install.sh ./install-deps.sh
 ```
 
 `install.sh` automatically handles:
-- Installing official Arch (`pacman`) and AUR (`yay`/`paru`) dependencies when `--with-deps` is passed.
-- Backing up existing unlinked directories in `~/.config/` with a timestamp (`*.bak-YYYYMMDD-HHMMSS`).
-- Symlinking `waybar`, `eww`, `lock`, `rofi`, `wlogout`, `swaync`, `hypr/waybar-eww.conf`, and `systemd/user/*`.
-- Creating default `~/.config/waybar-shell/config.json`, generating active theme/lock files, and enabling `waybar-shell.target`.
+- Detecting your Linux distro (`/etc/os-release` + Omarchy) and installing packages via `pacman`+AUR, `dnf` (with `solopasha/hyprland` COPR), `apt`, `zypper`, `xbps`, or `apk`, plus installing **JetBrainsMono Nerd Font**, a wallpaper daemon (`swww`/`hyprpaper`/`swaybg`), and Wayland `eww` fallback build when needed.
+- Backing up existing unlinked directories & Hyprland configs in `~/.config/` with a timestamp (`*.bak-YYYYMMDD-HHMMSS`).
+- Symlinking `waybar`, `eww`, `lock`, `launcher`, `rofi`, `wlogout`, `swaync`, `hypr/waybar-eww.conf`, `systemd/user/*`, and installing the `git pull` `post-merge` security check hook.
+- Auto-wiring `hyprland.lua` or `hyprland.conf` with Milkyway Shell autostart, shortcuts (`SUPER + R`, `SUPER + L`, `SUPER + SHIFT + L`, `Escape`, `SUPER + SHIFT + V/C`), glass blur rules, default wallpaper, and running `milkyway security`.
 
-> Already have dependencies installed? Run `./install.sh` without `--with-deps`.
+> Keep everything updated and security-verified anytime with **`milkyway update`** (updates both your local distro repos/packages and Milkyway Shell, then runs **`milkyway security`**). Already have dependencies installed? Run `./install.sh` without `--with-deps` (or `./install.sh --no-deps`).
 
 <details>
 <summary>View packages installed by <code>install-deps.sh</code> and manual symlink steps</summary>
 
-- **Official Arch repositories (`pacman`):**
-  `waybar`, `hyprlock`, `hypridle`, `swaync`, `rofi`, `cava`, `playerctl`, `brightnessctl`, `grim`, `slurp`, `wf-recorder`, `hyprsunset`, `networkmanager`, `bluez`, `bluez-utils`, `power-profiles-daemon`, `matugen`, `python-pillow`, `imagemagick`, `jq`, `socat`, `curl`, `bc`, `pamixer`, `libpulse`, `pipewire-pulse`, `wireplumber`, `inotify-tools`, `wl-clipboard`, `inter-font`, `ttf-jetbrains-mono-nerd`, `khal`
-- **AUR (`yay` or `paru`):**
-  `eww`, `wlogout`, `quickshell`
+- **Supported package managers:**
+  - **Arch / Omarchy (`pacman` + AUR):** `waybar`, `hyprlock`, `hypridle`, `swaync`, `rofi`, `cava`, `playerctl`, `brightnessctl`, `grim`, `slurp`, `wf-recorder`, `hyprsunset`, `swww`, `hyprpolkitagent`, `networkmanager`, `bluez`, `bluez-utils`, `power-profiles-daemon`, `matugen`, `python-pillow`, `imagemagick`, `jq`, `socat`, `curl`, `bc`, `pamixer`, `libpulse`, `pipewire-pulse`, `wireplumber`, `inotify-tools`, `wl-clipboard`, `cliphist`, `fd`, `fzf`, `libqalculate`, `noto-fonts-emoji`, `inter-font`, `ttf-jetbrains-mono-nerd`, `khal`, plus AUR `eww`, `wlogout`, `quickshell`
+  - **Fedora / Debian / Ubuntu / openSUSE / Void / Alpine / NixOS:** `./install-deps.sh --dry-run` previews exact distro packages, COPR setup, `JetBrainsMono Nerd Font`, and `eww` build fallback before installing.
 
 Manual linking (if you prefer not to run `install.sh`):
 ```bash

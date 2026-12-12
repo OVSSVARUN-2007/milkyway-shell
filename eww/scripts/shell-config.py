@@ -115,7 +115,7 @@ def load_config() -> dict:
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--version":
-        ver = REPO_VERSION_FILE.read_text(encoding="utf-8").strip() if REPO_VERSION_FILE.exists() else "6.0.1"
+        ver = REPO_VERSION_FILE.read_text(encoding="utf-8").strip() if REPO_VERSION_FILE.exists() else "6.1.0"
         print(ver)
         return
     cfg = load_config()

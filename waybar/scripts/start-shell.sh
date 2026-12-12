@@ -6,6 +6,28 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || exit 0
 
+# Ensure a graphical Polkit authentication agent is available on minimal Hyprland installs
+if ! pgrep -f 'hyprpolkitagent|polkit-gnome-authentication-agent|polkit-kde-authentication-agent|lxqt-policykit' >/dev/null 2>&1; then
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user list-unit-files hyprpolkitagent.service >/dev/null 2>&1; then
+    systemctl --user start hyprpolkitagent.service >/dev/null 2>&1 || true
+  else
+    for polkit_bin in \
+      "$(command -v hyprpolkitagent 2>/dev/null || true)" \
+      /usr/libexec/hyprpolkitagent \
+      /usr/lib/hyprpolkitagent \
+      /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 \
+      /usr/libexec/polkit-gnome-authentication-agent-1 \
+      /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 \
+      /usr/lib/x86_64-linux-gnu/polkit-gnome/polkit-gnome-authentication-agent-1 \
+      /usr/lib/polkit-kde-authentication-agent-1; do
+      if [[ -n "$polkit_bin" && -x "$polkit_bin" ]]; then
+        setsid -f "$polkit_bin" >/dev/null 2>&1
+        break
+      fi
+    done
+  fi
+fi
+
 if command -v swaync >/dev/null 2>&1 && ! pgrep -x swaync >/dev/null 2>&1; then
   if command -v systemctl >/dev/null 2>&1; then
     systemctl --user reset-failed swaync.service >/dev/null 2>&1 || true

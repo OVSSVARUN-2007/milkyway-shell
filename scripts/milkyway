@@ -7,7 +7,7 @@ SELF_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 REPO_DIR="$(cd "$(dirname "$SELF_PATH")/.." && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
-VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "6.0.1")"
+VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "6.1.0")"
 
 usage() {
   cat <<EOF

@@ -272,7 +272,7 @@ install_arch() {
     grim slurp wf-recorder hyprsunset swww networkmanager bluez bluez-utils
     power-profiles-daemon matugen python-pillow imagemagick jq socat curl bc
     pamixer libpulse pipewire-pulse wireplumber inotify-tools wl-clipboard
-    cliphist fd fzf libqalculate noto-fonts-emoji inter-font
+    cliphist fd fzf libqalculate hyprpolkitagent noto-fonts-emoji inter-font
     ttf-jetbrains-mono-nerd khal
   )
   local aur_pkgs=(eww wlogout quickshell)
@@ -314,7 +314,7 @@ install_fedora() {
     wlogout eww-git eww eww-wayland-git cliphist matugen NetworkManager bluez
     power-profiles-daemon python3-pillow ImageMagick jq socat curl bc pamixer
     pulseaudio-utils pipewire-pulseaudio wireplumber inotify-tools wl-clipboard
-    fd-find fzf libqalculate khal google-noto-emoji-fonts rsms-inter-fonts tar xz
+    fd-find fzf libqalculate hyprpolkitagent polkit-gnome khal google-noto-emoji-fonts rsms-inter-fonts tar xz
   )
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -384,7 +384,7 @@ install_debian() {
     hyprpaper swaybg network-manager bluez power-profiles-daemon
     python3-pil imagemagick jq socat curl bc pamixer pulseaudio-utils
     pipewire-pulse wireplumber inotify-tools wl-clipboard fd-find fzf qalc
-    khal fonts-noto-color-emoji fonts-inter xz-utils
+    khal policykit-1-gnome fonts-noto-color-emoji fonts-inter xz-utils
   )
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -437,7 +437,7 @@ install_opensuse() {
     rofi cava playerctl brightnessctl grim slurp wf-recorder wlogout eww quickshell
     NetworkManager bluez power-profiles-daemon python3-Pillow ImageMagick jq socat curl
     bc pamixer pulseaudio-utils pipewire-pulseaudio wireplumber inotify-tools
-    wl-clipboard cliphist fd fzf libqalculate-devel khal noto-coloremoji-fonts
+    wl-clipboard cliphist fd fzf libqalculate-devel hyprpolkitagent polkit-gnome khal noto-coloremoji-fonts
     inter-fonts tar xz
   )
 
@@ -475,7 +475,7 @@ install_void() {
     brightnessctl grim slurp wf-recorder NetworkManager bluez
     power-profiles-daemon python3-Pillow ImageMagick jq socat curl bc pamixer
     pulseaudio-utils wireplumber inotify-tools wl-clipboard cliphist fd fzf
-    libqalculate khal noto-fonts-emoji font-inter xz
+    libqalculate polkit-gnome khal noto-fonts-emoji font-inter xz
   )
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -539,7 +539,7 @@ NixOS uses declarative package management. Add these packages to your
   swaynotificationcenter wlogout rofi cava playerctl brightnessctl grim
   slurp wf-recorder matugen imagemagick python3Packages.pillow jq socat
   curl bc pamixer pulseaudio wireplumber inotify-tools wl-clipboard
-  cliphist fd fzf libqalculate khal networkmanager bluez
+  cliphist fd fzf libqalculate khal hyprpolkitagent networkmanager bluez
   power-profiles-daemon noto-fonts-color-emoji inter nerd-fonts.jetbrains-mono
 
 EOF
