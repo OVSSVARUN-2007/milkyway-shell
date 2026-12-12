@@ -1,11 +1,14 @@
 // Shared Waybar modules imported by both floating-purple and flat-blue themes.
 {
   "custom/launcher": {
-    "format": "󰣇",
-    "tooltip-format": "Spotlight (Left) · Open Windows (Right) · Quick Actions (Middle)",
-    "on-click": "~/.config/waybar/scripts/spotlight.sh",
+    "format": "{}",
+    "exec": "~/.config/waybar/scripts/distro-logo.sh --bar",
+    "interval": 3600,
+    "return-type": "json",
+    "tooltip": true,
+    "on-click": "setsid -f ~/.config/waybar/scripts/launcher.sh >/dev/null 2>&1",
     "on-click-right": "~/.config/eww/scripts/popup-toggle.sh overview",
-    "on-click-middle": "~/.config/waybar/scripts/spotlight.sh --actions"
+    "on-click-middle": "setsid -f ~/.config/waybar/scripts/spotlight.sh --actions >/dev/null 2>&1"
   },
 
   "custom/submap": {

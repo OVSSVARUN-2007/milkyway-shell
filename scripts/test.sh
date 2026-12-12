@@ -76,6 +76,24 @@ check_json "lock battery JSON" "$REPO_DIR/lock/scripts/battery"
 check_json "lock weather JSON" "$REPO_DIR/lock/scripts/weather"
 check_json "lock quick-ctl JSON" "$REPO_DIR/lock/scripts/quick-ctl" --status
 check_json "privacy --status-json" "$REPO_DIR/eww/scripts/privacy.sh" --status-json
+check_json "distro-logo --bar JSON" "$REPO_DIR/waybar/scripts/distro-logo.sh" --bar
+check "distro-logo multi-distro detection" bash -c "
+  set -e
+  td=\$(mktemp -d)
+  trap 'rm -rf \"\$td\"' EXIT
+  for spec in \
+    'arch|rolling|Arch Linux|distro-arch' \
+    'fedora|41|Fedora Linux 41|distro-fedora' \
+    'debian|12|Debian GNU/Linux 12|distro-debian' \
+    'omarchy|1.8.0|Omarchy 1.8.0|distro-omarchy' \
+    'ubuntu|24.04|Ubuntu 24.04 LTS|distro-ubuntu' \
+    'nixos|24.11|NixOS 24.11|distro-nixos'; do
+    IFS='|' read -r id ver pretty cls <<<\"\$spec\"
+    printf 'ID=%s\nVERSION_ID=%s\nPRETTY_NAME=\"%s\"\n' \"\$id\" \"\$ver\" \"\$pretty\" > \"\$td/os-release\"
+    out=\$(MILKYWAY_OS_RELEASE=\"\$td/os-release\" '$REPO_DIR/waybar/scripts/distro-logo.sh' --bar)
+    jq -e --arg c \"\$cls\" '.class == \$c and (.text | length > 0) and (.tooltip | length > 0)' <<<\"\$out\" >/dev/null
+  done
+"
 check "rofi AI mode startup" bash -c "ROFI_RETV=0 python3 '$REPO_DIR/rofi/scripts/rofi-search.py' --mode ai | grep -q 'mode=ai'"
 
 # 4. Static lint & portability guard
