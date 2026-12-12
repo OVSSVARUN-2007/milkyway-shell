@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Milkyway Settings
+GenericName=Desktop Shell & Wallpaper Settings
+Comment=Configure Milkyway Wallpapers, Bar Layouts, Palettes, Lockscreen, Privacy, and Keybinds
+Icon=preferences-desktop-wallpaper
+Exec=/bin/sh -c 'PATH="$HOME/.local/bin:$PATH" exec "$HOME/.config/settings/open-settings.sh"'
+Terminal=false
+Categories=Settings;DesktopSettings;System;
+Keywords=milkyway;settings;wallpaper;theme;palette;lockscreen;privacy;keybinds;
+StartupNotify=true

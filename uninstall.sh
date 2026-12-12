@@ -69,10 +69,12 @@ for target in \
   "$CFG_DIR/lock" \
   "$CFG_DIR/launcher" \
   "$CFG_DIR/rofi" \
+  "$CFG_DIR/settings" \
   "$CFG_DIR/wlogout" \
   "$CFG_DIR/swaync" \
   "$CFG_DIR/hypr/waybar-eww.conf" \
   "$CFG_DIR/hypr/milkyway-shell.conf" \
+  "${XDG_DATA_HOME:-$HOME/.local/share}/applications/milkyway-settings.desktop" \
   "$HOME/.local/bin/milkyway"; do
   unlink_if_repo "$target"
 done

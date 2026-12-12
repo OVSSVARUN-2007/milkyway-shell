@@ -25,6 +25,7 @@ Usage:
   milkyway theme [--list | ARGS...]     List or switch layout/palette (delegates to switch-theme.sh)
   milkyway privacy [on|off|toggle|json] Control or inspect Meeting & Screen-Share Privacy Guard
   milkyway updates [--refresh|--run|--json] Inspect or launch distro + Milkyway Shell updates
+  milkyway settings [TAB]               Open Milkyway Settings app (wallpapers, appearance, lock, system)
   milkyway ai [QUESTION...]             Open Rofi AI Search (or query AI directly from terminal)
   milkyway logs [N]                     Tail recent user logs for Milkyway Shell services & hypridle
   milkyway export [PATH]                Export portable snapshot tarball via install.sh --export
@@ -147,6 +148,12 @@ case "$cmd" in
       --json|--refresh|--run|--bar) exec "$CFG_DIR/eww/scripts/updates.sh" "$flag" ;;
       *) echo "Usage: milkyway updates [--json|--refresh|--run|--bar]" >&2; exit 1 ;;
     esac
+    ;;
+  settings)
+    if [[ -x "$CFG_DIR/settings/open-settings.sh" ]]; then
+      exec "$CFG_DIR/settings/open-settings.sh" "$@"
+    fi
+    exec "$REPO_DIR/settings/open-settings.sh" "$@"
     ;;
   ai)
     if [[ $# -eq 0 ]]; then

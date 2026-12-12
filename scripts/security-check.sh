@@ -61,7 +61,7 @@ fi
 
 # Verify installed component symlinks stay inside REPO_DIR when present
 symlink_bad=0
-for name in waybar eww lock launcher rofi wlogout swaync; do
+for name in waybar eww lock launcher rofi settings wlogout swaync; do
   dst="$CFG_DIR/$name"
   if [[ -L "$dst" ]]; then
     target="$(readlink -f "$dst" || true)"

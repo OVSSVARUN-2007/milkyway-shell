@@ -60,7 +60,7 @@ chmod +x ./install.sh ./install-deps.sh
 `install.sh` automatically handles:
 - Detecting your Linux distro (`/etc/os-release` + Omarchy) and installing packages via `pacman`+AUR, `dnf` (with `solopasha/hyprland` COPR), `rpm-ostree`, `apt`, `zypper`, `xbps`, `apk`, or `emerge`, plus **JetBrainsMono Nerd Font**, a wallpaper daemon (`swww`/`hyprpaper`/`swaybg`), Wayland `eww` Cargo fallback, and `ImageMagick` (`magick`/`convert`) / `fd` (`fd`/`fdfind`) compatibility.
 - Backing up existing unlinked directories & Hyprland configs in `~/.config/` with a timestamp (`*.bak-YYYYMMDD-HHMMSS`).
-- Symlinking `waybar`, `eww`, `lock`, `launcher`, `rofi`, `wlogout`, `swaync`, `hypr/waybar-eww.conf`, `systemd/user/*`, and installing the `git pull` `post-merge` security check hook.
+- Symlinking `waybar`, `eww`, `lock`, `launcher`, `rofi`, `settings`, `wlogout`, `swaync`, `hypr/waybar-eww.conf`, `systemd/user/*`, the `Milkyway Settings` `.desktop` entry, and the `git pull` `post-merge` security check hook.
 - Auto-wiring `hyprland.lua` or `hyprland.conf` with Milkyway Shell autostart, shortcuts (`SUPER + R`, `SUPER + L`, `SUPER + SHIFT + L`, `Escape`, `SUPER + SHIFT + V/C`), glass blur rules, default wallpaper, and running `milkyway security`.
 
 > Keep everything updated and security-verified anytime with **`milkyway update`** (updates both your local distro repos/packages and Milkyway Shell, then runs **`milkyway security`**). Already have dependencies installed? Run `./install.sh` without `--with-deps` (or `./install.sh --no-deps`).
@@ -249,6 +249,7 @@ Runtime personal data and secrets are **never stored inside the repository**. Ev
 # Check version, status, diagnostics, or automated test suite via the unified CLI
 milkyway --version
 milkyway status
+milkyway settings
 milkyway doctor --lint
 milkyway test
 milkyway theme --list
@@ -324,6 +325,7 @@ milkyway-shell/
 │   └── scripts/                  # blur-background, render-hyprlock, notifs-ctl, quick-ctl, caffeine
 ├── launcher/                     # Animated Quickshell glass launcher (shell.qml, Theme.qml, search-engine.py)
 ├── rofi/                         # Theme-synced Dark Glass Rofi fallback, continuous scrollbar & trigger scripts (`scripts/`)
+├── settings/                     # Standalone Milkyway Settings & Wallpaper Gallery window (Quickshell + GTK3 fallback)
 ├── wlogout/                      # Power menu layout & palette-synced styling
 └── swaync/                       # Companion swaync notification daemon configuration & styling
 ```

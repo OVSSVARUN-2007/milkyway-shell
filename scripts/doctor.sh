@@ -30,6 +30,7 @@ for pair in \
   "lock:$CFG_DIR/lock" \
   "launcher:$CFG_DIR/launcher" \
   "rofi:$CFG_DIR/rofi" \
+  "settings:$CFG_DIR/settings" \
   "wlogout:$CFG_DIR/wlogout" \
   "swaync:$CFG_DIR/swaync" \
   "hypr/waybar-eww.conf:$CFG_DIR/hypr/waybar-eww.conf" \

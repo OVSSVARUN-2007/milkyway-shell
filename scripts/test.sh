@@ -77,6 +77,8 @@ check_json "lock weather JSON" "$REPO_DIR/lock/scripts/weather"
 check_json "lock quick-ctl JSON" "$REPO_DIR/lock/scripts/quick-ctl" --status
 check_json "privacy --status-json" "$REPO_DIR/eww/scripts/privacy.sh" --status-json
 check_json "distro-logo --bar JSON" "$REPO_DIR/waybar/scripts/distro-logo.sh" --bar
+check_json "settings-backend --dump JSON" python3 "$REPO_DIR/settings/settings-backend.py" --dump
+check "bundled wallpapers (9 cosmic presets)" bash -c "out=\$(python3 '$REPO_DIR/settings/settings-backend.py' --dump); jq -e '([.wallpapers[] | select(.bundled)] | length) == 9' <<<\"\$out\" >/dev/null"
 check "distro-logo multi-distro detection" bash -c "
   set -e
   td=\$(mktemp -d)

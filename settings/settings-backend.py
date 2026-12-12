@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+"""settings-backend.py — Unified state & action backend for Milkyway Settings."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+CFG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "waybar-shell"
+DATA_DIR = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
+REPO_DIR = Path(__file__).resolve().parents[1]
+
+EWW_SCRIPTS = REPO_DIR / "eww" / "scripts"
+WAYBAR_DIR = REPO_DIR / "waybar"
+LOCK_DIR = REPO_DIR / "lock"
+WALLPAPER_DIR = REPO_DIR / "assets" / "wallpapers"
+
+LAYOUTS = [
+    {"id": "minimal-flat", "label": "Minimal Flat", "desc": "Ultra-clean edge bar"},
+    {"id": "minimal-solid", "label": "Minimal Solid", "desc": "Crisp high-contrast bar"},
+    {"id": "split-pills", "label": "Split Pills", "desc": "Modular pill clusters"},
+    {"id": "floating-islands", "label": "Floating Islands", "desc": "Elevated floating bar"},
+    {"id": "glassmorphism", "label": "Glassmorphism", "desc": "Frosted translucent glass"},
+    {"id": "liquid-glass", "label": "Liquid Glass", "desc": "Deep refracted sheen"},
+    {"id": "neumorphism", "label": "Neumorphism", "desc": "Soft sculpted depth"},
+    {"id": "cyberpunk-neon", "label": "Cyberpunk Neon", "desc": "Vibrant neon edges"},
+    {"id": "dock-center", "label": "Dock Center", "desc": "Centered dock capsules"},
+]
+
+PALETTES = [
+    {"id": "style-default", "label": "Milkyway", "accent": "#8B7CFF", "bg": "#080B16"},
+    {"id": "catppuccin", "label": "Catppuccin", "accent": "#CBA6F7", "bg": "#1E1E2E"},
+    {"id": "rose-pine", "label": "Rose Pine", "accent": "#C4A7E7", "bg": "#191724"},
+    {"id": "tokyo-night", "label": "Tokyo Night", "accent": "#7AA2F7", "bg": "#1A1B26"},
+    {"id": "nord", "label": "Nord", "accent": "#88C0D0", "bg": "#2E3440"},
+    {"id": "gruvbox", "label": "Gruvbox", "accent": "#FABD2F", "bg": "#282828"},
+    {"id": "obsidian", "label": "Obsidian", "accent": "#A78BFA", "bg": "#0F1016"},
+    {"id": "minimal-dark", "label": "Graphite", "accent": "#94A3B8", "bg": "#111216"},
+    {"id": "dracula", "label": "Dracula", "accent": "#BD93F9", "bg": "#282A36"},
+    {"id": "everforest", "label": "Everforest", "accent": "#A7C080", "bg": "#2D353B"},
+    {"id": "kanagawa", "label": "Kanagawa", "accent": "#7E9CD8", "bg": "#1F1F28"},
+    {"id": "synthwave", "label": "Synthwave", "accent": "#FF7EDB", "bg": "#181024"},
+]
+
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+
+
+def read_text_trimmed(path: Path, default: str = "") -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="ignore").strip() or default
+    except OSError:
+        return default
+
+
+def pretty_wallpaper_name(path: Path) -> str:
+    stem = path.stem.replace("-", " ").replace("_", " ")
+    words = [w.capitalize() if not w.isupper() else w for w in stem.split()]
+    return " ".join(words) or path.name
+
+
+def scan_wallpapers(current_wp: str) -> list[dict]:
+    items: list[dict] = []
+    seen: set[str] = set()
+
+    def add_wp(p: Path, bundled: bool) -> None:
+        if not p.is_file() or p.suffix.lower() not in IMAGE_EXTS:
+            return
+        real = str(p.resolve())
+        if real in seen:
+            return
+        seen.add(real)
+        items.append(
+            {
+                "name": p.name,
+                "label": pretty_wallpaper_name(p),
+                "path": str(p),
+                "bundled": bundled,
+            }
+        )
+
+    if WALLPAPER_DIR.is_dir():
+        for p in sorted(WALLPAPER_DIR.iterdir(), key=lambda x: (x.name != "milkyway-default.jpg", x.name.lower())):
+            add_wp(p, True)
+
+    extra_dirs = [
+        HOME / "Pictures" / "Wallpapers",
+        HOME / "Pictures" / "wallpapers",
+        DATA_DIR / "wallpapers",
+        HOME / "Pictures",
+    ]
+    for d in extra_dirs:
+        if not d.is_dir():
+            continue
+        for p in sorted(d.iterdir(), key=lambda x: x.name.lower()):
+            add_wp(p, False)
+            if len(items) >= 48:
+                break
+        if len(items) >= 48:
+            break
+
+    if current_wp:
+        add_wp(Path(current_wp), False)
+
+    return items
+
+
+def read_lock_config() -> dict:
+    cfg: dict[str, str] = {}
+    p = CFG_DIR / "lock" / "config"
+    if not p.is_file():
+        p = LOCK_DIR / "config"
+    if p.is_file():
+        for ln in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = ln.strip()
+            if not s or s.startswith("#") or "=" not in s:
+                continue
+            k, v = s.split("=", 1)
+            cfg[k.strip()] = v.strip().strip('"').strip("'")
+    dim_t = int(cfg.get("dim_timeout", "150") or "150")
+    if dim_t <= 100:
+        preset = "short"
+    elif dim_t >= 260:
+        preset = "relaxed"
+    else:
+        preset = "balanced"
+    return {
+        "backend": cfg.get("backend", "quickshell"),
+        "theme": cfg.get("theme", "waybar"),
+        "clock_style": cfg.get("clock_style", "minimal"),
+        "blur_level": cfg.get("blur_level", "balanced"),
+        "background": "screenshot" if cfg.get("background", "wallpaper") == "screenshot" else "wallpaper",
+        "show_greeting": cfg.get("show_greeting", "true") == "true",
+        "show_media": cfg.get("show_media", "true") == "true",
+        "show_weather": cfg.get("show_weather", "true") == "true",
+        "show_notifications": cfg.get("show_notifications", "true") == "true",
+        "notif_privacy": cfg.get("notif_privacy", "false") == "true",
+        "strict_privacy": cfg.get("strict_privacy", "false") == "true",
+        "mute_mic_on_lock": cfg.get("mute_mic_on_lock", "false") == "true",
+        "fingerprint": cfg.get("fingerprint", "true") == "true",
+        "idle_preset": preset,
+        "avatar_set": (HOME / ".face").is_file(),
+        "avatar_path": str(HOME / ".face") if (HOME / ".face").is_file() else "",
+    }
+
+
+def read_keybinds() -> list[dict]:
+    keybinds: list[dict] = []
+    lua_file = CFG_DIR / "hypr" / "hyprland.lua"
+    if lua_file.is_file():
+        for raw in lua_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw.strip()
+            if line.startswith("--") or "hl.bind(" not in line:
+                continue
+            m = re.match(
+                r'hl\.bind\(\s*(?:"([^"]+)"|mainMod\s*\.\.\s*"\s*\+\s*"\s*\.\.\s*(\w+)|([^,]+?))\s*,\s*(.+?)(?:,\s*\{[^}]*\})?\s*\)$',
+                line,
+            )
+            if not m:
+                continue
+            lhs = m.group(1) or (f"Super+{m.group(2)}" if m.group(2) else (m.group(3) or ""))
+            lhs = re.sub(r'mainMod\s*\.\.\s*"\s*\+\s*', "Super+", lhs).replace('"', "").replace("'", "").replace("..", "").strip()
+            lhs = lhs.replace(" + ", "+")
+            if not lhs or lhs == "Super+key":
+                continue
+            rhs = m.group(4).strip()
+            m_exec = re.search(r'exec_cmd\(["\']([^"\']+)["\']\)', rhs)
+            if m_exec:
+                rhs = m_exec.group(1)
+            keybinds.append({"keys": lhs, "action": rhs[:64]})
+
+    if not keybinds and shutil.which("hyprctl"):
+        try:
+            raw_binds = json.loads(subprocess.check_output(["hyprctl", "binds", "-j"], text=True, stderr=subprocess.DEVNULL, timeout=2))
+            seen: set[str] = set()
+            for b in raw_binds:
+                key = b.get("key") or ""
+                if not key:
+                    continue
+                mask = int(b.get("modmask", 0) or 0)
+                mods = [name for bit, name in ((64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift")) if mask & bit]
+                combo = "+".join([*mods, key])
+                if combo in seen:
+                    continue
+                seen.add(combo)
+                act = f"{b.get('dispatcher', '')} {(b.get('arg') or '').strip()}".strip()
+                keybinds.append({"keys": combo, "action": act[:64]})
+        except Exception:
+            pass
+    return keybinds[:60]
+
+
+def read_distro_info() -> dict:
+    pretty = "Linux"
+    os_id = "linux"
+    for p in (Path("/etc/os-release"), Path("/usr/lib/os-release")):
+        if p.is_file():
+            for ln in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if ln.startswith("PRETTY_NAME="):
+                    pretty = ln.split("=", 1)[1].strip().strip('"').strip("'")
+                elif ln.startswith("ID="):
+                    os_id = ln.split("=", 1)[1].strip().strip('"').strip("'").lower()
+            break
+    if any((d.exists() for d in (Path("/etc/omarchy"), DATA_DIR / "omarchy", Path("/usr/share/omarchy")))) or shutil.which("omarchy-version"):
+        pretty = "Omarchy (Arch Linux)" if "omarchy" not in pretty.lower() else pretty
+        os_id = "omarchy"
+    return {"id": os_id, "pretty": pretty}
+
+
+def read_services() -> list[dict]:
+    units = [
+        "waybar-shell.target",
+        "eww-daemon.service",
+        "waybar-shell.service",
+        "waybar-clock.service",
+        "waybar-media.service",
+        "waybar-notif-watcher.service",
+        "waybar-launcher.service",
+        "hypridle.service",
+    ]
+    out: list[dict] = []
+    has_sys = shutil.which("systemctl") is not None
+    for u in units:
+        state = "unknown"
+        if has_sys:
+            try:
+                p = subprocess.run(["systemctl", "--user", "is-active", u], capture_output=True, text=True, timeout=2)
+                state = (p.stdout or p.stderr or "").strip() or "inactive"
+            except Exception:
+                state = "unknown"
+        out.append({"name": u, "state": state, "active": state == "active"})
+    return out
+
+
+def read_privacy_active() -> bool:
+    p = CACHE_DIR / "meeting-privacy"
+    if p.is_file():
+        return read_text_trimmed(p).lower() in ("1", "true", "on", "manual")
+    return False
+
+
+def dump_state() -> dict:
+    cfg = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
+    version = read_text_trimmed(REPO_DIR / "VERSION", "6.1.0")
+    theme = read_text_trimmed(CACHE_DIR / "theme", "minimal-flat")
+    palette = read_text_trimmed(CACHE_DIR / "palette", "catppuccin")
+    popup_style = read_text_trimmed(CACHE_DIR / "popup-style", "minimal")
+    wp_mode = read_text_trimmed(CACHE_DIR / "wallpaper-mode", "0") == "1"
+    wp_path = read_text_trimmed(CACHE_DIR / "wallpaper-path", str(WALLPAPER_DIR / "milkyway-default.jpg"))
+    return {
+        "version": version,
+        "distro": read_distro_info(),
+        "theme": theme,
+        "palette": palette,
+        "popup_style": popup_style,
+        "wallpaper_mode": wp_mode,
+        "wallpaper_path": wp_path,
+        "wallpapers": scan_wallpapers(wp_path),
+        "layouts": LAYOUTS,
+        "palettes": PALETTES,
+        "cfg": cfg,
+        "lock": read_lock_config(),
+        "privacy_active": read_privacy_active(),
+        "services": read_services(),
+        "keybinds": read_keybinds(),
+        "repo_dir": str(REPO_DIR),
+    }
+
+
+def run_cmd(cmd: list[str], background: bool = False) -> None:
+    if background:
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    else:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def open_terminal_with(command_str: str) -> None:
+    for term in ("kitty", "foot", "alacritty", "wezterm", "ghostty", "gnome-terminal"):
+        if shutil.which(term):
+            if term in ("gnome-terminal",):
+                run_cmd([term, "--", "bash", "-lc", command_str], background=True)
+            else:
+                run_cmd([term, "-e", "bash", "-lc", command_str], background=True)
+            return
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    if not args or args[0] == "--dump":
+        print(json.dumps(dump_state(), ensure_ascii=False))
+        return
+
+    act = args[0]
+    if act == "--apply-wallpaper" and len(args) > 1:
+        run_cmd([str(WAYBAR_DIR / "scripts" / "set-wallpaper.sh"), args[1]])
+        if read_text_trimmed(CACHE_DIR / "wallpaper-mode", "0") == "1":
+            run_cmd([str(WAYBAR_DIR / "scripts" / "generate-colors.sh"), "--wallpaper", args[1]])
+    elif act == "--browse-wallpaper":
+        chosen = ""
+        start = str(HOME / "Pictures" if (HOME / "Pictures").is_dir() else HOME)
+        if shutil.which("zenity"):
+            p = subprocess.run(
+                [
+                    "zenity", "--file-selection", "--title=Select Wallpaper",
+                    f"--filename={start}/",
+                    "--file-filter=Images (*.png *.jpg *.jpeg *.webp *.bmp) | *.png *.jpg *.jpeg *.webp *.bmp *.PNG *.JPG *.JPEG *.WEBP",
+                ],
+                capture_output=True, text=True,
+            )
+            chosen = p.stdout.strip()
+        elif shutil.which("kdialog"):
+            p = subprocess.run(["kdialog", "--getopenfilename", start, "*.png *.jpg *.jpeg *.webp *.bmp"], capture_output=True, text=True)
+            chosen = p.stdout.strip()
+        if chosen and Path(chosen).is_file():
+            run_cmd([str(WAYBAR_DIR / "scripts" / "set-wallpaper.sh"), chosen])
+    elif act == "--toggle-wallpaper-mode":
+        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), "--toggle-wallpaper"])
+    elif act == "--set-layout" and len(args) > 1:
+        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), args[1]])
+    elif act == "--set-palette" and len(args) > 1:
+        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), "--palette", args[1]])
+    elif act == "--set-popup-style" and len(args) > 1:
+        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), "--popup-style", args[1]])
+    elif act == "--card-radius" and len(args) > 1:
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--card-radius", args[1]])
+    elif act == "--toggle" and len(args) > 1:
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--toggle", args[1]])
+    elif act == "--set" and len(args) > 2:
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", args[1], args[2]])
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--refresh"])
+    elif act == "--step-pomo" and len(args) > 2:
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--step-pomo", args[1], args[2]])
+    elif act == "--toggle-weather-unit":
+        run_cmd([str(EWW_SCRIPTS / "weather.sh"), "--toggle-unit"])
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--refresh"])
+    elif act == "--lock-set" and len(args) > 2:
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--lock-set", args[1], args[2]])
+    elif act == "--lock-toggle" and len(args) > 1:
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--lock-toggle", args[1]])
+    elif act == "--lock-idle" and len(args) > 1:
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--lock-idle", args[1]])
+    elif act == "--lock-avatar":
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--lock-avatar"], background=True)
+    elif act == "--lock-avatar-reset":
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--lock-avatar-reset"])
+    elif act == "--lock-preview":
+        run_cmd([str(LOCK_DIR / "lock.sh"), "--preview"], background=True)
+    elif act == "--privacy-toggle":
+        run_cmd([str(EWW_SCRIPTS / "privacy.sh"), "--toggle-meeting"])
+    elif act == "--fix-call-audio":
+        run_cmd([str(EWW_SCRIPTS / "audio.sh"), "--fix-call"])
+    elif act == "--export-snapshot":
+        run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--export-snapshot"])
+    elif act == "--restart-shell":
+        run_cmd(["systemctl", "--user", "restart", "waybar-shell.target"], background=True)
+    elif act == "--run-doctor":
+        open_terminal_with(f'"{REPO_DIR}/scripts/doctor.sh" --lint; echo ""; read -rp "Press Enter to close..."')
+    elif act == "--run-update":
+        open_terminal_with(f'"{REPO_DIR}/scripts/update.sh"; echo ""; read -rp "Press Enter to close..."')
+
+    print(json.dumps(dump_state(), ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

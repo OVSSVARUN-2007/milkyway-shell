@@ -144,6 +144,7 @@ for pair in \
   "lock:$CFG_DIR/lock" \
   "launcher:$CFG_DIR/launcher" \
   "rofi:$CFG_DIR/rofi" \
+  "settings:$CFG_DIR/settings" \
   "wlogout:$CFG_DIR/wlogout" \
   "swaync:$CFG_DIR/swaync" \
   "hypr/waybar-eww.conf:$CFG_DIR/hypr/waybar-eww.conf"; do
@@ -157,6 +158,13 @@ for unit in "$REPO_DIR"/systemd/user/*.service "$REPO_DIR"/systemd/user/*.target
   [[ -e "$unit" ]] || continue
   ln -sfn "$unit" "$CFG_DIR/systemd/user/$(basename "$unit")"
 done
+
+# Install desktop entry so Milkyway Settings appears in App Launchers
+mkdir -p "$DATA_DIR/../applications"
+if [[ -f "$REPO_DIR/assets/desktop/milkyway-settings.desktop" ]]; then
+  ln -sfn "$REPO_DIR/assets/desktop/milkyway-settings.desktop" "$DATA_DIR/../applications/milkyway-settings.desktop"
+  command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$DATA_DIR/../applications" >/dev/null 2>&1 || true
+fi
 
 # Install git post-merge hook so every `git pull` automatically runs security checks
 if [[ -d "$REPO_DIR/.git/hooks" && -x "$REPO_DIR/scripts/hooks/post-merge" ]]; then

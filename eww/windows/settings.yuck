@@ -10,6 +10,8 @@
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
       (label :class "row-icon" :text "󰒓")
       (label :class "popup-title" :hexpand true :halign "start" :text "Settings · v${cfg_shell_version}")
+      (button :timeout "5s" :class "pill-btn" :tooltip "Open full Milkyway Settings window & Wallpaper Gallery"
+        :onclick "setsid -f ~/.config/settings/open-settings.sh >/dev/null 2>&1" "󰍹 App")
       (button :timeout "5s" :class "pill-btn" :tooltip "Export config, theme, tasks, notes & avatar snapshot"
         :onclick "~/.config/eww/scripts/settings-ui.sh --export-snapshot" "󰆓 Backup")
       (button :timeout "5s" :class "icon-btn"
