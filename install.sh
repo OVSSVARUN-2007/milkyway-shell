@@ -285,12 +285,16 @@ else
   echo "Note: systemd user session not active (e.g. Void/Alpine/OpenRC). Ensure ~/.config/waybar/scripts/start-shell.sh starts with Hyprland."
 fi
 
-# Apply wallpaper, reload Hyprland bindings, and start shell immediately inside live Hyprland
+# Apply wallpaper, reload Hyprland bindings, and restart/start shell immediately inside live Hyprland
 if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+  command -v fc-cache >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1 || true
   command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
   WP_CUR="$REPO_DIR/assets/wallpapers/milkyway-default.jpg"
   [[ -f "$STATE_CACHE/wallpaper-path" ]] && WP_CUR="$(<"$STATE_CACHE/wallpaper-path")"
   [[ -x "$CFG_DIR/waybar/scripts/set-wallpaper.sh" && -f "$WP_CUR" ]] && "$CFG_DIR/waybar/scripts/set-wallpaper.sh" "$WP_CUR" >/dev/null 2>&1 || true
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
+    systemctl --user restart eww-daemon.service waybar-shell.service waybar-hypr-ipc.service waybar-launcher.service >/dev/null 2>&1 || true
+  fi
   [[ -x "$CFG_DIR/waybar/scripts/start-shell.sh" ]] && "$CFG_DIR/waybar/scripts/start-shell.sh" >/dev/null 2>&1 || true
 fi
 

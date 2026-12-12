@@ -1,7 +1,7 @@
 [Unit]
 Description=MPRIS media follower, lyrics, and art daemon for Waybar + eww
 After=graphical-session.target eww-daemon.service
-PartOf=graphical-session.target
+PartOf=graphical-session.target waybar-shell.target
 ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
 
 [Service]

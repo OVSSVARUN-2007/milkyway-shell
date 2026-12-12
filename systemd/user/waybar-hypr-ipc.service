@@ -1,7 +1,7 @@
 [Unit]
 Description=Hyprland IPC watcher for fullscreen hiding and multi-monitor island focus
 After=graphical-session.target eww-daemon.service waybar-shell.service
-PartOf=graphical-session.target
+PartOf=graphical-session.target waybar-shell.target
 ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
 
 [Service]

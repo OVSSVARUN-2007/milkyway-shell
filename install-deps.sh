@@ -308,36 +308,72 @@ install_arch() {
 }
 
 install_fedora() {
-  local dnf_pkgs=(
-    waybar rofi-wayland rofi SwayNotificationCenter swaync playerctl brightnessctl
-    grim slurp wf-recorder cava hyprlock hypridle hyprsunset swaybg swww hyprpaper
-    wlogout eww-git eww eww-wayland-git cliphist matugen NetworkManager bluez
-    tuned-ppd power-profiles-daemon python3-pillow ImageMagick jq socat curl bc pamixer
+  # Split non-conflicting base packages from mutually-exclusive alternatives (rofi vs rofi-wayland,
+  # tuned-ppd vs power-profiles-daemon, eww vs eww-git) so dnf5 never aborts the whole transaction.
+  local base_pkgs=(
+    waybar playerctl brightnessctl grim slurp wf-recorder cava swaybg
+    NetworkManager bluez python3-pillow ImageMagick jq socat curl bc pamixer
     pulseaudio-utils pipewire-pulseaudio wireplumber inotify-tools wl-clipboard
-    fd-find fzf libqalculate hyprpolkitagent polkit-gnome khal google-noto-emoji-fonts rsms-inter-fonts tar xz
+    fd-find fzf libqalculate khal google-noto-emoji-fonts rsms-inter-fonts tar xz
+  )
+  local copr_pkgs=(
+    hyprlock hypridle hyprsunset swww hyprpaper wlogout cliphist matugen
+    hyprpolkitagent polkit-gnome
   )
 
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] family=fedora distro=$OS_ID manager=dnf"
     echo "[dry-run] sudo dnf copr enable -y solopasha/hyprland"
-    echo "[dry-run] sudo dnf install -y --skip-unavailable ${dnf_pkgs[*]}"
+    echo "[dry-run] sudo dnf install -y --skip-unavailable ${base_pkgs[*]}"
+    echo "[dry-run] per-package alternatives: tuned-ppd|power-profiles-daemon, rofi-wayland|rofi, SwayNotificationCenter|swaync"
+    echo "[dry-run] COPR pkgs: ${copr_pkgs[*]}"
+    echo "[dry-run] eww: eww|eww-git|eww-wayland-git (or cargo fallback -> ~/.local/bin/eww)"
     echo "[dry-run] quickshell: try dnf install quickshell (or errornointernet/quickshell if compatible with installed Qt6)"
-    echo "[dry-run] eww fallback: cargo build --release --no-default-features --features wayland -> ~/.local/bin/eww"
     ensure_nerd_font
     return 0
   fi
 
-  if ! command -v eww >/dev/null 2>&1 || ! command -v hyprlock >/dev/null 2>&1 || ! command -v swww >/dev/null 2>&1; then
+  if ! command -v eww >/dev/null 2>&1 || ! command -v hyprlock >/dev/null 2>&1 || ! command -v swww >/dev/null 2>&1 || ! command -v hyprsunset >/dev/null 2>&1; then
     if dnf copr --help >/dev/null 2>&1 && ! dnf repolist 2>/dev/null | grep -qi "solopasha"; then
       echo "Enabling Fedora Hyprland ecosystem COPR (solopasha/hyprland)..."
       sudo dnf copr enable -y solopasha/hyprland || true
     fi
   fi
 
-  echo "Installing Fedora packages via dnf (--skip-unavailable)..."
-  sudo dnf install -y --skip-unavailable "${dnf_pkgs[@]}" 2>/dev/null \
-    || sudo dnf install -y --skip-broken "${dnf_pkgs[@]}" 2>/dev/null \
+  echo "Installing base Fedora packages via dnf..."
+  sudo dnf install -y --skip-unavailable "${base_pkgs[@]}" \
+    || sudo dnf install -y --skip-broken "${base_pkgs[@]}" \
     || true
+
+  # Install mutually-exclusive/alternative packages safely one by one
+  install_first_dnf() {
+    local check_cmd="$1"; shift
+    if [[ -n "$check_cmd" ]] && command -v "$check_cmd" >/dev/null 2>&1; then
+      return 0
+    fi
+    local pkg
+    for pkg in "$@"; do
+      if sudo dnf install -y "$pkg" >/dev/null 2>&1; then
+        return 0
+      fi
+    done
+    return 1
+  }
+
+  install_first_dnf powerprofilesctl tuned-ppd power-profiles-daemon || true
+  install_first_dnf rofi rofi-wayland rofi || true
+  install_first_dnf swaync SwayNotificationCenter swaync || true
+
+  # Install Hyprland COPR tools cleanly (skipping individual missing/conflicting items without aborting others)
+  echo "Installing Hyprland/COPR tools via dnf..."
+  local cp
+  for cp in "${copr_pkgs[@]}"; do
+    sudo dnf install -y "$cp" >/dev/null 2>&1 || true
+  done
+
+  if ! command -v eww >/dev/null 2>&1; then
+    install_first_dnf eww eww eww-git eww-wayland-git || true
+  fi
 
   # Try quickshell without forcing incompatible Qt6 replacement over Hyprland
   if ! command -v quickshell >/dev/null 2>&1 && ! command -v qs >/dev/null 2>&1; then
