@@ -448,7 +448,10 @@ def apply_line(line: str, force_best: bool = True):
     except Exception:
         seek_ts = 0.0
     now_t = time.time()
-    in_seek_holdoff = (now_t - seek_ts) < 2.5
+    in_seek_holdoff = (now_t - seek_ts) < 3.5
+
+    if not title and players and in_seek_holdoff:
+        return
 
     with lock:
         same_track = track_sig == last_track_sig and bool(track_sig.strip("|"))
@@ -558,17 +561,29 @@ def set_inactive():
 
 def position_loop():
     """Poll position every 1s while Playing and reconcile background player changes smoothly."""
+    miss_count = 0
     while not stop_event.is_set():
         with lock:
             is_playing = current_state["active"] and current_state["status"] == "Playing"
         time.sleep(1.0 if is_playing else 2.0)
         best = pick_best_snapshot()
         if best is None:
+            try:
+                seek_ts = float(read_text(SEEK_TS_FILE, "0") or 0)
+            except Exception:
+                seek_ts = 0.0
+            if (time.time() - seek_ts) < 3.5 and get_players():
+                continue
+            miss_count += 1
+            if miss_count < 2 and get_players():
+                continue
             with lock:
                 was_active = current_state["active"]
             if was_active:
                 set_inactive()
+            miss_count = 0
             continue
+        miss_count = 0
 
         parts = best.split("\x1f")
         if len(parts) < 7:

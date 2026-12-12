@@ -83,7 +83,7 @@ case "${1:-}" in
     target_int="${5:-0}"
     pct="${6:-0}"
     pos_str="${7:-0:00}"
-    sleep 0.14
+    sleep 0.18
     [[ -f "$SEEK_TOKEN_FILE" && "$(<"$SEEK_TOKEN_FILE")" == "$token" ]] || exit 0
     date +%s > "$SEEK_TS_FILE"
 
