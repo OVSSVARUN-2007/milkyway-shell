@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# media.sh — MPRIS media actions (play-pause, next, prev, debounced seek, like, sync-pos, follow player).
+# media.sh — MPRIS media actions (play-pause, next, prev, debounced seek + Seek() fallback, like, sync-pos, follow player).
 
 set -euo pipefail
 
@@ -54,6 +54,18 @@ run_pctl() {
   fi
 }
 
+get_player_duration() {
+  local p="$1" dur="0" len_us=""
+  [[ -f "$STATE_JSON" ]] && command -v jq >/dev/null 2>&1 && dur="$(jq -r '.duration // 0' "$STATE_JSON" 2>/dev/null || echo 0)"
+  if awk -v d="${dur:-0}" 'BEGIN{exit !(d+0 <= 0)}'; then
+    len_us="$(playerctl -p "$p" metadata mpris:length 2>/dev/null || echo 0)"
+    if [[ "$len_us" =~ ^[0-9]+$ ]] && (( len_us > 0 )); then
+      dur="$(awk -v u="$len_us" 'BEGIN{printf "%.3f", u/1000000.0}')"
+    fi
+  fi
+  printf '%s' "${dur:-0}"
+}
+
 case "${1:-}" in
   --play-pause)
     run_pctl play-pause
@@ -71,14 +83,40 @@ case "${1:-}" in
     target_int="${5:-0}"
     pct="${6:-0}"
     pos_str="${7:-0:00}"
-    sleep 0.12
+    sleep 0.14
     [[ -f "$SEEK_TOKEN_FILE" && "$(<"$SEEK_TOKEN_FILE")" == "$token" ]] || exit 0
     date +%s > "$SEEK_TS_FILE"
+
     if [[ -n "$player" ]]; then
+      cur_pos="$(playerctl -p "$player" position 2>/dev/null || echo "")"
       playerctl -p "$player" position "$target" >/dev/null 2>&1 \
         || playerctl -p "$player" position "$target_int" >/dev/null 2>&1 \
         || true
+
+      # Firefox / some browsers ignore MPRIS SetPosition() cleanly and only honor relative Seek(offset).
+      # Verify whether position actually moved toward target; if not, fall back to relative +/- seek.
+      if [[ -n "$cur_pos" ]]; then
+        sleep 0.06
+        new_pos="$(playerctl -p "$player" position 2>/dev/null || echo "")"
+        if [[ -n "$new_pos" ]]; then
+          rel_arg="$(awk -v cur="$cur_pos" -v np="$new_pos" -v tgt="$target" '
+            BEGIN {
+              moved = (np - cur); if (moved < 0) moved = -moved;
+              want = (tgt - cur); if (want < 0) want = -want;
+              if (want > 3.0 && moved < 1.5) {
+                d = tgt - np;
+                if (d >= 0.5) printf "%.2f+\n", d;
+                else if (d <= -0.5) printf "%.2f-\n", -d;
+              }
+            }
+          ')"
+          if [[ -n "$rel_arg" ]]; then
+            playerctl -p "$player" position "$rel_arg" >/dev/null 2>&1 || true
+          fi
+        fi
+      fi
     fi
+
     if [[ -f "$STATE_JSON" ]] && command -v jq >/dev/null 2>&1; then
       tmp_j="${STATE_JSON}.tmp.$$"
       if jq --argjson pos "$target" --argjson pct "$pct" --arg ps "$pos_str" \
@@ -104,20 +142,20 @@ case "${1:-}" in
     PCT_RAW="${2:-0}"
     P="$(active_player)"
     [[ -n "$P" ]] || exit 0
-    DUR="0"
-    [[ -f "$STATE_JSON" ]] && command -v jq >/dev/null 2>&1 && DUR="$(jq -r '.duration // 0' "$STATE_JSON" 2>/dev/null || echo 0)"
-    if awk -v d="$DUR" 'BEGIN{exit !(d+0 <= 0)}'; then
-      LEN_US="$(playerctl -p "$P" metadata mpris:length 2>/dev/null || echo 0)"
-      [[ "$LEN_US" =~ ^[0-9]+$ ]] && (( LEN_US > 0 )) && DUR="$(awk -v u="$LEN_US" 'BEGIN{printf "%.3f", u/1000000.0}')"
+    DUR="$(get_player_duration "$P")"
+    # Never seek or overwrite timer to 0:00 if track duration is unavailable (e.g. stream / uninitialized player)
+    if awk -v d="${DUR:-0}" 'BEGIN{exit !(d+0 <= 0)}'; then
+      exit 0
     fi
+
     IFS=$'\t' read -r PCT_CLAMP TARGET TARGET_INT POS_STR < <(
-      awk -v dur="${DUR:-0}" -v pct="${PCT_RAW:-0}" '
+      awk -v dur="$DUR" -v pct="${PCT_RAW:-0}" '
         BEGIN {
           p = pct + 0;
           if (p < 0) p = 0;
           if (p > 100) p = 100;
           d = dur + 0;
-          t = (d > 0) ? (d * p / 100.0) : 0.0;
+          t = d * p / 100.0;
           ti = int(t);
           m = int(ti / 60);
           s = ti % 60;
@@ -127,7 +165,6 @@ case "${1:-}" in
     )
 
     date +%s > "$SEEK_TS_FILE"
-    # Update only labels immediately so GTK slider thumb is never snapped backwards mid-drag
     if has_eww; then
       eww update media_position="$TARGET_INT" media_position_str="$POS_STR" >/dev/null 2>&1 || true
     fi
@@ -139,11 +176,14 @@ case "${1:-}" in
   --sync-pos)
     P="$(active_player)"
     [[ -n "$P" ]] || exit 0
-    DUR="0"
-    [[ -f "$STATE_JSON" ]] && command -v jq >/dev/null 2>&1 && DUR="$(jq -r '.duration // 0' "$STATE_JSON" 2>/dev/null || echo 0)"
-    POS_OUT="$(playerctl -p "$P" position 2>/dev/null || echo 0)"
+    DUR="$(get_player_duration "$P")"
+    if awk -v d="${DUR:-0}" 'BEGIN{exit !(d+0 <= 0)}'; then
+      exit 0
+    fi
+    POS_OUT="$(playerctl -p "$P" position 2>/dev/null || true)"
+    [[ -n "$POS_OUT" ]] || exit 0
     IFS=$'\t' read -r POS_INT POS_STR PCT_STR < <(
-      awk -v pos="${POS_OUT:-0}" -v dur="${DUR:-0}" '
+      awk -v pos="$POS_OUT" -v dur="$DUR" '
         BEGIN {
           po = pos + 0; if (po < 0) po = 0;
           pi = int(po); m = int(pi / 60); s = pi % 60;

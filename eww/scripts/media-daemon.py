@@ -400,15 +400,16 @@ def apply_line(line: str, force_best: bool = True):
     except ValueError:
         dur = 0.0
 
-    pos = 0.0
+    pos = None
     if player:
         try:
             pos_out = subprocess.check_output(
                 ["playerctl", "-p", player, "position"], text=True, stderr=subprocess.DEVNULL
             ).strip()
-            pos = float(pos_out) if pos_out else 0.0
+            if pos_out:
+                pos = float(pos_out)
         except Exception:
-            pos = 0.0
+            pos = None
 
     track_sig = f"{title}|{artist}|{album}"
     likes = load_likes()
@@ -417,7 +418,24 @@ def apply_line(line: str, force_best: bool = True):
         {"name": p, "icon": player_icon(p), "active": (p == player or p.startswith(player + ".") or player.startswith(p + "."))} for p in players
     ]
 
+    try:
+        seek_ts = float(read_text(SEEK_TS_FILE, "0") or 0)
+    except Exception:
+        seek_ts = 0.0
+    in_seek_holdoff = (time.time() - seek_ts) < 2.5
+
     with lock:
+        same_track = track_sig == last_track_sig and bool(track_sig.strip("|"))
+        if dur <= 0 and same_track and float(current_state.get("duration") or 0.0) > 0:
+            dur = float(current_state["duration"])
+        if in_seek_holdoff and same_track:
+            try:
+                st_disk = json.loads(STATE_JSON.read_text(encoding="utf-8"))
+                pos = float(st_disk.get("position") or current_state.get("position") or 0.0)
+            except Exception:
+                pos = float(current_state.get("position") or 0.0)
+        elif pos is None:
+            pos = float(current_state.get("position") or 0.0) if same_track else 0.0
         is_active = bool(players and title and (status != "Stopped" or bool(title)))
         prev_status = current_state.get("status")
         prev_active = current_state.get("active")
