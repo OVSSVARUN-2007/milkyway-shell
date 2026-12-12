@@ -96,7 +96,7 @@ check "distro-logo multi-distro detection" bash -c "
     jq -e --arg c \"\$cls\" '.class == \$c and (.text | length > 0) and (.tooltip | length > 0)' <<<\"\$out\" >/dev/null
   done
 "
-check "rofi AI mode startup" bash -c "ROFI_RETV=0 python3 '$REPO_DIR/rofi/scripts/rofi-search.py' --mode ai | grep -q 'mode=ai'"
+check "rofi AI mode startup" bash -c "out=\$(ROFI_RETV=0 python3 '$REPO_DIR/rofi/scripts/rofi-search.py' --mode ai); grep -Fq 'mode=ai' <<<\"\$out\""
 
 test_install_deps_multidistro() {
   local td spec id fam mgr out
@@ -128,7 +128,7 @@ test_install_deps_multidistro() {
   rm -rf "$td"
 }
 check "install-deps multi-distro dry-run" test_install_deps_multidistro
-check "install-deps fedora copr/font dry-run" bash -c "MILKYWAY_OS_RELEASE=/dev/null '$REPO_DIR/install-deps.sh' --distro fedora --dry-run | grep -qE 'solopasha/hyprland|JetBrainsMono Nerd Font'"
+check "install-deps fedora copr/font dry-run" bash -c "out=\$(MILKYWAY_OS_RELEASE=/dev/null '$REPO_DIR/install-deps.sh' --distro fedora --dry-run); grep -Eq 'solopasha/hyprland|JetBrainsMono Nerd Font' <<<\"\$out\""
 check "lock lib resolve_magick fallback" bash -c "source '$REPO_DIR/lock/scripts/lib.sh' && [[ -n \"\$(resolve_magick)\" || ! -x \"\$(command -v magick || command -v convert || echo /nonexistent)\" ]]"
 check "install-deps --check" "$REPO_DIR/install-deps.sh" --check
 check "milkyway security" "$REPO_DIR/scripts/milkyway" security --quiet

@@ -402,7 +402,9 @@ install_fedora() {
   fi
 
   if ! command -v eww >/dev/null 2>&1 || ! command -v hyprlock >/dev/null 2>&1 || ! command -v swww >/dev/null 2>&1 || ! command -v hyprsunset >/dev/null 2>&1; then
-    if dnf copr --help >/dev/null 2>&1 && ! dnf repolist 2>/dev/null | grep -qi "solopasha"; then
+    local _dnf_repos
+    _dnf_repos="$(dnf repolist 2>/dev/null || true)"
+    if dnf copr --help >/dev/null 2>&1 && ! grep -qi "solopasha" <<<"$_dnf_repos"; then
       echo "Enabling Fedora Hyprland ecosystem COPR (solopasha/hyprland)..."
       sudo dnf copr enable -y solopasha/hyprland || true
     fi

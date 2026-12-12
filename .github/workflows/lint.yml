@@ -94,8 +94,10 @@ jobs:
             'nixos|nixos|nix-declarative|distro-nixos'; do
             IFS='|' read -r id fam mgr cls <<<"$spec"
             printf 'ID=%s\nPRETTY_NAME="%s"\n' "$id" "$id" > "$td/os-release"
-            MILKYWAY_OS_RELEASE="$td/os-release" ./install-deps.sh --dry-run | grep -q "family=${fam}"
-            MILKYWAY_OS_RELEASE="$td/os-release" ./install-deps.sh --dry-run | grep -q "manager=${mgr}"
-            MILKYWAY_OS_RELEASE="$td/os-release" ./waybar/scripts/distro-logo.sh --bar | jq -e --arg c "$cls" '.class == $c' >/dev/null
+            out="$(MILKYWAY_OS_RELEASE="$td/os-release" ./install-deps.sh --dry-run)"
+            grep -Fq "family=${fam}" <<<"$out"
+            grep -Fq "manager=${mgr}" <<<"$out"
+            logo_json="$(MILKYWAY_OS_RELEASE="$td/os-release" ./waybar/scripts/distro-logo.sh --bar)"
+            jq -e --arg c "$cls" '.class == $c' <<<"$logo_json" >/dev/null
           done
           rm -rf "$td"
