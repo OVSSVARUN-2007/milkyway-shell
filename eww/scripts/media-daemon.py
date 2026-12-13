@@ -16,16 +16,18 @@ STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "wa
 STATE_DIR.mkdir(parents=True, exist_ok=True)
 
 STATE_JSON = Path("/tmp/waybar-shell-media.json")
+MEDIA_PILL_STATE = Path("/tmp/media-pill-state.json")
 STATE_TSV = Path("/tmp/waybar-shell-media.tsv")
 ISLAND_CSS = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "waybar" / "island-state.css"
 FOLLOWED_FILE = STATE_DIR / "followed-player"
 LIKES_FILE = STATE_DIR / "likes.json"
+ART_COLORS_JSON = STATE_DIR / "art-colors.json"
 THEME_FILE = STATE_DIR / "theme"
 ISLAND_STATE_FILE = STATE_DIR / "island-state"
 ACTIVE_POPUP_FILE = STATE_DIR / "active-popup"
 SEEK_TS_FILE = STATE_DIR / "media-seek-ts"
 
-FMT = "{{playerName}}\x1f{{status}}\x1f{{title}}\x1f{{artist}}\x1f{{album}}\x1f{{mpris:artUrl}}\x1f{{mpris:length}}"
+FMT = "{{playerName}}\x1f{{status}}\x1f{{title}}\x1f{{artist}}\x1f{{album}}\x1f{{mpris:artUrl}}\x1f{{mpris:length}}\x1f{{xesam:url}}"
 
 lock = threading.Lock()
 current_state = {
@@ -36,11 +38,17 @@ current_state = {
     "title": "",
     "artist": "",
     "album": "",
+    "url": "",
     "art_url": "",
     "art": str(STATE_DIR / "art" / "placeholder.png"),
     "duration": 0.0,
     "position": 0.0,
     "pos_updated_at": 0.0,
+    "app_volume": 100,
+    "app_muted": False,
+    "media_accent_primary": "#38bdf8",
+    "media_accent_secondary": "#a855f7",
+    "lyric_curr": "",
     "players": [],
     "liked": False,
 }
@@ -64,7 +72,158 @@ def read_text(path: Path, default: str = "") -> str:
 
 def fmt_time(sec: float) -> str:
     s = max(0, int(sec))
+    if s >= 3600:
+        return f"{s // 3600}:{(s % 3600) // 60:02d}:{s % 60:02d}"
     return f"{s // 60}:{s % 60:02d}"
+
+
+def fmt_remaining(pos: float, dur: float) -> str:
+    if dur <= 0:
+        return "-0:00"
+    return f"-{fmt_time(max(0.0, dur - pos))}"
+
+
+_can_seek_cache: dict[str, bool] = {}
+
+
+def check_can_seek(player_inst: str, track_sig: str, dur: float) -> bool:
+    if dur <= 0 or not player_inst:
+        return False
+    key = f"{player_inst}|{track_sig}"
+    if key in _can_seek_cache:
+        return _can_seek_cache[key]
+    res = True
+    if shutil.which("gdbus"):
+        try:
+            out = subprocess.check_output(
+                [
+                    "gdbus", "call", "--session",
+                    "--dest", f"org.mpris.MediaPlayer2.{player_inst}",
+                    "--object-path", "/org/mpris/MediaPlayer2",
+                    "--method", "org.freedesktop.DBus.Properties.Get",
+                    "org.mpris.MediaPlayer2.Player", "CanSeek",
+                ],
+                text=True, stderr=subprocess.DEVNULL, timeout=1.0,
+            ).strip().lower()
+            if "false" in out:
+                res = False
+        except Exception:
+            pass
+    if len(_can_seek_cache) > 24:
+        _can_seek_cache.clear()
+    _can_seek_cache[key] = res
+    return res
+
+
+def read_shuffle_loop(player_inst: str) -> tuple[bool, str]:
+    shuf = False
+    loop = "None"
+    if not player_inst:
+        return shuf, loop
+    try:
+        s_out = subprocess.check_output(
+            ["playerctl", "-p", player_inst, "shuffle"], text=True, stderr=subprocess.DEVNULL, timeout=0.6
+        ).strip().lower()
+        shuf = s_out in ("on", "true", "1")
+    except Exception:
+        pass
+    try:
+        l_out = subprocess.check_output(
+            ["playerctl", "-p", player_inst, "loop"], text=True, stderr=subprocess.DEVNULL, timeout=0.6
+        ).strip()
+        if l_out in ("None", "Track", "Playlist"):
+            loop = l_out
+    except Exception:
+        pass
+    return shuf, loop
+
+
+_marquee_tick = 0
+
+
+def marquee_window(text: str, width: int, playing: bool, offset: int = 0) -> str:
+    if not text:
+        return ""
+    if len(text) <= width:
+        return text
+    if not playing:
+        return text[: max(1, width - 1)] + "…"
+    padded = f"{text}   •   {text}"
+    cycle = len(text) + 7
+    idx = offset % cycle
+    return padded[idx : idx + width]
+
+
+def read_art_colors() -> tuple[str, str]:
+    try:
+        d = json.loads(ART_COLORS_JSON.read_text(encoding="utf-8"))
+        return str(d.get("primary") or "#38bdf8"), str(d.get("secondary") or "#a855f7")
+    except Exception:
+        return "#38bdf8", "#a855f7"
+
+
+_app_audio_cache = {"ts": 0.0, "player": "", "vol": 100, "muted": False}
+
+
+def query_app_audio(player_inst: str, force: bool = False) -> tuple[int, bool]:
+    now = time.time()
+    if not force and _app_audio_cache["player"] == player_inst and (now - _app_audio_cache["ts"]) < 2.0:
+        return _app_audio_cache["vol"], _app_audio_cache["muted"]
+    vol, muted = 100, False
+    pid = ""
+    if player_inst and shutil.which("gdbus"):
+        try:
+            out = subprocess.check_output(
+                [
+                    "gdbus", "call", "--session",
+                    "--dest", f"org.mpris.MediaPlayer2.{player_inst}",
+                    "--object-path", "/org/freedesktop/DBus",
+                    "--method", "org.freedesktop.DBus.GetConnectionUnixProcessID",
+                    f"org.mpris.MediaPlayer2.{player_inst}",
+                ],
+                text=True, stderr=subprocess.DEVNULL, timeout=0.4,
+            )
+            digits = "".join(c for c in out if c.isdigit())
+            if digits:
+                pid = digits
+        except Exception:
+            pass
+    matched = None
+    if shutil.which("pactl"):
+        try:
+            inputs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sink-inputs"], text=True, stderr=subprocess.DEVNULL, timeout=0.6))
+            base_tok = (player_inst or "").lower().split(".")[0]
+            for s in inputs:
+                props = s.get("properties") or {}
+                spid = str(props.get("application.process.id") or "")
+                s_app = (str(props.get("application.name") or "") + " " + str(props.get("application.process.binary") or "")).lower()
+                if pid and spid == pid:
+                    matched = s
+                    break
+                if base_tok and (base_tok in s_app or ("chrom" in base_tok and "chrom" in s_app)):
+                    matched = s
+        except Exception:
+            matched = None
+    if matched is not None:
+        vols = list((matched.get("volume") or {}).values())
+        if vols:
+            try:
+                vol = int(str(vols[0].get("value_percent", "100%")).rstrip("%").strip())
+            except Exception:
+                vol = 100
+        muted = bool(matched.get("mute"))
+    elif shutil.which("wpctl"):
+        try:
+            wout = subprocess.check_output(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], text=True, stderr=subprocess.DEVNULL, timeout=0.5)
+            for tok in wout.split():
+                if tok.replace(".", "", 1).isdigit():
+                    vol = int(round(float(tok) * 100))
+                    break
+            muted = "[MUTED]" in wout
+        except Exception:
+            pass
+    _app_audio_cache.update({"ts": now, "player": player_inst, "vol": vol, "muted": muted})
+    return vol, muted
 
 
 def player_icon(name: str) -> str:
@@ -263,10 +422,16 @@ def write_state_file(state: dict, notify_waybar: bool = True):
     enriched["progress"] = pct
     enriched["position_str"] = fmt_time(pos)
     enriched["duration_str"] = fmt_time(dur)
+    enriched["remaining_str"] = fmt_remaining(pos, dur)
+    c1, c2 = read_art_colors()
+    enriched["media_accent_primary"] = c1
+    enriched["media_accent_secondary"] = c2
 
-    tmp_json = STATE_JSON.with_suffix(".json.tmp")
-    tmp_json.write_text(json.dumps(enriched, ensure_ascii=False), encoding="utf-8")
-    tmp_json.replace(STATE_JSON)
+    payload_json = json.dumps(enriched, ensure_ascii=False)
+    for dst_path in (STATE_JSON, MEDIA_PILL_STATE):
+        tmp_json = dst_path.with_suffix(".json.tmp")
+        tmp_json.write_text(payload_json, encoding="utf-8")
+        tmp_json.replace(dst_path)
 
     tsv_line = "\t".join([
         "true" if enriched.get("active") else "false",
@@ -307,12 +472,14 @@ def sync_lyrics_window(state: dict):
                 stderr=subprocess.DEVNULL,
             )
             win = json.loads(out)
+            curr_line = win.get("curr", "")
+            state["lyric_curr"] = curr_line
             eww_update(
                 {
                     "lyrics_mode": win.get("mode", "none"),
                     "lyric_prev2": win.get("prev2", ""),
                     "lyric_prev1": win.get("prev1", ""),
-                    "lyric_curr": win.get("curr", ""),
+                    "lyric_curr": curr_line,
                     "lyric_next1": win.get("next1", ""),
                     "lyric_next2": win.get("next2", ""),
                 }
@@ -336,10 +503,17 @@ def async_track_assets(title: str, artist: str, album: str, art_url: str, durati
             text=True,
         )
         art_path = art_proc.stdout.strip()
-        if art_path:
-            with lock:
+        with lock:
+            if art_path:
                 current_state["art"] = art_path
-                write_state_file(current_state)
+            c1, c2 = read_art_colors()
+            current_state["media_accent_primary"] = c1
+            current_state["media_accent_secondary"] = c2
+            eww_update({
+                "media_accent_primary": c1,
+                "media_accent_secondary": c2,
+            })
+            write_state_file(current_state)
         subprocess.run(
             [str(EWW_SCRIPTS / "lyrics.py"), "--fetch", title, artist, album, str(duration)],
             stdout=subprocess.DEVNULL,
@@ -414,6 +588,7 @@ def apply_line(line: str, force_best: bool = True):
     if len(parts) < 7:
         return
     player, status, title, artist, album, art_url, length_us = parts[:7]
+    track_url = parts[7] if len(parts) > 7 else ""
     players = get_players()
     player_inst = resolve_instance(player, players)
     followed = read_text(FOLLOWED_FILE, "")
@@ -475,6 +650,10 @@ def apply_line(line: str, force_best: bool = True):
             else:
                 pos = 0.0
         is_active = bool(players and title and (status != "Stopped" or bool(title)))
+        can_seek = check_can_seek(player_inst or player, track_sig, dur) if is_active else False
+        shuffle_on, loop_mode = read_shuffle_loop(player_inst or player) if is_active else (False, "None")
+        app_vol, app_mut = query_app_audio(player_inst or player) if is_active else (100, False)
+        c1, c2 = read_art_colors()
         prev_status = current_state.get("status")
         prev_active = current_state.get("active")
         current_state.update(
@@ -486,16 +665,25 @@ def apply_line(line: str, force_best: bool = True):
                 "title": title,
                 "artist": artist,
                 "album": album,
+                "url": track_url,
                 "art_url": art_url,
                 "duration": dur,
                 "position": pos,
                 "pos_updated_at": now_t,
+                "can_seek": can_seek,
+                "shuffle": shuffle_on,
+                "loop": loop_mode,
+                "app_volume": app_vol,
+                "app_muted": app_mut,
+                "media_accent_primary": c1,
+                "media_accent_secondary": c2,
                 "players": player_items,
                 "liked": liked,
             }
         )
         pct = round((pos / dur) * 100.0, 2) if dur > 0 else 0.0
         display = f"{title} — {artist}" if artist else title
+        is_playing = current_state["status"] == "Playing"
         eww_update(
             {
                 "media_active": current_state["active"],
@@ -503,9 +691,20 @@ def apply_line(line: str, force_best: bool = True):
                 "media_status": current_state["status"],
                 "media_title": title or "Nothing Playing",
                 "media_artist": artist or "",
+                "media_album": album or "",
+                "media_title_scroll": marquee_window(title or "Nothing Playing", 24, is_playing, _marquee_tick),
+                "media_artist_scroll": marquee_window(f"{artist} · {album}" if (artist and album) else (artist or album), 28, is_playing, _marquee_tick),
                 "media_display": display or "Nothing Playing",
                 "media_duration": int(round(dur)),
                 "media_duration_str": fmt_time(dur),
+                "media_remaining_str": fmt_remaining(pos, dur),
+                "media_can_seek": can_seek,
+                "media_shuffle": shuffle_on,
+                "media_loop": loop_mode,
+                "app_volume": app_vol,
+                "app_muted": app_mut,
+                "media_accent_primary": c1,
+                "media_accent_secondary": c2,
                 "media_position": int(pos),
                 "media_position_str": fmt_time(pos),
                 "media_progress": pct,
@@ -549,7 +748,14 @@ def set_inactive():
                 "media_status": "Stopped",
                 "media_title": "",
                 "media_artist": "",
+                "media_album": "",
+                "media_title_scroll": "Nothing Playing",
+                "media_artist_scroll": "",
                 "media_display": "",
+                "media_remaining_str": "-0:00",
+                "media_can_seek": False,
+                "media_shuffle": False,
+                "media_loop": "None",
                 "media_player_count": 0,
                 "media_players_json": "[]",
                 "lyrics_mode": "none",
@@ -561,6 +767,7 @@ def set_inactive():
 
 def position_loop():
     """Poll position every 1s while Playing and reconcile background player changes smoothly."""
+    global _marquee_tick
     miss_count = 0
     while not stop_event.is_set():
         with lock:
@@ -630,7 +837,7 @@ def position_loop():
             seek_ts = float(read_text(SEEK_TS_FILE, "0") or 0)
         except Exception:
             seek_ts = 0.0
-        if (now_t - seek_ts) < 2.5:
+        if (now_t - seek_ts) < 3.5:
             continue
 
         with lock:
@@ -645,16 +852,31 @@ def position_loop():
             current_state["pos_updated_at"] = now_t
             write_state_file(current_state, notify_waybar=False)
             if is_position_needed():
+                _marquee_tick += 1
+                app_vol, app_mut = query_app_audio(current_state.get("player", ""))
+                current_state["app_volume"] = app_vol
+                current_state["app_muted"] = app_mut
+                title_s = current_state.get("title") or "Nothing Playing"
+                art_s = current_state.get("artist") or ""
+                alb_s = current_state.get("album") or ""
+                sub_s = f"{art_s} · {alb_s}" if (art_s and alb_s) else (art_s or alb_s)
+                sync_lyrics_window(current_state)
                 eww_update(
                     {
                         "media_duration": int(round(dur)),
                         "media_duration_str": fmt_time(dur),
+                        "media_remaining_str": fmt_remaining(pos, dur),
+                        "media_can_seek": bool(current_state.get("can_seek", dur > 0)),
+                        "media_title_scroll": marquee_window(title_s, 24, True, _marquee_tick),
+                        "media_artist_scroll": marquee_window(sub_s, 28, True, _marquee_tick),
+                        "app_volume": app_vol,
+                        "app_muted": app_mut,
                         "media_position": int(pos),
                         "media_position_str": fmt_time(pos),
                         "media_progress": pct,
                     }
                 )
-                sync_lyrics_window(current_state)
+                write_state_file(current_state, notify_waybar=False)
 
 
 def main():

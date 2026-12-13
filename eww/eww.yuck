@@ -17,16 +17,28 @@
 (defvar media_status "Stopped")
 (defvar media_title "Nothing Playing")
 (defvar media_artist "")
+(defvar media_album "")
+(defvar media_title_scroll "Nothing Playing")
+(defvar media_artist_scroll "")
 (defvar media_display "Nothing Playing")
 (defvar media_art "/tmp/waybar-shell-island-art.png")
 (defvar media_duration 0)
 (defvar media_duration_str "0:00")
+(defvar media_remaining_str "-0:00")
+(defvar media_show_remaining false)
+(defvar media_can_seek true)
+(defvar media_shuffle false)
+(defvar media_loop "None")
 (defvar media_position 0)
 (defvar media_position_str "0:00")
 (defvar media_progress 0)
 (defvar media_liked false)
 (defvar media_player_count 0)
 (defvar media_players_json "[]")
+(defvar app_volume 100)
+(defvar app_muted false)
+(defvar media_accent_primary "#38bdf8")
+(defvar media_accent_secondary "#a855f7")
 (defvar art_accent "")
 
 ;; Transient event state
@@ -271,6 +283,65 @@
   (box :class "popup-wrapper ${popup_style == 'minimal' ? 'minimal' : ''}" :orientation "v" :space-evenly false :style "min-width: ${width}px;"
     (box :class "popup-card" :orientation "v" :space-evenly false
       (children))))
+
+;; Shared interactive media seek bar (-10s/+10s steps, remaining toggle, live badge)
+(defwidget media_seek_bar []
+  (box :class "seek-row" :orientation "v" :space-evenly false :spacing 2
+    (box :visible {media_can_seek && media_duration > 0} :orientation "h" :space-evenly false :spacing 5
+      (button :timeout "5s" :class "seek-step-btn" :tooltip "Rewind 10s"
+        :onclick "~/.config/eww/scripts/media.sh --nudge -10" "󰼨")
+      (label :class "time-label" :text media_position_str)
+      (scale :timeout "5s"
+        :class "media-slider"
+        :hexpand true
+        :min 0
+        :max 101
+        :value media_progress
+        :onchange "~/.config/eww/scripts/media.sh --seek {}")
+      (button :timeout "5s" :class "time-toggle-btn" :tooltip "Click to toggle Total / Remaining time"
+        :onclick "~/.config/eww/scripts/media.sh --toggle-remaining"
+        {media_show_remaining ? media_remaining_str : media_duration_str})
+      (button :timeout "5s" :class "seek-step-btn" :tooltip "Forward 10s"
+        :onclick "~/.config/eww/scripts/media.sh --nudge 10" "󰼧"))
+    (box :visible {!media_can_seek || media_duration <= 0} :orientation "h" :space-evenly false :spacing 8
+      (label :class "live-badge" :text "● LIVE")
+      (progress :class "popup-progress" :hexpand true :value 100)
+      (label :class "time-label" :text media_position_str))))
+
+;; Shared Spotify-style media controls (Seek bar + Shuffle/Prev/Play/Next/Repeat/Like + Volume + Horizontal Album Strip)
+(defwidget media_spotify_deck []
+  (box :orientation "v" :space-evenly false :spacing 8
+    (media_seek_bar)
+
+    (box :class "expanded-controls" :orientation "h" :space-evenly true
+      (button :timeout "5s"
+        :class "ctrl-btn-lg ${media_shuffle ? 'active-mode' : ''}"
+        :tooltip {media_shuffle ? "Shuffle: On" : "Shuffle: Off"}
+        :onclick "~/.config/eww/scripts/media.sh --shuffle" "󰒟")
+      (button :timeout "5s" :class "ctrl-btn-lg" :tooltip "Previous"
+        :onclick "~/.config/eww/scripts/media.sh --prev" "󰒮")
+      (button :timeout "5s" :class "ctrl-play-lg ${media_status == 'Playing' ? 'playing' : ''}" :tooltip "Play / Pause"
+        :onclick "~/.config/eww/scripts/media.sh --play-pause"
+        {media_status == "Playing" ? "󰏤" : "󰐊"})
+      (button :timeout "5s" :class "ctrl-btn-lg" :tooltip "Next"
+        :onclick "~/.config/eww/scripts/media.sh --next" "󰒭")
+      (button :timeout "5s"
+        :class "ctrl-btn-lg ${media_loop != 'None' ? 'active-mode' : ''}"
+        :tooltip "Repeat: ${media_loop}"
+        :onclick "~/.config/eww/scripts/media.sh --loop"
+        {media_loop == "Track" ? "󰑘" : "󰑖"})
+      (button :timeout "5s" :class "ctrl-btn-lg ${media_liked ? 'liked' : ''}" :tooltip "Favorite"
+        :onclick "~/.config/eww/scripts/media.sh --like"
+        {media_liked ? "󰋑" : "󰋕"}))
+
+    (box :class "vol-strip" :orientation "h" :space-evenly false :spacing 8
+      (button :timeout "5s" :class "seek-step-btn" :tooltip "Mute / Unmute active player stream"
+        :onclick "~/.config/eww/scripts/audio.sh --player-mute"
+        {app_muted ? "󰖁" : "󰕾"})
+      (scale :timeout "5s" :class "popup-slider media-vol-slider" :hexpand true
+        :min 0 :max 101 :value app_volume
+        :onchange "~/.config/eww/scripts/audio.sh --player-set {}")
+      (label :class "time-label" :width 34 :halign "end" :text "${app_volume}%"))))
 
 (include "./windows/dynamic-island.yuck")
 (include "./windows/player-switcher.yuck")

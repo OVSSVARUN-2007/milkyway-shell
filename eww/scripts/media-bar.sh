@@ -60,15 +60,19 @@ if [[ "$MODE" == "--title-stream" || "$MODE" == "--island-title-stream" ]]; then
       LAST_SIG="$sig"
     fi
 
+    # Compact pill when paused (shorter title, static), expanded scrolling text when playing
+    cur_max="$MAX_W"
+    [[ "$status" != "Playing" ]] && cur_max=11
+
     len=${#full}
-    if [[ "$len" -gt "$MAX_W" ]]; then
+    if [[ "$len" -gt "$cur_max" ]]; then
       if [[ "$status" == "Playing" ]]; then
         padded="$full   •   $full"
-        win="${padded:$OFFSET:$MAX_W}"
+        win="${padded:$OFFSET:$cur_max}"
         cycle=$((len + 7))
         OFFSET=$(( (OFFSET + 1) % cycle ))
       else
-        win="${full:0:$((MAX_W - 1))}…"
+        win="${full:0:$((cur_max - 1))}…"
       fi
     else
       win="$full"
@@ -84,7 +88,11 @@ if [[ "$MODE" == "--title-stream" || "$MODE" == "--island-title-stream" ]]; then
       printf '%s\n' "$OUT"
       LAST_JSON="$OUT"
     fi
-    sleep 1 &
+    if [[ "$status" == "Playing" ]]; then
+      sleep 0.35 &
+    else
+      sleep 1 &
+    fi
     wait $! || true
   done
 fi
@@ -127,8 +135,9 @@ EOF
     fi
 
     if ! grep -q '"status": "Playing"' "$STATE_JSON" 2>/dev/null; then
-      echo '{"text":"▁▂▃▂▁▁","class":"paused"}'
-      sleep 2 &
+      # Compact pill when paused: hide reactive waveform bars until playback resumes
+      echo '{"text":"","class":"hidden"}'
+      sleep 1.5 &
       wait $! || true
       continue
     fi
@@ -221,7 +230,11 @@ case "$MODE" in
       '{text: $text, class: $cls, tooltip: $tip}' 2>/dev/null || true
     ;;
   --island-prev)
-    echo "{\"text\":\"󰒮\",\"class\":\"$cls\",\"tooltip\":\"Previous\"}"
+    if [[ "$status" == "Playing" ]]; then
+      echo "{\"text\":\"󰒮\",\"class\":\"$cls\",\"tooltip\":\"Previous\"}"
+    else
+      echo '{"text":"","class":"hidden"}'
+    fi
     ;;
   --island-play)
     ico="󰐊"
@@ -229,6 +242,10 @@ case "$MODE" in
     echo "{\"text\":\"$ico\",\"class\":\"$cls\",\"tooltip\":\"Play / Pause\"}"
     ;;
   --island-next)
-    echo "{\"text\":\"󰒭\",\"class\":\"$cls\",\"tooltip\":\"Next\"}"
+    if [[ "$status" == "Playing" ]]; then
+      echo "{\"text\":\"󰒭\",\"class\":\"$cls\",\"tooltip\":\"Next\"}"
+    else
+      echo '{"text":"","class":"hidden"}'
+    fi
     ;;
 esac

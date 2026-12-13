@@ -40,12 +40,75 @@ case "${1:---follow}" in
     [[ -n "$p" ]] && playerctl -p "$p" next >/dev/null 2>&1 || true
     exit 0
     ;;
+  --shuffle)
+    p="$(pick_player)"
+    [[ -n "$p" ]] && playerctl -p "$p" shuffle Toggle >/dev/null 2>&1 || true
+    exit 0
+    ;;
+  --loop)
+    p="$(pick_player)"
+    if [[ -n "$p" ]]; then
+      cur="$(playerctl -p "$p" loop 2>/dev/null || echo None)"
+      case "$cur" in
+        None)     nxt="Playlist" ;;
+        Playlist) nxt="Track" ;;
+        *)        nxt="None" ;;
+      esac
+      playerctl -p "$p" loop "$nxt" >/dev/null 2>&1 || true
+    fi
+    exit 0
+    ;;
+  --like)
+    EWW_MEDIA="${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/media.sh"
+    [[ -x "$EWW_MEDIA" ]] && "$EWW_MEDIA" --like >/dev/null 2>&1 || true
+    exit 0
+    ;;
+  --vol-set)
+    EWW_AUDIO="${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/audio.sh"
+    if [[ -x "$EWW_AUDIO" ]]; then
+      "$EWW_AUDIO" --player-set "${2:-50}" >/dev/null 2>&1 || true
+    elif command -v wpctl >/dev/null 2>&1; then
+      wpctl set-volume @DEFAULT_AUDIO_SINK@ "${2:-50}%" >/dev/null 2>&1 || true
+    fi
+    exit 0
+    ;;
+  --vol-step)
+    EWW_AUDIO="${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/audio.sh"
+    if [[ -x "$EWW_AUDIO" ]]; then
+      "$EWW_AUDIO" --player-step "${2:-+5}" >/dev/null 2>&1 || true
+    elif command -v wpctl >/dev/null 2>&1; then
+      s="${2:-+5}"
+      if [[ "$s" == +* ]]; then wpctl set-volume -l 1.2 @DEFAULT_AUDIO_SINK@ "${s#+}%+" >/dev/null 2>&1 || true
+      else wpctl set-volume @DEFAULT_AUDIO_SINK@ "${s#-}%-" >/dev/null 2>&1 || true; fi
+    fi
+    exit 0
+    ;;
+  --vol-mute)
+    EWW_AUDIO="${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/audio.sh"
+    if [[ -x "$EWW_AUDIO" ]]; then
+      "$EWW_AUDIO" --player-mute >/dev/null 2>&1 || true
+    elif command -v wpctl >/dev/null 2>&1; then
+      wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 || true
+    fi
+    exit 0
+    ;;
   --seek)
     pct="${2:-0}"
     p="$(pick_player)"
     if [[ -n "$p" ]]; then
       len_us="$(playerctl -p "$p" metadata mpris:length 2>/dev/null || echo 0)"
       target="$(python3 -c "d=int('${len_us:-0}')/1e6; print(round(max(0.0,min(100.0,float('${pct:-0}')))*d/100.0,2))" 2>/dev/null || echo 0)"
+      playerctl -p "$p" position "$target" >/dev/null 2>&1 || true
+    fi
+    exit 0
+    ;;
+  --nudge)
+    delta="${2:-0}"
+    p="$(pick_player)"
+    if [[ -n "$p" ]]; then
+      len_us="$(playerctl -p "$p" metadata mpris:length 2>/dev/null || echo 0)"
+      cur_pos="$(playerctl -p "$p" position 2>/dev/null || echo 0)"
+      target="$(python3 -c "d=int('${len_us:-0}')/1e6; cur=float('${cur_pos:-0}'); t=max(0.0, cur+float('${delta:-0}')); print(round(min(d,t) if d>0 else t, 2))" 2>/dev/null || echo 0)"
       playerctl -p "$p" position "$target" >/dev/null 2>&1 || true
     fi
     exit 0
@@ -82,6 +145,8 @@ signal.signal(signal.SIGINT, stop)
 
 def fmt_time(sec: float) -> str:
     s = max(0, int(sec))
+    if s >= 3600:
+        return f"{s // 3600}:{(s % 3600) // 60:02d}:{s % 60:02d}"
     return f"{s // 60}:{s % 60:02d}"
 
 def resolve_art(art_url: str) -> str:
@@ -211,6 +276,23 @@ def query_live() -> dict:
     except Exception:
         pos = 0.0
 
+    shuf = False
+    loop = "None"
+    try:
+        shuf = subprocess.check_output(
+            ["playerctl", "-p", pname, "shuffle"], text=True, stderr=subprocess.DEVNULL, timeout=0.6
+        ).strip().lower() in ("on", "true", "1")
+    except Exception:
+        pass
+    try:
+        l_out = subprocess.check_output(
+            ["playerctl", "-p", pname, "loop"], text=True, stderr=subprocess.DEVNULL, timeout=0.6
+        ).strip()
+        if l_out in ("None", "Track", "Playlist"):
+            loop = l_out
+    except Exception:
+        pass
+
     return {
         "active": True,
         "playing": st == "Playing",
@@ -222,6 +304,8 @@ def query_live() -> dict:
         "posStr": fmt_time(pos),
         "durStr": fmt_time(dur),
         "progress": round(min(1.0, pos / dur), 4) if dur > 0 else 0.0,
+        "shuffle": shuf,
+        "loop": loop,
         "canPrev": True,
         "canNext": True,
     }

@@ -8,6 +8,7 @@ export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 STATE_JSON="/tmp/waybar-shell-media.json"
+PILL_STATE_JSON="/tmp/media-pill-state.json"
 STATE_TSV="/tmp/waybar-shell-media.tsv"
 FOLLOWED_FILE="$STATE_DIR/followed-player"
 LIKES_FILE="$STATE_DIR/likes.json"
@@ -66,6 +67,43 @@ get_player_duration() {
   printf '%s' "${dur:-0}"
 }
 
+# Format seconds + remaining string + percentage cleanly with hour support.
+calc_seek_fields() {
+  local dur="$1" target="$2"
+  awk -v dur="$dur" -v tgt="$target" '
+    BEGIN {
+      d = dur + 0; t = tgt + 0;
+      if (t < 0) t = 0;
+      if (d > 0 && t > d) t = d;
+      ti = int(t + 0.5);
+      pct = (d > 0) ? (t / d * 100.0) : 0.0;
+      if (pct < 0) pct = 0; if (pct > 100) pct = 100;
+      rem = int((d > t ? d - t : 0) + 0.5);
+      if (ti >= 3600) ps = sprintf("%d:%02d:%02d", int(ti/3600), int((ti%3600)/60), ti%60);
+      else ps = sprintf("%d:%02d", int(ti/60), ti%60);
+      if (rem >= 3600) rs = sprintf("-%d:%02d:%02d", int(rem/3600), int((rem%3600)/60), rem%60);
+      else rs = sprintf("-%d:%02d", int(rem/60), rem%60);
+      printf "%.2f\t%.2f\t%d\t%s\t%s\n", pct, t, ti, ps, rs;
+    }
+  '
+}
+
+schedule_seek() {
+  local player="$1" pct="$2" target="$3" target_int="$4" pos_str="$5" rem_str="$6" push_prog="${7:-0}"
+  date +%s > "$SEEK_TS_FILE"
+  if has_eww; then
+    if [[ "$push_prog" -eq 1 ]]; then
+      eww update media_position="$target_int" media_position_str="$pos_str" media_remaining_str="$rem_str" media_progress="$pct" >/dev/null 2>&1 || true
+    else
+      eww update media_position="$target_int" media_position_str="$pos_str" media_remaining_str="$rem_str" >/dev/null 2>&1 || true
+    fi
+  fi
+  local token
+  token="$(date +%s%N)-$$"
+  printf '%s\n' "$token" > "$SEEK_TOKEN_FILE"
+  setsid -f "$0" --apply-seek "$token" "$player" "$target" "$target_int" "$pct" "$pos_str" "$rem_str" >/dev/null 2>&1
+}
+
 case "${1:-}" in
   --play-pause)
     run_pctl play-pause
@@ -76,6 +114,28 @@ case "${1:-}" in
   --prev)
     run_pctl previous
     ;;
+  --shuffle)
+    P="$(active_player)"
+    [[ -n "$P" ]] || exit 0
+    playerctl -p "$P" shuffle Toggle >/dev/null 2>&1 || true
+    NEW_S="$(playerctl -p "$P" shuffle 2>/dev/null || echo Off)"
+    S_BOOL="false"
+    [[ "${NEW_S,,}" == "on" || "${NEW_S,,}" == "true" ]] && S_BOOL="true"
+    has_eww && eww update media_shuffle="$S_BOOL" >/dev/null 2>&1 || true
+    ;;
+  --loop)
+    P="$(active_player)"
+    [[ -n "$P" ]] || exit 0
+    CUR_L="$(playerctl -p "$P" loop 2>/dev/null || echo None)"
+    case "$CUR_L" in
+      None)     NEXT_L="Playlist" ;;
+      Playlist) NEXT_L="Track" ;;
+      *)        NEXT_L="None" ;;
+    esac
+    playerctl -p "$P" loop "$NEXT_L" >/dev/null 2>&1 || true
+    ACT_L="$(playerctl -p "$P" loop 2>/dev/null || echo "$NEXT_L")"
+    has_eww && eww update media_loop="$ACT_L" >/dev/null 2>&1 || true
+    ;;
   --apply-seek)
     token="${2:-}"
     player="${3:-}"
@@ -83,7 +143,8 @@ case "${1:-}" in
     target_int="${5:-0}"
     pct="${6:-0}"
     pos_str="${7:-0:00}"
-    sleep 0.18
+    rem_str="${8:--0:00}"
+    sleep 0.20
     [[ -f "$SEEK_TOKEN_FILE" && "$(<"$SEEK_TOKEN_FILE")" == "$token" ]] || exit 0
     date +%s > "$SEEK_TS_FILE"
 
@@ -91,9 +152,13 @@ case "${1:-}" in
       cur_pos="$(playerctl -p "$player" position 2>/dev/null || echo "")"
       seek_done=0
       if playerctl -p "$player" position "$target" >/dev/null 2>&1 || playerctl -p "$player" position "$target_int" >/dev/null 2>&1; then
-        seek_done=1
+        sleep 0.06
+        new_pos="$(playerctl -p "$player" position 2>/dev/null || echo "")"
+        if [[ -z "$cur_pos" || -z "$new_pos" ]] || awk -v c="$cur_pos" -v n="$new_pos" -v t="$target" 'BEGIN{exit !((t-c<2 && c-t<2) || (n-c>0.8 || c-n>0.8))}'; then
+          seek_done=1
+        fi
       fi
-      # Fallback to relative Seek(offset) ONLY if SetPosition failed (avoid double-seeking browsers whose Position reads 0)
+      # Fallback to relative Seek(offset) if absolute SetPosition returned 0 without moving playback
       if [[ "$seek_done" -eq 0 && -n "$cur_pos" ]]; then
         rel_arg="$(awk -v cur="$cur_pos" -v tgt="$target" '
           BEGIN {
@@ -105,11 +170,13 @@ case "${1:-}" in
         [[ -n "$rel_arg" ]] && playerctl -p "$player" position "$rel_arg" >/dev/null 2>&1 || true
       fi
     fi
+    date +%s > "$SEEK_TS_FILE"
 
     if [[ -f "$STATE_JSON" ]] && command -v jq >/dev/null 2>&1; then
       tmp_j="${STATE_JSON}.tmp.$$"
-      if jq --argjson pos "$target" --argjson pct "$pct" --arg ps "$pos_str" \
-        '.position = $pos | .progress = $pct | .position_str = $ps' "$STATE_JSON" > "$tmp_j" 2>/dev/null; then
+      if jq --argjson pos "$target" --argjson pct "$pct" --arg ps "$pos_str" --arg rs "$rem_str" \
+        '.position = $pos | .progress = $pct | .position_str = $ps | .remaining_str = $rs' "$STATE_JSON" > "$tmp_j" 2>/dev/null; then
+        cp -f "$tmp_j" "$PILL_STATE_JSON" 2>/dev/null || true
         mv -f "$tmp_j" "$STATE_JSON" 2>/dev/null || rm -f "$tmp_j"
       else
         rm -f "$tmp_j"
@@ -124,7 +191,7 @@ case "${1:-}" in
       fi
     fi
     if has_eww; then
-      eww update media_position="$target_int" media_position_str="$pos_str" media_progress="$pct" >/dev/null 2>&1 || true
+      eww update media_position="$target_int" media_position_str="$pos_str" media_remaining_str="$rem_str" media_progress="$pct" >/dev/null 2>&1 || true
     fi
     ;;
   --seek)
@@ -132,35 +199,44 @@ case "${1:-}" in
     P="$(active_player)"
     [[ -n "$P" ]] || exit 0
     DUR="$(get_player_duration "$P")"
-    # Never seek or overwrite timer to 0:00 if track duration is unavailable (e.g. stream / uninitialized player)
     if awk -v d="${DUR:-0}" 'BEGIN{exit !(d+0 <= 0)}'; then
       exit 0
     fi
-
-    IFS=$'\t' read -r PCT_CLAMP TARGET TARGET_INT POS_STR < <(
-      awk -v dur="$DUR" -v pct="${PCT_RAW:-0}" '
-        BEGIN {
-          p = pct + 0;
-          if (p < 0) p = 0;
-          if (p > 100) p = 100;
-          d = dur + 0;
-          t = d * p / 100.0;
-          ti = int(t);
-          m = int(ti / 60);
-          s = ti % 60;
-          printf "%.2f\t%.2f\t%d\t%d:%02d\n", p, t, ti, m, s;
-        }
-      '
-    )
-
-    date +%s > "$SEEK_TS_FILE"
-    if has_eww; then
-      eww update media_position="$TARGET_INT" media_position_str="$POS_STR" >/dev/null 2>&1 || true
+    TARGET="$(awk -v d="$DUR" -v p="$PCT_RAW" 'BEGIN{p+=0; if(p<0)p=0; if(p>100)p=100; printf "%.2f", (d+0)*p/100.0}')"
+    IFS=$'\t' read -r PCT_CLAMP TARGET TARGET_INT POS_STR REM_STR < <(calc_seek_fields "$DUR" "$TARGET")
+    schedule_seek "$P" "$PCT_CLAMP" "$TARGET" "$TARGET_INT" "$POS_STR" "$REM_STR" 0
+    ;;
+  --nudge)
+    DELTA="${2:-0}"
+    P="$(active_player)"
+    [[ -n "$P" ]] || exit 0
+    DUR="$(get_player_duration "$P")"
+    if awk -v d="${DUR:-0}" 'BEGIN{exit !(d+0 <= 0)}'; then
+      exit 0
     fi
-
-    TOKEN="$(date +%s%N)-$$"
-    printf '%s\n' "$TOKEN" > "$SEEK_TOKEN_FILE"
-    setsid -f "$0" --apply-seek "$TOKEN" "$P" "$TARGET" "$TARGET_INT" "$PCT_CLAMP" "$POS_STR" >/dev/null 2>&1
+    CUR_POS="$(playerctl -p "$P" position 2>/dev/null || echo "")"
+    if [[ -z "$CUR_POS" || $(awk -v p="${CUR_POS:-0}" 'BEGIN{print (p+0<=0.05)?1:0}') -eq 1 ]] && [[ -f "$STATE_JSON" ]] && command -v jq >/dev/null 2>&1; then
+      CUR_POS="$(jq -r '.position // 0' "$STATE_JSON" 2>/dev/null || echo 0)"
+    fi
+    TARGET="$(awk -v cur="${CUR_POS:-0}" -v d="${DELTA:-0}" -v dur="$DUR" 'BEGIN{t=cur+d; if(t<0)t=0; if(dur>0 && t>dur)t=dur; printf "%.2f", t}')"
+    IFS=$'\t' read -r PCT_CLAMP TARGET TARGET_INT POS_STR REM_STR < <(calc_seek_fields "$DUR" "$TARGET")
+    schedule_seek "$P" "$PCT_CLAMP" "$TARGET" "$TARGET_INT" "$POS_STR" "$REM_STR" 1
+    ;;
+  --nudge-scroll)
+    if [[ "${2:-}" == "up" ]]; then
+      exec "$0" --nudge 5
+    elif [[ "${2:-}" == "down" ]]; then
+      exec "$0" --nudge -5
+    fi
+    ;;
+  --toggle-remaining)
+    has_eww || exit 0
+    CUR="$(eww get media_show_remaining 2>/dev/null || echo false)"
+    if [[ "$CUR" == "true" ]]; then
+      eww update media_show_remaining=false >/dev/null 2>&1 || true
+    else
+      eww update media_show_remaining=true >/dev/null 2>&1 || true
+    fi
     ;;
   --sync-pos)
     P="$(active_player)"
@@ -176,19 +252,8 @@ case "${1:-}" in
       JSON_POS="$(jq -r '.position // 0' "$STATE_JSON" 2>/dev/null || echo 0)"
       awk -v jp="$JSON_POS" 'BEGIN{exit !(jp+0 > 1.0)}' && POS_OUT="$JSON_POS"
     fi
-    IFS=$'\t' read -r POS_INT POS_STR PCT_STR < <(
-      awk -v pos="$POS_OUT" -v dur="$DUR" '
-        BEGIN {
-          po = pos + 0; if (po < 0) po = 0;
-          pi = int(po); m = int(pi / 60); s = pi % 60;
-          du = dur + 0;
-          pct = (du > 0) ? (po / du * 100.0) : 0.0;
-          if (pct < 0) pct = 0; if (pct > 100) pct = 100;
-          printf "%d\t%d:%02d\t%.2f\n", pi, m, s, pct;
-        }
-      '
-    )
-    has_eww && eww update media_position="$POS_INT" media_position_str="$POS_STR" media_progress="$PCT_STR" >/dev/null 2>&1 || true
+    IFS=$'\t' read -r PCT_STR _TARGET POS_INT POS_STR REM_STR < <(calc_seek_fields "$DUR" "$POS_OUT")
+    has_eww && eww update media_position="$POS_INT" media_position_str="$POS_STR" media_remaining_str="$REM_STR" media_progress="$PCT_STR" >/dev/null 2>&1 || true
     ;;
   --like)
     python3 - "$STATE_JSON" "$LIKES_FILE" <<'PY'
@@ -212,7 +277,11 @@ else:
     liked = True
 likes_p.write_text(json.dumps(sorted(likes)), encoding="utf-8")
 st["liked"] = liked
-state_p.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+raw_st = json.dumps(st, ensure_ascii=False)
+for dst in (state_p, pathlib.Path("/tmp/media-pill-state.json")):
+    tmp = dst.with_suffix(".tmp")
+    tmp.write_text(raw_st, encoding="utf-8")
+    tmp.replace(dst)
 subprocess.run(["eww", "update", f"media_liked={'true' if liked else 'false'}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 player = st.get("player", "")
 if player:

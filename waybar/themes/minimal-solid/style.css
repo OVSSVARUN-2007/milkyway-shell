@@ -123,8 +123,33 @@ tooltip label {
 }
 
 #custom-flat-media-bars {
-  color: @accent;
+  color: @accent_bright;
   font-size: 11px;
+}
+
+#custom-flat-prev,
+#custom-flat-next {
+  color: @text_secondary;
+  font-size: 12px;
+  padding: 0 4px;
+}
+
+#custom-flat-play {
+  min-width: 20px;
+  min-height: 20px;
+  margin: 4px 3px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, @accent_alt, @accent);
+  color: @on_accent;
+  font-size: 10.5px;
+}
+
+#custom-flat-prev.hidden,
+#custom-flat-play.hidden,
+#custom-flat-next.hidden {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
 }
 
 #custom-notifications,

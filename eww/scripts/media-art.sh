@@ -82,10 +82,11 @@ else
   cp -f "$ACTIVE_ART" "$ISLAND_THUMB" 2>/dev/null || true
 fi
 
-# Extract dominant saturated color and write colors-art.scss
+# Extract top two dominant vibrant colors and write colors-art.scss + art-colors.json
 HEX=""
+HEX2=""
 if [[ -f "$CACHED" && -x "$WAYBAR_DIR/scripts/extract-accent.py" ]]; then
-  HEX="$("$WAYBAR_DIR/scripts/extract-accent.py" "$CACHED" 2>/dev/null || true)"
+  read -r HEX HEX2 < <("$WAYBAR_DIR/scripts/extract-accent.py" --pair "$CACHED" 2>/dev/null || echo "")
 fi
 
 if [[ "$HEX" =~ ^#[0-9a-fA-F]{6}$ ]]; then
@@ -97,16 +98,20 @@ if [[ "$HEX" =~ ^#[0-9a-fA-F]{6}$ ]]; then
 else
   HEX=""
 fi
+[[ "$HEX2" =~ ^#[0-9a-fA-F]{6}$ ]] || HEX2="#a855f7"
+
+printf '{"primary":"%s","secondary":"%s"}\n' "${HEX:-#38bdf8}" "$HEX2" > "$CACHE_DIR/art-colors.json"
 
 PREV_HEX=""
 [[ -f "$CACHE_DIR/art-hex" ]] && PREV_HEX="$(<"$CACHE_DIR/art-hex")"
 
-if [[ "$HEX" != "$PREV_HEX" ]]; then
-  echo "$HEX" > "$CACHE_DIR/art-hex"
+if [[ "${HEX}|${HEX2}" != "$PREV_HEX" ]]; then
+  echo "${HEX}|${HEX2}" > "$CACHE_DIR/art-hex"
   if [[ -n "$HEX" ]]; then
     cat > "$EWW_DIR/colors-art.scss" <<EOF
 // Dynamic album-art tint
 \$art-accent: $HEX;
+\$art-accent-secondary: $HEX2;
 \$art-accent-glow: $GLOW;
 \$art-accent-soft: $SOFT;
 EOF
@@ -114,18 +119,19 @@ EOF
     cat > "$EWW_DIR/colors-art.scss" <<EOF
 // Dynamic album-art tint (fallback to theme accent)
 \$art-accent: \$accent;
+\$art-accent-secondary: \$accent-alt;
 \$art-accent-glow: \$accent-glow;
 \$art-accent-soft: \$accent-soft;
 EOF
   fi
 
   if command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
-    eww update media_art="$ISLAND_ART" art_accent="${HEX:-}" >/dev/null 2>&1 || true
+    eww update media_art="$ISLAND_ART" art_accent="${HEX:-}" media_accent_primary="${HEX:-#38bdf8}" media_accent_secondary="$HEX2" >/dev/null 2>&1 || true
     eww reload >/dev/null 2>&1 || true
   fi
 else
   if command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
-    eww update media_art="$ISLAND_ART" >/dev/null 2>&1 || true
+    eww update media_art="$ISLAND_ART" media_accent_primary="${HEX:-#38bdf8}" media_accent_secondary="$HEX2" >/dev/null 2>&1 || true
   fi
 fi
 

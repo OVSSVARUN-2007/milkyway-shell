@@ -804,6 +804,120 @@ PY
     [[ -n "$IDX" ]] && pactl set-sink-input-mute "$IDX" toggle >/dev/null 2>&1 || true
     push_eww
     ;;
+  --player-set|--player-step|--player-scroll|--player-mute)
+    ACT="$1"
+    VAL="${2:-}"
+    if [[ "$ACT" == "--player-scroll" ]]; then
+      ACT="--player-step"
+      if [[ "$VAL" == "up" ]]; then VAL="+5"; else VAL="-5"; fi
+    fi
+    IFS=$'\t' read -r P_IDX P_VOL P_MUTED < <(
+      python3 - <<'PY' 2>/dev/null || printf '\t\t\n'
+import json, pathlib, subprocess
+
+media_p = pathlib.Path("/tmp/waybar-shell-media.json")
+player = ""
+if media_p.exists():
+    try:
+        player = str(json.loads(media_p.read_text(encoding="utf-8")).get("player") or "").lower()
+    except Exception:
+        pass
+pid = ""
+if player:
+    try:
+        out = subprocess.check_output(
+            ["gdbus", "call", "--session", "--dest", f"org.mpris.MediaPlayer2.{player}",
+             "--object-path", "/org/freedesktop/DBus", "--method", "org.freedesktop.DBus.GetConnectionUnixProcessID",
+             f"org.mpris.MediaPlayer2.{player}"],
+            text=True, stderr=subprocess.DEVNULL, timeout=0.6
+        )
+        digits = "".join(c for c in out if c.isdigit())
+        if digits:
+            pid = digits
+    except Exception:
+        pass
+try:
+    inputs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sink-inputs"], text=True, stderr=subprocess.DEVNULL))
+except Exception:
+    inputs = []
+
+base_tok = player.split(".")[0]
+matched = None
+for s in inputs:
+    props = s.get("properties") or {}
+    spid = str(props.get("application.process.id") or "")
+    s_app = (str(props.get("application.name") or "") + " " + str(props.get("application.process.binary") or "")).lower()
+    if pid and spid == pid:
+        matched = s
+        break
+    if base_tok and (base_tok in s_app or ("chrom" in base_tok and "chrom" in s_app)):
+        matched = s
+if matched is None:
+    print("\t\t")
+else:
+    vols = list((matched.get("volume") or {}).values())
+    pct = 50
+    if vols:
+        try:
+            pct = int(str(vols[0].get("value_percent", "50%")).rstrip("%").strip())
+        except Exception:
+            pct = 50
+    print(f"{matched.get('index', '')}\t{pct}\t{'true' if matched.get('mute') else 'false'}")
+PY
+    )
+    if [[ -n "$P_IDX" ]]; then
+      if [[ "$ACT" == "--player-set" ]]; then
+        V="${VAL%.*}"
+        V="$(( V < 0 ? 0 : (V > 120 ? 120 : V) ))"
+        pactl set-sink-input-volume "$P_IDX" "${V}%" >/dev/null 2>&1 || true
+      elif [[ "$ACT" == "--player-step" ]]; then
+        CUR_V="${P_VOL:-50}"
+        STEP_NUM="${VAL#+}"
+        V="$(( CUR_V + STEP_NUM ))"
+        V="$(( V < 0 ? 0 : (V > 120 ? 120 : V) ))"
+        pactl set-sink-input-volume "$P_IDX" "${V}%" >/dev/null 2>&1 || true
+      elif [[ "$ACT" == "--player-mute" ]]; then
+        pactl set-sink-input-mute "$P_IDX" toggle >/dev/null 2>&1 || true
+      fi
+      # Read back updated per-app stream level for Eww + /tmp/media-pill-state.json
+      IFS=$'\t' read -r NEW_VOL NEW_MUTED < <(
+        python3 - "$P_IDX" <<'PY' 2>/dev/null || printf '50\tfalse\n'
+import json, pathlib, subprocess, sys
+idx = int(sys.argv[1])
+inputs = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sink-inputs"], text=True, stderr=subprocess.DEVNULL))
+vol, muted = 50, False
+for s in inputs:
+    if s.get("index") == idx:
+        vols = list((s.get("volume") or {}).values())
+        if vols:
+            vol = int(str(vols[0].get("value_percent", "50%")).rstrip("%").strip())
+        muted = bool(s.get("mute"))
+        break
+for p in (pathlib.Path("/tmp/media-pill-state.json"), pathlib.Path("/tmp/waybar-shell-media.json")):
+    if p.exists():
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            d["app_volume"] = vol
+            d["app_muted"] = muted
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(p)
+        except Exception:
+            pass
+print(f"{vol}\t{'true' if muted else 'false'}")
+PY
+      )
+      command -v eww >/dev/null 2>&1 && eww update app_volume="$NEW_VOL" app_muted="$NEW_MUTED" >/dev/null 2>&1 || true
+      push_eww
+    else
+      # Graceful fallback to default sink when player has no active PipeWire stream
+      case "$ACT" in
+        --player-set)  exec "$0" --set "$VAL" ;;
+        --player-step) exec "$0" --step "$VAL" ;;
+        --player-mute) exec "$0" --toggle-mute ;;
+      esac
+    fi
+    ;;
   --mic-app-vol)
     IDX="${2:-}"
     VAL="${3:-100}"

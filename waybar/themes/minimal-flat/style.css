@@ -149,9 +149,38 @@ image#flat-art {
 
 #custom-flat-media-bars {
   font-family: "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", monospace;
-  color: @accent;
+  color: @accent_bright;
   font-size: 11px;
   letter-spacing: 0px;
+}
+
+#custom-flat-prev,
+#custom-flat-next {
+  color: @text_secondary;
+  font-size: 12px;
+  padding: 0 4px;
+  transition: color 180ms ease;
+}
+
+#custom-flat-prev:hover,
+#custom-flat-next:hover {
+  color: @text_primary;
+}
+
+#custom-flat-play {
+  min-width: 20px;
+  min-height: 20px;
+  margin: 4px 3px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, @accent_alt, @accent);
+  color: @on_accent;
+  font-size: 10.5px;
+  box-shadow: 0 0 8px @accent_glow;
+  transition: all 180ms ease;
+}
+
+#custom-flat-play:hover {
+  box-shadow: 0 0 12px @accent_bright;
 }
 
 #custom-flat-media-bars.paused,
@@ -160,6 +189,9 @@ image#flat-art {
 }
 
 #custom-flat-media-title.hidden,
+#custom-flat-prev.hidden,
+#custom-flat-play.hidden,
+#custom-flat-next.hidden,
 #custom-flat-media-bars.hidden {
   background: transparent;
   border: none;

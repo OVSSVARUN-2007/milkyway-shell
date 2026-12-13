@@ -228,7 +228,7 @@ window {
 
 .popup-slider trough,
 .media-slider trough {
-  min-height: 6px;
+  min-height: 7px;
   border-radius: 999px;
   background: $surface-alt;
 }
@@ -240,8 +240,7 @@ window {
 }
 
 .media-slider highlight {
-  background: linear-gradient(90deg, $art-accent, $accent-bright);
-  transition: background 300ms ease;
+  background: linear-gradient(90deg, $art-accent, $art-accent-secondary);
 }
 
 .popup-slider slider,
@@ -250,8 +249,47 @@ window {
   min-height: 14px;
   border-radius: 999px;
   background: $text-primary;
-  box-shadow: 0 0 6px $accent-glow;
+  box-shadow: 0 0 8px $art-accent-glow;
   margin: -4px 0;
+}
+
+.seek-step-btn {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: transparent;
+  color: $text-muted;
+  font-size: 13px;
+  transition: all 140ms ease;
+}
+
+.seek-step-btn:hover {
+  background: $surface-alt;
+  color: $text-primary;
+}
+
+.time-toggle-btn {
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: transparent;
+  color: $text-muted;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.time-toggle-btn:hover {
+  background: $surface-alt;
+  color: $text-primary;
+}
+
+.live-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: $danger-soft;
+  color: $danger;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .popup-progress trough,
@@ -695,22 +733,28 @@ window {
 .cava-bar {
   min-width: 3px;
   border-radius: 999px;
-  background: $art-accent;
-  transition: min-height 95ms cubic-bezier(0.22, 1, 0.36, 1), background 300ms ease;
+  background: linear-gradient(180deg, $art-accent, $art-accent-secondary);
+  transition: min-height 95ms cubic-bezier(0.22, 1, 0.36, 1), background 350ms ease;
 }
 
 .cava-bar.green-bars {
-  background: $green;
+  background: linear-gradient(180deg, $green, $art-accent);
 }
 
 .expanded-art {
-  min-width: 64px;
-  min-height: 64px;
-  border-radius: 12px;
+  min-width: 66px;
+  min-height: 66px;
+  border-radius: 14px;
   background-size: cover;
   background-position: center;
+  border: 1px solid $border-subtle;
+  transition: all 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  &.playing {
+    border: 1.5px solid $art-accent;
+    box-shadow: 0 0 20px $art-accent-glow, 0 0 12px $accent-glow;
+  }
   &.dimmed {
-    opacity: 0.5;
+    opacity: 0.55;
   }
 }
 
@@ -735,9 +779,11 @@ window {
 }
 
 .ctrl-btn-lg {
-  font-size: 18px;
+  min-width: 30px;
+  min-height: 30px;
+  font-size: 16px;
   color: $text-secondary;
-  padding: 6px;
+  padding: 5px;
   border-radius: 999px;
   transition: all 180ms ease;
   &:hover {
@@ -746,6 +792,12 @@ window {
   }
   &.liked {
     color: $danger;
+    background: $danger-soft;
+  }
+  &.active-mode {
+    color: $art-accent;
+    background: $art-accent-soft;
+    border-bottom: 2px solid $art-accent;
   }
 }
 
@@ -753,12 +805,22 @@ window {
   min-width: 40px;
   min-height: 40px;
   border-radius: 999px;
-  background: $art-accent;
+  background: linear-gradient(135deg, $art-accent, $art-accent-secondary);
   color: $on-accent;
   font-size: 18px;
-  box-shadow: 0 0 14px $art-accent-glow;
-  transition: background 300ms ease;
+  box-shadow: 0 0 16px $art-accent-glow, 0 0 12px $accent-glow;
+  transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
   label { color: $on-accent; }
+  &:hover {
+    box-shadow: 0 0 22px $accent-bright;
+  }
+}
+
+.vol-strip {
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 10px;
+  padding: 4px 10px;
 }
 
 .lyrics-box {

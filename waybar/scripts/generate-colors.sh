@@ -992,6 +992,7 @@ EOF
 if [[ ! -f "$EWW_DIR/colors-art.scss" ]]; then
   cat > "$EWW_DIR/colors-art.scss" <<EOF
 \$art-accent: \$accent;
+\$art-accent-secondary: \$accent-alt;
 \$art-accent-glow: \$accent-glow;
 \$art-accent-soft: \$accent-soft;
 EOF
