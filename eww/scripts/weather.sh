@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# weather.sh — Multi-source weather (Live ground station + Open-Meteo best_match + Air Quality API), hourly/5-day forecast, & city disambiguation.
+# weather.sh — Live airport METAR thermometer observations + MET.no + Open-Meteo best_match & Air Quality + multi-city search.
 
 set -euo pipefail
 
@@ -11,7 +11,7 @@ SEARCH_FILE="$STATE_DIR/weather-search.json"
 
 fetch_weather() {
   python3 - "$SCRIPTS_DIR" "$CACHE_FILE" "${1:-0}" <<'PY'
-import concurrent.futures, datetime, json, os, subprocess, sys, time, urllib.parse, urllib.request
+import concurrent.futures, datetime, json, math, os, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 scripts_dir = Path(sys.argv[1])
@@ -20,8 +20,11 @@ force = sys.argv[3] == "1"
 CACHE_TTL = 600  # 10 minutes fresh window
 
 
-def get_json(url: str, timeout: float = 6.0) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": "milkyway-shell/6.1"})
+def get_json(url: str, timeout: float = 6.0):
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "milkyway-shell/6.1 (https://github.com/OVSSVARUN-2007/milkyway-shell)"},
+    )
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -34,9 +37,33 @@ def fmt_age(ts_val: float) -> tuple[str, bool]:
         return "Just now", False
     if diff < 3600:
         mins = diff // 60
-        return f"{mins}m ago", diff > 1800
+        return f"{mins}m ago", diff > 2400
     hrs = diff // 3600
     return f"{hrs}h ago", True
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def magnus_rh(temp_c: float, dewp_c: float) -> int:
+    try:
+        es = math.exp((17.625 * temp_c) / (243.04 + temp_c))
+        e = math.exp((17.625 * dewp_c) / (243.04 + dewp_c))
+        return max(1, min(100, int(round(100.0 * e / es))))
+    except Exception:
+        return 0
+
+
+def apparent_temp_c(temp_c: float, rh: int, wind_kmh: float) -> float:
+    """Australian Apparent Temperature / Steadman formula cleanly handling wind & humidity."""
+    e = (rh / 100.0) * 6.105 * math.exp((17.27 * temp_c) / (237.7 + temp_c))
+    return temp_c + 0.33 * e - 0.70 * (wind_kmh / 3.6) - 4.00
 
 
 def deg_to_cardinal(deg_val) -> str:
@@ -64,6 +91,39 @@ def aqi_meta(aqi_val) -> tuple[str, str]:
     return f"AQI {v} Haz", "bad"
 
 
+def decode_metar_condition(wx: str, cover: str, is_day: bool) -> tuple[str, str]:
+    wx_u = (wx or "").upper()
+    cov_u = (cover or "").upper()
+    if "TS" in wx_u:
+        return ("Thunderstorm", "󰖓")
+    if "SHRA" in wx_u:
+        return ("Rain Showers", "󰖗")
+    if "RA" in wx_u:
+        return ("Light Rain" if "-RA" in wx_u else "Rain", "󰖗" if "-RA" in wx_u else "󰖖")
+    if "DZ" in wx_u:
+        return ("Drizzle", "󰖗")
+    if "SN" in wx_u or "SG" in wx_u:
+        return ("Snow", "󰖘")
+    if "FG" in wx_u:
+        return ("Fog", "󰖑")
+    if "BR" in wx_u:
+        return ("Mist", "󰖑")
+    if "HZ" in wx_u or "FU" in wx_u or "DU" in wx_u:
+        label = "Haze" if "HZ" in wx_u else ("Smoke" if "FU" in wx_u else "Dust")
+        if cov_u in ("OVC", "BKN"):
+            return (f"{label} & Cloudy", "󰖑")
+        return (label, "󰖕" if is_day else "󰼱")
+    if cov_u == "OVC":
+        return ("Overcast", "󰖐")
+    if cov_u == "BKN":
+        return ("Mostly Cloudy", "󰖕" if is_day else "󰼱")
+    if cov_u == "SCT":
+        return ("Partly Cloudy", "󰖕" if is_day else "󰼱")
+    if cov_u == "FEW":
+        return ("Mainly Clear", "󰖕" if is_day else "󰼱")
+    return ("Clear Sky", "󰖙" if is_day else "󰖔")
+
+
 def atomic_write(path: Path, payload: dict) -> None:
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
@@ -81,7 +141,7 @@ lat, lon = cfg.get("lat"), cfg.get("lon")
 city = (cfg.get("city") or "").strip()
 unit = cfg.get("unit", "celsius")
 provider = (cfg.get("provider") or "auto").strip().lower()
-if provider not in ("auto", "wttr", "openmeteo"):
+if provider not in ("auto", "metno", "openmeteo", "wttr"):
     provider = "auto"
 cfg_sig = [lat, lon, city, unit, provider]
 
@@ -89,7 +149,7 @@ if not force and cache_file.exists():
     try:
         cached = json.loads(cache_file.read_text(encoding="utf-8"))
         if cached.get("ok") and cached.get("cfg_sig") == cfg_sig and (time.time() - cached.get("ts", 0) < CACHE_TTL):
-            age_str, stale = fmt_age(float(cached.get("ts", 0)))
+            age_str, stale = fmt_age(float(cached.get("obs_ts") or cached.get("ts") or 0))
             cached["updated_str"] = age_str
             cached["stale"] = stale
             print(json.dumps(cached, ensure_ascii=False))
@@ -161,12 +221,14 @@ if lat is None or lon is None:
     }, ensure_ascii=False))
     raise SystemExit
 
+lat_f, lon_f = float(lat), float(lon)
+
 # Persist newly resolved coordinates for a configured city so IP drift never moves it
-if coords_resolved_from_city and lat is not None and lon is not None:
+if coords_resolved_from_city:
     try:
-        subprocess.run([str(scripts_dir / "shell-config.py"), "--set-json", "weather.lat", json.dumps(lat)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
-        subprocess.run([str(scripts_dir / "shell-config.py"), "--set-json", "weather.lon", json.dumps(lon)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
-        cfg_sig = [lat, lon, city, unit, provider]
+        subprocess.run([str(scripts_dir / "shell-config.py"), "--set-json", "weather.lat", json.dumps(lat_f)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+        subprocess.run([str(scripts_dir / "shell-config.py"), "--set-json", "weather.lon", json.dumps(lon_f)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+        cfg_sig = [lat_f, lon_f, city, unit, provider]
     except Exception:
         pass
 
@@ -217,8 +279,16 @@ wind_param = "mph" if is_f else "kmh"
 wind_unit = "mph" if is_f else "km/h"
 sym = "°F" if is_f else "°C"
 
+def c_to_unit(c_val: float) -> float:
+    return (c_val * 9.0 / 5.0 + 32.0) if is_f else c_val
+
+
+def kmh_to_unit(kmh_val: float) -> float:
+    return (kmh_val * 0.621371) if is_f else kmh_val
+
+
 om_url = (
-    f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+    f"https://api.open-meteo.com/v1/forecast?latitude={lat_f}&longitude={lon_f}"
     f"&models=best_match"
     f"&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,surface_pressure,dew_point_2m,uv_index"
     f"&hourly=temperature_2m,weather_code,precipitation_probability,is_day"
@@ -226,9 +296,10 @@ om_url = (
     f"&timezone=auto&forecast_days=5&forecast_hours=16"
     f"&temperature_unit={unit_param}&wind_speed_unit={wind_param}"
 )
-aq_url = f"https://air-quality-api.open-meteo.com/v1/air-quality?latitude={lat}&longitude={lon}&current=us_aqi,pm2_5&timezone=auto"
-wttr_loc = urllib.parse.quote(f"{lat},{lon}")
-wttr_url = f"https://wttr.in/{wttr_loc}?format=j1"
+aq_url = f"https://air-quality-api.open-meteo.com/v1/air-quality?latitude={lat_f}&longitude={lon_f}&current=us_aqi,pm2_5&timezone=auto"
+metar_url = f"https://aviationweather.gov/api/data/metar?bbox={lat_f - 0.9:.3f},{lon_f - 0.9:.3f},{lat_f + 0.9:.3f},{lon_f + 0.9:.3f}&format=json"
+metno_url = f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat_f:.4f}&lon={lon_f:.4f}"
+wttr_url = f"https://wttr.in/{urllib.parse.quote(f'{lat_f},{lon_f}')}?format=j1"
 
 
 def safe_fetch(url: str, timeout: float = 6.0):
@@ -238,25 +309,44 @@ def safe_fetch(url: str, timeout: float = 6.0):
         return None
 
 
-om_raw = None
-aq_raw = None
-wttr_raw = None
-
-with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     fut_om = pool.submit(safe_fetch, om_url, 6.5)
     fut_aq = pool.submit(safe_fetch, aq_url, 5.0)
-    fut_wttr = pool.submit(safe_fetch, wttr_url, 5.5) if provider in ("auto", "wttr") else None
+    fut_metar = pool.submit(safe_fetch, metar_url, 5.5) if provider == "auto" else None
+    fut_metno = pool.submit(safe_fetch, metno_url, 5.5) if provider == "metno" else None
+    fut_wttr = pool.submit(safe_fetch, wttr_url, 5.5) if provider == "wttr" else None
+
     om_raw = fut_om.result()
     aq_raw = fut_aq.result()
-    if fut_wttr is not None:
-        wttr_raw = fut_wttr.result()
+    metar_raw = fut_metar.result() if fut_metar else None
+    metno_raw = fut_metno.result() if fut_metno else None
+    wttr_raw = fut_wttr.result() if fut_wttr else None
 
-if not om_raw and not wttr_raw:
+# Pick closest fresh (< 2h old) METAR station with valid temperature
+best_metar = None
+best_metar_dist = 9999.0
+now_t = time.time()
+if isinstance(metar_raw, list):
+    for st in metar_raw:
+        if not isinstance(st, dict) or st.get("temp") is None:
+            continue
+        obs_t = float(st.get("obsTime") or 0)
+        if obs_t > 0 and (now_t - obs_t) > 7200:
+            continue
+        slat, slon = st.get("lat"), st.get("lon")
+        if slat is None or slon is None:
+            continue
+        dist = haversine_km(lat_f, lon_f, float(slat), float(slon))
+        if dist <= 120.0 and dist < best_metar_dist:
+            best_metar = st
+            best_metar_dist = dist
+
+if not om_raw and not best_metar and not metno_raw and not wttr_raw:
     if cache_file.exists():
         try:
             cached = json.loads(cache_file.read_text(encoding="utf-8"))
             if cached.get("cfg_sig") == cfg_sig:
-                age_str, _ = fmt_age(float(cached.get("ts", 0)))
+                age_str, _ = fmt_age(float(cached.get("obs_ts") or cached.get("ts") or 0))
                 cached["updated_str"] = f"Cached ({age_str})"
                 cached["stale"] = True
                 print(json.dumps(cached, ensure_ascii=False))
@@ -282,36 +372,84 @@ om_code = int(om_cur.get("weather_code", 3) or 3)
 desc_om, ic_d_om, ic_n_om = WMO.get(om_code, ("Cloudy", "󰖐", "󰖐"))
 icon_om = ic_d_om if is_day else ic_n_om
 
-# Parse live ground observation from wttr.in when available
-wttr_cur = None
-if wttr_raw and isinstance(wttr_raw.get("current_condition"), list) and wttr_raw["current_condition"]:
-    wttr_cur = wttr_raw["current_condition"][0]
+obs_ts = now_t
+t_val = None
+fl_val = None
+hum_val = None
+wind_val = None
+wind_dir = ""
+desc = desc_om
+icon = icon_om
+press_val = om_cur.get("surface_pressure")
+dew_val = om_cur.get("dew_point_2m")
+uv_val = om_cur.get("uv_index")
+source_label = "Open-Meteo"
 
-use_wttr_cur = (provider in ("auto", "wttr")) and (wttr_cur is not None)
-if provider == "openmeteo":
-    use_wttr_cur = False
-
-if use_wttr_cur:
+# 1. Auto mode: live physical METAR station measurement first
+if provider == "auto" and best_metar is not None:
     try:
-        t_val = float(wttr_cur.get("temp_F" if is_f else "temp_C"))
-        fl_val = float(wttr_cur.get("FeelsLikeF" if is_f else "FeelsLikeC"))
-        hum_val = int(float(wttr_cur.get("humidity", 0)))
-        wind_val = float(wttr_cur.get("windspeedMiles" if is_f else "windspeedKmph", 0))
-        wind_dir = str(wttr_cur.get("winddir16Point") or "")
-        w_code = WWO_TO_WMO.get(int(wttr_cur.get("weatherCode", 119) or 119), om_code)
+        temp_c = float(best_metar["temp"])
+        dewp_c = float(best_metar["dewp"]) if best_metar.get("dewp") is not None else None
+        wspd_kt = float(best_metar.get("wspd") or 0)
+        wind_kmh = wspd_kt * 1.852
+        rh = magnus_rh(temp_c, dewp_c) if dewp_c is not None else int(round(float(om_cur.get("relative_humidity_2m") or 50)))
+        feels_c = apparent_temp_c(temp_c, rh, wind_kmh)
+
+        t_val = c_to_unit(temp_c)
+        fl_val = c_to_unit(feels_c)
+        hum_val = rh
+        wind_val = kmh_to_unit(wind_kmh)
+        wind_dir = deg_to_cardinal(best_metar.get("wdir"))
+        dew_val = c_to_unit(dewp_c) if dewp_c is not None else dew_val
+        press_val = best_metar.get("altim") or press_val
+        desc, icon = decode_metar_condition(best_metar.get("wxString", ""), best_metar.get("cover", ""), is_day)
+        obs_ts = float(best_metar.get("obsTime") or now_t)
+        icao = best_metar.get("icaoId") or "Station"
+        source_label = f"METAR {icao}"
+    except Exception:
+        t_val = None
+
+# 2. MET Norway mode
+if t_val is None and provider == "metno" and metno_raw:
+    try:
+        det = metno_raw["properties"]["timeseries"][0]["data"]["instant"]["details"]
+        temp_c = float(det["air_temperature"])
+        rh = int(round(float(det.get("relative_humidity") or 50)))
+        wind_kmh = float(det.get("wind_speed") or 0) * 3.6
+        t_val = c_to_unit(temp_c)
+        fl_val = c_to_unit(apparent_temp_c(temp_c, rh, wind_kmh))
+        hum_val = rh
+        wind_val = kmh_to_unit(wind_kmh)
+        wind_dir = deg_to_cardinal(det.get("wind_from_direction"))
+        press_val = det.get("air_pressure_at_sea_level") or press_val
+        source_label = "MET Norway"
+    except Exception:
+        t_val = None
+
+# 3. wttr.in mode
+if t_val is None and provider == "wttr" and wttr_raw and isinstance(wttr_raw.get("current_condition"), list) and wttr_raw["current_condition"]:
+    try:
+        wc = wttr_raw["current_condition"][0]
+        t_val = float(wc.get("temp_F" if is_f else "temp_C"))
+        fl_val = float(wc.get("FeelsLikeF" if is_f else "FeelsLikeC"))
+        hum_val = int(float(wc.get("humidity", 0)))
+        wind_val = float(wc.get("windspeedMiles" if is_f else "windspeedKmph", 0))
+        wind_dir = str(wc.get("winddir16Point") or "")
+        w_code = WWO_TO_WMO.get(int(wc.get("weatherCode", 119) or 119), om_code)
         _, ic_d, ic_n = WMO.get(w_code, (desc_om, icon_om, icon_om))
         raw_desc = ""
-        if isinstance(wttr_cur.get("weatherDesc"), list) and wttr_cur["weatherDesc"]:
-            raw_desc = str(wttr_cur["weatherDesc"][0].get("value") or "").strip()
+        if isinstance(wc.get("weatherDesc"), list) and wc["weatherDesc"]:
+            raw_desc = str(wc["weatherDesc"][0].get("value") or "").strip()
         desc = raw_desc or WMO.get(w_code, ("Cloudy", "", ""))[0]
         icon = ic_d if is_day else ic_n
-        press_val = wttr_cur.get("pressure")
-        uv_val = om_cur.get("uv_index") if om_cur.get("uv_index") is not None else wttr_cur.get("uvIndex")
-        source_label = "Station + Open-Meteo" if om_raw else "Live Station"
+        press_val = wc.get("pressure") or press_val
+        uv_val = om_cur.get("uv_index") if om_cur.get("uv_index") is not None else wc.get("uvIndex")
+        source_label = "wttr.in"
     except Exception:
-        use_wttr_cur = False
+        t_val = None
 
-if not use_wttr_cur:
+# 4. Open-Meteo best_match fallback
+if t_val is None:
     t_val = float(om_cur.get("temperature_2m", 0) or 0)
     fl_val = float(om_cur.get("apparent_temperature", t_val) or t_val)
     hum_val = int(round(float(om_cur.get("relative_humidity_2m", 0) or 0)))
@@ -319,12 +457,7 @@ if not use_wttr_cur:
     wind_dir = deg_to_cardinal(om_cur.get("wind_direction_10m"))
     desc = desc_om
     icon = icon_om
-    press_val = om_cur.get("surface_pressure")
-    uv_val = om_cur.get("uv_index")
     source_label = "Open-Meteo"
-
-gust_val = om_cur.get("wind_gusts_10m")
-dew_val = om_cur.get("dew_point_2m")
 
 # Daily forecast + Sunrise/Sunset
 daily = (om_raw or {}).get("daily", {})
@@ -382,18 +515,6 @@ for idx in range(start_idx, min(len(h_times), start_idx + 12), 2):
 
 rain_now = f"{int(round(h_probs[start_idx]))}%" if start_idx < len(h_probs) and h_probs[start_idx] is not None else "0%"
 
-# Fallback daily from wttr if Open-Meteo completely failed
-if not forecast and wttr_raw and isinstance(wttr_raw.get("weather"), list):
-    for i, wd in enumerate(wttr_raw["weather"][:5]):
-        dt = datetime.date.fromisoformat(wd["date"])
-        forecast.append({
-            "day": "Today" if i == 0 else dt.strftime("%a"),
-            "icon": icon,
-            "high": f"{wd.get('maxtempF' if is_f else 'maxtempC', '--')}{sym}",
-            "low": f"{wd.get('mintempF' if is_f else 'mintempC', '--')}{sym}",
-            "rain": "",
-        })
-
 aq_cur = (aq_raw or {}).get("current", {})
 aqi_text, aqi_lvl = aqi_meta(aq_cur.get("us_aqi"))
 pm25 = aq_cur.get("pm2_5")
@@ -403,18 +524,19 @@ uv_str = f"UV {round(float(uv_val), 1)}" if uv_val is not None else "UV --"
 press_str = f"{round(float(press_val))} hPa" if press_val is not None else "-- hPa"
 dew_str = f"{round(float(dew_val))}{sym}" if dew_val is not None else "--"
 wind_str = f"{round(wind_val)} {wind_unit}" + (f" {wind_dir}" if wind_dir else "")
-gust_str = f"Gust {round(float(gust_val))} {wind_unit}" if gust_val is not None else ""
+
+obs_age_str, obs_stale = fmt_age(obs_ts)
 
 res = {
     "ok": True,
-    "ts": time.time(),
+    "ts": now_t,
+    "obs_ts": obs_ts,
     "cfg_sig": cfg_sig,
-    "city": city or f"{round(float(lat), 2)}, {round(float(lon), 2)}",
+    "city": city or f"{round(lat_f, 2)}, {round(lon_f, 2)}",
     "temp": f"{round(t_val)}{sym}",
     "feels": f"{round(fl_val)}{sym}",
     "humidity": f"{hum_val}%",
     "wind": wind_str,
-    "gust": gust_str,
     "rain_prob": rain_now,
     "uv": uv_str,
     "aqi": aqi_text,
@@ -429,8 +551,8 @@ res = {
     "unit": unit,
     "provider": provider,
     "source": source_label,
-    "updated_str": "Just now",
-    "stale": False,
+    "updated_str": obs_age_str,
+    "stale": obs_stale,
     "hourly": hourly_list[:6],
     "forecast": forecast,
 }
@@ -483,7 +605,7 @@ case "${1:-}" in
           "\nFeels: " + ($d.feels // "--") + " · Hum: " + ($d.humidity // "--") + " · Rain: " + ($d.rain_prob // "--") +
           "\nWind: " + ($d.wind // "--") + " · " + ($d.uv // "--") + " · " + ($d.aqi // "--") +
           "\nSunrise " + ($d.sunrise // "--") + " · Sunset " + ($d.sunset // "--") +
-          "\n<span alpha=\"70%\">" + ($d.source // "") + " · " + ($d.updated_str // "") + "</span>"
+          "\n<span alpha=\"70%\">" + ($d.source // "") + " · Obs " + ($d.updated_str // "") + "</span>"
         )
       }' 2>/dev/null || echo '{"text":"󰖐 --","class":"muted","tooltip":"Weather"}'
     fi
@@ -516,7 +638,6 @@ case "${1:-}" in
     RESULTS="$(python3 - "$QUERY" <<'PY'
 import json, re, sys, urllib.parse, urllib.request
 q = sys.argv[1].strip()
-# Support direct "lat, lon" coordinates
 m = re.match(r"^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$", q)
 if m:
     lat, lon = float(m.group(1)), float(m.group(2))
@@ -627,8 +748,9 @@ PY
   --toggle-provider)
     CUR_PROV="$("$SCRIPTS_DIR/shell-config.py" --get weather.provider 2>/dev/null || echo auto)"
     case "$CUR_PROV" in
-      auto) NEXT_PROV="wttr" ;;
-      wttr) NEXT_PROV="openmeteo" ;;
+      auto) NEXT_PROV="metno" ;;
+      metno) NEXT_PROV="openmeteo" ;;
+      openmeteo) NEXT_PROV="wttr" ;;
       *) NEXT_PROV="auto" ;;
     esac
     "$SCRIPTS_DIR/shell-config.py" --set-json weather.provider "\"$NEXT_PROV\"" >/dev/null

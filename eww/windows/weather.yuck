@@ -14,9 +14,9 @@
           :text "${weather_source} · ${weather_updated}"))
       (button :timeout "5s" :class "icon-btn" :tooltip "Search or pick city"
         :onclick "~/.config/eww/scripts/weather.sh --toggle-edit" "󰍍")
-      (button :timeout "5s" :class "mini-chip" :tooltip "Source: ${weather_provider} (click to switch Auto / Station / Open-Meteo)"
+      (button :timeout "5s" :class "mini-chip" :tooltip "Source: ${weather_provider} (click to cycle Auto METAR / MET.no / Open-Meteo / wttr)"
         :onclick "~/.config/eww/scripts/weather.sh --toggle-provider"
-        {weather_provider == "wttr" ? "Station" : (weather_provider == "openmeteo" ? "Model" : "Auto")})
+        {weather_provider == "metno" ? "MET.no" : (weather_provider == "openmeteo" ? "Model" : (weather_provider == "wttr" ? "wttr" : "METAR"))})
       (button :timeout "5s" :class "icon-btn" :tooltip "Toggle °C / °F"
         :onclick "~/.config/eww/scripts/weather.sh --toggle-unit" "°")
       (button :timeout "5s" :class "icon-btn" :tooltip "Force Refresh"
