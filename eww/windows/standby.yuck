@@ -25,12 +25,15 @@
               (label :class "event-item" :halign "start" :limit-width 28 :text ev))))
 
         ;; Center Weather card
-        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :style "min-width: 220px;"
-          (label :class "section-label" :halign "start" :text {weather_city != "" ? weather_city : "Weather"})
+        (box :class "standby-card" :orientation "v" :space-evenly false :spacing 8 :style "min-width: 235px;"
+          (box :orientation "h" :space-evenly false :spacing 6
+            (label :class "section-label" :hexpand true :halign "start" :text {weather_city != "" ? weather_city : "Weather"})
+            (label :visible {weather_aqi != "--" && weather_aqi != ""} :class "weather-badge ${weather_aqi_level}" :text weather_aqi))
           (box :orientation "h" :space-evenly false :spacing 12
             (label :class "weather-icon-lg" :text weather_icon)
             (label :class "weather-temp-lg" :text weather_temp))
           (label :class "muted-text" :halign "start" :text "${weather_desc} · Feels ${weather_feels}")
+          (label :class "muted-text" :halign "start" :text "󰖗 ${weather_rain_prob} · ${weather_uv} · 󰖜 ${weather_sunrise}")
           (label :class "muted-text" :halign "start" :text "Battery ${bat_pct}% (${bat_state})"))
 
         ;; Right Now Playing card

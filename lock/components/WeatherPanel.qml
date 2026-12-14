@@ -15,6 +15,11 @@ Item {
     property string weatherHumidity: ""
     property string weatherWind: ""
     property string weatherDesc: ""
+    property string weatherAqi: ""
+    property string weatherUv: ""
+    property string weatherRain: ""
+    property string weatherSun: ""
+    property string weatherUpdated: ""
     property var forecast: []
 
     signal closeRequested()
@@ -193,6 +198,41 @@ Item {
                             font.family: root.theme.fontMono
                             font.pixelSize: root.smallPx
                         }
+                    }
+
+                    Row {
+                        visible: (!root.theme.strictPrivacy) && (root.weatherAqi !== "" || root.weatherUv !== "" || root.weatherRain !== "")
+                        spacing: root.theme.grid(1.2, root.screenH)
+
+                        Text {
+                            visible: root.weatherRain !== "" && root.weatherRain !== "--"
+                            text: "󰖗 " + root.weatherRain
+                            color: root.theme.accentBright
+                            font.family: root.theme.fontMono
+                            font.pixelSize: Math.max(9, root.smallPx - 1)
+                        }
+                        Text {
+                            visible: root.weatherUv !== "" && root.weatherUv !== "UV --"
+                            text: root.weatherUv
+                            color: root.theme.textMuted
+                            font.family: root.theme.fontSans
+                            font.pixelSize: Math.max(9, root.smallPx - 1)
+                        }
+                        Text {
+                            visible: root.weatherAqi !== "" && root.weatherAqi !== "--"
+                            text: root.weatherAqi
+                            color: root.theme.textMuted
+                            font.family: root.theme.fontSans
+                            font.pixelSize: Math.max(9, root.smallPx - 1)
+                        }
+                    }
+
+                    Text {
+                        visible: (!root.theme.strictPrivacy) && (root.weatherSun !== "" || root.weatherUpdated !== "")
+                        text: (root.weatherSun !== "" ? root.weatherSun : "") + (root.weatherSun !== "" && root.weatherUpdated !== "" ? " · " : "") + (root.weatherUpdated || "")
+                        color: root.theme.textMuted
+                        font.family: root.theme.fontSans
+                        font.pixelSize: Math.max(9, root.smallPx - 1)
                     }
                 }
             }

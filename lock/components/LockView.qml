@@ -457,6 +457,11 @@ FocusScope {
             weatherHumidity: statusPills.weatherHumidity
             weatherWind: statusPills.weatherWind
             weatherDesc: statusPills.weatherDesc
+            weatherAqi: statusPills.weatherAqi
+            weatherUv: statusPills.weatherUv
+            weatherRain: statusPills.weatherRain
+            weatherSun: statusPills.weatherSun
+            weatherUpdated: statusPills.weatherUpdated
             forecast: statusPills.weatherForecast
             onCloseRequested: {
                 root.activePopup = "";

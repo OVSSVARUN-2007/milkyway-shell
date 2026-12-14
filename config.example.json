@@ -3,7 +3,8 @@
     "lat": null,
     "lon": null,
     "city": "",
-    "unit": "celsius"
+    "unit": "celsius",
+    "provider": "auto"
   },
   "pomodoro": {
     "focus_min": 25,

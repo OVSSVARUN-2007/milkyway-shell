@@ -558,7 +558,11 @@ window {
 }
 
 .weather-hero {
-  margin: 6px 0;
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 4px 0 6px 0;
 }
 
 .weather-icon-lg {
@@ -571,8 +575,87 @@ window {
   font-weight: 700;
 }
 
+.weather-badge {
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: $accent-soft;
+  border: 1px solid $border-subtle;
+  color: $accent-bright;
+}
+
+.weather-badge.good {
+  background: rgba(166, 227, 161, 0.16);
+  border-color: rgba(166, 227, 161, 0.45);
+  color: $green;
+}
+
+.weather-badge.moderate {
+  background: rgba(249, 226, 175, 0.16);
+  border-color: rgba(249, 226, 175, 0.45);
+  color: $warning;
+}
+
+.weather-badge.warn,
+.weather-badge.bad {
+  background: $danger-soft;
+  border-color: $danger;
+  color: $danger;
+}
+
+.weather-badge.subtle {
+  background: rgba(255, 255, 255, 0.06);
+  color: $text-secondary;
+}
+
+.weather-metrics-grid {
+  background: rgba(0, 0, 0, 0.14);
+  border: 1px solid $border-subtle;
+  border-radius: 10px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+}
+
+.weather-metric-item {
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.weather-hour-card {
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 10px;
+  padding: 6px 3px;
+}
+
+.weather-rain-lbl {
+  font-size: 10px;
+  font-weight: 600;
+  color: $accent-bright;
+}
+
+.weather-search-list {
+  background: $surface-alt;
+  border: 1px solid $border-subtle;
+  border-radius: 10px;
+  padding: 5px;
+}
+
+.weather-search-item {
+  background: transparent;
+  border-radius: 7px;
+  padding: 5px 8px;
+  transition: background 120ms ease;
+}
+
+.weather-search-item:hover {
+  background: $surface-hover;
+}
+
 .forecast-card {
   background: $surface-alt;
+  border: 1px solid $border-subtle;
   border-radius: 10px;
   padding: 8px 4px;
 }

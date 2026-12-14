@@ -40,6 +40,11 @@ Item {
     property string weatherHumidity: ""
     property string weatherWind: ""
     property string weatherDesc: ""
+    property string weatherAqi: ""
+    property string weatherUv: ""
+    property string weatherRain: ""
+    property string weatherSun: ""
+    property string weatherUpdated: ""
     property var weatherForecast: []
     property bool batPresent: true
     property string batIcon: "󰁹"
@@ -186,6 +191,11 @@ Item {
                     root.weatherHumidity = obj.humidity || "";
                     root.weatherWind = obj.wind || "";
                     root.weatherDesc = obj.desc || "";
+                    root.weatherAqi = obj.aqi || "";
+                    root.weatherUv = obj.uv || "";
+                    root.weatherRain = obj.rain_prob || "";
+                    root.weatherSun = (obj.sunrise && obj.sunset && obj.sunrise !== "--") ? ("󰖜 " + obj.sunrise + " · 󰖛 " + obj.sunset) : "";
+                    root.weatherUpdated = obj.updated_str || "";
                     root.weatherForecast = obj.forecast || [];
                 } catch (e) {}
             }

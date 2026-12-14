@@ -1,45 +1,88 @@
-;; Weather popup (Open-Meteo current conditions, location picker, & 5-day forecast)
+;; Weather popup (Multi-source Station + Open-Meteo current conditions, AQI, UV, hourly strip, city picker, & 5-day forecast)
 
 (defwindow weather_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "340px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "380px" :anchor "top left")
   :stacking "overlay"
   :focusable true
   :namespace "eww-popup"
-  (popup_frame :width 340
-    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
-      (label :class "popup-title" :hexpand true :halign "start" :text {weather_city != "" ? weather_city : "Weather"})
-      (button :timeout "5s" :class "icon-btn" :tooltip "Change City"
+  (popup_frame :width 380
+    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 5
+      (box :orientation "v" :hexpand true :space-evenly false
+        (label :class "popup-title" :halign "start" :limit-width 22 :text {weather_city != "" ? weather_city : "Weather"})
+        (label :visible {weather_source != "" || weather_updated != ""} :class "row-meta" :halign "start"
+          :text "${weather_source} · ${weather_updated}"))
+      (button :timeout "5s" :class "icon-btn" :tooltip "Search or pick city"
         :onclick "~/.config/eww/scripts/weather.sh --toggle-edit" "󰍍")
+      (button :timeout "5s" :class "mini-chip" :tooltip "Source: ${weather_provider} (click to switch Auto / Station / Open-Meteo)"
+        :onclick "~/.config/eww/scripts/weather.sh --toggle-provider"
+        {weather_provider == "wttr" ? "Station" : (weather_provider == "openmeteo" ? "Model" : "Auto")})
       (button :timeout "5s" :class "icon-btn" :tooltip "Toggle °C / °F"
         :onclick "~/.config/eww/scripts/weather.sh --toggle-unit" "°")
-      (button :timeout "5s" :class "icon-btn" :tooltip "Refresh Weather"
+      (button :timeout "5s" :class "icon-btn" :tooltip "Force Refresh"
         :onclick "~/.config/eww/scripts/weather.sh --force" "󰑐"))
 
-    (box :visible weather_edit :orientation "h" :space-evenly false :spacing 6 :style "margin-bottom: 6px;"
-      (input :class "task-input" :hexpand true :value weather_city_input
-        :onchange "eww update weather_city_input='{}'"
-        :onaccept "~/.config/eww/scripts/weather.sh --set-city '{}'")
-      (button :timeout "5s" :class "pill-btn primary"
-        :onclick "~/.config/eww/scripts/weather.sh --set-city \"$(eww get weather_city_input)\"" "Set")
-      (button :timeout "5s" :class "pill-btn" :tooltip "Detect automatically from IP"
-        :onclick "~/.config/eww/scripts/weather.sh --auto-location" "Auto"))
+    ;; City search & disambiguation picker
+    (box :visible weather_edit :orientation "v" :space-evenly false :spacing 6 :style "margin-bottom: 8px;"
+      (box :orientation "h" :space-evenly false :spacing 6
+        (input :timeout "5s" :class "task-input" :hexpand true :value weather_city_input
+          :onchange "eww update weather_city_input='{}'; ~/.config/eww/scripts/weather.sh --search '{}'"
+          :onaccept "~/.config/eww/scripts/weather.sh --set-city '{}'")
+        (button :timeout "5s" :class "pill-btn primary"
+          :onclick "~/.config/eww/scripts/weather.sh --set-city \"$(eww get weather_city_input)\"" "Set")
+        (button :timeout "5s" :class "pill-btn" :tooltip "Detect automatically from IP"
+          :onclick "~/.config/eww/scripts/weather.sh --auto-location" "Auto"))
 
-    (box :class "weather-hero" :orientation "h" :space-evenly false :spacing 14
+      (box :visible {arraylength(weather_search_results_json) > 0} :class "weather-search-list" :orientation "v" :space-evenly false :spacing 4
+        (for hit in weather_search_results_json
+          (button :timeout "5s" :class "weather-search-item"
+            :onclick "~/.config/eww/scripts/weather.sh --set-coords ${hit.lat} ${hit.lon} '${hit.label}'"
+            (box :orientation "h" :space-evenly false :spacing 6
+              (label :class "row-title" :halign "start" :text "${hit.label}")
+              (label :class "row-meta" :hexpand true :halign "end" :text "${hit.sub}"))))))
+
+    ;; Hero card
+    (box :class "weather-hero" :orientation "h" :space-evenly false :spacing 12
       (label :class "weather-icon-lg" :text weather_icon)
-      (box :orientation "v" :hexpand true :space-evenly false
-        (label :class "weather-temp-lg" :halign "start" :text weather_temp)
-        (label :class "muted-text" :halign "start" :text weather_desc))
-      (box :orientation "v" :halign "end" :space-evenly false :spacing 2
-        (label :class "muted-text" :halign "end" :text "Feels ${weather_feels}")
-        (label :class "muted-text" :halign "end" :text "Hum ${weather_humidity}")
-        (label :class "muted-text" :halign "end" :text "Wind ${weather_wind}")))
+      (box :orientation "v" :hexpand true :space-evenly false :spacing 2
+        (box :orientation "h" :space-evenly false :spacing 8
+          (label :class "weather-temp-lg" :halign "start" :text weather_temp)
+          (label :visible {weather_aqi != "--" && weather_aqi != ""} :class "weather-badge ${weather_aqi_level}" :valign "center" :text weather_aqi))
+        (label :class "muted-text" :halign "start" :text "${weather_desc} · Feels ${weather_feels}"))
+      (box :orientation "v" :halign "end" :valign "center" :space-evenly false :spacing 3
+        (label :class "weather-badge subtle" :halign "end" :text weather_uv)
+        (label :class "muted-text" :halign "end" :text "󰖗 ${weather_rain_prob}")))
+
+    ;; Atmospheric metrics grid
+    (box :class "weather-metrics-grid" :orientation "v" :space-evenly false :spacing 4
+      (box :orientation "h" :space-evenly true :spacing 6
+        (label :class "weather-metric-item" :text "󰖎 ${weather_humidity}")
+        (label :class "weather-metric-item" :text "󰖝 ${weather_wind}")
+        (label :class "weather-metric-item" :text "󰡳 ${weather_pressure}"))
+      (box :orientation "h" :space-evenly true :spacing 6
+        (label :class "weather-metric-item" :text "󰖜 ${weather_sunrise}")
+        (label :class "weather-metric-item" :text "󰖛 ${weather_sunset}")
+        (label :class "weather-metric-item" :text "󰔄 Dew ${weather_dew_point}")))
+
+    ;; Hourly strip (next 12h)
+    (box :visible {arraylength(weather_hourly_json) > 0} :orientation "v" :space-evenly false :spacing 4 :style "margin-top: 4px;"
+      (label :class "row-meta" :halign "start" :text "Hourly Forecast")
+      (box :orientation "h" :space-evenly true :spacing 5
+        (for hr in weather_hourly_json
+          (box :class "weather-hour-card" :orientation "v" :spacing 2
+            (label :class "row-meta" :text {hr.time})
+            (label :class "forecast-icon" :text {hr.icon})
+            (label :class "forecast-hi" :text {hr.temp})
+            (label :visible {hr.rain != ""} :class "weather-rain-lbl" :text {hr.rain})))))
 
     (box :class "popup-divider")
-    (box :class "forecast-row" :orientation "h" :space-evenly true :spacing 6
+
+    ;; 5-day outlook
+    (box :class "forecast-row" :orientation "h" :space-evenly true :spacing 5
       (for day in weather_forecast_json
-        (box :class "forecast-card" :orientation "v" :spacing 4
+        (box :class "forecast-card" :orientation "v" :spacing 3
           (label :class "muted-text" :text {day.day})
           (label :class "forecast-icon" :text {day.icon})
           (label :class "forecast-hi" :text {day.high})
-          (label :class "muted-text" :text {day.low}))))))
+          (label :class "muted-text" :text {day.low})
+          (label :visible {day.rain != ""} :class "weather-rain-lbl" :text "󰖗 ${day.rain}"))))))

@@ -157,7 +157,7 @@ popup_width() {
     battery_popup) echo 316 ;;
     notifications_popup) echo 408 ;;
     quicksettings_popup) echo 396 ;;
-    weather_popup) echo 356 ;;
+    weather_popup) echo 396 ;;
     sysperf_popup) echo 376 ;;
     media_popup) echo 366 ;;
     player_switcher) echo 276 ;;

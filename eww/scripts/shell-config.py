@@ -30,6 +30,7 @@ DEFAULTS = {
         "lon": None,
         "city": "",
         "unit": "celsius",
+        "provider": "auto",
     },
     "pomodoro": {
         "focus_min": 25,
