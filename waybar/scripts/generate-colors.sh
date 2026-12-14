@@ -1105,3 +1105,62 @@ if [[ -d "$ROFI_DIR/themes" ]]; then
 }
 EOF
 fi
+
+SWAYNC_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/swaync"
+if [[ -d "$SWAYNC_DIR" ]]; then
+  _sr=20; _sg=22; _sb=36
+  if [[ "$SOLID_BG" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    _sr=$((16#${SOLID_BG:1:2})); _sg=$((16#${SOLID_BG:3:2})); _sb=$((16#${SOLID_BG:5:2}))
+  fi
+  _ar=137; _ag=180; _ab=250
+  if [[ "$ACCENT" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+    _ar=$((16#${ACCENT:1:2})); _ag=$((16#${ACCENT:3:2})); _ab=$((16#${ACCENT:5:2}))
+  fi
+  cat > "$SWAYNC_DIR/colors-waybar.css" <<EOF
+/* Auto-synced by generate-colors.sh — style: $THEME, palette: $PALETTE */
+@define-color cc-bg $SURFACE;
+@define-color noti-border-color $BORDER_SUBTLE;
+@define-color noti-bg $SURFACE_ALT;
+@define-color noti-bg-opaque $SOLID_ALT;
+@define-color noti-bg-darker $SOLID_BG;
+@define-color noti-bg-hover $SURFACE_HOVER;
+@define-color noti-bg-hover-opaque $SOLID_HOVER;
+@define-color noti-bg-focus $SURFACE_HOVER;
+@define-color noti-close-bg rgba(255, 255, 255, 0.10);
+@define-color noti-close-bg-hover rgba($_ar, $_ag, $_ab, 0.35);
+@define-color text-color $TEXT_PRIMARY;
+@define-color text-color-disabled $TEXT_MUTED;
+@define-color bg-selected $ACCENT;
+@define-color mw-accent $ACCENT;
+@define-color mw-accent-bright $ACCENT_BRIGHT;
+@define-color mw-on-accent $ON_ACCENT;
+@define-color mw-danger $DANGER;
+@define-color mw-border-active $BORDER_ACTIVE;
+
+:root {
+  --cc-bg: rgba($_sr, $_sg, $_sb, 0.90);
+  --noti-border-color: rgba($_ar, $_ag, $_ab, 0.28);
+  --noti-bg: $_sr, $_sg, $_sb;
+  --noti-bg-alpha: 0.78;
+  --noti-bg-darker: $SOLID_BG;
+  --noti-bg-hover: $SOLID_HOVER;
+  --noti-bg-focus: $SURFACE_HOVER;
+  --noti-close-bg: rgba(255, 255, 255, 0.10);
+  --noti-close-bg-hover: rgba($_ar, $_ag, $_ab, 0.34);
+  --text-color: $TEXT_PRIMARY;
+  --text-color-disabled: $TEXT_MUTED;
+  --bg-selected: $ACCENT;
+  --mw-accent: $ACCENT;
+  --mw-accent-bright: $ACCENT_BRIGHT;
+  --mw-accent-soft: rgba($_ar, $_ag, $_ab, 0.20);
+  --mw-text-secondary: $TEXT_SECONDARY;
+  --mw-danger: $DANGER;
+  --mw-danger-soft: $DANGER_SOFT;
+  --mw-glass-sheen: $GLASS_HIGHLIGHT;
+  --border-radius: $CARD_RADIUS;
+}
+EOF
+  if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+    swaync-client -rs >/dev/null 2>&1 || true
+  fi
+fi

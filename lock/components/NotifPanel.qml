@@ -290,7 +290,7 @@ Item {
                     radius: Math.max(8, root.cornerR * 0.55)
                     color: root.theme.surfaceLight
                     border.width: 1
-                    border.color: root.theme.border
+                    border.color: (!root.privacy && modelData.urgency === "critical") ? root.theme.error : root.theme.border
 
                     Column {
                         id: cardInner
@@ -308,8 +308,8 @@ Item {
                                 id: appLbl
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.app || "Notification"
-                                color: root.theme.accentBright
+                                text: (!root.privacy && modelData.urgency === "critical" ? "󰀦 " : "") + (modelData.app || "Notification")
+                                color: (!root.privacy && modelData.urgency === "critical") ? root.theme.error : root.theme.accentBright
                                 font.family: root.theme.fontSans
                                 font.pixelSize: Math.max(10, root.smallPx - 1)
                                 font.weight: Font.DemiBold

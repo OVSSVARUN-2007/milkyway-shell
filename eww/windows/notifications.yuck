@@ -1,18 +1,27 @@
-;; notifications.yuck — Notification Center with filter search, App Stacks / All views, critical urgency highlight, copy, and DND
+;; notifications.yuck — Notification Center with filter search, expandable App Stacks, OTP/URL quick actions, timed DND snooze, app muting, and Privacy Shield
 
 (defwindow notifications_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "360px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "392px" :anchor "top left")
   :stacking "overlay"
   :focusable true
   :namespace "eww-popup"
-  (popup_frame :width 360
-    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
+  (popup_frame :width 392
+    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 5
       (label :class "popup-title" :hexpand true :halign "start" :text "Notifications")
       (button :timeout "5s" :class "pill-btn ${notif_dnd ? 'primary' : ''}"
+        :tooltip "Toggle Do Not Disturb"
         :onclick "~/.config/eww/scripts/notifications.sh --toggle-dnd"
-        {notif_dnd ? "󰂛 DND On" : "󰂚 DND"})
-      (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/notifications.sh --clear-all" "Clear")
+        {notif_dnd ? (notif_dnd_rem != "" ? "󰂛 ${notif_dnd_rem}" : "󰂛 DND") : "󰂚 DND"})
+      (button :timeout "5s" :class "mini-chip"
+        :tooltip "Snooze notifications for 15 minutes"
+        :onclick "~/.config/eww/scripts/notifications.sh --dnd-snooze 15" "15m")
+      (button :timeout "5s" :class "mini-chip"
+        :tooltip "Snooze notifications for 1 hour"
+        :onclick "~/.config/eww/scripts/notifications.sh --dnd-snooze 60" "1h")
+      (button :timeout "5s" :class "pill-btn"
+        :tooltip "Clear all notifications"
+        :onclick "~/.config/eww/scripts/notifications.sh --clear-all" "Clear")
       (button :timeout "5s" :class "icon-btn" :tooltip "Open SwayNC panel"
         :onclick "~/.config/eww/scripts/notifications.sh --open-swaync" "󰭹"))
 
@@ -28,9 +37,15 @@
         :onclick "~/.config/eww/scripts/notifications.sh --view stacks" "Stacks")
       (button :timeout "5s" :class "tab-btn ${notif_view == 'all' ? 'active' : ''}"
         :onclick "~/.config/eww/scripts/notifications.sh --view all"
-        {notif_filter != "" ? "All (${notif_filtered_count}/${notif_count})" : "All (${notif_count})"}))
+        {notif_filter != "" ? "All (${notif_filtered_count}/${notif_count})" : "All (${notif_count})"})
+      (button :timeout "5s" :class "tab-btn ${notif_view == 'critical' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/notifications.sh --view critical"
+        "Urgent (${notif_critical_count})")
+      (button :timeout "5s" :class "tab-btn ${notif_view == 'muted' ? 'active' : ''}"
+        :onclick "~/.config/eww/scripts/notifications.sh --view muted"
+        "Muted (${notif_muted_count})"))
 
-    (scroll :vscroll true :hscroll false :height 300
+    (scroll :vscroll true :hscroll false :height 330
       (box :orientation "v" :space-evenly false :spacing 6
         (box :visible priv_shielded :class "status-banner" :orientation "v" :space-evenly false :spacing 8
           (label :class "accent-text" :halign "start" :text "󰒙  Meeting Privacy Shield Active")
@@ -41,41 +56,121 @@
             (button :timeout "5s" :class "pill-btn"
               :onclick "~/.config/eww/scripts/privacy.sh --toggle-meeting" "End Privacy")))
 
-        (label :visible {!priv_shielded && arraylength(notif_list_json) == 0} :class "empty-state"
-          :text {notif_filter != "" ? "No matches for \"${notif_filter}\"" : "All caught up — no notifications"})
+        ;; Muted apps header bar inside Muted tab
+        (box :visible {!priv_shielded && notif_view == "muted" && arraylength(notif_muted_apps_json) > 0}
+          :class "notif-muted-bar" :orientation "v" :space-evenly false :spacing 4
+          (label :class "row-meta" :halign "start" :text "Muted apps (click to unmute)")
+          (box :orientation "h" :space-evenly false :spacing 5
+            (for mapp in notif_muted_apps_json
+              (button :timeout "5s" :class "mini-chip active"
+                :tooltip "Unmute ${mapp}"
+                :onclick "~/.config/eww/scripts/notifications.sh --unmute-app '${mapp}'"
+                "󰝟 ${mapp} 󰅖"))))
 
+        (label :visible {!priv_shielded && arraylength(notif_list_json) == 0 && !(notif_view == "muted" && arraylength(notif_muted_apps_json) > 0)}
+          :class "empty-state"
+          :text {notif_filter != "" ? "No matches for \"${notif_filter}\"" : (notif_view == "critical" ? "No urgent notifications" : (notif_view == "muted" ? "No muted apps" : "All caught up — no notifications"))})
+
+        ;; Stacks view
         (box :visible {!priv_shielded && notif_view == "stacks"} :orientation "v" :space-evenly false :spacing 6
           (for s in notif_stacks_json
-            (box :class "notif-item ${s.urgency == 'critical' ? 'critical' : ''}" :orientation "h" :space-evenly false :spacing 8
-              (button :timeout "5s" :hexpand true :style "background: transparent; border: none; padding: 0;"
-                :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${s.app}'"
-                (box :orientation "v" :space-evenly false :spacing 2
-                  (box :orientation "h" :space-evenly false :spacing 6
-                    (label :class "row-meta" :halign "start"
-                      :text {s.urgency == "critical" ? "󰀦 ${s.app} · ${s.count}" : "${s.app} · ${s.count}"})
-                    (label :class "row-meta" :hexpand true :halign "end" :text "${s.time}"))
-                  (label :class "notif-summary" :halign "start" :wrap true :limit-width 36 :text "${s.summary}")
-                  (label :visible {s.body != ""} :class "notif-body" :halign "start" :wrap true :limit-width 42 :text "${s.body}")))
-              (box :orientation "v" :space-evenly false :spacing 2 :valign "start"
-                (button :timeout "5s" :class "icon-btn" :tooltip "Copy notification"
-                  :onclick "~/.config/eww/scripts/notifications.sh --copy '${s.id}'" "󰅍")
-                (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss ${s.app} stack"
-                  :onclick "~/.config/eww/scripts/notifications.sh --dismiss-app '${s.app}'" "󰅖")))))
+            (box :class "notif-item ${s.urgency}" :orientation "v" :space-evenly false :spacing 6
+              (box :orientation "h" :space-evenly false :spacing 8
+                (button :timeout "5s" :hexpand true :style "background: transparent; border: none; padding: 0;"
+                  :tooltip {s.count > 1 ? "Click to expand ${s.app} stack" : "Click to expand message"}
+                  :onclick {s.count > 1 ? "~/.config/eww/scripts/notifications.sh --expand-app '${s.app}'" : "~/.config/eww/scripts/notifications.sh --expand-id '${s.id}'"}
+                  (box :orientation "v" :space-evenly false :spacing 3
+                    (box :orientation "h" :space-evenly false :spacing 6
+                      (label :class "notif-glyph ${s.urgency}" :text "${s.glyph}")
+                      (label :class "row-meta" :halign "start"
+                        :text {s.count > 1 ? "${s.app} · ${s.count} ${notif_expanded_app == s.app ? '▾' : '▸'}" : "${s.app}"})
+                      (label :class "row-meta" :hexpand true :halign "end" :text "${s.rel_time}"))
+                    (label :class "notif-summary" :halign "start" :wrap true :limit-width 38 :text "${s.summary}")
+                    (label :visible {s.body != ""} :class "notif-body" :halign "start" :wrap true
+                      :limit-width {notif_expanded_id == s.id ? 280 : 48} :text "${s.body}")))
+                (box :orientation "v" :space-evenly false :spacing 2 :valign "start"
+                  (button :timeout "5s" :class "icon-btn" :tooltip "Focus ${s.app}"
+                    :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${s.app}'" "󰖲")
+                  (button :timeout "5s" :class "icon-btn" :tooltip "Copy notification"
+                    :onclick "~/.config/eww/scripts/notifications.sh --copy '${s.id}'" "󰅍")
+                  (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss ${s.app}"
+                    :onclick "~/.config/eww/scripts/notifications.sh --dismiss-app '${s.app}'" "󰅖")))
 
-        (box :visible {!priv_shielded && notif_view == "all"} :orientation "v" :space-evenly false :spacing 6
+              ;; Contextual action chips (OTP / URL / Mute)
+              (box :class "notif-actions-row" :orientation "h" :space-evenly false :spacing 5
+                (button :timeout "5s" :visible {s.otp != ""} :class "notif-action-chip otp"
+                  :tooltip "Copy verification code"
+                  :onclick "~/.config/eww/scripts/notifications.sh --copy-otp '${s.id}'"
+                  "󰦨 Copy ${s.otp}")
+                (button :timeout "5s" :visible {s.url != ""} :class "notif-action-chip"
+                  :tooltip "${s.url}"
+                  :onclick "~/.config/eww/scripts/notifications.sh --open-url '${s.id}'"
+                  "󰖟 Open Link")
+                (button :timeout "5s" :class "notif-action-chip subtle"
+                  :tooltip "Mute notifications from ${s.app}"
+                  :onclick "~/.config/eww/scripts/notifications.sh --mute-app '${s.app}'"
+                  "󰝟 Mute"))
+
+              ;; Expanded stack children
+              (box :visible {s.count > 1 && notif_expanded_app == s.app}
+                :class "notif-stack-children" :orientation "v" :space-evenly false :spacing 5
+                (for c in {s.children}
+                  (box :class "notif-child-item" :orientation "v" :space-evenly false :spacing 3
+                    (box :orientation "h" :space-evenly false :spacing 6
+                      (button :timeout "5s" :hexpand true :style "background: transparent; border: none; padding: 0;"
+                        :onclick "~/.config/eww/scripts/notifications.sh --expand-id '${c.id}'"
+                        (box :orientation "v" :space-evenly false :spacing 2
+                          (box :orientation "h" :space-evenly false :spacing 6
+                            (label :class "row-meta" :halign "start" :text "${c.rel_time}")
+                            (label :class "notif-summary" :hexpand true :halign "start" :limit-width 30 :text "${c.summary}"))
+                          (label :visible {c.body != ""} :class "notif-body" :halign "start" :wrap true
+                            :limit-width {notif_expanded_id == c.id ? 260 : 44} :text "${c.body}")))
+                      (button :timeout "5s" :visible {c.otp != ""} :class "notif-action-chip otp"
+                        :tooltip "Copy code ${c.otp}"
+                        :onclick "~/.config/eww/scripts/notifications.sh --copy-otp '${c.id}'" "󰦨")
+                      (button :timeout "5s" :class "icon-btn" :tooltip "Copy"
+                        :onclick "~/.config/eww/scripts/notifications.sh --copy '${c.id}'" "󰅍")
+                      (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss"
+                        :onclick "~/.config/eww/scripts/notifications.sh --dismiss '${c.id}'" "󰅖"))))))))
+
+        ;; All / Critical / Muted flat views
+        (box :visible {!priv_shielded && notif_view != "stacks"} :orientation "v" :space-evenly false :spacing 6
           (for n in notif_list_json
-            (box :class "notif-item ${n.urgency == 'critical' ? 'critical' : ''}" :orientation "h" :space-evenly false :spacing 8
-              (button :timeout "5s" :hexpand true :style "background: transparent; border: none; padding: 0;"
-                :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${n.app}'"
-                (box :orientation "v" :space-evenly false :spacing 2
-                  (box :orientation "h" :space-evenly false :spacing 6
-                    (label :class "row-meta" :halign "start"
-                      :text {n.urgency == "critical" ? "󰀦 ${n.app}" : "${n.app}"})
-                    (label :class "row-meta" :hexpand true :halign "end" :text "${n.time}"))
-                  (label :class "notif-summary" :halign "start" :wrap true :limit-width 36 :text "${n.summary}")
-                  (label :visible {n.body != ""} :class "notif-body" :halign "start" :wrap true :limit-width 42 :text "${n.body}")))
-              (box :orientation "v" :space-evenly false :spacing 2 :valign "start"
-                (button :timeout "5s" :class "icon-btn" :tooltip "Copy notification"
-                  :onclick "~/.config/eww/scripts/notifications.sh --copy '${n.id}'" "󰅍")
-                (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss notification"
-                  :onclick "~/.config/eww/scripts/notifications.sh --dismiss '${n.id}'" "󰅖")))))))))
+            (box :class "notif-item ${n.urgency}" :orientation "v" :space-evenly false :spacing 6
+              (box :orientation "h" :space-evenly false :spacing 8
+                (button :timeout "5s" :hexpand true :style "background: transparent; border: none; padding: 0;"
+                  :tooltip "Click to expand message"
+                  :onclick "~/.config/eww/scripts/notifications.sh --expand-id '${n.id}'"
+                  (box :orientation "v" :space-evenly false :spacing 3
+                    (box :orientation "h" :space-evenly false :spacing 6
+                      (label :class "notif-glyph ${n.urgency}" :text "${n.glyph}")
+                      (label :class "row-meta" :halign "start" :text "${n.app}")
+                      (label :class "row-meta" :hexpand true :halign "end" :text "${n.rel_time}"))
+                    (label :class "notif-summary" :halign "start" :wrap true :limit-width 38 :text "${n.summary}")
+                    (label :visible {n.body != ""} :class "notif-body" :halign "start" :wrap true
+                      :limit-width {notif_expanded_id == n.id ? 280 : 48} :text "${n.body}")))
+                (box :orientation "v" :space-evenly false :spacing 2 :valign "start"
+                  (button :timeout "5s" :class "icon-btn" :tooltip "Focus ${n.app}"
+                    :onclick "~/.config/eww/scripts/notifications.sh --focus-app '${n.app}'" "󰖲")
+                  (button :timeout "5s" :class "icon-btn" :tooltip "Copy notification"
+                    :onclick "~/.config/eww/scripts/notifications.sh --copy '${n.id}'" "󰅍")
+                  (button :timeout "5s" :class "icon-btn" :tooltip "Dismiss notification"
+                    :onclick "~/.config/eww/scripts/notifications.sh --dismiss '${n.id}'" "󰅖")))
+
+              (box :class "notif-actions-row" :orientation "h" :space-evenly false :spacing 5
+                (button :timeout "5s" :visible {n.otp != ""} :class "notif-action-chip otp"
+                  :tooltip "Copy verification code"
+                  :onclick "~/.config/eww/scripts/notifications.sh --copy-otp '${n.id}'"
+                  "󰦨 Copy ${n.otp}")
+                (button :timeout "5s" :visible {n.url != ""} :class "notif-action-chip"
+                  :tooltip "${n.url}"
+                  :onclick "~/.config/eww/scripts/notifications.sh --open-url '${n.id}'"
+                  "󰖟 Open Link")
+                (button :timeout "5s" :visible {!n.muted} :class "notif-action-chip subtle"
+                  :tooltip "Mute notifications from ${n.app}"
+                  :onclick "~/.config/eww/scripts/notifications.sh --mute-app '${n.app}'"
+                  "󰝟 Mute")
+                (button :timeout "5s" :visible {n.muted} :class "notif-action-chip active"
+                  :tooltip "Unmute ${n.app}"
+                  :onclick "~/.config/eww/scripts/notifications.sh --unmute-app '${n.app}'"
+                  "󰂚 Unmute")))))))))

@@ -6,7 +6,9 @@ set -euo pipefail
 LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
 # shellcheck source=lib.sh
 source "$LOCK_DIR/scripts/lib.sh"
-HIST_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/notifications.json"
+STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
+HIST_FILE="$STATE_DIR/notifications.json"
+MUTED_FILE="$STATE_DIR/notif-muted-apps.json"
 
 get_list() {
   local count=0 dnd="false" priv="false"
@@ -19,26 +21,61 @@ get_list() {
     [[ "$(swaync-client -D 2>/dev/null || echo false)" == "true" ]] && dnd="true"
   fi
 
-  python3 - "$HIST_FILE" "$count" "$dnd" "$priv" <<'PY'
-import json, pathlib, sys
+  python3 - "$HIST_FILE" "$MUTED_FILE" "$count" "$dnd" "$priv" <<'PY'
+import datetime, json, pathlib, sys, time
 
 hist_p = pathlib.Path(sys.argv[1])
-count = int(sys.argv[2] or 0)
-dnd = (sys.argv[3] == "true")
-priv = (sys.argv[4] == "true")
+muted_p = pathlib.Path(sys.argv[2])
+count = int(sys.argv[3] or 0)
+dnd = (sys.argv[4] == "true")
+priv = (sys.argv[5] == "true")
+now_t = time.time()
+
+try:
+    muted = {str(x).strip().lower() for x in json.loads(muted_p.read_text(encoding="utf-8")) if str(x).strip()}
+except Exception:
+    muted = set()
+
+def rel_time(ts_val, fallback: str) -> str:
+    try:
+        ts = float(ts_val or 0)
+    except Exception:
+        return fallback
+    if ts <= 0:
+        return fallback
+    diff = int(now_t - ts)
+    if diff < 60:
+        return "Just now"
+    if diff < 3600:
+        return f"{diff // 60}m ago"
+    if diff < 86400:
+        return f"{diff // 3600}h ago"
+    dt = datetime.datetime.fromtimestamp(ts)
+    return dt.strftime("%d %b %H:%M")
+
 items = []
 try:
     raw = json.loads(hist_p.read_text(encoding="utf-8"))
     if isinstance(raw, list):
-        for it in raw[:25]:
-            if isinstance(it, dict):
-                items.append({
-                    "id": str(it.get("id", "")),
-                    "app": str(it.get("app", "System")),
-                    "summary": str(it.get("summary", "")),
-                    "body": str(it.get("body", "")),
-                    "time": str(it.get("time", "")),
-                })
+        for it in raw[:30]:
+            if not isinstance(it, dict):
+                continue
+            app = str(it.get("app", "System"))
+            urg = str(it.get("urgency", "normal"))
+            is_muted = bool(it.get("muted")) or (app.strip().lower() in muted and urg != "critical")
+            if is_muted:
+                continue
+            items.append({
+                "id": str(it.get("id", "")),
+                "app": app,
+                "glyph": str(it.get("glyph", "󰀦" if urg == "critical" else "󰂚")),
+                "summary": str(it.get("summary", "")),
+                "body": str(it.get("body", "")),
+                "time": rel_time(it.get("ts"), str(it.get("time", ""))),
+                "urgency": urg,
+            })
+            if len(items) >= 25:
+                break
 except Exception:
     pass
 
@@ -81,7 +118,7 @@ case "$cmd" in
   --dismiss)
     target_id="${2:-}"
     python3 - "$HIST_FILE" "$target_id" <<'PY'
-import json, pathlib, sys
+import json, os, pathlib, sys
 
 p = pathlib.Path(sys.argv[1])
 tid = sys.argv[2]
@@ -91,7 +128,10 @@ except Exception:
     items = []
 if isinstance(items, list):
     items = [x for x in items if str(x.get("id", "")) != tid]
-    p.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    tmp = p.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, p)
 PY
     if [[ -f "$HIST_FILE" ]] && [[ "$(cat "$HIST_FILE")" == "[]" ]] && command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
       swaync-client -C >/dev/null 2>&1 || true

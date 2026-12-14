@@ -15,6 +15,7 @@ ICON="${2:-󰂚}"
 TITLE="${3:-Notice}"
 BODY="${4:-}"
 PROGRESS="${5:--1}"
+URGENCY="${6:-normal}"
 
 [[ -n "$KIND" ]] || exit 0
 
@@ -55,7 +56,8 @@ eww update \
   transient_icon="$ICON" \
   transient_title="$TITLE" \
   transient_body="$BODY" \
-  transient_progress="$PROGRESS" >/dev/null 2>&1 || true
+  transient_progress="$PROGRESS" \
+  transient_urgency="$URGENCY" >/dev/null 2>&1 || true
 
 (
   sleep 2.5

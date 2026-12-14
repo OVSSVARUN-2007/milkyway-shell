@@ -8,4 +8,5 @@ eww/colors.scss
 rofi/themes/colors.rasi
 lock/colors-waybar
 lock/hyprlock-colors.conf
+swaync/colors-waybar.css
 *.bak-*

@@ -46,6 +46,7 @@
 (defvar transient_title "")
 (defvar transient_body "")
 (defvar transient_progress -1)
+(defvar transient_urgency "normal")
 
 ;; Synced lyrics state
 (defvar lyrics_mode "none")
@@ -176,12 +177,18 @@
 
 ;; Notifications state
 (defvar notif_dnd false)
+(defvar notif_dnd_rem "")
 (defvar notif_count 0)
+(defvar notif_critical_count 0)
+(defvar notif_muted_count 0)
 (defvar notif_filtered_count 0)
 (defvar notif_filter "")
 (defvar notif_view "stacks")
+(defvar notif_expanded_app "")
+(defvar notif_expanded_id "")
 (defvar notif_list_json "[]")
 (defvar notif_stacks_json "[]")
+(defvar notif_muted_apps_json "[]")
 
 ;; Quick settings & productivity state
 (defvar qs_tab "controls")

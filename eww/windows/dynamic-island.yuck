@@ -45,13 +45,17 @@
 
 (defwindow transient_island
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "270px" :anchor "top center")
+  :geometry (geometry :x "0px" :y "8px" :width "320px" :anchor "top center")
   :stacking "overlay"
   :focusable false
   :namespace "eww-island"
-  (box :class "island-shell transient" :orientation "h" :space-evenly false :spacing 10
-    (label :class "transient-icon" :text transient_icon)
-    (box :orientation "v" :hexpand true :space-evenly false :valign "center"
-      (label :class "transient-title" :halign "start" :limit-width 28 :text transient_title)
-      (label :visible {transient_body != ""} :class "transient-body" :halign "start" :limit-width 32 :text transient_body)
-      (progress :visible {transient_progress >= 0} :class "transient-bar" :value {transient_progress >= 0 ? transient_progress : 0}))))
+  (eventbox :timeout "5s"
+    :onclick "eww close transient_island >/dev/null 2>&1 || true; ~/.config/eww/scripts/popup-toggle.sh notifications"
+    :onrightclick "eww close transient_island >/dev/null 2>&1 || true"
+    (box :class "island-shell transient ${transient_urgency == 'critical' ? 'critical' : ''}" :orientation "h" :space-evenly false :spacing 10
+      (box :class "transient-icon-badge ${transient_urgency == 'critical' ? 'critical' : ''}" :valign "center"
+        (label :class "transient-icon" :text transient_icon))
+      (box :orientation "v" :hexpand true :space-evenly false :valign "center" :spacing 2
+        (label :class "transient-title" :halign "start" :limit-width 32 :text transient_title)
+        (label :visible {transient_body != ""} :class "transient-body" :halign "start" :wrap true :limit-width 72 :text transient_body)
+        (progress :visible {transient_progress >= 0} :class "transient-bar" :value {transient_progress >= 0 ? transient_progress : 0})))))
