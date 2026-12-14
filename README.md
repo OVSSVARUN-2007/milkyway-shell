@@ -26,9 +26,9 @@
 - **9 Switchable Bar Layouts × 12 Color Palettes + Surface Toggle:** Mix any bar geometry (`minimal-flat`, `minimal-solid`, `split-pills`, `floating-islands`, `glassmorphism`, `liquid-glass`, `neumorphism`, `cyberpunk-neon`, `dock-center`) with any palette preset, live `--wallpaper` accent extraction, and **Frosted Glass** or matte **Normal Minimal** dropdown surfaces (`--popup-style glass|minimal`) — automatically synced to the Lock Screen (`theme = waybar`).
 - **Separated Date & Clock Controls:** Clicking the **Date** pill opens **Calendar & Tasks** (`Month` | `Agenda & Sync` | `Tasks`); clicking the **Time** pill opens **Clock Tools** (`Timer`, `Alarm`, `Stopwatch` with laps, `Pomodoro`, `12h/24h` toggle).
 - **Multi-Country Holidays, Telugu Festivals & `.ics` Sync:** Clickable calendar grid with amber holiday indicators, built-in **India (`IN`), US, UK, CA, AU, DE, JP, SG** (+ any 2-letter ISO code via `date.nager.at`), **Telugu & AP/Telangana regional festivals**, `https://` / `webcal://` / local `.ics` parsing with `RRULE` & `EXDATE`, `khal` / `gcalcli` fallback, and bidirectional **Tasks** synced across Calendar and Control Center.
-- **Unified Quickshell + Hyprlock Lock Screen:** `WlSessionLock` primary UI with `hyprlock` fallback, matching Waybar palettes + wallpaper blur cache, interactive Volume & Brightness sliders, Bluetooth, DND, Power Profile cycling (`powerprofilesctl`), Awake/Caffeine toggle, Wi-Fi switcher, **Notification Privacy Mode** (`Private` hiding bodies / `Preview`), and graphical settings under **Settings → `Lock`**.
-- **Actionable Notification Center & Network Telemetry:** App-grouped **Stacks** & chronological **All** views with click-to-focus window (`hyprctl`), per-item dismiss, and DND (`swaync`). Network popup includes live `↓/↑` interface throughput, Wi-Fi password prompts, and VPN / Tailscale toggle.
-- **MPRIS Media Hub & Live Activities:** Dynamic player priority (`followed` → `Playing` → `Paused`), 1s progress marquee, album-art accent extraction, 24–30 FPS Cava bars, synced lyrics (`lyrics.py`), and a smart **Live Activity** pill surfacing active screen recording, timers, mic usage, or charging status.
+- **Unified Quickshell + Hyprlock Lock Screen:** `WlSessionLock` primary UI with `hyprlock` fallback, matching Waybar palettes + wallpaper blur cache, interactive Volume & Brightness sliders, Bluetooth, DND, Power Profile cycling (`powerprofilesctl`), Awake/Caffeine toggle, Wi-Fi switcher, **Notification Privacy Mode** (`Private` hiding bodies / `Preview`), **offline METAR/Open-Meteo Weather popover (`Alt+C`)**, blurred-art expandable **`MediaPill`**, and graphical settings under **Settings → `Lock`** or **Milkyway Settings** (`milkyway settings`).
+- **Smart Notification Center & Frosted Toasts:** App-grouped expandable **Stacks**, **All**, **Urgent**, and **Muted** tabs with debounced search, **OTP verification code copy** & **Open Link** action chips, timed **DND snooze (`15m` / `1h`)**, per-app muting, Privacy Shield toast suppression, and palette-synced right-side **SwayNC** toasts ([`swaync/`](swaync/)). Network popup includes live `↓/↑` interface throughput, Wi-Fi rescan/passphrase prompts, and VPN / Tailscale toggle.
+- **MPRIS Media Hub & Live Weather Telemetry:** Dynamic player priority (`followed` → `Playing` → `Paused`), per-app PipeWire stream volume, dynamic 2-color album-art accents, Cava bars, synced lyrics (`lyrics.py`), and multi-source Weather powered by **live airport METAR stations (`aviationweather.gov`) + MET Norway + Open-Meteo `best_match` + Air Quality (AQI)** with 12h hourly & 5-day outlooks.
 - **Ultra-Low-RAM & Hyprland-Scoped Design:** Waybar modules use `interval: once` + `RTMIN` signals (`7–12`), Python daemons run with `PYTHONDONTWRITEBYTECODE=1` / `PYTHONOPTIMIZE=1`, animations pause when idle, and every systemd unit uses `ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE` so non-Hyprland sessions stay untouched.
 
 ---
@@ -145,12 +145,12 @@ Open **Control Center (`󰒓`) → `Styles`** or run [`switch-theme.sh`](waybar/
 | **Date Pill (`󰃭`)** | **Calendar & Tasks** popup | Right: Clock Tools | Month grid, multi-country & Telugu holidays, `.ics`/`RRULE` sync, shared tasks |
 | **Clock Pill (`󰥔`)** | **Clock Tools** popup | Right: Calendar & Tasks | Timer presets, Alarm + chime, Stopwatch + laps, Pomodoro, 12h/24h |
 | **Live Activity Pill** | Routes to active feature (`REC` / Clock / Battery) | — | Surfaces recording, timers, active microphone, or charging state |
-| **Media Module** | Media Player / Dynamic Island popup | Middle: Play/Pause · Right: Player Switcher | 1s marquee & seek, Cava visualizer, album accent tinting, synced lyrics |
-| **Notifications (`󰂚`)** | Notification Center (`Stacks` \| `All`) | Right: Toggle DND | Per-app & per-item dismiss, click to focus app window |
+| **Media Module** | Media Player / Dynamic Island popup | Middle: Play/Pause · Right: Player Switcher · Scroll: App Vol ±5% | Per-app PipeWire volume, seek & ±10s nudge, Cava bars, dynamic album accents, synced lyrics |
+| **Notifications (`󰂚`)** | Notification Center (`Stacks` \| `All` \| `Urgent` \| `Muted`) | Right: Toggle DND · Middle: Clear All | OTP & URL chips, timed DND snooze (`15m`/`1h`), app muting, expandable stacks, theme-synced SwayNC toasts |
 | **Audio / Brightness** | Volume Mixer / Display & Night Light | Middle Audio: Mute · Scroll: ±5% | Per-app PipeWire streams, sink selector, `hyprsunset` blue-light filter |
 | **Network (`󰤨`)** | Wi-Fi, Throughput & VPN popup | Right: **Refresh Wi-Fi** · Middle: Toggle Wi-Fi | Live 1 Hz `↓/↑` speed, passphrase prompt, Tailscale/VPN |
 | **Bluetooth / Battery** | BT Devices / Power Profile & Health | — | Live scan & connect; wattage, ETA, `powerprofilesctl` |
-| **Weather (`󰖐`)** | Current + 5-Day Open-Meteo Forecast | — | City search, IP auto-location, `°C`/`°F` switch |
+| **Weather (`󰖐`)** | Weather (`METAR` / `MET.no` / `Open-Meteo` + AQI) | — | Live station readings, 12h hourly + 5-day outlook, UV/AQI/sunrise-sunset, multi-city picker, `°C`/`°F` |
 | **Control Center (`󰒓`)** | **Quick Settings** (`Controls` \| `Focus` \| `Styles`) | Right: **Settings** · Middle: **Lock User Image** | Bento grid, Awake/Caffeine, Capture, Clipboard (`rofi`), SysPerf 1Hz sparklines |
 | **Settings / Power (`⏻`)** | **Shell Settings** / **Power Menu** | Right Power: **Lock** · Middle: **Change User Image** | `General \| Lock \| Keybinds`, Clock styles, Blur levels & User Avatar (`~/.face`) |
 
@@ -225,7 +225,7 @@ Runtime personal data and secrets are **never stored inside the repository**. Ev
 - **`~/.config/waybar-shell/config.json`** *(auto-generated by [`shell-config.py`](eww/scripts/shell-config.py) on first launch; see [`config.example.json`](config.example.json) for a full template):*
   ```json
   {
-    "weather": { "lat": null, "lon": null, "city": "", "unit": "celsius" },
+    "weather": { "lat": null, "lon": null, "city": "", "unit": "celsius", "provider": "auto" },
     "pomodoro": { "focus_min": 25, "short_break_min": 5, "long_break_min": 15, "cycles_before_long": 4 },
     "clock": { "format_24h": false },
     "calendar": {
@@ -303,8 +303,8 @@ milkyway-shell/
 ├── install-deps.sh               # Cross-distro dependency, Nerd Font & Wayland eww installer
 ├── uninstall.sh                  # Reversible uninstaller (--restore supported; preserves user data)
 ├── assets/
-│   └── wallpapers/
-│       └── milkyway-default.jpg  # Bundled default Milkyway wallpaper for desktop & lockscreen
+│   ├── desktop/                  # XDG desktop entry for Milkyway Settings
+│   └── wallpapers/               # 9 cosmic & night wallpapers bundled for desktop & lockscreen
 ├── scripts/
 │   ├── doctor.sh                 # Health check for symlinks, binaries, active theme, JSON & services
 │   ├── milkyway                  # Unified CLI (--version, status, doctor, test, lock, reload, theme, privacy, updates, logs)
