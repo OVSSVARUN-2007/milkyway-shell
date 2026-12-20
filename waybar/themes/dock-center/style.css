@@ -1,6 +1,7 @@
 /* Style 7: dock-center — Small centered dock pill with modules grouped tight */
 @import "colors.css";
 @import "island-state.css";
+@import "style-tokens.css";
 
 * {
   font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;

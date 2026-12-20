@@ -1,6 +1,7 @@
 /* Style 1: glassmorphism — Translucent frosted bar + frosted pills, thin light border */
 @import "colors.css";
 @import "island-state.css";
+@import "style-tokens.css";
 
 * {
   font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;

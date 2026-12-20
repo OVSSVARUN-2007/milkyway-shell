@@ -6,7 +6,7 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
 WAYBAR_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-REPO_DIR="$(cd "$WAYBAR_DIR/.." && pwd)"
+REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
 DEFAULT_WP="$REPO_DIR/assets/wallpapers/milkyway-default.jpg"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"

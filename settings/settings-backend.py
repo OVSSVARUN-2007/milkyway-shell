@@ -216,11 +216,14 @@ def read_distro_info() -> dict:
 def read_services() -> list[dict]:
     units = [
         "waybar-shell.target",
+        "milkyway-daemon.service",
         "eww-daemon.service",
         "waybar-shell.service",
         "waybar-clock.service",
         "waybar-media.service",
         "waybar-notif-watcher.service",
+        "waybar-hypr-ipc.service",
+        "waybar-clipboard.service",
         "waybar-launcher.service",
         "hypridle.service",
     ]
@@ -259,6 +262,34 @@ def load_ui_styles() -> list[dict]:
     return [{"id": "glass", "label": "Frosted Glass", "category": "Core", "tagline": ""}]
 
 
+def read_privacy_status() -> dict:
+    p_script = EWW_SCRIPTS / "privacy.sh"
+    if p_script.is_file():
+        try:
+            out = subprocess.check_output([str(p_script), "--status-json"], text=True, stderr=subprocess.DEVNULL, timeout=2).strip()
+            return json.loads(out)
+        except Exception:
+            pass
+    return {"active": read_privacy_active(), "camera_active": False, "mic_active": False}
+
+
+def read_snapshots() -> list[dict]:
+    try:
+        out = subprocess.check_output([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "list", "--json"], text=True, stderr=subprocess.DEVNULL, timeout=2)
+        snaps = json.loads(out)
+        return snaps[:8] if isinstance(snaps, list) else []
+    except Exception:
+        return []
+
+
+def read_active_tokens(style_id: str) -> dict:
+    try:
+        out = subprocess.check_output([sys.executable, str(REPO_DIR / "scripts" / "style-engine.py"), "--tokens", style_id], text=True, stderr=subprocess.DEVNULL, timeout=2)
+        return json.loads(out)
+    except Exception:
+        return {}
+
+
 def dump_state() -> dict:
     cfg = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
     version = read_text_trimmed(REPO_DIR / "VERSION", "7.0.0")
@@ -267,6 +298,7 @@ def dump_state() -> dict:
     popup_style = read_text_trimmed(CACHE_DIR / "popup-style", "minimal")
     wp_mode = read_text_trimmed(CACHE_DIR / "wallpaper-mode", "0") == "1"
     wp_path = read_text_trimmed(CACHE_DIR / "wallpaper-path", str(WALLPAPER_DIR / "milkyway-default.jpg"))
+    favs = list((cfg.get("appearance") or {}).get("wallpaper_favorites") or [])
     return {
         "version": version,
         "distro": read_distro_info(),
@@ -274,18 +306,42 @@ def dump_state() -> dict:
         "palette": palette,
         "popup_style": popup_style,
         "ui_styles": load_ui_styles(),
+        "active_tokens": read_active_tokens(popup_style),
         "wallpaper_mode": wp_mode,
         "wallpaper_path": wp_path,
+        "wallpaper_favorites": favs,
         "wallpapers": scan_wallpapers(wp_path),
         "layouts": LAYOUTS,
         "palettes": PALETTES,
         "cfg": cfg,
         "lock": read_lock_config(),
         "privacy_active": read_privacy_active(),
+        "privacy_status": read_privacy_status(),
         "services": read_services(),
+        "snapshots": read_snapshots(),
         "keybinds": read_keybinds(),
         "repo_dir": str(REPO_DIR),
     }
+
+
+def sync_live_shell(restart_bar: bool = False) -> None:
+    run_cmd([sys.executable, str(REPO_DIR / "scripts" / "style-engine.py"), "--emit"])
+    popup_style = read_text_trimmed(CACHE_DIR / "popup-style", "glass")
+    if shutil.which("eww"):
+        run_cmd(["eww", "update", f"popup_style={popup_style}"])
+        run_cmd(["eww", "reload"])
+    if shutil.which("swaync-client"):
+        run_cmd(["swaync-client", "-rs"])
+    if restart_bar:
+        if shutil.which("systemctl"):
+            run_cmd(["systemctl", "--user", "restart", "waybar-shell.service"])
+    elif shutil.which("pkill"):
+        run_cmd(["pkill", "-SIGUSR2", "-x", "waybar"])
+    apply_lock = LOCK_DIR / "scripts" / "apply-config.sh"
+    if apply_lock.is_file():
+        run_cmd([str(apply_lock)], background=True)
+    if (REPO_DIR / "scripts" / "milkywayd.py").is_file():
+        run_cmd([sys.executable, str(REPO_DIR / "scripts" / "milkywayd.py"), "--pub", "style", json.dumps({"ui_style": popup_style})])
 
 
 def run_cmd(cmd: list[str], background: bool = False) -> None:
@@ -347,12 +403,14 @@ def main() -> None:
     elif act == "--toggle-dock":
         run_cmd([str(EWW_SCRIPTS / "dock.sh"), "--toggle"])
     elif act == "--studio-set" and len(args) > 2:
-        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", f"appearance.{args[1]}", args[2]])
-        run_cmd([sys.executable, str(REPO_DIR / "scripts" / "style-engine.py"), "--emit"])
-        if shutil.which("eww"):
-            run_cmd(["eww", "reload"])
-        if shutil.which("swaync-client"):
-            run_cmd(["swaync-client", "-rs"])
+        field, val = args[1], args[2]
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", f"appearance.{field}", val])
+        if field in ("bar_height", "bar_position"):
+            # Refresh active-config.jsonc and restart waybar cleanly
+            cur_theme = read_text_trimmed(CACHE_DIR / "theme", "minimal-flat")
+            run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), cur_theme])
+        else:
+            sync_live_shell(restart_bar=False)
     elif act == "--studio-preview-start":
         run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "create", "studio-preview"])
     elif act == "--studio-cancel":
@@ -360,8 +418,7 @@ def main() -> None:
         target = next((s["name"] for s in snaps if s.get("label") == "studio-preview"), "")
         if target:
             run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "restore", target])
-            if shutil.which("eww"):
-                run_cmd(["eww", "reload"])
+            sync_live_shell(restart_bar=True)
     elif act == "--studio-reset":
         for k, v in (
             ("surface_alpha", '""'), ("card_radius", '""'), ("border_width", "1"),
@@ -370,9 +427,32 @@ def main() -> None:
             ("accent_override", '""'), ("custom_gradient", '""'),
         ):
             run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", f"appearance.{k}", v])
-        run_cmd([sys.executable, str(REPO_DIR / "scripts" / "style-engine.py"), "--emit"])
-        if shutil.which("eww"):
-            run_cmd(["eww", "reload"])
+        cur_theme = read_text_trimmed(CACHE_DIR / "theme", "minimal-flat")
+        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), cur_theme])
+    elif act == "--run-daynight":
+        dn = EWW_SCRIPTS / "adaptive-daynight.sh"
+        if dn.is_file():
+            run_cmd([str(dn), "--apply"])
+    elif act == "--snapshot-create":
+        lbl = args[1] if len(args) > 1 else "manual"
+        run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "create", lbl])
+    elif act == "--snapshot-restore" and len(args) > 1:
+        run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "restore", args[1]])
+        sync_live_shell(restart_bar=True)
+    elif act == "--service-restart" and len(args) > 1:
+        allowed = {
+            "waybar-shell.target", "milkyway-daemon.service", "eww-daemon.service",
+            "waybar-shell.service", "waybar-clock.service", "waybar-media.service",
+            "waybar-notif-watcher.service", "waybar-hypr-ipc.service",
+            "waybar-clipboard.service", "waybar-launcher.service", "hypridle.service",
+        }
+        if args[1] in allowed and shutil.which("systemctl"):
+            run_cmd(["systemctl", "--user", "restart", args[1]])
+    elif act == "--copy-text" and len(args) > 1:
+        if shutil.which("wl-copy"):
+            subprocess.run(["wl-copy"], input=args[1], text=True)
+    elif act == "--run-doctor-fix":
+        open_terminal_with(f'"{REPO_DIR}/scripts/doctor.sh" --fix; echo ""; read -rp "Press Enter to close..."')
     elif act == "--fav-wallpaper" and len(args) > 1:
         cfg_cur = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
         favs = list((cfg_cur.get("appearance") or {}).get("wallpaper_favorites") or [])

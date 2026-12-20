@@ -1001,7 +1001,7 @@ EOF
 fi
 
 LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
-REPO_ROOT="$(cd "$WAYBAR_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
 STYLE_ENGINE="$REPO_ROOT/scripts/style-engine.py"
 if [[ -d "$LOCK_DIR" ]]; then
   POPUP_STYLE="glass"
@@ -1068,7 +1068,8 @@ ROFI_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/rofi"
 if [[ -d "$ROFI_DIR/themes" ]]; then
   POPUP_STYLE="${POPUP_STYLE:-glass}"
   [[ -f "$STATE_DIR/popup-style" ]] && POPUP_STYLE="$(<"$STATE_DIR/popup-style")"
-  [[ "$POPUP_STYLE" == "minimal" ]] || POPUP_STYLE="glass"
+  ROFI_MODE="glass"
+  [[ "$POPUP_STYLE" == "minimal" || "$POPUP_STYLE" == "oled" || "$POPUP_STYLE" == "tui" || "$POPUP_STYLE" == "brutalist" || "$POPUP_STYLE" == "bauhaus" || "$POPUP_STYLE" == "swiss" || "$POPUP_STYLE" == "monochrome" || "$POPUP_STYLE" == "pixel-art" || "$POPUP_STYLE" == "retro-desktop" || "$POPUP_STYLE" == "constructivist" ]] && ROFI_MODE="minimal"
 
   _sr=24; _sg=24; _sb=37
   if [[ "$SOLID_BG" =~ ^#[0-9a-fA-F]{6}$ ]]; then
@@ -1076,10 +1077,10 @@ if [[ -d "$ROFI_DIR/themes" ]]; then
   fi
   _ar=137; _ag=180; _ab=250
   if [[ "$ACCENT" =~ ^#[0-9a-fA-F]{6}$ ]]; then
-    _ar=$((16#${ACCENT:1:2})); _ag=$((16#${ACCENT:3:2})); _ab=$((16#${ACCENT:5:2}))
+    _ar=$((16#${ACCENT:1:2})); _ag=$((16#${ACCENT:3:2})); _sb_unused=0; _ab=$((16#${ACCENT:5:2}))
   fi
 
-  if [[ "$POPUP_STYLE" == "minimal" ]]; then
+  if [[ "$ROFI_MODE" == "minimal" ]]; then
     ROFI_WIN_BG="$SOLID_BG"
     ROFI_SURF_BG="$SOLID_ALT"
     ROFI_ELEV_BG="$SOLID_HOVER"

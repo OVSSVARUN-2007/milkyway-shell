@@ -1,6 +1,7 @@
 /* Style 5: cyberpunk-neon — Sharp HUD corners, neon borders and cyan-magenta glow */
 @import "colors.css";
 @import "island-state.css";
+@import "style-tokens.css";
 
 * {
   font-family: "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", "Inter", monospace;

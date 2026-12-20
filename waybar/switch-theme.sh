@@ -188,8 +188,30 @@ ln -sfn ../../colors.css "$WAYBAR_DIR/themes/$THEME/colors.css"
 ln -sfn ../../style-tokens.css "$WAYBAR_DIR/themes/$THEME/style-tokens.css"
 ln -sfn ../../island-state.css "$WAYBAR_DIR/themes/$THEME/island-state.css"
 
-ln -sfn "$WAYBAR_DIR/themes/$THEME/config.jsonc" "$WAYBAR_DIR/active-config.jsonc"
 ln -sfn "$WAYBAR_DIR/themes/$THEME/style.css" "$WAYBAR_DIR/active-style.css"
+
+BAR_POS="top"
+BAR_HEIGHT="32"
+if [[ -f "$SHELL_CFG" ]] && command -v python3 >/dev/null 2>&1; then
+  BAR_POS="$(python3 "$SHELL_CFG" --get appearance.bar_position 2>/dev/null || echo top)"
+  BAR_HEIGHT="$(python3 "$SHELL_CFG" --get appearance.bar_height 2>/dev/null || echo 32)"
+fi
+[[ "$BAR_POS" == "bottom" ]] || BAR_POS="top"
+[[ "$BAR_HEIGHT" =~ ^[0-9]+$ ]] || BAR_HEIGHT="32"
+
+if [[ "$BAR_POS" == "top" && "$BAR_HEIGHT" == "32" ]]; then
+  ln -sfn "$WAYBAR_DIR/themes/$THEME/config.jsonc" "$WAYBAR_DIR/active-config.jsonc"
+else
+  rm -f "$WAYBAR_DIR/active-config.jsonc"
+  python3 -B - "$WAYBAR_DIR/themes/$THEME/config.jsonc" "$WAYBAR_DIR/active-config.jsonc" "$BAR_POS" "$BAR_HEIGHT" <<'PY'
+import pathlib, re, sys
+src, dst, pos, h = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+txt = pathlib.Path(src).read_text(encoding="utf-8")
+txt = re.sub(r'("position"\s*:\s*")[^"]+(")', rf'\g<1>{pos}\g<2>', txt, count=1)
+txt = re.sub(r'("height"\s*:\s*)[0-9]+', rf'\g<1>{h}', txt, count=1)
+pathlib.Path(dst).write_text(txt, encoding="utf-8")
+PY
+fi
 
 if [[ "$WP_MODE" == "1" ]]; then
   if [[ -n "$WALLPAPER_PATH" ]]; then

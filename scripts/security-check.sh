@@ -76,7 +76,7 @@ done
 
 # 2. Hardcoded user paths, secrets, and unsafe remote execution patterns
 if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' \
-  --exclude-dir=.git --exclude='lint.yml' --exclude='security-check.sh' "$REPO_DIR" >/dev/null 2>&1; then
+  --exclude-dir=.git --exclude-dir=__pycache__ --exclude='*.pyc' --exclude='lint.yml' --exclude='security-check.sh' "$REPO_DIR" >/dev/null 2>&1; then
   log_fail "Hardcoded user home path found in repository"
 else
   log_ok "Zero hardcoded user paths in repository"

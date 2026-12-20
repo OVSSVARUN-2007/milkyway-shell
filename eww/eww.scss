@@ -131,49 +131,55 @@ window {
 .icon-btn {
   min-width: 28px;
   min-height: 28px;
-  border-radius: 999px;
-  background: $surface-alt;
-  color: $text-secondary;
+  border-radius: $ui-pill-radius;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  box-shadow: $ui-shadow-control;
+  color: $ui-text-secondary;
   font-size: 14px;
-  transition: all 180ms ease;
+  transition: all $ui-anim-ms ease;
   &:hover {
-    background: $accent-soft;
-    color: $text-primary;
+    background: $ui-accent-soft;
+    border-color: $ui-border-active;
+    color: $ui-text-primary;
   }
 }
 
 .pill-btn {
   padding: 5px 10px;
-  border-radius: 999px;
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
+  border-radius: $ui-pill-radius;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  box-shadow: $ui-shadow-control;
   font-size: 11.5px;
-  font-weight: 600;
-  color: $text-secondary;
-  transition: all 180ms ease;
+  font-weight: $ui-font-weight;
+  color: $ui-text-secondary;
+  transition: all $ui-anim-ms ease;
   &:hover {
-    background: $surface-hover;
-    color: $text-primary;
+    background: $ui-surface-hover;
+    border-color: $ui-border-active;
+    color: $ui-text-primary;
   }
   &.primary {
-    background: linear-gradient(135deg, $accent-alt, $accent);
-    border-color: $border-active;
-    color: $on-accent;
-    label { color: $on-accent; }
+    background: linear-gradient(135deg, $ui-accent-bright, $ui-accent);
+    border-color: $ui-border-active;
+    box-shadow: $ui-shadow-active;
+    color: $ui-on-accent;
+    label { color: $ui-on-accent; }
   }
 }
 
 .list-row {
   padding: 7px 10px;
-  border-radius: 10px;
+  border-radius: $ui-subcard-radius;
   background: transparent;
-  transition: background 180ms ease;
+  transition: background $ui-anim-ms ease;
   &:hover {
-    background: $surface-hover;
+    background: $ui-surface-hover;
   }
   &.active {
-    background: $accent-soft;
-    border: 1px solid $border-subtle;
+    background: $ui-accent-soft;
+    border: $ui-sub-border-rule;
   }
 }
 
@@ -193,16 +199,19 @@ window {
 }
 
 .status-banner {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 10px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
+  box-shadow: $ui-shadow-control;
   padding: 6px 10px;
   margin-bottom: 6px;
 }
 
 .tool-drawer {
-  background: $surface-alt;
-  border-radius: 12px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
+  box-shadow: $ui-shadow-control;
   padding: 10px;
   margin: 4px 0;
 }
@@ -210,16 +219,16 @@ window {
 .tool-readout {
   font-size: 22px;
   font-weight: 700;
-  color: $text-primary;
+  color: $ui-text-primary;
 }
 
 .popup-input {
-  background: $bar-bg;
-  border: 1px solid $border-active;
-  border-radius: 8px;
+  background: $ui-surface-bg;
+  border: $ui-ctrl-border-width $ui-border-style $ui-border-active;
+  border-radius: $ui-subcard-radius;
   padding: 6px 10px;
-  font-size: 12.5px;
-  color: $text-primary;
+  font-size: $ui-font-size;
+  color: $ui-text-primary;
 }
 
 // Sliders & progress bars
@@ -398,17 +407,20 @@ window {
 // Quick Settings, Notifications, Weather, SysPerf
 // =====================================
 .qs-tile {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 12px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
+  box-shadow: $ui-shadow-control;
   padding: 12px 6px;
-  transition: all 180ms ease;
+  transition: all $ui-anim-ms ease;
   &:hover {
-    background: $surface-hover;
+    background: $ui-surface-hover;
+    border-color: $ui-border-active;
   }
   &.active {
-    background: $accent-soft;
-    border-color: $border-active;
+    background: $ui-accent-soft;
+    border-color: $ui-border-active;
+    box-shadow: $ui-shadow-active;
   }
   &.danger {
     background: $danger-soft;
@@ -422,30 +434,32 @@ window {
 
 .qs-label {
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: $ui-font-weight;
 }
 
 .mini-chip {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 999px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-pill-radius;
+  box-shadow: $ui-shadow-control;
   padding: 2px 8px;
   font-size: 10.5px;
-  font-weight: 600;
-  color: $text-secondary;
-  transition: all 140ms ease;
+  font-weight: $ui-font-weight;
+  color: $ui-text-secondary;
+  transition: all $ui-anim-ms ease;
 }
 
 .mini-chip:hover {
-  background: $surface-hover;
-  border-color: $border-active;
-  color: $text-primary;
+  background: $ui-surface-hover;
+  border-color: $ui-border-active;
+  color: $ui-text-primary;
 }
 
 .mini-chip.active {
-  background: $accent-soft;
-  border-color: $accent;
-  color: $accent-bright;
+  background: $ui-accent-soft;
+  border-color: $ui-accent;
+  color: $ui-accent-bright;
+  box-shadow: $ui-shadow-active;
 }
 
 .notif-muted-bar {
@@ -456,12 +470,13 @@ window {
 }
 
 .notif-item {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-left: 3px solid $accent;
-  border-radius: 11px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-left: 3px solid $ui-accent;
+  border-radius: $ui-subcard-radius;
+  box-shadow: $ui-shadow-control;
   padding: 8px 10px;
-  transition: all 160ms ease;
+  transition: all $ui-anim-ms ease;
 }
 
 .notif-item:hover {
@@ -559,9 +574,10 @@ window {
 }
 
 .weather-hero {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 12px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
+  box-shadow: $ui-shadow-control;
   padding: 10px 12px;
   margin: 4px 0 6px 0;
 }
@@ -655,9 +671,10 @@ window {
 }
 
 .forecast-card {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 10px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
+  box-shadow: $ui-shadow-control;
   padding: 8px 4px;
 }
 
@@ -687,51 +704,53 @@ window {
 }
 
 .spark-card {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 12px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
+  box-shadow: $ui-shadow-control;
   padding: 8px 10px;
 }
 
 .tab-strip {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 999px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-pill-radius;
   padding: 3px;
   margin-bottom: 10px;
 }
 
 .tab-btn {
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: $ui-pill-radius;
   font-size: 11.5px;
-  font-weight: 600;
-  color: $text-muted;
-  transition: all 180ms ease;
+  font-weight: $ui-font-weight;
+  color: $ui-text-muted;
+  transition: all $ui-anim-ms ease;
   &:hover {
-    color: $text-primary;
+    color: $ui-text-primary;
   }
   &.active {
-    background: linear-gradient(135deg, $accent-alt, $accent);
-    color: $on-accent;
-    box-shadow: 0 0 10px $accent-glow;
-    label { color: $on-accent; }
+    background: linear-gradient(135deg, $ui-accent-bright, $ui-accent);
+    color: $ui-on-accent;
+    box-shadow: $ui-shadow-active;
+    label { color: $ui-on-accent; }
   }
 }
 
 .theme-card {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 12px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
+  box-shadow: $ui-shadow-control;
   padding: 10px 12px;
-  transition: all 180ms ease;
+  transition: all $ui-anim-ms ease;
   &:hover {
-    background: $surface-hover;
+    background: $ui-surface-hover;
   }
   &.active {
-    background: $accent-soft;
-    border-color: $border-active;
-    box-shadow: 0 0 12px $accent-glow;
+    background: $ui-accent-soft;
+    border-color: $ui-border-active;
+    box-shadow: $ui-shadow-active;
   }
 }
 
@@ -788,20 +807,23 @@ window {
 
 // iOS Control Center Bento & Notification Stacks & StandBy
 .bento-card {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 14px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
+  box-shadow: $ui-shadow-control;
   padding: 10px;
 }
 
 .bento-orb {
   min-width: 38px;
   min-height: 38px;
-  border-radius: 999px;
-  background: $surface-hover;
-  color: $text-secondary;
+  border-radius: $ui-pill-radius;
+  border: $ui-sub-border-rule;
+  background: $ui-surface-hover;
+  box-shadow: $ui-shadow-control;
+  color: $ui-text-secondary;
   font-size: 16px;
-  transition: all 180ms ease;
+  transition: all $ui-anim-ms ease;
   &:hover {
     background: $accent-soft;
     color: $text-primary;
@@ -1019,15 +1041,16 @@ window {
 }
 
 .vol-strip {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 10px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
   padding: 4px 10px;
 }
 
 .lyrics-box {
-  background: $surface-alt;
-  border-radius: 12px;
+  background: $ui-surface-alt;
+  border: $ui-sub-border-rule;
+  border-radius: $ui-subcard-radius;
   padding: 10px 12px;
   margin-top: 4px;
 }

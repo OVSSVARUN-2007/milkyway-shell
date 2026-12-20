@@ -1,6 +1,7 @@
 /* Style 8: minimal-solid — Solid matte charcoal/palette bar, crisp typography, zero bleed-through */
 @import "colors.css";
 @import "island-state.css";
+@import "style-tokens.css";
 
 * {
   font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;

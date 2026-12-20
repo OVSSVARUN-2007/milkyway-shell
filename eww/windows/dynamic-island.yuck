@@ -6,7 +6,7 @@
   :stacking "overlay"
   :focusable false
   :namespace "eww-island"
-  (box :class "popup-wrapper" :orientation "v" :space-evenly false :style "min-width: 380px;"
+  (box :class "popup-wrapper style-${popup_style} ${popup_style == 'minimal' ? 'minimal' : ''}" :orientation "v" :space-evenly false :style "min-width: 380px;"
     (box :class "popup-card island-liquid-card" :orientation "v" :space-evenly false
       (eventbox :timeout "5s"
       :onhover "~/.config/eww/scripts/island-ctl.sh hover-enter"

@@ -14,6 +14,9 @@ ShellRoot {
     property bool busy: false
     property string statusToast: ""
     property string keybindFilter: ""
+    property string styleCategory: "All"
+    property string wpFilter: ""
+    property bool wpFavOnly: false
 
     readonly property var navItems: [
         { id: "wallpapers", label: "Wallpapers",     icon: "󰸉" },
@@ -110,14 +113,35 @@ ShellRoot {
 
         implicitHeight: 34
         implicitWidth: pillText.implicitWidth + 24
-        radius: 10
+        radius: theme.pillRadiusPx
         color: active ? theme.accent
              : accentStyle ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.18)
              : pillMa.containsMouse ? theme.cardHover : theme.cardBg
-        border.width: 1
-        border.color: active ? theme.accent
-                    : accentStyle ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.45)
+        border.width: active ? Math.max(1, theme.ctrlBorderPx) : theme.ctrlBorderPx
+        border.color: active ? theme.borderActive
+                    : accentStyle ? theme.borderActive
                     : theme.borderSubtle
+        Behavior on color { ColorAnimation { duration: theme.animMs } }
+
+        // Hard offset shadow (Brutalist / Pixel / Constructivist)
+        Rectangle {
+            visible: theme.isHardShadow
+            z: -1
+            x: 3; y: 3
+            width: parent.width; height: parent.height
+            radius: parent.radius
+            color: pill.active ? theme.accentAlt : theme.accent
+        }
+
+        // Raised top/left bevel highlight (Retro Desktop / Skeuomorphic)
+        Rectangle {
+            visible: theme.isBevel
+            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+            anchors.margins: 1
+            height: 2
+            radius: parent.radius
+            color: Qt.rgba(1, 1, 1, pill.active ? 0.12 : 0.28)
+        }
 
         Text {
             id: pillText
@@ -147,10 +171,19 @@ ShellRoot {
 
         Layout.fillWidth: true
         implicitHeight: subtitle ? 58 : 46
-        radius: 12
+        radius: theme.subRadiusPx
         color: tMa.containsMouse ? theme.cardHover : theme.cardBg
-        border.width: 1
-        border.color: theme.borderSubtle
+        border.width: theme.ctrlBorderPx
+        border.color: tcard.checked ? theme.borderActive : theme.borderSubtle
+
+        Rectangle {
+            visible: theme.isHardShadow
+            z: -1
+            x: 3; y: 3
+            width: parent.width; height: parent.height
+            radius: parent.radius
+            color: tcard.checked ? theme.accent : theme.borderSubtle
+        }
 
         RowLayout {
             anchors.fill: parent
@@ -279,7 +312,7 @@ ShellRoot {
                                 font.bold: true
                             }
                             Text {
-                                text: "Settings · v" + (root.st.version || "6.1.0")
+                                text: "Settings · v" + (root.st.version || "7.0.0")
                                 color: theme.textMuted
                                 font.family: theme.fontUI
                                 font.pixelSize: 11
@@ -296,11 +329,11 @@ ShellRoot {
 
                             Layout.fillWidth: true
                             height: 40
-                            radius: 10
+                            radius: theme.pillRadiusPx
                             color: isSel ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.20)
                                  : navMa.containsMouse ? theme.cardHover : "transparent"
-                            border.width: isSel ? 1 : 0
-                            border.color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.45)
+                            border.width: isSel ? theme.ctrlBorderPx : 0
+                            border.color: theme.borderActive
 
                             RowLayout {
                                 anchors.fill: parent
@@ -362,7 +395,7 @@ ShellRoot {
                                 Layout.fillWidth: true
                             }
                             Text {
-                                text: (root.st.theme || "minimal-flat") + " · " + (root.st.palette || "catppuccin")
+                                text: (root.st.theme || "minimal-flat") + " · " + (root.st.popup_style || "glass")
                                 color: theme.textMuted
                                 font.family: theme.fontUI
                                 font.pixelSize: 10
@@ -469,9 +502,9 @@ ShellRoot {
                             Rectangle {
                                 Layout.fillWidth: true
                                 height: 112
-                                radius: 14
+                                radius: theme.cardRadiusPx
                                 color: theme.cardBg
-                                border.width: 1
+                                border.width: theme.ctrlBorderPx
                                 border.color: theme.borderSubtle
 
                                 RowLayout {
@@ -482,7 +515,7 @@ ShellRoot {
                                     Rectangle {
                                         width: 156
                                         height: 88
-                                        radius: 10
+                                        radius: theme.subRadiusPx
                                         clip: true
                                         color: theme.sidebarBg
                                         border.width: 1
@@ -548,25 +581,74 @@ ShellRoot {
 
                             SectionTitle { text: "MILKYWAY BUNDLED & LOCAL WALLPAPERS" }
 
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 36
+                                    radius: theme.subRadiusPx
+                                    color: theme.cardBg
+                                    border.width: theme.ctrlBorderPx
+                                    border.color: wpFilterInput.activeFocus ? theme.borderActive : theme.borderSubtle
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10; anchors.rightMargin: 10
+                                        spacing: 6
+                                        Text { text: "󰍉"; color: theme.textMuted; font.family: theme.fontUI; font.pixelSize: 13 }
+                                        TextInput {
+                                            id: wpFilterInput
+                                            Layout.fillWidth: true
+                                            color: theme.textPrimary
+                                            font.family: theme.fontUI
+                                            font.pixelSize: 12
+                                            onTextChanged: root.wpFilter = text.toLowerCase().trim()
+                                            Text {
+                                                visible: wpFilterInput.text === ""
+                                                text: "Filter wallpapers..."
+                                                color: theme.textMuted
+                                                font.family: theme.fontBody
+                                                font.pixelSize: 12
+                                            }
+                                        }
+                                    }
+                                }
+                                ActionPill {
+                                    label: root.wpFavOnly ? "★ Favorites Only" : "☆ Favorites"
+                                    active: root.wpFavOnly
+                                    onClicked: root.wpFavOnly = !root.wpFavOnly
+                                }
+                                ActionPill {
+                                    label: "󰖙 Apply Day/Night Now"
+                                    onClicked: root.runAction(["--run-daynight"], "Applied adaptive day/night palette & wallpaper")
+                                }
+                            }
+
                             Flow {
                                 Layout.fillWidth: true
                                 spacing: 12
 
                                 Repeater {
-                                    model: root.st.wallpapers || []
+                                    model: (root.st.wallpapers || []).filter(w => {
+                                        const favs = root.st.wallpaper_favorites || [];
+                                        if (root.wpFavOnly && favs.indexOf(w.path) < 0) return false;
+                                        if (root.wpFilter !== "" && w.label.toLowerCase().indexOf(root.wpFilter) < 0 && w.name.toLowerCase().indexOf(root.wpFilter) < 0) return false;
+                                        return true;
+                                    })
                                     delegate: Rectangle {
                                         id: wpCard
                                         required property var modelData
                                         readonly property bool isCurrent: (root.st.wallpaper_path || "") === modelData.path
+                                        readonly property bool isFav: (root.st.wallpaper_favorites || []).indexOf(modelData.path) >= 0
                                         readonly property int cols: Math.max(2, Math.floor((pageCol.width + 12) / 248))
 
                                         width: Math.floor((pageCol.width - (cols - 1) * 12) / cols)
                                         height: 158
-                                        radius: 12
+                                        radius: theme.subRadiusPx
                                         color: isCurrent ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.16)
                                              : wpMa.containsMouse ? theme.cardHover : theme.cardBg
-                                        border.width: isCurrent ? 2 : 1
-                                        border.color: isCurrent ? theme.accent : theme.borderSubtle
+                                        border.width: isCurrent ? Math.max(2, theme.ctrlBorderPx) : theme.ctrlBorderPx
+                                        border.color: isCurrent ? theme.borderActive : theme.borderSubtle
 
                                         ColumnLayout {
                                             anchors.fill: parent
@@ -651,6 +733,27 @@ ShellRoot {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: root.runAction(["--apply-wallpaper", wpCard.modelData.path], "Applied " + wpCard.modelData.label)
                                         }
+
+                                        Rectangle {
+                                            anchors.bottom: parent.bottom
+                                            anchors.right: parent.right
+                                            anchors.margins: 6
+                                            width: 24; height: 22
+                                            radius: theme.pillRadiusPx
+                                            color: wpCard.isFav ? theme.accent : Qt.rgba(0, 0, 0, 0.55)
+                                            z: 2
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: wpCard.isFav ? "★" : "☆"
+                                                color: wpCard.isFav ? theme.onAccent : "#f3f4ff"
+                                                font.pixelSize: 12
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.runAction(["--fav-wallpaper", wpCard.modelData.path], wpCard.isFav ? "Removed favorite" : "Pinned favorite wallpaper")
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -678,11 +781,11 @@ ShellRoot {
                                         readonly property int cols: Math.max(2, Math.floor((pageCol.width + 10) / 225))
                                         width: Math.floor((pageCol.width - (cols - 1) * 10) / cols)
                                         height: 62
-                                        radius: 12
+                                        radius: theme.subRadiusPx
                                         color: isSel ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.18)
                                              : layMa.containsMouse ? theme.cardHover : theme.cardBg
-                                        border.width: isSel ? 2 : 1
-                                        border.color: isSel ? theme.accent : theme.borderSubtle
+                                        border.width: isSel ? Math.max(2, theme.ctrlBorderPx) : theme.ctrlBorderPx
+                                        border.color: isSel ? theme.borderActive : theme.borderSubtle
 
                                         ColumnLayout {
                                             anchors.fill: parent
@@ -729,11 +832,11 @@ ShellRoot {
                                         readonly property int cols: Math.max(3, Math.floor((pageCol.width + 10) / 170))
                                         width: Math.floor((pageCol.width - (cols - 1) * 10) / cols)
                                         height: 46
-                                        radius: 11
+                                        radius: theme.subRadiusPx
                                         color: isSel ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.18)
                                              : palMa.containsMouse ? theme.cardHover : theme.cardBg
-                                        border.width: isSel ? 2 : 1
-                                        border.color: isSel ? theme.accent : theme.borderSubtle
+                                        border.width: isSel ? Math.max(2, theme.ctrlBorderPx) : theme.ctrlBorderPx
+                                        border.color: isSel ? theme.borderActive : theme.borderSubtle
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -792,6 +895,50 @@ ShellRoot {
                                 }
                             }
 
+                            // Active Style Inspector Card
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 46
+                                radius: theme.subRadiusPx
+                                color: theme.cardBg
+                                border.width: theme.ctrlBorderPx
+                                border.color: theme.borderActive
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12; anchors.rightMargin: 12
+                                    spacing: 10
+                                    Text {
+                                        text: "Active: " + theme.uiStyleName + " (" + theme.uiCategory + ")"
+                                        color: theme.accent
+                                        font.family: theme.fontUI
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                    }
+                                    Text {
+                                        text: "shape:" + theme.buttonShape + " · border:" + theme.borderWidthPx + "px " + theme.borderStyle + " · radius:" + theme.cardRadiusPx + "px · shadow:" + theme.shadowMode + " · anim:" + theme.animMs + "ms"
+                                        color: theme.textMuted
+                                        font.family: theme.fontUI
+                                        font.pixelSize: 11
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Repeater {
+                                    model: ["All", "Core", "Tactile", "Editorial", "Retro-Future", "Futuristic", "Organic", "Minimal"]
+                                    delegate: ActionPill {
+                                        required property string modelData
+                                        label: modelData
+                                        active: root.styleCategory === modelData
+                                        onClicked: root.styleCategory = modelData
+                                    }
+                                }
+                            }
+
                             GridLayout {
                                 Layout.fillWidth: true
                                 columns: 4
@@ -799,18 +946,18 @@ ShellRoot {
                                 columnSpacing: 7
 
                                 Repeater {
-                                    model: root.st.ui_styles || []
+                                    model: (root.st.ui_styles || []).filter(s => root.styleCategory === "All" || s.category === root.styleCategory)
                                     delegate: Rectangle {
                                         id: uiCard
                                         required property var modelData
                                         readonly property bool isSel: root.st.popup_style === modelData.id
                                         Layout.fillWidth: true
-                                        height: 44
-                                        radius: Math.max(4, Math.min(14, theme.cardRadiusPx))
+                                        height: 46
+                                        radius: theme.subRadiusPx
                                         color: isSel ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.22)
                                                      : (uiMa.containsMouse ? theme.cardHover : theme.cardBg)
-                                        border.width: 1
-                                        border.color: isSel ? theme.accent : theme.borderSubtle
+                                        border.width: isSel ? Math.max(2, theme.ctrlBorderPx) : theme.ctrlBorderPx
+                                        border.color: isSel ? theme.borderActive : theme.borderSubtle
 
                                         ColumnLayout {
                                             anchors.fill: parent
@@ -850,15 +997,20 @@ ShellRoot {
                                 Text { text: "Opacity:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
                                 Repeater {
                                     model: [
-                                        { label: "Auto", val: "\"\"" },
-                                        { label: "65%", val: "0.65" },
-                                        { label: "82%", val: "0.82" },
-                                        { label: "92%", val: "0.92" },
-                                        { label: "Solid", val: "1.0" }
+                                        { label: "Auto", raw: "", val: "\"\"" },
+                                        { label: "65%", raw: "0.65", val: "0.65" },
+                                        { label: "82%", raw: "0.82", val: "0.82" },
+                                        { label: "92%", raw: "0.92", val: "0.92" },
+                                        { label: "Solid", raw: "1", val: "1.0" }
                                     ]
                                     delegate: ActionPill {
                                         required property var modelData
                                         label: modelData.label
+                                        active: {
+                                            const cur = String(root.cfgGet("appearance", "surface_alpha", ""));
+                                            if (modelData.raw === "") return cur === "";
+                                            return Math.abs(parseFloat(cur || "-1") - parseFloat(modelData.raw)) < 0.02;
+                                        }
                                         onClicked: root.runAction(["--studio-set", "surface_alpha", modelData.val], "Opacity -> " + modelData.label)
                                     }
                                 }
@@ -903,7 +1055,7 @@ ShellRoot {
                                     delegate: ActionPill {
                                         required property var modelData
                                         label: modelData.label
-                                        active: String(root.cfgGet("appearance", "font_scale", 1.0)) === modelData.val
+                                        active: Math.abs(parseFloat(root.cfgGet("appearance", "font_scale", 1.0)) - parseFloat(modelData.val)) < 0.02
                                         onClicked: root.runAction(["--studio-set", "font_scale", modelData.val], "Font scale -> " + modelData.label)
                                     }
                                 }
@@ -922,6 +1074,83 @@ ShellRoot {
                                         onClicked: root.runAction(["--studio-set", "bar_height", modelData], "Bar height -> " + modelData + "px")
                                     }
                                 }
+                                Text { text: "Position:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                Repeater {
+                                    model: [
+                                        { label: "Top", val: "top" },
+                                        { label: "Bottom", val: "bottom" }
+                                    ]
+                                    delegate: ActionPill {
+                                        required property var modelData
+                                        label: modelData.label
+                                        active: String(root.cfgGet("appearance", "bar_position", "top")) === modelData.val
+                                        onClicked: root.runAction(["--studio-set", "bar_position", JSON.stringify(modelData.val)], "Bar position -> " + modelData.label)
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Text { text: "Shadow:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                Repeater {
+                                    model: [
+                                        { label: "Flat", val: "0.0" },
+                                        { label: "Soft", val: "0.5" },
+                                        { label: "Normal", val: "1.0" },
+                                        { label: "Deep", val: "1.4" }
+                                    ]
+                                    delegate: ActionPill {
+                                        required property var modelData
+                                        label: modelData.label
+                                        active: Math.abs(parseFloat(root.cfgGet("appearance", "shadow_intensity", 1.0)) - parseFloat(modelData.val)) < 0.05
+                                        onClicked: root.runAction(["--studio-set", "shadow_intensity", modelData.val], "Shadow -> " + modelData.label)
+                                    }
+                                }
+                                Text { text: "Anim:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                Repeater {
+                                    model: [
+                                        { label: "Off", val: "0.0" },
+                                        { label: "Fast", val: "0.5" },
+                                        { label: "Normal", val: "1.0" },
+                                        { label: "Rich", val: "1.4" }
+                                    ]
+                                    delegate: ActionPill {
+                                        required property var modelData
+                                        label: modelData.label
+                                        active: Math.abs(parseFloat(root.cfgGet("appearance", "animation_scale", 1.0)) - parseFloat(modelData.val)) < 0.05
+                                        onClicked: root.runAction(["--studio-set", "animation_scale", modelData.val], "Animation -> " + modelData.label)
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Text { text: "Custom Accent:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                ActionPill {
+                                    label: "Auto"
+                                    active: String(root.cfgGet("appearance", "accent_override", "")) === ""
+                                    onClicked: root.runAction(["--studio-set", "accent_override", "\"\""], "Accent -> Palette Default")
+                                }
+                                Repeater {
+                                    model: ["#8B7CFF", "#55C7FF", "#FF7EDB", "#54D6A0", "#FFC76A", "#FF657A", "#39FF84"]
+                                    delegate: Rectangle {
+                                        required property string modelData
+                                        readonly property bool isCur: String(root.cfgGet("appearance", "accent_override", "")).toUpperCase() === modelData
+                                        width: 24; height: 24
+                                        radius: theme.pillRadiusPx
+                                        color: Qt.color(modelData)
+                                        border.width: isCur ? 3 : 1
+                                        border.color: isCur ? theme.textPrimary : theme.borderSubtle
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.runAction(["--studio-set", "accent_override", JSON.stringify(modelData)], "Accent -> " + modelData)
+                                        }
+                                    }
+                                }
+                                Item { Layout.fillWidth: true }
                                 ActionPill {
                                     label: "Save Preview Anchor"
                                     accentStyle: true
@@ -932,7 +1161,7 @@ ShellRoot {
                                     onClicked: root.runAction(["--studio-cancel"], "Reverted to saved preview snapshot")
                                 }
                                 ActionPill {
-                                    label: "Reset Studio Defaults"
+                                    label: "Reset"
                                     onClicked: root.runAction(["--studio-reset"], "Reset Theme Studio tokens")
                                 }
                             }
@@ -1071,6 +1300,91 @@ ShellRoot {
                             ToggleCard { title: "Brightness Change Toast"; checked: Boolean(root.cfgGet("transients", "brightness", true)); onToggled: root.runAction(["--toggle", "transients.brightness"], "Updated toast") }
                             ToggleCard { title: "Charger & Battery Toasts"; checked: Boolean(root.cfgGet("transients", "charger", true)); onToggled: root.runAction(["--toggle", "transients.charger"], "Updated toast") }
                             ToggleCard { title: "Notification Popups in Island"; checked: Boolean(root.cfgGet("transients", "notification", true)); onToggled: root.runAction(["--toggle", "transients.notification"], "Updated toast") }
+
+                            SectionTitle { text: "CALENDAR, NOTIFICATIONS & DOCK" }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Text { text: "Holiday Country:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                Repeater {
+                                    model: ["IN", "US", "UK", "CA", "AU", "DE", "JP", "SG"]
+                                    delegate: ActionPill {
+                                        required property string modelData
+                                        readonly property var curList: root.cfgGet("calendar", "holiday_countries", ["IN"]) || []
+                                        label: modelData
+                                        active: curList.indexOf(modelData) >= 0
+                                        onClicked: root.runAction(["--set", "calendar.holiday_countries", JSON.stringify([modelData])], "Holiday country -> " + modelData)
+                                    }
+                                }
+                            }
+                            ToggleCard {
+                                title: "Telugu & AP/Telangana Regional Festivals"
+                                subtitle: "Show Ugadi, Sankranti, Vinayaka Chavithi & regional dates in Calendar"
+                                checked: Boolean(root.cfgGet("calendar", "holidays_telugu", true))
+                                onToggled: root.runAction(["--toggle", "calendar.holidays_telugu"], "Toggled Telugu festivals")
+                            }
+                            ToggleCard {
+                                title: "Smart OTP Extraction in Notifications"
+                                subtitle: "Adds 1-click Copy OTP chip to verification alerts"
+                                checked: Boolean(root.cfgGet("notifications", "extract_otp", true))
+                                onToggled: root.runAction(["--toggle", "notifications.extract_otp"], "Toggled OTP extraction")
+                            }
+                            ToggleCard {
+                                title: "Floating Bottom App Dock (Optional)"
+                                subtitle: "Displays a lightweight pinned & running window dock on workspace edge"
+                                checked: Boolean(root.cfgGet("dock", "enabled", false))
+                                onToggled: root.runAction(["--toggle-dock"], "Toggled Floating Dock")
+                            }
+
+                            SectionTitle { text: "MILKYWAY AI ASSISTANT" }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Text { text: "Provider:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                Repeater {
+                                    model: ["auto", "ollama", "gemini", "claude"]
+                                    delegate: ActionPill {
+                                        required property string modelData
+                                        label: modelData
+                                        active: String(root.cfgGet("ai", "provider", "auto")) === modelData
+                                        onClicked: root.runAction(["--set", "ai.provider", JSON.stringify(modelData)], "AI provider -> " + modelData)
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 48
+                                radius: theme.subRadiusPx
+                                color: theme.cardBg
+                                border.width: theme.ctrlBorderPx
+                                border.color: theme.borderSubtle
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 14; anchors.rightMargin: 14
+                                    spacing: 10
+                                    Text { text: "Ollama Model:"; color: theme.textPrimary; font.family: theme.fontBody; font.pixelSize: 12; font.bold: true }
+                                    Rectangle {
+                                        Layout.fillWidth: true; height: 30
+                                        radius: theme.subRadiusPx
+                                        color: theme.sidebarBg
+                                        border.width: 1
+                                        border.color: ollamaInput.activeFocus ? theme.borderActive : theme.borderSubtle
+                                        TextInput {
+                                            id: ollamaInput
+                                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            color: theme.textPrimary
+                                            font.family: theme.fontUI; font.pixelSize: 12
+                                            text: String(root.cfgGet("ai", "ollama_model", "qwen2.5:7b"))
+                                        }
+                                    }
+                                    ActionPill {
+                                        label: "Save Model"
+                                        accentStyle: true
+                                        onClicked: root.runAction(["--set", "ai.ollama_model", JSON.stringify(ollamaInput.text.trim() || "qwen2.5:7b")], "Saved Ollama model")
+                                    }
+                                }
+                            }
                         }
 
                         // ====================================================
@@ -1162,6 +1476,33 @@ ShellRoot {
                                     label: "󰍬 Fix Video-Call Audio"
                                     accentStyle: true
                                     onClicked: root.runAction(["--fix-call-audio"], "Applied Call Audio fix")
+                                }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 38
+                                radius: theme.subRadiusPx
+                                color: theme.cardBg
+                                border.width: theme.ctrlBorderPx
+                                border.color: theme.borderSubtle
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 14
+                                    Text {
+                                        text: "Camera Sensor: " + (root.st.privacy_status && root.st.privacy_status.cam ? "IN USE" : "Idle")
+                                        color: root.st.privacy_status && root.st.privacy_status.cam ? theme.amber : theme.textMuted
+                                        font.family: theme.fontUI; font.pixelSize: 11; font.bold: true
+                                    }
+                                    Text {
+                                        text: "Mic Capture: " + (root.st.privacy_status && root.st.privacy_status.mic ? "ACTIVE" : "Idle")
+                                        color: root.st.privacy_status && root.st.privacy_status.mic ? theme.amber : theme.textMuted
+                                        font.family: theme.fontUI; font.pixelSize: 11; font.bold: true
+                                    }
+                                    Text {
+                                        text: root.st.privacy_status && root.st.privacy_status.summary ? ("Status: " + root.st.privacy_status.summary) : ""
+                                        color: theme.textMuted
+                                        font.family: theme.fontUI; font.pixelSize: 11
+                                        elide: Text.ElideRight; Layout.fillWidth: true
+                                    }
                                 }
                             }
 
@@ -1256,6 +1597,10 @@ ShellRoot {
                                             elide: Text.ElideRight
                                             Layout.fillWidth: true
                                         }
+                                        ActionPill {
+                                            label: "Copy"
+                                            onClicked: root.runAction(["--copy-text", kbRow.modelData.keys + " -> " + kbRow.modelData.action], "Copied binding to clipboard")
+                                        }
                                     }
                                 }
                             }
@@ -1272,10 +1617,43 @@ ShellRoot {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                ActionPill { label: "󰆓 Backup / Export Snapshot"; accentStyle: true; onClicked: root.runAction(["--export-snapshot"], "Exported snapshot to ~/Milkyway-Shell-Backups") }
+                                ActionPill { label: "󰆓 Create Snapshot"; accentStyle: true; onClicked: root.runAction(["--snapshot-create", "manual"], "Created snapshot") }
+                                ActionPill { label: "󰆓 Export Backup"; onClicked: root.runAction(["--export-snapshot"], "Exported snapshot to ~/Milkyway-Shell-Backups") }
                                 ActionPill { label: "󰚰 Update System & Shell"; onClicked: root.runAction(["--run-update"], "Opened updater terminal") }
-                                ActionPill { label: "󰓦 Run Doctor (--lint)"; onClicked: root.runAction(["--run-doctor"], "Opened diagnostics terminal") }
-                                ActionPill { label: "󰑓 Restart Shell Target"; onClicked: root.runAction(["--restart-shell"], "Restarted waybar-shell.target") }
+                                ActionPill { label: "󰓦 Doctor --lint"; onClicked: root.runAction(["--run-doctor"], "Opened diagnostics terminal") }
+                                ActionPill { label: "󰁪 Doctor --fix"; onClicked: root.runAction(["--run-doctor-fix"], "Opened recovery terminal") }
+                                ActionPill { label: "󰑓 Restart Target"; onClicked: root.runAction(["--restart-shell"], "Restarted waybar-shell.target") }
+                            }
+
+                            SectionTitle { text: "CONFIGURATION SNAPSHOTS" }
+                            Repeater {
+                                model: root.st.snapshots || []
+                                delegate: Rectangle {
+                                    id: snapRow
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    height: 40
+                                    radius: theme.subRadiusPx
+                                    color: theme.cardBg
+                                    border.width: theme.ctrlBorderPx
+                                    border.color: theme.borderSubtle
+                                    RowLayout {
+                                        anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
+                                        Text {
+                                            text: snapRow.modelData.name
+                                            color: theme.textPrimary; font.family: theme.fontUI; font.pixelSize: 12
+                                            elide: Text.ElideRight; Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            text: snapRow.modelData.label || "manual"
+                                            color: theme.textMuted; font.family: theme.fontUI; font.pixelSize: 11
+                                        }
+                                        ActionPill {
+                                            label: "Restore"
+                                            onClicked: root.runAction(["--snapshot-restore", snapRow.modelData.name], "Restored snapshot " + snapRow.modelData.name)
+                                        }
+                                    }
+                                }
                             }
 
                             SectionTitle { text: "SYSTEMD USER SERVICES" }
@@ -1286,15 +1664,16 @@ ShellRoot {
                                     id: svcRow
                                     required property var modelData
                                     Layout.fillWidth: true
-                                    height: 40
-                                    radius: 10
+                                    height: 44
+                                    radius: theme.subRadiusPx
                                     color: theme.cardBg
-                                    border.width: 1
+                                    border.width: theme.ctrlBorderPx
                                     border.color: theme.borderSubtle
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.leftMargin: 14
                                         anchors.rightMargin: 14
+                                        spacing: 10
                                         Text {
                                             text: svcRow.modelData.name
                                             color: theme.textPrimary
@@ -1308,6 +1687,10 @@ ShellRoot {
                                             font.family: theme.fontUI
                                             font.pixelSize: 12
                                             font.bold: true
+                                        }
+                                        ActionPill {
+                                            label: "Restart"
+                                            onClicked: root.runAction(["--service-restart", svcRow.modelData.name], "Restarted " + svcRow.modelData.name)
                                         }
                                     }
                                 }

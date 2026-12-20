@@ -80,8 +80,26 @@ QtObject {
     }
 
     readonly property string uiStyleId: styleTok.id || colMap["waybar_popup_style"] || "glass"
+    readonly property string uiStyleName: styleTok.name || "Frosted Glass"
+    readonly property string uiCategory: styleTok.category || "Core"
     readonly property int cardRadiusPx: styleTok.radius_px !== undefined ? parseInt(styleTok.radius_px, 10) : 14
-    readonly property int borderWidthPx: styleTok.border_width_px !== undefined ? Math.max(1, parseInt(styleTok.border_width_px, 10)) : 1
+    readonly property int subRadiusPx: styleTok.sub_radius_px !== undefined ? parseInt(styleTok.sub_radius_px, 10) : Math.max(0, cardRadiusPx - 3)
+    readonly property int pillRadiusPx: styleTok.pill_radius_px !== undefined ? Math.min(24, parseInt(styleTok.pill_radius_px, 10)) : 10
+    readonly property int borderWidthPx: styleTok.border_width_px !== undefined ? Math.max(0, parseInt(styleTok.border_width_px, 10)) : 1
+    readonly property int ctrlBorderPx: styleTok.ctrl_border_width_px !== undefined ? Math.max(1, parseInt(styleTok.ctrl_border_width_px, 10)) : Math.max(1, borderWidthPx)
+    readonly property string borderStyle: styleTok.border_style || "solid"
+    readonly property string shadowMode: styleTok.shadow_mode || "soft"
+    readonly property string gradientMode: styleTok.gradient_mode || "glass"
+    readonly property string buttonShape: styleTok.button_shape || "pill"
+    readonly property int animMs: styleTok.anim_ms !== undefined ? parseInt(styleTok.anim_ms, 10) : 180
+    readonly property int spacingPx: styleTok.spacing_px !== undefined ? parseInt(styleTok.spacing_px, 10) : 8
+    readonly property real fontScale: styleTok.font_scale !== undefined ? parseFloat(styleTok.font_scale) : 1.0
+    readonly property bool isSharp: cardRadiusPx <= 4
+    readonly property bool isHardShadow: shadowMode === "hard" || shadowMode === "brutal" || shadowMode === "pixel"
+    readonly property bool isBevel: shadowMode === "bevel" || shadowMode === "retro_bevel"
+    readonly property bool isNeon: shadowMode === "neon" || shadowMode === "crt"
+    readonly property bool isDoubleFrame: borderStyle === "double"
+    readonly property bool isMonoStyle: (styleTok.font_family || "").indexOf("monospace") >= 0
 
     readonly property color bgSolid: parseColorStr(styleTok.solid_bg || colMap["waybar_tint_hex"], Qt.color("#0d101c"))
     readonly property color sidebarBg: parseColorStr(styleTok.solid_alt || colMap["waybar_solid_alt_hex"], Qt.color("#121626"))
@@ -93,12 +111,13 @@ QtObject {
     readonly property color textPrimary: parseColorStr(styleTok.text_primary || colMap["waybar_text"], Qt.color("#f3f4ff"))
     readonly property color textMuted: parseColorStr(styleTok.text_muted || colMap["waybar_text_muted"], Qt.color("#9ba7c4"))
     readonly property color borderSubtle: styleTok.border_color ? parseColorStr(styleTok.border_color, Qt.rgba(textPrimary.r, textPrimary.g, textPrimary.b, 0.12)) : Qt.rgba(textPrimary.r, textPrimary.g, textPrimary.b, 0.12)
+    readonly property color borderActive: styleTok.border_active ? parseColorStr(styleTok.border_active, accent) : accent
     readonly property color green: Qt.color("#54d6a0")
     readonly property color red: Qt.color("#ff657a")
     readonly property color amber: Qt.color("#ffc76a")
 
     readonly property string fontUI: "JetBrainsMono Nerd Font"
-    readonly property string fontBody: "Inter"
+    readonly property string fontBody: isMonoStyle ? "JetBrainsMono Nerd Font" : "Inter"
 
     Component.onCompleted: {
         refreshColors();

@@ -1,6 +1,7 @@
 /* Style 6: minimal-flat — One thin flat bar, no pill boxes, text and icons only */
 @import "colors.css";
 @import "island-state.css";
+@import "style-tokens.css";
 
 * {
   font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;
