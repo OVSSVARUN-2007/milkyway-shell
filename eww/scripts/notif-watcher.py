@@ -9,10 +9,18 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
+REPO_SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+if str(REPO_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(REPO_SCRIPTS))
+try:
+    import bus_client as _bus
+except Exception:
+    _bus = None
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
 STATE_DIR.mkdir(parents=True, exist_ok=True)
 HISTORY_FILE = STATE_DIR / "notifications.json"
@@ -132,6 +140,8 @@ def write_history(items: list[dict]) -> None:
     tmp.write_text(json.dumps(items[:MAX_HISTORY], ensure_ascii=False), encoding="utf-8")
     os.chmod(tmp, 0o600)
     os.replace(tmp, HISTORY_FILE)
+    if _bus is not None:
+        _bus.publish("notifications", {"count": len(items), "latest": items[0] if items else {}})
 
 
 def append_notification(

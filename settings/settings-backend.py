@@ -245,9 +245,23 @@ def read_privacy_active() -> bool:
     return False
 
 
+def load_ui_styles() -> list[dict]:
+    reg = REPO_DIR / "styles" / "registry.json"
+    if reg.is_file():
+        try:
+            data = json.loads(reg.read_text(encoding="utf-8"))
+            return [
+                {"id": s["id"], "label": s["name"], "category": s["category"], "tagline": s.get("tagline", "")}
+                for s in (data.get("styles") or [])
+            ]
+        except Exception:
+            pass
+    return [{"id": "glass", "label": "Frosted Glass", "category": "Core", "tagline": ""}]
+
+
 def dump_state() -> dict:
     cfg = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
-    version = read_text_trimmed(REPO_DIR / "VERSION", "6.1.0")
+    version = read_text_trimmed(REPO_DIR / "VERSION", "7.0.0")
     theme = read_text_trimmed(CACHE_DIR / "theme", "minimal-flat")
     palette = read_text_trimmed(CACHE_DIR / "palette", "catppuccin")
     popup_style = read_text_trimmed(CACHE_DIR / "popup-style", "minimal")
@@ -259,6 +273,7 @@ def dump_state() -> dict:
         "theme": theme,
         "palette": palette,
         "popup_style": popup_style,
+        "ui_styles": load_ui_styles(),
         "wallpaper_mode": wp_mode,
         "wallpaper_path": wp_path,
         "wallpapers": scan_wallpapers(wp_path),
@@ -325,8 +340,48 @@ def main() -> None:
         run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), args[1]])
     elif act == "--set-palette" and len(args) > 1:
         run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), "--palette", args[1]])
-    elif act == "--set-popup-style" and len(args) > 1:
-        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), "--popup-style", args[1]])
+    elif act in ("--set-popup-style", "--ui-style") and len(args) > 1:
+        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), "--ui-style", args[1]])
+    elif act == "--toggle-auto-pair":
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--toggle", "appearance.auto_pair"])
+    elif act == "--toggle-dock":
+        run_cmd([str(EWW_SCRIPTS / "dock.sh"), "--toggle"])
+    elif act == "--studio-set" and len(args) > 2:
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", f"appearance.{args[1]}", args[2]])
+        run_cmd([sys.executable, str(REPO_DIR / "scripts" / "style-engine.py"), "--emit"])
+        if shutil.which("eww"):
+            run_cmd(["eww", "reload"])
+        if shutil.which("swaync-client"):
+            run_cmd(["swaync-client", "-rs"])
+    elif act == "--studio-preview-start":
+        run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "create", "studio-preview"])
+    elif act == "--studio-cancel":
+        snaps = json.loads(subprocess.check_output([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "list", "--json"], text=True))
+        target = next((s["name"] for s in snaps if s.get("label") == "studio-preview"), "")
+        if target:
+            run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "restore", target])
+            if shutil.which("eww"):
+                run_cmd(["eww", "reload"])
+    elif act == "--studio-reset":
+        for k, v in (
+            ("surface_alpha", '""'), ("card_radius", '""'), ("border_width", "1"),
+            ("font_scale", "1.0"), ("bar_height", "32"), ("bar_position", '"top"'),
+            ("animation_scale", "1.0"), ("shadow_intensity", "1.0"), ("blur_level", '"balanced"'),
+            ("accent_override", '""'), ("custom_gradient", '""'),
+        ):
+            run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", f"appearance.{k}", v])
+        run_cmd([sys.executable, str(REPO_DIR / "scripts" / "style-engine.py"), "--emit"])
+        if shutil.which("eww"):
+            run_cmd(["eww", "reload"])
+    elif act == "--fav-wallpaper" and len(args) > 1:
+        cfg_cur = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
+        favs = list((cfg_cur.get("appearance") or {}).get("wallpaper_favorites") or [])
+        wp = args[1]
+        if wp in favs:
+            favs.remove(wp)
+        else:
+            favs.append(wp)
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", "appearance.wallpaper_favorites", json.dumps(favs)])
     elif act == "--card-radius" and len(args) > 1:
         run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--card-radius", args[1]])
     elif act == "--toggle" and len(args) > 1:

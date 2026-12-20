@@ -96,6 +96,25 @@ for rec_bin in ("wf-recorder", "wl-screenrec"):
         if rec_bin not in share_apps:
             share_apps.append(rec_bin)
 
+# 1b. Direct V4L2 /dev/video* open handle detection (catches native apps bypassing PipeWire V4L2)
+if shutil.which("fuser"):
+    vdevs = [str(p) for p in Path("/dev").glob("video*")]
+    if vdevs:
+        try:
+            fp = subprocess.run(["fuser"] + vdevs, capture_output=True, text=True, timeout=1.5)
+            pids = set(fp.stdout.split())
+            if pids:
+                cam = True
+                for pid_s in list(pids)[:4]:
+                    try:
+                        cname = Path(f"/proc/{pid_s}/comm").read_text(encoding="utf-8").strip()
+                        if cname and cname not in cam_apps:
+                            cam_apps.append(cname)
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
 # 2. PipeWire nodes & links for ScreenCast and Camera (V4L2)
 if shutil.which("pw-dump"):
     try:

@@ -32,13 +32,16 @@ def read_bluez_audio_meta():
             has_hfp = any("headset" in k for k in profs)
             has_a2dp = any("a2dp" in k for k in profs)
             mode = "Mic" if "headset" in ap else ("HiFi" if "a2dp" in ap else "")
+            a2dp_profs = [k for k in profs if "a2dp" in k]
+            hfp_profs = [k for k in profs if "headset" in k]
             meta[mac] = {
                 "codec": codec_by_mac.get(mac, ""),
                 "mode": mode,
-                "can_switch": has_hfp and has_a2dp,
+                "can_switch": bool(hfp_profs and a2dp_profs),
                 "card": cname,
-                "a2dp": next((k for k in profs if "a2dp" in k), ""),
-                "hfp": next((k for k in profs if "headset" in k), ""),
+                "a2dp": next(iter(a2dp_profs), ""),
+                "hfp": next(iter(hfp_profs), ""),
+                "profiles": a2dp_profs + hfp_profs,
             }
     except Exception:
         pass
@@ -88,6 +91,7 @@ if out["powered"]:
                 "codec": am.get("codec", ""),
                 "mode": am.get("mode", ""),
                 "can_switch": bool(am.get("can_switch", False)),
+                "profiles": am.get("profiles", []),
             })
         out["devices"].sort(key=lambda d: (not d["connected"], not d["paired"], d["name"].lower()))
         out["devices"] = out["devices"][:12]
@@ -213,6 +217,24 @@ for card in cards:
 PY
       push_eww
       "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true
+    fi
+    ;;
+  --set-profile)
+    MAC="${2:-}"
+    PROF="${3:-}"
+    if [[ -n "$MAC" && -n "$PROF" ]]; then
+      python3 - "$MAC" "$PROF" <<'PY'
+import json, subprocess, sys
+mac = sys.argv[1].replace(":", "_").upper()
+target = sys.argv[2]
+cards = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "cards"], text=True, stderr=subprocess.DEVNULL))
+for card in cards:
+    cname = card.get("name", "")
+    if mac in cname.upper() and target in (card.get("profiles") or {}):
+        subprocess.run(["pactl", "set-card-profile", cname, target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        break
+PY
+      push_eww
     fi
     ;;
   --scan)

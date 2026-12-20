@@ -12,6 +12,13 @@ import time
 from pathlib import Path
 
 EWW_SCRIPTS = Path(__file__).resolve().parent
+REPO_SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+if str(REPO_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(REPO_SCRIPTS))
+try:
+    import bus_client as _bus
+except Exception:
+    _bus = None
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
 STATE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -432,6 +439,8 @@ def write_state_file(state: dict, notify_waybar: bool = True):
         tmp_json = dst_path.with_suffix(".json.tmp")
         tmp_json.write_text(payload_json, encoding="utf-8")
         tmp_json.replace(dst_path)
+    if _bus is not None:
+        _bus.publish("media", enriched)
 
     tsv_line = "\t".join([
         "true" if enriched.get("active") else "false",

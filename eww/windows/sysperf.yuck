@@ -62,7 +62,14 @@
           (box :orientation "h" :space-evenly false
             (label :class "muted-text" :hexpand true :halign "start" :text "RAM · Load ${perf_load}")
             (label :class "perf-val" :text "${perf_ram_pct}%"))
-          (image :path perf_ram_svg :image-width 144 :image-height 40))))
+          (image :path perf_ram_svg :image-width 144 :image-height 40)))
+
+      (box :visible {perf_power_w != "--" || perf_fan_rpm != "--" || perf_gpu_detail != "" || perf_failed_units > 0}
+        :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+        (label :visible {perf_power_w != "--"} :class "muted-text" :text "󱐋 ${perf_power_w}")
+        (label :visible {perf_fan_rpm != "--"} :class "muted-text" :text "󰈐 ${perf_fan_rpm}")
+        (label :visible {perf_gpu_detail != ""} :class "muted-text" :text "󰢮 ${perf_gpu_detail}")
+        (label :visible {perf_failed_units > 0} :class "danger-text" :hexpand true :halign "end" :text "⚠ ${perf_failed_units} failed unit")))
 
     (box :visible {perf_tab == "processes"} :orientation "v" :space-evenly false :spacing 6
       (box :class "proc-head" :orientation "h" :space-evenly false :spacing 6

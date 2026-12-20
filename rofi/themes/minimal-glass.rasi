@@ -19,8 +19,8 @@ window {
     width:              740px;
 
     background-color:   @bg-window;
-    border:             1px;
-    border-radius:      20px;
+    border:             @ui-border-px;
+    border-radius:      @ui-radius;
     border-color:       @border-active;
     padding:            18px;
 }
@@ -40,8 +40,8 @@ inputbar {
     padding:            10px 14px;
 
     background-color:   @bg-surface;
-    border:             1px;
-    border-radius:      13px;
+    border:             @ui-border-px;
+    border-radius:      @ui-elem-radius;
     border-color:       @border-active;
 
     children:           [ textbox-search-icon, prompt, entry, num-filtered-rows, textbox-slash, num-rows ];

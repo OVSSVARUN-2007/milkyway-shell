@@ -184,14 +184,18 @@ def launch_gtk(initial_tab: str) -> bool:
             p_flow.add(b)
         ab.pack_start(p_flow, False, False, 0)
 
-        s_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        for st_id, st_lbl in (("glass", "Frosted Glass Popups"), ("minimal", "Normal Minimal Popups")):
-            b = Gtk.Button(label=st_lbl)
-            if d.get("popup_style") == st_id:
+        s_hdr = Gtk.Label(label="28 UI SURFACE STYLES", xalign=0)
+        s_hdr.get_style_context().add_class("mw-sec")
+        ab.pack_start(s_hdr, False, False, 0)
+        s_flow = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=2, column_spacing=6, row_spacing=6)
+        s_flow.set_selection_mode(Gtk.SelectionMode.NONE)
+        for st_obj in (d.get("ui_styles") or [{"id": "glass", "label": "Frosted Glass"}, {"id": "minimal", "label": "Normal Minimal"}]):
+            b = Gtk.Button(label=st_obj["label"])
+            if d.get("popup_style") == st_obj["id"]:
                 b.get_style_context().add_class("suggested-action")
-            b.connect("clicked", lambda _btn, s=st_id: refresh_action("--set-popup-style", s))
-            s_row.pack_start(b, True, True, 0)
-        ab.pack_start(s_row, False, False, 0)
+            b.connect("clicked", lambda _btn, s=st_obj["id"]: refresh_action("--ui-style", s))
+            s_flow.add(b)
+        ab.pack_start(s_flow, False, False, 0)
 
         # General
         gb = pages["general"]

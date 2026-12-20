@@ -188,12 +188,15 @@
 
     ;; Styles & Palettes tab
     (box :visible {qs_tab == "themes"} :orientation "v" :space-evenly false :spacing 7
-      (label :class "section-label" :halign "start" :text "Dropdown Surface Style")
-      (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "tab-btn ${popup_style != 'minimal' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --popup-style glass" "Frosted Glass")
-        (button :timeout "5s" :class "tab-btn ${popup_style == 'minimal' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --popup-style minimal" "Normal Minimal"))
+      (label :class "section-label" :halign "start" :text "UI Surface Style (${popup_style}) · 28 Styles")
+      (scroll :vscroll true :hscroll false :height 84
+        (box :orientation "v" :space-evenly false :spacing 4
+          (for st in ui_styles_json
+            (button :timeout "5s" :class "theme-card ${popup_style == st.id ? 'active' : ''}"
+              :onclick "~/.config/eww/scripts/quicksettings.sh --ui-style '${st.id}'"
+              (box :orientation "h" :space-evenly false :spacing 8
+                (label :class "qs-label" :halign "start" :text "${st.name}")
+                (label :class "row-meta" :hexpand true :halign "end" :text "${st.category}"))))))
 
       (label :class "section-label" :halign "start" :text "Bar Layout Style")
       (box :orientation "h" :space-evenly true :spacing 8

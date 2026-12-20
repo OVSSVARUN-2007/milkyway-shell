@@ -1,0 +1,20 @@
+;; Optional floating dock (disabled by default; enable via Milkyway Settings or dock.sh --toggle)
+
+(defwindow dock_bar
+  :monitor 0
+  :geometry (geometry :x "0px" :y "8px" :width "280px" :anchor "bottom center")
+  :stacking "fg"
+  :focusable false
+  :namespace "eww-popup"
+  (box :visible dock_enabled :class "popup-wrapper style-${popup_style}" :orientation "h" :space-evenly false
+    (box :class "popup-card" :orientation "h" :space-evenly false :spacing 6 :style "padding: 6px 10px;"
+      (button :timeout "5s" :class "icon-btn" :tooltip "App Launcher"
+        :onclick "~/.config/waybar/scripts/launcher.sh" "󰣇")
+      (button :timeout "5s" :class "icon-btn" :tooltip "Window Overview"
+        :onclick "~/.config/eww/scripts/popup-toggle.sh overview" "󰕮")
+      (for app in dock_apps_json
+        (button :timeout "5s" :class "pill-btn" :tooltip "${app.cls} (WS ${app.ws})"
+          :onclick "~/.config/eww/scripts/dock.sh --focus '${app.addr}'"
+          "${app.icon} ${app.cls}"))
+      (button :timeout "5s" :class "icon-btn" :tooltip "Hide Dock"
+        :onclick "~/.config/eww/scripts/dock.sh --toggle" "󰅖"))))

@@ -1,4 +1,5 @@
 @import "../waybar/colors.css";
+@import "style-tokens.css";
 
 * {
   font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;

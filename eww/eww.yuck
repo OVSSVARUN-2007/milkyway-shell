@@ -4,6 +4,9 @@
 (defvar active_theme "floating-islands")
 (defvar active_palette "style-default")
 (defvar popup_style "glass")
+(defvar ui_styles_json "[]")
+(defvar dock_enabled false)
+(defvar dock_apps_json "[]")
 (defvar wallpaper_mode false)
 (defvar popup_x 120)
 (defvar popup_arrow_x 140)
@@ -234,6 +237,10 @@
 (defvar perf_disk_mount "/")
 (defvar perf_gpu_pct -1)
 (defvar perf_gpu_str "--")
+(defvar perf_gpu_detail "")
+(defvar perf_fan_rpm "--")
+(defvar perf_power_w "--")
+(defvar perf_failed_units 0)
 (defvar perf_temp "--°C")
 (defvar perf_temp_warn false)
 (defvar perf_disk_warn false)
@@ -298,9 +305,9 @@
 (defvar cfg_lock_preset "balanced")
 (defvar cfg_keybinds_json "[]")
 
-;; Shared compact floating popup frame (supports Glass or Normal Minimal surface)
+;; Shared compact floating popup frame (driven by 28-style design tokens in style-tokens.scss)
 (defwidget popup_frame [width]
-  (box :class "popup-wrapper ${popup_style == 'minimal' ? 'minimal' : ''}" :orientation "v" :space-evenly false :style "min-width: ${width}px;"
+  (box :class "popup-wrapper style-${popup_style} ${popup_style == 'minimal' ? 'minimal' : ''}" :orientation "v" :space-evenly false :style "min-width: ${width}px;"
     (box :class "popup-card" :orientation "v" :space-evenly false
       (children))))
 
@@ -382,3 +389,4 @@
 (include "./windows/overview.yuck")
 (include "./windows/capture.yuck")
 (include "./windows/settings.yuck")
+(include "./windows/dock.yuck")

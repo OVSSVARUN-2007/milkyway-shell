@@ -6,7 +6,7 @@ set -euo pipefail
 LOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 get_status() {
-  local vol=0 muted="false" mic_muted="false" bright=50 bt_on="false" bt_dev="" dnd="false" pprof="balanced" caff="false"
+  local vol=0 muted="false" mic_muted="false" bright=50 bt_on="false" bt_dev="" dnd="false" pprof="balanced" caff="false" inhibitors=""
 
   if command -v wpctl >/dev/null 2>&1; then
     local vline mline
@@ -48,6 +48,10 @@ get_status() {
   if [[ -x "$LOCK_DIR/scripts/caffeine" ]] && "$LOCK_DIR/scripts/caffeine" status 2>/dev/null | grep -q '"active"'; then
     caff="true"
   fi
+  if command -v systemd-inhibit >/dev/null 2>&1; then
+    inhibitors=$(systemd-inhibit --list --no-legend 2>/dev/null | awk 'NF >= 4 {print $1}' | paste -sd ', ' - | cut -c1-48)
+  fi
+  export MW_INHIBITORS="$inhibitors"
 
   jq -cn \
     --argjson vol "$vol" \
@@ -59,7 +63,8 @@ get_status() {
     --argjson dnd "$dnd" \
     --arg powerProfile "$pprof" \
     --argjson caffeine "$caff" \
-    '{vol:$vol,muted:$muted,micMuted:$micMuted,brightness:$brightness,btPowered:$btPowered,btDevice:$btDevice,dnd:$dnd,powerProfile:$powerProfile,caffeine:$caffeine}'
+    '{vol:$vol,muted:$muted,micMuted:$micMuted,brightness:$brightness,btPowered:$btPowered,btDevice:$btDevice,dnd:$dnd,powerProfile:$powerProfile,caffeine:$caffeine,inhibitors:(env.MW_INHIBITORS // "")}'
+  unset MW_INHIBITORS
 }
 
 cmd="${1:---status}"

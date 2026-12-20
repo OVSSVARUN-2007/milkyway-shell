@@ -1,0 +1,58 @@
+# Maintainer: OVSSVARUN-2007 <orugantivarun.2007@gmail.com>
+pkgname=milkyway-shell
+pkgver=7.0.0
+pkgrel=1
+pkgdesc="Modular, event-driven Arch Linux + Hyprland desktop shell with 28 UI styles"
+arch=('any')
+url="https://github.com/OVSSVARUN-2007/waybar-arch-V"
+license=('MIT')
+depends=(
+  'hyprland'
+  'waybar'
+  'eww'
+  'hyprlock'
+  'hypridle'
+  'rofi-wayland'
+  'jq'
+  'python'
+  'socat'
+  'curl'
+  'pamixer'
+  'playerctl'
+  'inotify-tools'
+  'ttf-jetbrains-mono-nerd'
+)
+optdepends=(
+  'quickshell: QML launcher, settings Theme Studio, and lockscreen'
+  'swaync: notification center'
+  'wlogout: session power menu'
+  'cava: audio visualizer in media pill'
+  'brightnessctl: backlight control'
+  'grim: screenshots and AI OCR'
+  'slurp: region selection'
+  'tesseract: offline OCR for Milkyway AI'
+  'mpvpaper: optional animated wallpapers'
+  'fprintd: optional fingerprint authentication'
+)
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}" 2>/dev/null || cd "${srcdir}"
+
+  install -dm755 "${pkgdir}/usr/share/${pkgname}"
+  cp -a assets eww hypr launcher lock rofi scripts settings styles swaync systemd waybar wlogout \
+    config.example.json install.sh install-deps.sh README.md CHANGELOG.md LICENSE VERSION \
+    "${pkgdir}/usr/share/${pkgname}/"
+
+  install -dm755 "${pkgdir}/usr/bin"
+  cat > "${pkgdir}/usr/bin/milkyway" <<'EOF'
+#!/usr/bin/env bash
+exec /usr/share/milkyway-shell/scripts/milkyway "$@"
+EOF
+  chmod 755 "${pkgdir}/usr/bin/milkyway"
+
+  install -Dm644 assets/desktop/milkyway-settings.desktop \
+    "${pkgdir}/usr/share/applications/milkyway-settings.desktop"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

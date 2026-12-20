@@ -34,30 +34,110 @@ check_json() {
 
 echo "=== Milkyway Shell v$(cat "$REPO_DIR/VERSION") Test Suite ==="
 
-# 1. Isolated schema migration test (legacy -> v601)
+# 1. Isolated schema migration & rollback test (v601 -> v700)
 TMP_CFG="$(mktemp -d)"
 trap 'rm -rf "$TMP_CFG"' EXIT
-mkdir -p "$TMP_CFG/waybar-shell"
-cat > "$TMP_CFG/waybar-shell/config.json" <<'EOF'
+mkdir -p "$TMP_CFG/cfg/waybar-shell" "$TMP_CFG/cfg/lock" "$TMP_CFG/cache/waybar-shell" "$TMP_CFG/data"
+cat > "$TMP_CFG/cfg/waybar-shell/config.json" <<'EOF'
 {
-  "schema_version": 0,
+  "schema_version": 601,
   "weather": { "city": "Hyderabad" },
   "pomodoro": { "focus_min": 40 }
 }
 EOF
+cat > "$TMP_CFG/cfg/lock/config" <<'EOF'
+clock_style = ring
+blur_level = deep
+EOF
 
 MIG_OK=0
-if XDG_CONFIG_HOME="$TMP_CFG" python3 "$REPO_DIR/eww/scripts/shell-config.py" >/dev/null 2>&1; then
-  if jq -e '.schema_version == 601 and .weather.city == "Hyderabad" and .pomodoro.focus_min == 40 and .pomodoro.auto_dnd == false and .idle.inhibit_on_fullscreen == true and .idle.inhibit_on_media == true' \
-    "$TMP_CFG/waybar-shell/config.json" >/dev/null 2>&1; then
+if XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" python3 "$REPO_DIR/eww/scripts/shell-config.py" >/dev/null 2>&1; then
+  if jq -e '.schema_version == 700 and .weather.city == "Hyderabad" and .pomodoro.focus_min == 40 and .pomodoro.auto_dnd == false and .idle.inhibit_on_fullscreen == true and .idle.inhibit_on_media == true and .lock.clock_style == "ring" and .lock.blur_level == "deep" and .dock.enabled == false' \
+    "$TMP_CFG/cfg/waybar-shell/config.json" >/dev/null 2>&1 \
+    && XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" python3 "$REPO_DIR/eww/scripts/shell-config.py" --validate >/dev/null 2>&1 \
+    && compgen -G "$TMP_CFG/cfg/waybar-shell/backups/pre-v700-from-v601-*" >/dev/null; then
     MIG_OK=1
   fi
 fi
 if [[ "$MIG_OK" -eq 1 ]]; then
-  printf '  [PASS] schema migration v0 -> v601 preserves user values & adds defaults\n'
+  printf '  [PASS] schema migration v601 -> v700 preserves user values, lock config & creates backup\n'
   PASS=$((PASS + 1))
 else
-  printf '  [FAIL] schema migration v0 -> v601\n' >&2
+  printf '  [FAIL] schema migration v601 -> v700\n' >&2
+  FAIL=$((FAIL + 1))
+fi
+
+# 1b. Rollback test
+if XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" python3 "$REPO_DIR/eww/scripts/shell-config.py" --rollback >/dev/null 2>&1 \
+  && jq -e '.schema_version == 601 and .weather.city == "Hyderabad"' "$TMP_CFG/cfg/waybar-shell/config.json" >/dev/null 2>&1; then
+  printf '  [PASS] schema migration rollback restores previous config cleanly\n'
+  PASS=$((PASS + 1))
+else
+  printf '  [FAIL] schema migration rollback\n' >&2
+  FAIL=$((FAIL + 1))
+fi
+
+# 1c. Isolated milkywayd Unix socket event bus test
+BUS_SOCK="$TMP_CFG/test-bus.sock"
+MILKYWAY_BUS_SOCK="$BUS_SOCK" XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" python3 "$REPO_DIR/scripts/milkywayd.py" --serve >/dev/null 2>&1 &
+BUS_PID=$!
+sleep 0.35
+BUS_OK=0
+if MILKYWAY_BUS_SOCK="$BUS_SOCK" python3 "$REPO_DIR/scripts/milkywayd.py" --ping >/dev/null 2>&1 \
+  && MILKYWAY_BUS_SOCK="$BUS_SOCK" python3 "$REPO_DIR/scripts/milkywayd.py" --pub style '{"ui_style":"oled"}' >/dev/null 2>&1 \
+  && MILKYWAY_BUS_SOCK="$BUS_SOCK" python3 "$REPO_DIR/scripts/milkywayd.py" --get style | jq -e '.ui_style == "oled"' >/dev/null 2>&1; then
+  BUS_OK=1
+fi
+kill "$BUS_PID" >/dev/null 2>&1 || true
+wait "$BUS_PID" 2>/dev/null || true
+if [[ "$BUS_OK" -eq 1 ]]; then
+  printf '  [PASS] milkywayd Unix socket event bus ping/publish/get\n'
+  PASS=$((PASS + 1))
+else
+  printf '  [FAIL] milkywayd Unix socket event bus\n' >&2
+  FAIL=$((FAIL + 1))
+fi
+
+# 1d. Isolated snapshot create/list/restore test
+SNAP_OK=0
+if XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" XDG_DATA_HOME="$TMP_CFG/data" python3 "$REPO_DIR/scripts/snapshot.py" create ci-test >/dev/null 2>&1; then
+  printf '{"schema_version":700,"weather":{"city":"Mars"}}\n' > "$TMP_CFG/cfg/waybar-shell/config.json"
+  if XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" XDG_DATA_HOME="$TMP_CFG/data" python3 "$REPO_DIR/scripts/snapshot.py" list --json | jq -e 'length >= 1' >/dev/null 2>&1 \
+    && XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" XDG_DATA_HOME="$TMP_CFG/data" python3 "$REPO_DIR/scripts/snapshot.py" restore latest >/dev/null 2>&1 \
+    && jq -e '.weather.city == "Hyderabad"' "$TMP_CFG/cfg/waybar-shell/config.json" >/dev/null 2>&1; then
+    SNAP_OK=1
+  fi
+fi
+if [[ "$SNAP_OK" -eq 1 ]]; then
+  printf '  [PASS] snapshot create/list/restore preserves integrity & config\n'
+  PASS=$((PASS + 1))
+else
+  printf '  [FAIL] snapshot create/list/restore\n' >&2
+  FAIL=$((FAIL + 1))
+fi
+
+# 1e. Style Engine 28-style registry & token emission test
+STYLE_OK=0
+if python3 "$REPO_DIR/scripts/style-engine.py" --list --json | jq -e 'length == 28' >/dev/null 2>&1 \
+  && python3 "$REPO_DIR/scripts/style-engine.py" --validate cyberpunk | jq -e '.valid == true and .resolved == "cyberpunk"' >/dev/null 2>&1 \
+  && ! python3 "$REPO_DIR/scripts/style-engine.py" --validate nonexistent_style >/dev/null 2>&1 \
+  && python3 "$REPO_DIR/scripts/style-engine.py" --auto-pair cyberpunk-neon | grep -qx "cyberpunk" \
+  && XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" bash -c '
+       mkdir -p "$XDG_CONFIG_HOME/waybar" "$XDG_CONFIG_HOME/eww" "$XDG_CONFIG_HOME/swaync" "$XDG_CONFIG_HOME/rofi/themes" "$XDG_CONFIG_HOME/wlogout" "$XDG_CONFIG_HOME/lock"
+       cp "'"$REPO_DIR"'/waybar/colors.css" "$XDG_CONFIG_HOME/waybar/colors.css" 2>/dev/null || : > "$XDG_CONFIG_HOME/waybar/colors.css"
+       for id in glass liquid minimal neumorphic cyberpunk oled material tui skeuomorphic bauhaus y2k swiss vaporwave brutalist claymorphism synthwave editorial biophilic pixel-art monochrome art-deco retro-desktop holographic japanese-zen tactical-hud constructivist crt-terminal parametric; do
+         python3 "'"$REPO_DIR"'/scripts/style-engine.py" --emit "$id" >/dev/null
+         grep -q "ui-style-id: \"$id\"" "$XDG_CONFIG_HOME/eww/style-tokens.scss"
+         jq -e --arg s "$id" ".id == \$s" "$XDG_CONFIG_HOME/lock/style-tokens.json" >/dev/null
+       done
+     '; then
+  STYLE_OK=1
+fi
+if [[ "$STYLE_OK" -eq 1 ]]; then
+  printf '  [PASS] style-engine emits valid multi-target tokens for all 28 UI styles\n'
+  PASS=$((PASS + 1))
+else
+  printf '  [FAIL] style-engine 28-style test\n' >&2
   FAIL=$((FAIL + 1))
 fi
 

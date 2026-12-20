@@ -22,11 +22,12 @@ Item {
     property bool dnd: false
     property string powerProfile: "balanced"
     property bool caffeine: false
+    property string activeInhibitors: ""
 
     readonly property real panelW: Math.max(296, Math.round(root.screenW * 0.23))
     readonly property real edgeMargin: Math.round(root.screenH * 0.03)
     readonly property real btnSize: Math.max(34, Math.round(root.screenH * 0.040))
-    readonly property real cornerR: root.theme.isWaybar ? Math.max(8, root.theme.px(root.theme.cardRadiusPx, root.screenH)) : (root.theme.isBlue ? Math.max(10, root.theme.px(12, root.screenH)) : Math.max(14, root.theme.px(18, root.screenH)))
+    readonly property real cornerR: root.theme.isWaybar ? Math.max(0, root.theme.px(root.theme.cardRadiusPx, root.screenH)) : (root.theme.isBlue ? Math.max(10, root.theme.px(12, root.screenH)) : Math.max(14, root.theme.px(18, root.screenH)))
     readonly property real fontPx: Math.max(12, Math.round(root.screenH * 0.0135))
     readonly property real smallPx: Math.max(10, Math.round(root.screenH * 0.0115))
 
@@ -72,6 +73,7 @@ Item {
                     if (obj.dnd !== undefined) root.dnd = !!obj.dnd;
                     if (obj.powerProfile) root.powerProfile = obj.powerProfile;
                     if (obj.caffeine !== undefined) root.caffeine = !!obj.caffeine;
+                    root.activeInhibitors = obj.inhibitors || "";
                 } catch (e) {}
                 root.controlsUpdated();
             }
@@ -98,7 +100,7 @@ Item {
         implicitHeight: col.implicitHeight + root.theme.grid(3, root.screenH)
         radius: root.cornerR
         color: root.theme.panelBg
-        border.width: 1
+        border.width: root.theme.isWaybar ? Math.max(0, root.theme.borderWidthPx) : 1
         border.color: root.theme.border
 
         Column {
@@ -562,6 +564,41 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.runCtl(["--mic-toggle"])
+                }
+            }
+
+            // Active idle inhibitor status banner
+            Rectangle {
+                visible: root.activeInhibitors !== ""
+                width: parent.width
+                height: Math.max(28, Math.round(root.screenH * 0.030))
+                radius: Math.max(0, root.cornerR * 0.55)
+                color: root.theme.surfaceLight
+                border.width: 1
+                border.color: root.theme.border
+
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: root.theme.grid(1, root.screenH)
+                    anchors.rightMargin: root.theme.grid(1, root.screenH)
+                    spacing: root.theme.grid(0.8, root.screenH)
+
+                    Text {
+                        text: "󰅶"
+                        color: root.theme.accentBright
+                        font.family: root.theme.fontMono
+                        font.pixelSize: root.smallPx
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        width: parent.width - 28
+                        text: "Idle inhibited: " + root.activeInhibitors
+                        color: root.theme.textDim
+                        font.family: root.theme.fontSans
+                        font.pixelSize: Math.max(9, root.smallPx - 1)
+                        elide: Text.ElideRight
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                 }
             }
         }

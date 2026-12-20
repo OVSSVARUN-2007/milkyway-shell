@@ -1,4 +1,4 @@
-// Theme.qml — Reactive color & typography tokens for Milkyway Settings Window.
+// Theme.qml — Reactive color & 28-style design tokens for Milkyway Settings Window.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -8,6 +8,7 @@ QtObject {
 
     readonly property string lockDir: Quickshell.env("HOME") + "/.config/lock"
     property var colMap: ({})
+    property var styleTok: ({})
 
     property FileView waybarColorsFile: FileView {
         path: theme.lockDir + "/colors-waybar"
@@ -17,6 +18,25 @@ QtObject {
             reload();
             theme.refreshColors();
         }
+    }
+
+    property FileView styleTokensFile: FileView {
+        path: theme.lockDir + "/style-tokens.json"
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: {
+            reload();
+            theme.refreshStyleTok();
+        }
+    }
+
+    function refreshStyleTok() {
+        try {
+            const raw = styleTokensFile.text();
+            if (!raw) return;
+            const obj = JSON.parse(raw);
+            if (obj && typeof obj === "object") styleTok = obj;
+        } catch (e) {}
     }
 
     function refreshColors() {
@@ -59,16 +79,20 @@ QtObject {
         return Qt.rgba(c.r, c.g, c.b, alpha);
     }
 
-    readonly property color bgSolid: parseColorStr(colMap["waybar_bg"], Qt.color("#0d101c"))
-    readonly property color sidebarBg: parseColorStr(colMap["waybar_bg_alt"], Qt.color("#121626"))
-    readonly property color cardBg: hexWithAlpha(colMap["waybar_surface"] || "#1a1f34", 0.90, Qt.color("#181d30"))
-    readonly property color cardHover: Qt.rgba(1.0, 1.0, 1.0, 0.08)
-    readonly property color accent: parseColorStr(colMap["waybar_accent"], Qt.color("#8b7cff"))
-    readonly property color accentAlt: parseColorStr(colMap["waybar_accent_alt"], Qt.color("#55c7ff"))
-    readonly property color onAccent: parseColorStr(colMap["waybar_on_accent"], Qt.color("#0d101c"))
-    readonly property color textPrimary: parseColorStr(colMap["waybar_fg"], Qt.color("#f3f4ff"))
-    readonly property color textMuted: parseColorStr(colMap["waybar_muted"], Qt.color("#9ba7c4"))
-    readonly property color borderSubtle: Qt.rgba(textPrimary.r, textPrimary.g, textPrimary.b, 0.10)
+    readonly property string uiStyleId: styleTok.id || colMap["waybar_popup_style"] || "glass"
+    readonly property int cardRadiusPx: styleTok.radius_px !== undefined ? parseInt(styleTok.radius_px, 10) : 14
+    readonly property int borderWidthPx: styleTok.border_width_px !== undefined ? Math.max(1, parseInt(styleTok.border_width_px, 10)) : 1
+
+    readonly property color bgSolid: parseColorStr(styleTok.solid_bg || colMap["waybar_tint_hex"], Qt.color("#0d101c"))
+    readonly property color sidebarBg: parseColorStr(styleTok.solid_alt || colMap["waybar_solid_alt_hex"], Qt.color("#121626"))
+    readonly property color cardBg: styleTok.surface_alt ? parseColorStr(styleTok.surface_alt, Qt.color("#181d30")) : hexWithAlpha(colMap["waybar_surface"] || "#1a1f34", 0.90, Qt.color("#181d30"))
+    readonly property color cardHover: styleTok.surface_hover ? parseColorStr(styleTok.surface_hover, Qt.rgba(1.0, 1.0, 1.0, 0.08)) : Qt.rgba(1.0, 1.0, 1.0, 0.08)
+    readonly property color accent: parseColorStr(styleTok.accent || colMap["waybar_accent"], Qt.color("#8b7cff"))
+    readonly property color accentAlt: parseColorStr(styleTok.accent_bright || colMap["waybar_accent2"], Qt.color("#55c7ff"))
+    readonly property color onAccent: parseColorStr(styleTok.on_accent || colMap["waybar_on_accent"], Qt.color("#0d101c"))
+    readonly property color textPrimary: parseColorStr(styleTok.text_primary || colMap["waybar_text"], Qt.color("#f3f4ff"))
+    readonly property color textMuted: parseColorStr(styleTok.text_muted || colMap["waybar_text_muted"], Qt.color("#9ba7c4"))
+    readonly property color borderSubtle: styleTok.border_color ? parseColorStr(styleTok.border_color, Qt.rgba(textPrimary.r, textPrimary.g, textPrimary.b, 0.12)) : Qt.rgba(textPrimary.r, textPrimary.g, textPrimary.b, 0.12)
     readonly property color green: Qt.color("#54d6a0")
     readonly property color red: Qt.color("#ff657a")
     readonly property color amber: Qt.color("#ffc76a")
@@ -76,5 +100,8 @@ QtObject {
     readonly property string fontUI: "JetBrainsMono Nerd Font"
     readonly property string fontBody: "Inter"
 
-    Component.onCompleted: refreshColors()
+    Component.onCompleted: {
+        refreshColors();
+        refreshStyleTok();
+    }
 }

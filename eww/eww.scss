@@ -3,11 +3,12 @@
 
 @import "colors";
 @import "colors-art";
+@import "style-tokens";
 
 * {
   all: unset;
-  font-family: "Inter", "Rubik", "JetBrainsMono Nerd Font", "AtkynsonMono Nerd Font", sans-serif;
-  color: $text-primary;
+  font-family: $ui-font-family;
+  color: $ui-text-primary;
 }
 
 window {
@@ -32,12 +33,12 @@ window {
 }
 
 .popup-card {
-  background: linear-gradient(145deg, $water-sheen 0%, $surface 32%, $water-depth 100%);
-  border: 1px solid $water-rim;
-  border-radius: $card-radius;
+  background: $ui-card-bg;
+  border: $ui-border-width $ui-border-style $ui-border-color;
+  border-radius: $ui-radius;
   padding: 14px;
-  box-shadow: inset 0 1px 0 $glass-highlight, inset 0 -1px 0 $border-subtle, 0 12px 26px $bar-glow;
-  transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: $ui-shadow-combined;
+  transition: all $ui-anim-ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 // Normal Minimal solid dropdown override (zero background bleed-through, flat clean finish)
@@ -86,9 +87,9 @@ window {
 }
 
 .popup-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: $text-primary;
+  font-size: $ui-title-size;
+  font-weight: $ui-font-weight;
+  color: $ui-text-primary;
 }
 
 .section-label {
@@ -873,11 +874,12 @@ window {
   }
 
   &.transient {
-    border-radius: 18px;
+    border-radius: $ui-radius;
     padding: 9px 14px;
     min-width: 296px;
-    background: linear-gradient(155deg, $liquid-sheen 0%, $surface 38%, $bar-bg-alt 100%);
-    box-shadow: inset 0 1px 0 $glass-highlight, 0 10px 28px $liquid-glow;
+    background: $ui-card-bg;
+    border: $ui-border-width $ui-border-style $ui-border-color;
+    box-shadow: $ui-shadow-combined;
   }
 
   &.transient.critical {

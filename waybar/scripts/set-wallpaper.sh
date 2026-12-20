@@ -25,6 +25,17 @@ printf '%s\n' "$TARGET" > "$STATE_DIR/wallpaper-path"
 apply_wayland_wallpaper() {
   [[ -n "${WAYLAND_DISPLAY:-}${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || return 0
 
+  case "${TARGET,,}" in
+    *.mp4|*.webm|*.mkv|*.gif)
+      if command -v mpvpaper >/dev/null 2>&1; then
+        pkill -x mpvpaper >/dev/null 2>&1 || true
+        setsid -f mpvpaper -o "--loop --no-audio --hwdec=auto" ALL "$TARGET" >/dev/null 2>&1
+        return 0
+      fi
+      ;;
+  esac
+  pkill -x mpvpaper >/dev/null 2>&1 || true
+
   if command -v awww >/dev/null 2>&1; then
     if ! awww query >/dev/null 2>&1 && command -v awww-daemon >/dev/null 2>&1; then
       setsid -f awww-daemon >/dev/null 2>&1

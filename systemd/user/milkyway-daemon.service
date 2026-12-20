@@ -1,0 +1,19 @@
+[Unit]
+Description=Milkyway Shell v7 Unified Event Bus & State Daemon
+After=graphical-session.target
+PartOf=graphical-session.target waybar-shell.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONOPTIMIZE=1
+ExecCondition=/usr/bin/env sh -c '[ -x "%h/.local/bin/milkyway" ] || command -v milkyway >/dev/null 2>&1'
+ExecStart=%h/.local/bin/milkyway daemon --serve
+TimeoutStopSec=3
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=waybar-shell.target

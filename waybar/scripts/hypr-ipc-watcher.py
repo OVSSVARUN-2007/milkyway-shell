@@ -10,8 +10,17 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
+
+REPO_SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+if str(REPO_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(REPO_SCRIPTS))
+try:
+    import bus_client as _bus
+except Exception:
+    _bus = None
 
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
 STATE_DIR.mkdir(parents=True, exist_ok=True)
@@ -148,6 +157,8 @@ def sync_focus_and_fullscreen():
         FOCUSED_MON_FILE.write_text(mon, encoding="utf-8")
 
     set_bar_hidden(is_fs)
+    if _bus is not None:
+        _bus.publish("hypr", {"monitor": mon or prev_mon, "fullscreen": is_fs, "fullscreen_any": is_fs_any, "media_inhibit": LAST_MEDIA_PLAYING})
 
     if not is_fs and mon and mon != prev_mon and read_text(THEME_FILE, "floating-islands") not in ("minimal-flat", "flat-blue"):
         if shutil.which("eww"):
@@ -263,7 +274,13 @@ def main():
                             elif ev == "workspace":
                                 subprocess.Popen([str(EWW_SCRIPTS / "popup-toggle.sh"), "--workspace-change"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                                 sync_focus_and_fullscreen()
-                            elif ev in ("fullscreen", "focusedmon", "activewindow", "monitoradded", "monitorremoved"):
+                            elif ev in ("monitoradded", "monitoraddedv2", "monitorremoved"):
+                                subprocess.Popen([str(EWW_SCRIPTS / "popup-toggle.sh"), "--close-all"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                sync_focus_and_fullscreen()
+                                subprocess.Popen([str(EWW_SCRIPTS / "dock.sh"), "--refresh"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                if _bus is not None:
+                                    _bus.publish("hypr", {"event": ev, "payload": payload})
+                            elif ev in ("fullscreen", "focusedmon", "activewindow"):
                                 sync_focus_and_fullscreen()
             except Exception:
                 time.sleep(1.0)

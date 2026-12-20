@@ -308,7 +308,7 @@ if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
   [[ -f "$STATE_CACHE/wallpaper-path" ]] && WP_CUR="$(<"$STATE_CACHE/wallpaper-path")"
   [[ -x "$CFG_DIR/waybar/scripts/set-wallpaper.sh" && -f "$WP_CUR" ]] && "$CFG_DIR/waybar/scripts/set-wallpaper.sh" "$WP_CUR" >/dev/null 2>&1 || true
   if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
-    systemctl --user restart eww-daemon.service waybar-shell.service waybar-hypr-ipc.service waybar-launcher.service >/dev/null 2>&1 || true
+    systemctl --user restart milkyway-daemon.service eww-daemon.service waybar-shell.service waybar-hypr-ipc.service waybar-launcher.service >/dev/null 2>&1 || true
   fi
   [[ -x "$CFG_DIR/waybar/scripts/start-shell.sh" ]] && "$CFG_DIR/waybar/scripts/start-shell.sh" >/dev/null 2>&1 || true
 fi

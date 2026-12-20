@@ -8,7 +8,15 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 SHELL_VER="$(cat "$REPO_DIR/VERSION" 2>/dev/null || echo "dev")"
 LINT_MODE=0
-[[ "${1:-}" == "--lint" || "${1:-}" == "--smoke" ]] && LINT_MODE=1
+FIX_MODE=0
+DRY_RUN=0
+for arg in "$@"; do
+  case "$arg" in
+    --lint|--smoke) LINT_MODE=1 ;;
+    --fix) FIX_MODE=1 ;;
+    --dry-run) DRY_RUN=1 ;;
+  esac
+done
 
 PASS=0
 WARN=0
@@ -103,11 +111,22 @@ SHELL_CFG="$CFG_DIR/waybar-shell/config.json"
 if [[ -f "$SHELL_CFG" ]]; then
   if python3 -m json.tool "$SHELL_CFG" >/dev/null 2>&1; then
     ok "waybar-shell/config.json is valid JSON"
+    schema_ver="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("schema_version", 0))' "$SHELL_CFG" 2>/dev/null || echo 0)"
+    if [[ "${schema_ver:-0}" -ge 700 ]]; then
+      ok "config schema_version is v${schema_ver}"
+    else
+      warn "config schema_version is ${schema_ver} (expected >= 700)"
+    fi
   else
     fail "waybar-shell/config.json is invalid JSON"
   fi
 else
   warn "waybar-shell/config.json not initialized yet (created on first run)"
+fi
+if [[ "$(python3 "$REPO_DIR/scripts/style-engine.py" --list --json 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null || echo 0)" -eq 28 ]]; then
+  ok "28 UI styles registry verified"
+else
+  fail "28 UI styles registry validation failed"
 fi
 echo
 
@@ -215,6 +234,72 @@ PY
     ok "All repo .py files compile and .json/.jsonc configs parse cleanly"
   else
     fail "Python compile or JSON/JSONC lint failed"
+  fi
+  echo
+fi
+
+if [[ "$FIX_MODE" -eq 1 ]]; then
+  echo "6. Auto-Recovery (--fix)"
+  fix_do() {
+    local desc="$1"; shift
+    if [[ "$DRY_RUN" -eq 1 ]]; then
+      echo "  [DRY-RUN] $desc: $*"
+    else
+      if "$@" >/dev/null 2>&1; then
+        ok "Fixed: $desc"
+      else
+        warn "Skipped/failed: $desc"
+      fi
+    fi
+  }
+
+  # 1) Create safety snapshot before automated mutations when running live
+  if [[ "$DRY_RUN" -eq 0 && -f "$REPO_DIR/scripts/snapshot.py" ]]; then
+    python3 "$REPO_DIR/scripts/snapshot.py" create --label "pre-doctor-fix" >/dev/null 2>&1 || true
+  fi
+
+  # 2) Repair executable permissions on shell & executable scripts
+  while IFS= read -r -d '' sf; do
+    if [[ ! -x "$sf" ]]; then
+      fix_do "chmod +x $(basename "$sf")" chmod +x "$sf"
+    fi
+  done < <(find "$REPO_DIR" -maxdepth 4 -type f \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" \) -print0)
+  for pf in "$REPO_DIR/scripts/milkywayd.py" "$REPO_DIR/scripts/snapshot.py" "$REPO_DIR/scripts/style-engine.py" "$REPO_DIR/scripts/ai-assist.py"; do
+    [[ -f "$pf" && ! -x "$pf" ]] && fix_do "chmod +x $(basename "$pf")" chmod +x "$pf"
+  done
+
+  # 3) Ensure config.json schema and rollback broken JSON
+  if [[ -f "$SHELL_CFG" ]] && ! python3 -m json.tool "$SHELL_CFG" >/dev/null 2>&1; then
+    fix_do "Rollback corrupted config.json" python3 "$REPO_DIR/eww/scripts/shell-config.py" --rollback
+  else
+    fix_do "Validate/migrate config.json to schema v700" python3 "$REPO_DIR/eww/scripts/shell-config.py" --validate
+  fi
+
+  # 4) Re-emit 28-style design tokens and palette colors
+  fix_do "Regenerate UI style tokens" python3 "$REPO_DIR/scripts/style-engine.py" --emit
+  if [[ -x "$REPO_DIR/waybar/scripts/generate-colors.sh" ]]; then
+    fix_do "Regenerate palette assets" "$REPO_DIR/waybar/scripts/generate-colors.sh"
+  fi
+
+  # 5) Ensure systemd user units are linked & un-failed
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
+    mkdir -p "$CFG_DIR/systemd/user"
+    for uf in "$REPO_DIR"/systemd/user/*.service "$REPO_DIR"/systemd/user/*.target; do
+      [[ -e "$uf" ]] || continue
+      ub="$(basename "$uf")"
+      if [[ ! -L "$CFG_DIR/systemd/user/$ub" ]]; then
+        fix_do "Link systemd unit $ub" ln -sfn "$uf" "$CFG_DIR/systemd/user/$ub"
+      fi
+    done
+    fix_do "Reload systemd user daemon" systemctl --user daemon-reload
+    for svc in swaync.service milkyway-daemon.service eww-daemon.service waybar-shell.service waybar-hypr-ipc.service waybar-launcher.service; do
+      if systemctl --user is-failed --quiet "$svc" 2>/dev/null; then
+        fix_do "Reset failed unit $svc" systemctl --user reset-failed "$svc"
+      fi
+    done
+    if ! systemctl --user is-active --quiet milkyway-daemon.service 2>/dev/null; then
+      fix_do "Start milkyway-daemon.service" systemctl --user enable --now milkyway-daemon.service
+    fi
   fi
   echo
 fi

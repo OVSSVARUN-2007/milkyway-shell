@@ -101,3 +101,12 @@ jobs:
             jq -e --arg c "$cls" '.class == $c' <<<"$logo_json" >/dev/null
           done
           rm -rf "$td"
+
+      - name: Run Milkyway v7 unit tests and style-engine verification
+        run: |
+          set -euo pipefail
+          python3 scripts/unit_tests.py
+          python3 scripts/style-engine.py --validate glass
+          test "$(python3 scripts/style-engine.py --list --json | jq 'length')" -eq 28
+          bash -n install.sh install-deps.sh scripts/doctor.sh scripts/test.sh
+

@@ -12,6 +12,7 @@ QtObject {
 
     property var cfgMap: ({})
     property var colMap: ({})
+    property var styleTok: ({})
     property bool use24hCfg: false
 
     property FileView configFile: FileView {
@@ -52,6 +53,25 @@ QtObject {
             reload();
             theme.refreshShellCfg();
         }
+    }
+
+    property FileView styleTokensFile: FileView {
+        path: theme.lockDir + "/style-tokens.json"
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: {
+            reload();
+            theme.refreshStyleTok();
+        }
+    }
+
+    function refreshStyleTok() {
+        try {
+            const raw = styleTokensFile.text();
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") styleTok = parsed;
+        } catch (e) {}
     }
 
     function refreshShellCfg() {
@@ -115,6 +135,7 @@ QtObject {
         cfgMap = parseIni(configFile.text());
         refreshColors();
         refreshShellCfg();
+        refreshStyleTok();
     }
 
     readonly property string envTheme: Quickshell.env("LOCK_PREVIEW_THEME") || ""
@@ -122,8 +143,9 @@ QtObject {
     readonly property string themeName: rawTheme === "blue" ? "blue" : (rawTheme === "purple" ? "purple" : "waybar")
     readonly property bool isBlue: themeName === "blue"
     readonly property bool isWaybar: themeName === "waybar"
-    readonly property bool isPurple: !isBlue && !isMinimalSurface
-    readonly property bool isMinimalSurface: isWaybar && (colMap["waybar_popup_style"] || "glass") === "minimal"
+    readonly property string uiStyleId: isWaybar && styleTok.id ? String(styleTok.id) : (colMap["waybar_popup_style"] || "glass")
+    readonly property bool isMinimalSurface: isWaybar && ((styleTok.blur_mode === "off") || (colMap["waybar_popup_style"] || "glass") === "minimal")
+    readonly property bool isPurple: !isBlue && !isMinimalSurface && (styleTok.glow_intensity === undefined || styleTok.glow_intensity > 0.05)
     readonly property string prefix: isBlue ? "blue_" : (isWaybar && colMap["waybar_accent"] !== undefined ? "waybar_" : "purple_")
 
     readonly property bool showMedia: (cfgMap["show_media"] || "true") === "true"
@@ -139,10 +161,12 @@ QtObject {
         return (s === "split" || s === "compact" || s === "ring") ? s : "minimal";
     }
     readonly property int cardRadiusPx: {
+        if (isWaybar && styleTok.radius_px !== undefined) return parseInt(styleTok.radius_px, 10);
         const raw = colMap["waybar_card_radius"] || "";
         const m = raw.match(/(\d+)/);
         return m ? parseInt(m[1], 10) : (isBlue ? 12 : 18);
     }
+    readonly property int borderWidthPx: (isWaybar && styleTok.border_width_px !== undefined) ? Math.max(0, parseInt(styleTok.border_width_px, 10)) : 1
     readonly property string blurLevel: {
         const b = (cfgMap["blur_level"] || "balanced").toLowerCase();
         return (b === "soft" || b === "deep") ? b : "balanced";
@@ -154,31 +178,31 @@ QtObject {
     readonly property string fontDisplay: "Inter Display"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
 
-    // Reactive colors sourced from ~/.config/lock/colors + colors-waybar
-    readonly property color accent: tok(prefix + "accent")
-    readonly property color accent2: tok(prefix + "accent2", prefix + "accent_bright")
-    readonly property color accentBright: tok(prefix + "accent_bright", prefix + "accent")
-    readonly property color border: tok(prefix + "border")
-    readonly property color borderTyping: tok(prefix + "border_typing")
-    readonly property color glow: tok(prefix + "glow")
+    // Reactive colors sourced from ~/.config/lock/colors + colors-waybar + style-tokens.json
+    readonly property color accent: (isWaybar && styleTok.accent) ? parseColorStr(styleTok.accent, tok(prefix + "accent")) : tok(prefix + "accent")
+    readonly property color accent2: (isWaybar && styleTok.accent_bright) ? parseColorStr(styleTok.accent_bright, tok(prefix + "accent2", prefix + "accent_bright")) : tok(prefix + "accent2", prefix + "accent_bright")
+    readonly property color accentBright: (isWaybar && styleTok.accent_bright) ? parseColorStr(styleTok.accent_bright, tok(prefix + "accent_bright", prefix + "accent")) : tok(prefix + "accent_bright", prefix + "accent")
+    readonly property color border: (isWaybar && styleTok.border_color) ? parseColorStr(styleTok.border_color, tok(prefix + "border")) : tok(prefix + "border")
+    readonly property color borderTyping: (isWaybar && styleTok.border_active) ? parseColorStr(styleTok.border_active, tok(prefix + "border_typing")) : tok(prefix + "border_typing")
+    readonly property color glow: (isWaybar && styleTok.accent_glow) ? parseColorStr(styleTok.accent_glow, tok(prefix + "glow")) : tok(prefix + "glow")
     readonly property color ringGlow: tok(prefix + "ring_glow")
     readonly property color bgTint: tok(prefix + "bg_tint")
     readonly property color bgStart: tok("blue_bg_start", prefix + "vignette")
     readonly property color bgEnd: tok("blue_bg_end", prefix + "vignette")
     readonly property color vignette: tok(prefix + "vignette")
-    readonly property color text: tok(prefix + "text")
-    readonly property color textDim: tok(prefix + "text_dim")
-    readonly property color textMuted: tok(prefix + "text_muted")
-    readonly property color surface: tok(prefix + "surface", "shared_surface")
-    readonly property color panelBg: tok(prefix + "panel_bg", "shared_surface")
-    readonly property color surfaceHover: tok(prefix + "surface_hover", "shared_surface_hover")
+    readonly property color text: (isWaybar && styleTok.text_primary) ? parseColorStr(styleTok.text_primary, tok(prefix + "text")) : tok(prefix + "text")
+    readonly property color textDim: (isWaybar && styleTok.text_secondary) ? parseColorStr(styleTok.text_secondary, tok(prefix + "text_dim")) : tok(prefix + "text_dim")
+    readonly property color textMuted: (isWaybar && styleTok.text_muted) ? parseColorStr(styleTok.text_muted, tok(prefix + "text_muted")) : tok(prefix + "text_muted")
+    readonly property color surface: (isWaybar && styleTok.surface_alt) ? parseColorStr(styleTok.surface_alt, tok(prefix + "surface", "shared_surface")) : tok(prefix + "surface", "shared_surface")
+    readonly property color panelBg: (isWaybar && styleTok.surface_bg) ? parseColorStr(styleTok.surface_bg, tok(prefix + "panel_bg", "shared_surface")) : tok(prefix + "panel_bg", "shared_surface")
+    readonly property color surfaceHover: (isWaybar && styleTok.surface_hover) ? parseColorStr(styleTok.surface_hover, tok(prefix + "surface_hover", "shared_surface_hover")) : tok(prefix + "surface_hover", "shared_surface_hover")
     readonly property color surfaceLight: tok(prefix + "surface_light", "shared_surface_light")
     readonly property color inputBg: tok(prefix + "input_bg", "shared_surface")
     readonly property color error: tok(prefix + "error", "shared_error")
     readonly property color success: tok(prefix + "success", "shared_success")
     readonly property color warning: tok(prefix + "warning", "shared_warning")
     readonly property color transparent: tok("shared_transparent")
-    readonly property color onAccent: tok(prefix + "on_accent", "shared_pill_text_on_accent")
+    readonly property color onAccent: (isWaybar && styleTok.on_accent) ? parseColorStr(styleTok.on_accent, tok(prefix + "on_accent", "shared_pill_text_on_accent")) : tok(prefix + "on_accent", "shared_pill_text_on_accent")
 
     // Scale helper relative to screen height H (base 1080 reference)
     function px(v, screenH) {

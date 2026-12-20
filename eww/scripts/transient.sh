@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# transient.sh — Displays brief (2.5s) transient events without interrupting an open popup or expanded island.
+# transient.sh — Hardware-reactive Glass HUD / OSD (volume, brightness, device/codec, night-light, notifications).
 
 set -euo pipefail
 
@@ -23,6 +23,9 @@ THEME="floating-islands"
 [[ -f "$THEME_FILE" ]] && THEME="$(<"$THEME_FILE")"
 [[ "$THEME" != "minimal-flat" && "$THEME" != "flat-blue" ]] || exit 0
 
+OSD_ENABLED="$("$SCRIPTS_DIR/shell-config.py" --get "osd.enabled" 2>/dev/null || echo true)"
+[[ "$OSD_ENABLED" == "true" ]] || exit 0
+
 ENABLED="$("$SCRIPTS_DIR/shell-config.py" --get "transients.$KIND" 2>/dev/null || echo true)"
 [[ "$ENABLED" == "true" ]] || exit 0
 
@@ -40,6 +43,15 @@ CUR_POPUP=""
 [[ -z "$CUR_POPUP" ]] || exit 0
 
 command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || exit 0
+
+# Enrich volume OSD with active output device when body is empty
+if [[ "$KIND" == "volume" && -z "$BODY" ]] && command -v wpctl >/dev/null 2>&1; then
+  DEV="$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | sed -n 's/.*node.description = "\(.*\)"/\1/p' | head -n1 || true)"
+  [[ -n "$DEV" ]] && BODY="$DEV"
+fi
+
+TIMEOUT_MS="$("$SCRIPTS_DIR/shell-config.py" --get "osd.timeout_ms" 2>/dev/null || echo 2200)"
+SLEEP_SEC="$(python3 -c "print(max(1.0, min(6.0, int('${TIMEOUT_MS:-2200}')/1000.0)))" 2>/dev/null || echo 2.2)"
 
 TOKEN="$(date +%s%N)"
 echo "$TOKEN" > "$TOKEN_FILE"
@@ -60,7 +72,7 @@ eww update \
   transient_urgency="$URGENCY" >/dev/null 2>&1 || true
 
 (
-  sleep 2.5
+  sleep "$SLEEP_SEC"
   if [[ -f "$TOKEN_FILE" && "$(<"$TOKEN_FILE")" == "$TOKEN" ]]; then
     eww close transient_island >/dev/null 2>&1 || true
   fi

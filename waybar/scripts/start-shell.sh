@@ -28,14 +28,18 @@ if ! pgrep -f 'hyprpolkitagent|polkit-gnome-authentication-agent|polkit-kde-auth
   fi
 fi
 
-if command -v swaync >/dev/null 2>&1 && ! pgrep -x swaync >/dev/null 2>&1; then
-  if command -v systemctl >/dev/null 2>&1; then
-    systemctl --user reset-failed swaync.service >/dev/null 2>&1 || true
-    if ! systemctl --user start swaync.service >/dev/null 2>&1; then
+if command -v swaync >/dev/null 2>&1; then
+  if pgrep -x swaync >/dev/null 2>&1; then
+    command -v systemctl >/dev/null 2>&1 && systemctl --user reset-failed swaync.service >/dev/null 2>&1 || true
+  else
+    if command -v systemctl >/dev/null 2>&1; then
+      systemctl --user reset-failed swaync.service >/dev/null 2>&1 || true
+      if ! systemctl --user start swaync.service >/dev/null 2>&1; then
+        nohup swaync >/dev/null 2>&1 &
+      fi
+    else
       nohup swaync >/dev/null 2>&1 &
     fi
-  else
-    nohup swaync >/dev/null 2>&1 &
   fi
 fi
 
@@ -92,6 +96,7 @@ command -v eww >/dev/null 2>&1 && supervise "eww daemon --force-wayland --no-dae
 sleep 0.4
 command -v waybar >/dev/null 2>&1 && supervise "waybar -c $WAYBAR_DIR/active-config.jsonc -s $WAYBAR_DIR/active-style.css"
 command -v qs >/dev/null 2>&1 && [[ -f "$HOME/.config/launcher/shell.qml" ]] && supervise "qs -n -p $HOME/.config/launcher"
+supervise "python3 $REPO_DIR/scripts/milkywayd.py --serve"
 supervise "python3 $HOME/.config/eww/scripts/media-daemon.py"
 supervise "python3 $HOME/.config/eww/scripts/clock-daemon.py"
 supervise "python3 $HOME/.config/eww/scripts/notif-watcher.py"

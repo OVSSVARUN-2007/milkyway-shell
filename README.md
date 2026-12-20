@@ -23,10 +23,12 @@
 
 ## Highlights
 
-- **9 Switchable Bar Layouts × 12 Color Palettes + Surface Toggle:** Mix any bar geometry (`minimal-flat`, `minimal-solid`, `split-pills`, `floating-islands`, `glassmorphism`, `liquid-glass`, `neumorphism`, `cyberpunk-neon`, `dock-center`) with any palette preset, live `--wallpaper` accent extraction, and **Frosted Glass** or matte **Normal Minimal** dropdown surfaces (`--popup-style glass|minimal`) — automatically synced to the Lock Screen (`theme = waybar`).
+- **9 Switchable Bar Layouts × 12 Color Palettes × 28 UI Surface Styles:** Mix any bar geometry (`minimal-flat`, `minimal-solid`, `split-pills`, `floating-islands`, `glassmorphism`, `liquid-glass`, `neumorphism`, `cyberpunk-neon`, `dock-center`) with any palette preset, live `--wallpaper` accent extraction, and **28 system-wide UI styles** compiled from [`styles/registry.json`](styles/registry.json) via [`scripts/style-engine.py`](scripts/style-engine.py) (`glass`, `liquid`, `minimal`, `neumorphic`, `cyberpunk`, `oled`, `material`, `tui`, `skeuomorphic`, `bauhaus`, `y2k`, `swiss`, `vaporwave`, `brutalist`, `claymorphism`, `synthwave`, `editorial`, `biophilic`, `pixel-art`, `monochrome`, `art-deco`, `retro-desktop`, `holographic`, `japanese-zen`, `tactical-hud`, `constructivist`, `crt-terminal`, `parametric`) with optional `--auto-pair` — all live-editable in **Milkyway Settings → Theme Studio** and synced across Waybar, Eww, SwayNC, Rofi, Wlogout, Launcher, Optional Dock, Hardware OSD, and Lock Screen.
+- **Unified `milkywayd` Event Bus & Schema `v700` Snapshots:** [`scripts/milkywayd.py`](scripts/milkywayd.py) provides an async Unix-socket state bus (`$XDG_RUNTIME_DIR/milkyway-shell.sock`) unifying clock, MPRIS, notifications, and Hyprland IPC updates, paired with unified `schema_version: 700` configuration ([`shell-config.py`](eww/scripts/shell-config.py)) featuring pre-migration backups, validation, rollback, and atomic tarball snapshots (`milkyway snapshot create|list|restore`).
 - **Separated Date & Clock Controls:** Clicking the **Date** pill opens **Calendar & Tasks** (`Month` | `Agenda & Sync` | `Tasks`); clicking the **Time** pill opens **Clock Tools** (`Timer`, `Alarm`, `Stopwatch` with laps, `Pomodoro`, `12h/24h` toggle).
 - **Multi-Country Holidays, Telugu Festivals & `.ics` Sync:** Clickable calendar grid with amber holiday indicators, built-in **India (`IN`), US, UK, CA, AU, DE, JP, SG** (+ any 2-letter ISO code via `date.nager.at`), **Telugu & AP/Telangana regional festivals**, `https://` / `webcal://` / local `.ics` parsing with `RRULE` & `EXDATE`, `khal` / `gcalcli` fallback, and bidirectional **Tasks** synced across Calendar and Control Center.
-- **Unified Quickshell + Hyprlock Lock Screen:** `WlSessionLock` primary UI with `hyprlock` fallback, matching Waybar palettes + wallpaper blur cache, interactive Volume & Brightness sliders, Bluetooth, DND, Power Profile cycling (`powerprofilesctl`), Awake/Caffeine toggle, Wi-Fi switcher, **Notification Privacy Mode** (`Private` hiding bodies / `Preview`), **offline METAR/Open-Meteo Weather popover (`Alt+C`)**, blurred-art expandable **`MediaPill`**, and graphical settings under **Settings → `Lock`** or **Milkyway Settings** (`milkyway settings`).
+- **Unified Quickshell + Hyprlock Lock Screen:** `WlSessionLock` primary UI with `hyprlock` fallback, synced to all 28 UI styles, hardware-gated `fprintd` status (with mandatory password fallback), live `systemd-inhibit` badges in Quick Controls, interactive Volume & Brightness sliders, Bluetooth, DND, Power Profile cycling (`powerprofilesctl`), Awake/Caffeine toggle, Wi-Fi switcher, **Notification Privacy Mode** (`Private` / `Preview`), **offline METAR/Open-Meteo Weather popover (`Alt+C`)**, blurred-art expandable **`MediaPill`**, and graphical settings under **Milkyway Settings** (`milkyway settings`).
+- **Hardware Telemetry, AI Safe Command Assistant & Smart Clipboard:** GPU clock/VRAM & `hwmon` fan/power telemetry ([`sysperf.sh`](eww/scripts/sysperf.sh)), BlueZ codec switching, saved Wi-Fi/hotspot/QR management, `fuser /dev/video*` camera privacy detection, streaming Ollama/cloud AI with risk-classified command confirmation ([`scripts/ai-assist.py`](scripts/ai-assist.py)), and 60s auto-expiring sensitive OTP/token clipboard protection.
 - **Smart Notification Center & Frosted Toasts:** App-grouped expandable **Stacks**, **All**, **Urgent**, and **Muted** tabs with debounced search, **OTP verification code copy** & **Open Link** action chips, timed **DND snooze (`15m` / `1h`)**, per-app muting, Privacy Shield toast suppression, and palette-synced right-side **SwayNC** toasts ([`swaync/`](swaync/)). Network popup includes live `↓/↑` interface throughput, Wi-Fi rescan/passphrase prompts, and VPN / Tailscale toggle.
 - **MPRIS Media Hub & Live Weather Telemetry:** Dynamic player priority (`followed` → `Playing` → `Paused`), per-app PipeWire stream volume, dynamic 2-color album-art accents, Cava bars, synced lyrics (`lyrics.py`), and multi-source Weather powered by **live airport METAR stations (`aviationweather.gov`) + MET Norway + Open-Meteo `best_match` + Air Quality (AQI)** with 12h hourly & 5-day outlooks.
 - **Ultra-Low-RAM & Hyprland-Scoped Design:** Waybar modules use `interval: once` + `RTMIN` signals (`7–12`), Python daemons run with `PYTHONDONTWRITEBYTECODE=1` / `PYTHONOPTIMIZE=1`, animations pause when idle, and every systemd unit uses `ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE` so non-Hyprland sessions stay untouched.
@@ -199,15 +201,17 @@ Bundled under [`lock/`](lock/) with Quickshell (`WlSessionLock`, default) and `h
 
 ```mermaid
 flowchart LR
-    HYPR["Hyprland + IPC Watcher"] -->|RTMIN+12| WB["Waybar (active-config + active-style)"]
-    DAEMONS["systemd User Units (clock, media, notif, clip)"] -->|RTMIN+7/8/9| WB
-    DAEMONS -->|eww update| EWW["Eww Daemon (0.5.0)"]
+    HYPR["Hyprland + IPC Watcher"] -->|events / RTMIN+12| BUS["milkywayd Unix Event Bus"]
+    DAEMONS["Daemons (clock, media, notif, clip)"] -->|publish| BUS
+    BUS -->|atomic state + RTMIN+7/8/9| WB["Waybar (active-config + active-style)"]
+    BUS --> EWW["Eww Daemon (0.5.0)"]
     WB -->|Left / Right Click| TOGGLE["popup-toggle.sh (focus monitor + single-popup guard)"]
     TOGGLE --> EWW
-    GEN["generate-colors.sh"] -->|CSS / SCSS / INI| WB & EWW & LOCK["Quickshell / hyprlock"]
+    ENGINE["style-engine.py (28 UI Styles) + generate-colors.sh"] -->|CSS / SCSS / JSON / RASI| WB & EWW & LOCK["Quickshell / hyprlock / Wlogout / SwayNC"]
 ```
 
-- **Systemd User Target (`waybar-shell.target`):** Manages `eww-daemon.service`, `waybar-shell.service`, `waybar-clock.service`, `waybar-media.service`, `waybar-notif-watcher.service`, `waybar-hypr-ipc.service`, and `waybar-clipboard.service`.
+- **Systemd User Target (`waybar-shell.target`):** Manages `milkyway-daemon.service`, `eww-daemon.service`, `waybar-shell.service`, `waybar-clock.service`, `waybar-media.service`, `waybar-notif-watcher.service`, `waybar-hypr-ipc.service`, and `waybar-clipboard.service`.
+- **Packaging Templates:** Starter distribution packaging manifests live under [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD) and [`packaging/fedora/milkyway-shell.spec`](packaging/fedora/milkyway-shell.spec).
 - **Signal Mapping:**
   - `RTMIN+7`: Date & Clock display (`clock-daemon.py`)
   - `RTMIN+8`: Album art & wallpaper accent refresh (`media-art.sh`)
@@ -246,13 +250,18 @@ Runtime personal data and secrets are **never stored inside the repository**. Ev
 ## Common Commands & Troubleshooting
 
 ```bash
-# Check version, status, diagnostics, or automated test suite via the unified CLI
+# Check version, status, diagnostics, snapshots, styles, or test suite via the unified CLI
 milkyway --version
 milkyway status
+milkyway daemon --ping
+milkyway snapshot create --label "manual"
 milkyway settings
 milkyway doctor --lint
+milkyway doctor --fix
 milkyway test
 milkyway theme --list
+milkyway theme glassmorphism --palette catppuccin --ui-style holographic
+milkyway ai --classify "ls -la"
 milkyway privacy status
 milkyway updates --json
 milkyway logs 40

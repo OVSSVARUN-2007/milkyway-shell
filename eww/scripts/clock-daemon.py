@@ -12,6 +12,14 @@ import time
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
+REPO_SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+if str(REPO_SCRIPTS) not in sys.path:
+    import sys as _sys
+    _sys.path.insert(0, str(REPO_SCRIPTS))
+try:
+    import bus_client as _bus
+except Exception:
+    _bus = None
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
 STATE_FILE = STATE_DIR / "clock-state.json"
 STOP_EVT = threading.Event()
@@ -134,6 +142,8 @@ def main():
         if changed:
             STATE_FILE.write_text(json.dumps(st), encoding="utf-8")
             subprocess.run(["pkill", "-RTMIN+7", "-x", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if _bus is not None:
+                _bus.publish("clock", st)
         if active_pop == "clock_popup":
             subprocess.run([str(SCRIPTS_DIR / "clock-tools.py"), "--refresh"], stdout=subprocess.DEVNULL)
 
@@ -141,6 +151,10 @@ def main():
             last_cal_check = now
             subprocess.Popen(
                 [str(SCRIPTS_DIR / "calendar.sh"), "--check-reminders"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            subprocess.Popen(
+                [str(SCRIPTS_DIR / "adaptive-daynight.sh"), "--check"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
 

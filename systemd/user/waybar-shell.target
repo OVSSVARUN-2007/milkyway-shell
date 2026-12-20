@@ -3,7 +3,7 @@ Description=Milkyway Shell — Hyprland Desktop Umbrella Target
 After=graphical-session.target
 PartOf=graphical-session.target
 ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
-Wants=eww-daemon.service waybar-shell.service waybar-media.service waybar-clock.service waybar-notif-watcher.service waybar-hypr-ipc.service waybar-clipboard.service waybar-launcher.service
+Wants=milkyway-daemon.service eww-daemon.service waybar-shell.service waybar-media.service waybar-clock.service waybar-notif-watcher.service waybar-hypr-ipc.service waybar-clipboard.service waybar-launcher.service
 
 [Install]
 WantedBy=graphical-session.target

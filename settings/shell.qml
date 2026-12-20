@@ -770,39 +770,121 @@ ShellRoot {
                                 }
                             }
 
-                            SectionTitle { text: "POPUP SURFACE & CARD RADIUS" }
+                            SectionTitle { text: "28 UI SURFACE STYLES & LIVE THEME STUDIO" }
 
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
                                 ActionPill {
-                                    label: "Frosted Glass Popups"
-                                    active: root.st.popup_style === "glass"
-                                    onClicked: root.runAction(["--set-popup-style", "glass"], "Popup surface -> Frosted Glass")
+                                    label: root.cfgGet("appearance", "auto_pair", false) ? "Auto-Pair Bar+UI: On" : "Auto-Pair Bar+UI: Off"
+                                    active: !!root.cfgGet("appearance", "auto_pair", false)
+                                    onClicked: root.runAction(["--toggle-auto-pair"], "Toggled Auto-Pair")
                                 }
                                 ActionPill {
-                                    label: "Normal Minimal (Matte)"
-                                    active: root.st.popup_style === "minimal"
-                                    onClicked: root.runAction(["--set-popup-style", "minimal"], "Popup surface -> Normal Minimal")
+                                    label: root.cfgGet("dock", "enabled", false) ? "Floating Dock: On" : "Floating Dock: Off"
+                                    active: !!root.cfgGet("dock", "enabled", false)
+                                    onClicked: root.runAction(["--toggle-dock"], "Toggled Floating Dock")
+                                }
+                                ActionPill {
+                                    label: root.cfgGet("appearance", "adaptive_day_night", false) ? "Adaptive Day/Night: On" : "Adaptive Day/Night: Off"
+                                    active: !!root.cfgGet("appearance", "adaptive_day_night", false)
+                                    onClicked: root.runAction(["--toggle", "appearance.adaptive_day_night"], "Toggled Adaptive Day/Night")
+                                }
+                            }
+
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: 4
+                                rowSpacing: 7
+                                columnSpacing: 7
+
+                                Repeater {
+                                    model: root.st.ui_styles || []
+                                    delegate: Rectangle {
+                                        id: uiCard
+                                        required property var modelData
+                                        readonly property bool isSel: root.st.popup_style === modelData.id
+                                        Layout.fillWidth: true
+                                        height: 44
+                                        radius: Math.max(4, Math.min(14, theme.cardRadiusPx))
+                                        color: isSel ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.22)
+                                                     : (uiMa.containsMouse ? theme.cardHover : theme.cardBg)
+                                        border.width: 1
+                                        border.color: isSel ? theme.accent : theme.borderSubtle
+
+                                        ColumnLayout {
+                                            anchors.fill: parent
+                                            anchors.margins: 6
+                                            spacing: 1
+                                            Text {
+                                                text: uiCard.modelData.label
+                                                color: isSel ? theme.accent : theme.textPrimary
+                                                font.family: theme.fontBody
+                                                font.pixelSize: 11.5
+                                                font.bold: isSel
+                                                elide: Text.ElideRight
+                                                Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                text: uiCard.modelData.category
+                                                color: theme.textMuted
+                                                font.family: theme.fontUI
+                                                font.pixelSize: 9.5
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: uiMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.runAction(["--ui-style", uiCard.modelData.id], "UI Style -> " + uiCard.modelData.label)
+                                        }
+                                    }
                                 }
                             }
 
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                Text {
-                                    text: "Card Radius:"
-                                    color: theme.textMuted
-                                    font.family: theme.fontBody
-                                    font.pixelSize: 12
-                                }
+                                Text { text: "Opacity:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
                                 Repeater {
                                     model: [
-                                        { label: "Default", val: "" },
-                                        { label: "12px", val: "12px" },
+                                        { label: "Auto", val: "\"\"" },
+                                        { label: "65%", val: "0.65" },
+                                        { label: "82%", val: "0.82" },
+                                        { label: "92%", val: "0.92" },
+                                        { label: "Solid", val: "1.0" }
+                                    ]
+                                    delegate: ActionPill {
+                                        required property var modelData
+                                        label: modelData.label
+                                        onClicked: root.runAction(["--studio-set", "surface_alpha", modelData.val], "Opacity -> " + modelData.label)
+                                    }
+                                }
+                                Text { text: "Border:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                Repeater {
+                                    model: ["0", "1", "2", "3"]
+                                    delegate: ActionPill {
+                                        required property string modelData
+                                        label: modelData + "px"
+                                        active: String(root.cfgGet("appearance", "border_width", 1)) === modelData
+                                        onClicked: root.runAction(["--studio-set", "border_width", modelData], "Border -> " + modelData + "px")
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Text { text: "Card Radius:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                Repeater {
+                                    model: [
+                                        { label: "Auto", val: "" },
+                                        { label: "0px", val: "0px" },
+                                        { label: "10px", val: "10px" },
                                         { label: "16px", val: "16px" },
-                                        { label: "22px", val: "22px" },
-                                        { label: "28px", val: "28px" }
+                                        { label: "22px", val: "22px" }
                                     ]
                                     delegate: ActionPill {
                                         required property var modelData
@@ -810,6 +892,48 @@ ShellRoot {
                                         active: root.cfgGet("appearance", "card_radius", "") === modelData.val
                                         onClicked: root.runAction(["--card-radius", modelData.val], "Card radius -> " + modelData.label)
                                     }
+                                }
+                                Text { text: "Font:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                Repeater {
+                                    model: [
+                                        { label: "0.9x", val: "0.9" },
+                                        { label: "1.0x", val: "1.0" },
+                                        { label: "1.15x", val: "1.15" }
+                                    ]
+                                    delegate: ActionPill {
+                                        required property var modelData
+                                        label: modelData.label
+                                        active: String(root.cfgGet("appearance", "font_scale", 1.0)) === modelData.val
+                                        onClicked: root.runAction(["--studio-set", "font_scale", modelData.val], "Font scale -> " + modelData.label)
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Text { text: "Bar Height:"; color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12 }
+                                Repeater {
+                                    model: ["28", "32", "38"]
+                                    delegate: ActionPill {
+                                        required property string modelData
+                                        label: modelData + "px"
+                                        active: String(root.cfgGet("appearance", "bar_height", 32)) === modelData
+                                        onClicked: root.runAction(["--studio-set", "bar_height", modelData], "Bar height -> " + modelData + "px")
+                                    }
+                                }
+                                ActionPill {
+                                    label: "Save Preview Anchor"
+                                    accentStyle: true
+                                    onClicked: root.runAction(["--studio-preview-start"], "Saved preview restore snapshot")
+                                }
+                                ActionPill {
+                                    label: "Cancel / Revert"
+                                    onClicked: root.runAction(["--studio-cancel"], "Reverted to saved preview snapshot")
+                                }
+                                ActionPill {
+                                    label: "Reset Studio Defaults"
+                                    onClicked: root.runAction(["--studio-reset"], "Reset Theme Studio tokens")
                                 }
                             }
                         }

@@ -317,35 +317,91 @@ try:
 except Exception:
     pass
 
-# GPU utilization / temp auto-detect (AMD sysfs or NVIDIA nvidia-smi)
+# GPU utilization, clock & VRAM auto-detect (Intel / AMD sysfs or NVIDIA nvidia-smi)
 gpu_pct = -1
 gpu_str = "--"
+gpu_detail = ""
 try:
-    for gbusy in sorted(Path("/sys/class/drm").glob("card*/device/gpu_busy_percent")):
-        gp = int(gbusy.read_text(encoding="utf-8").strip())
-        gt_str = ""
-        for hw in gbusy.parent.glob("hwmon/hwmon*/temp1_input"):
+    for card_dir in sorted(Path("/sys/class/drm").glob("card*/device")):
+        if (card_dir / "gpu_busy_percent").exists():
+            gp = int((card_dir / "gpu_busy_percent").read_text(encoding="utf-8").strip())
+            gt_str = ""
+            for hw in card_dir.glob("hwmon/hwmon*/temp1_input"):
+                try:
+                    gt = round(int(hw.read_text(encoding="utf-8").strip()) / 1000)
+                    gt_str = f" · {gt}°C"
+                    break
+                except Exception:
+                    pass
+            gpu_pct = max(0, min(100, gp))
+            gpu_str = f"{gpu_pct}%{gt_str}"
+            if (card_dir / "mem_info_vram_used").exists() and (card_dir / "mem_info_vram_total").exists():
+                vu = int((card_dir / "mem_info_vram_used").read_text(encoding="utf-8").strip()) / (1024**3)
+                vt = int((card_dir / "mem_info_vram_total").read_text(encoding="utf-8").strip()) / (1024**3)
+                gpu_detail = f"VRAM {vu:.1f}/{vt:.1f} GiB"
+            break
+    # Intel i915 frequency detection if no AMD gpu_busy_percent found
+    if not gpu_detail:
+        for gt_f in sorted(Path("/sys/class/drm").glob("card*/gt_cur_freq_mhz")):
             try:
-                gt = round(int(hw.read_text(encoding="utf-8").strip()) / 1000)
-                gt_str = f" · {gt}°C"
+                mhz = int(gt_f.read_text(encoding="utf-8").strip())
+                gpu_detail = f"{mhz} MHz"
+                if gpu_str == "--":
+                    gpu_str = f"{mhz} MHz"
                 break
             except Exception:
                 pass
-        gpu_pct = max(0, min(100, gp))
-        gpu_str = f"{gpu_pct}%{gt_str}"
-        break
     if gpu_pct < 0 and shutil.which("nvidia-smi"):
         nv = subprocess.check_output(
-            ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"],
+            ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,clocks.gr", "--format=csv,noheader,nounits"],
             text=True, stderr=subprocess.DEVNULL, timeout=1.5
         ).strip().splitlines()
         if nv and "," in nv[0]:
-            u_s, t_s = [x.strip() for x in nv[0].split(",", 1)]
-            if u_s.isdigit():
-                gpu_pct = max(0, min(100, int(u_s)))
-                gpu_str = f"{gpu_pct}% · {t_s}°C" if t_s.isdigit() else f"{gpu_pct}%"
+            parts_nv = [x.strip() for x in nv[0].split(",")]
+            if len(parts_nv) >= 2 and parts_nv[0].isdigit():
+                gpu_pct = max(0, min(100, int(parts_nv[0])))
+                gpu_str = f"{gpu_pct}% · {parts_nv[1]}°C" if parts_nv[1].isdigit() else f"{gpu_pct}%"
+                if len(parts_nv) >= 5:
+                    gpu_detail = f"{parts_nv[2]}/{parts_nv[3]} MiB · {parts_nv[4]} MHz"
 except Exception:
     pass
+
+# Fan speed (real hwmon fan*_input only; never fabricated)
+fan_rpm = "--"
+try:
+    for f_in in sorted(Path("/sys/class/hwmon").glob("hwmon*/fan*_input")):
+        rpm = int(f_in.read_text(encoding="utf-8").strip())
+        if rpm >= 0:
+            fan_rpm = f"{rpm} RPM"
+            break
+except Exception:
+    pass
+
+# Power draw in Watts (sysfs BAT* or powercap RAPL)
+power_w = "--"
+try:
+    for bat in sorted(Path("/sys/class/power_supply").glob("BAT*")):
+        if (bat / "power_now").exists():
+            pw = abs(int((bat / "power_now").read_text(encoding="utf-8").strip())) / 1_000_000.0
+            if pw > 0.05:
+                power_w = f"{pw:.1f}W"
+                break
+        elif (bat / "current_now").exists() and (bat / "voltage_now").exists():
+            pw = (abs(int((bat / "current_now").read_text().strip())) * abs(int((bat / "voltage_now").read_text().strip()))) / 1e12
+            if pw > 0.05:
+                power_w = f"{pw:.1f}W"
+                break
+except Exception:
+    pass
+
+# Failed systemd user units count (real capability check)
+failed_units = 0
+if shutil.which("systemctl"):
+    try:
+        fu = subprocess.check_output(["systemctl", "--user", "--failed", "--plain", "--no-legend"], text=True, stderr=subprocess.DEVNULL, timeout=1.5)
+        failed_units = len([l for l in fu.splitlines() if l.strip()])
+    except Exception:
+        pass
 
 # Memory & Swap from /proc/meminfo
 mem = {}
@@ -473,6 +529,10 @@ print(json.dumps({
     "disk_mount": sel_disk_mount,
     "gpu_pct": gpu_pct,
     "gpu_str": gpu_str,
+    "gpu_detail": gpu_detail,
+    "fan_rpm": fan_rpm,
+    "power_w": power_w,
+    "failed_units": failed_units,
     "temp": temp_str,
     "temp_warn": (temp_val >= 80),
     "disk_warn": (disk_pct >= 90),
@@ -507,6 +567,10 @@ subprocess.Popen([
     f"perf_disk_mount={d.get('disk_mount', '/')}",
     f"perf_gpu_pct={d.get('gpu_pct', -1)}",
     f"perf_gpu_str={d.get('gpu_str', '--')}",
+    f"perf_gpu_detail={d.get('gpu_detail', '')}",
+    f"perf_fan_rpm={d.get('fan_rpm', '--')}",
+    f"perf_power_w={d.get('power_w', '--')}",
+    f"perf_failed_units={d.get('failed_units', 0)}",
     f"perf_temp={d.get('temp', '--°C')}",
     f"perf_temp_warn={'true' if d.get('temp_warn') else 'false'}",
     f"perf_disk_warn={'true' if d.get('disk_warn') else 'false'}",

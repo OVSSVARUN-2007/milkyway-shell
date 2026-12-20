@@ -415,6 +415,46 @@ case "${1:-}" in
   --cancel-prompt)
     eww update wifi_prompt_ssid="" wifi_password="" >/dev/null 2>&1 || true
     ;;
+  --saved-list)
+    nmcli -t -f NAME,TYPE,AUTOCONNECT connection show 2>/dev/null | awk -F: '$2=="802-11-wireless"{printf "{\"name\":\"%s\",\"autoconnect\":%s}\n",$1,($3=="yes"?"true":"false")}' | jq -sc '.' 2>/dev/null || echo '[]'
+    ;;
+  --forget)
+    CONN="${2:-}"
+    [[ -n "$CONN" ]] && nmcli connection delete id "$CONN" >/dev/null 2>&1 || true
+    push_eww 1 >/dev/null
+    ;;
+  --autoconnect)
+    CONN="${2:-}"
+    VAL="${3:-yes}"
+    [[ "$VAL" == "yes" || "$VAL" == "true" ]] && VAL="yes" || VAL="no"
+    [[ -n "$CONN" ]] && nmcli connection modify id "$CONN" connection.autoconnect "$VAL" >/dev/null 2>&1 || true
+    ;;
+  --hotspot)
+    ACT="${2:-off}"
+    if [[ "$ACT" == "on" ]]; then
+      nmcli device wifi hotspot >/dev/null 2>&1 || true
+    else
+      HOT_ID="$(nmcli -t -f NAME,TYPE connection show --active 2>/dev/null | awk -F: '$2=="802-11-wireless" && tolower($1) ~ /hotspot/{print $1; exit}')"
+      [[ -n "$HOT_ID" ]] && nmcli connection down id "$HOT_ID" >/dev/null 2>&1 || true
+    fi
+    push_eww 1 >/dev/null
+    ;;
+  --qr)
+    SSID="${2:-}"
+    [[ -n "$SSID" ]] || exit 1
+    if command -v qrencode >/dev/null 2>&1; then
+      PASS="$(nmcli -s -g 802-11-wireless-security.psk connection show id "$SSID" 2>/dev/null || true)"
+      if [[ -n "$PASS" ]]; then
+        qrencode -t SVG -o /tmp/waybar-shell-wifi-qr.svg "WIFI:T:WPA;S:${SSID};P:${PASS};;" 2>/dev/null || true
+      else
+        qrencode -t SVG -o /tmp/waybar-shell-wifi-qr.svg "WIFI:T:nopass;S:${SSID};;" 2>/dev/null || true
+      fi
+      [[ -f /tmp/waybar-shell-wifi-qr.svg ]] && chmod 600 /tmp/waybar-shell-wifi-qr.svg 2>/dev/null || true
+      echo '{"ok":true,"svg":"/tmp/waybar-shell-wifi-qr.svg"}'
+    else
+      echo '{"ok":false,"error":"qrencode not installed"}'
+    fi
+    ;;
   --settings)
     setsid -f bash -c '
       "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
