@@ -820,7 +820,7 @@ ShellRoot {
                                                 text: uiCard.modelData.label
                                                 color: isSel ? theme.accent : theme.textPrimary
                                                 font.family: theme.fontBody
-                                                font.pixelSize: 11.5
+                                                font.pixelSize: 12
                                                 font.bold: isSel
                                                 elide: Text.ElideRight
                                                 Layout.fillWidth: true
@@ -829,7 +829,7 @@ ShellRoot {
                                                 text: uiCard.modelData.category
                                                 color: theme.textMuted
                                                 font.family: theme.fontUI
-                                                font.pixelSize: 9.5
+                                                font.pixelSize: 10
                                             }
                                         }
 
