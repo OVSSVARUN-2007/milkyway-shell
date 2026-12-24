@@ -192,24 +192,62 @@ ln -sfn "$WAYBAR_DIR/themes/$THEME/style.css" "$WAYBAR_DIR/active-style.css"
 
 BAR_POS="top"
 BAR_HEIGHT="32"
+BAR_HIDDEN_JSON="[]"
+BAR_PRIMARY_ONLY="false"
 if [[ -f "$SHELL_CFG" ]] && command -v python3 >/dev/null 2>&1; then
   BAR_POS="$(python3 "$SHELL_CFG" --get appearance.bar_position 2>/dev/null || echo top)"
   BAR_HEIGHT="$(python3 "$SHELL_CFG" --get appearance.bar_height 2>/dev/null || echo 32)"
+  BAR_HIDDEN_JSON="$(python3 "$SHELL_CFG" --get appearance.bar_hidden_modules 2>/dev/null || echo '[]')"
+  BAR_PRIMARY_ONLY="$(python3 "$SHELL_CFG" --get appearance.bar_primary_only 2>/dev/null || echo false)"
 fi
 [[ "$BAR_POS" == "bottom" ]] || BAR_POS="top"
 [[ "$BAR_HEIGHT" =~ ^[0-9]+$ ]] || BAR_HEIGHT="32"
 
-if [[ "$BAR_POS" == "top" && "$BAR_HEIGHT" == "32" ]]; then
+PRIMARY_OUTPUT=""
+if [[ "$BAR_PRIMARY_ONLY" == "true" ]] && command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+  PRIMARY_OUTPUT="$(hyprctl monitors -j 2>/dev/null | jq -r '(map(select(.focused)) | .[0].name) // (.[0].name) // empty' 2>/dev/null || true)"
+fi
+
+if [[ "$BAR_POS" == "top" && "$BAR_HEIGHT" == "32" && ( "$BAR_HIDDEN_JSON" == "[]" || -z "$BAR_HIDDEN_JSON" ) && -z "$PRIMARY_OUTPUT" ]]; then
   ln -sfn "$WAYBAR_DIR/themes/$THEME/config.jsonc" "$WAYBAR_DIR/active-config.jsonc"
 else
   rm -f "$WAYBAR_DIR/active-config.jsonc"
-  python3 -B - "$WAYBAR_DIR/themes/$THEME/config.jsonc" "$WAYBAR_DIR/active-config.jsonc" "$BAR_POS" "$BAR_HEIGHT" <<'PY'
-import pathlib, re, sys
-src, dst, pos, h = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+  python3 -B - "$WAYBAR_DIR/themes/$THEME/config.jsonc" "$WAYBAR_DIR/active-config.jsonc" "$BAR_POS" "$BAR_HEIGHT" "$BAR_HIDDEN_JSON" "$PRIMARY_OUTPUT" <<'PY'
+import json, pathlib, re, sys
+src, dst, pos, h_str, hidden_raw, primary_out = sys.argv[1:7]
 txt = pathlib.Path(src).read_text(encoding="utf-8")
-txt = re.sub(r'("position"\s*:\s*")[^"]+(")', rf'\g<1>{pos}\g<2>', txt, count=1)
-txt = re.sub(r'("height"\s*:\s*)[0-9]+', rf'\g<1>{h}', txt, count=1)
-pathlib.Path(dst).write_text(txt, encoding="utf-8")
+# Clean comments / trailing commas cleanly when JSON parsing
+cleaned = re.sub(r'^\s*//.*$', '', txt, flags=re.M)
+cleaned = re.sub(r',(\s*[}\]])', r'\1', cleaned)
+data = json.loads(cleaned)
+
+base_h = int(data.get("height", 32) or 32)
+delta = int(h_str) - 32
+data["height"] = max(24, min(68, base_h + delta))
+data["position"] = pos
+if pos == "bottom":
+    mt = data.get("margin-top", 0)
+    mb = data.get("margin-bottom", 0)
+    data["margin-top"] = mb
+    data["margin-bottom"] = mt
+
+try:
+    hidden = set(json.loads(hidden_raw) or [])
+except Exception:
+    hidden = set()
+if "tray" in hidden:
+    hidden.add("group/tray-drawer")
+if hidden:
+    for key in list(data.keys()):
+        if key in ("modules-left", "modules-center", "modules-right") and isinstance(data[key], list):
+            data[key] = [m for m in data[key] if m not in hidden]
+        elif key.startswith("group/") and isinstance(data[key], dict) and isinstance(data[key].get("modules"), list):
+            data[key]["modules"] = [m for m in data[key]["modules"] if m not in hidden]
+
+if primary_out:
+    data["output"] = [primary_out]
+
+pathlib.Path(dst).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 PY
 fi
 

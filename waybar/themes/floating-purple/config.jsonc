@@ -38,7 +38,7 @@
     "custom/battery",
     "custom/weather",
     "custom/recording",
-    "tray",
+    "group/tray-drawer",
     "custom/quicksettings",
     "custom/div#3",
     "custom/power"

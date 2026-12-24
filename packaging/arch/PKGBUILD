@@ -1,6 +1,6 @@
 # Maintainer: OVSSVARUN-2007 <orugantivarun.2007@gmail.com>
 pkgname=milkyway-shell
-pkgver=7.0.0
+pkgver=7.2.0
 pkgrel=1
 pkgdesc="Modular, event-driven Arch Linux + Hyprland desktop shell with 28 UI styles"
 arch=('any')

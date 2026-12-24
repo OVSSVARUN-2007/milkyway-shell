@@ -58,10 +58,15 @@ echo "$TOKEN" > "$TOKEN_FILE"
 
 MON=""
 [[ -f "$STATE_DIR/focused-monitor" ]] && MON="$(<"$STATE_DIR/focused-monitor")"
+BAR_POS="top"
+if [[ -x "$SCRIPTS_DIR/shell-config.py" ]] && command -v python3 >/dev/null 2>&1; then
+  BAR_POS="$(python3 "$SCRIPTS_DIR/shell-config.py" --get appearance.bar_position 2>/dev/null || echo top)"
+fi
+[[ "$BAR_POS" == "bottom" ]] || BAR_POS="top"
 if [[ -n "$MON" ]]; then
-  eww open --no-daemonize transient_island --screen "$MON" >/dev/null 2>&1 || true
+  eww open --no-daemonize transient_island --screen "$MON" --anchor "${BAR_POS} center" >/dev/null 2>&1 || true
 else
-  eww open --no-daemonize transient_island >/dev/null 2>&1 || true
+  eww open --no-daemonize transient_island --anchor "${BAR_POS} center" >/dev/null 2>&1 || true
 fi
 
 eww update \

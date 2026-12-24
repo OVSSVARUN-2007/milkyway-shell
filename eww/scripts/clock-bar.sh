@@ -32,7 +32,10 @@ if [[ -f "$STATE_FILE" ]] && grep -q '"running": *true' "$STATE_FILE" 2>/dev/nul
   fi
 fi
 
-if [[ "$MODE" == "--flat" ]]; then
+if [[ "$MODE" == "--date" ]]; then
+  TEXT="$(date '+%a, %d %b %Y')"
+  CLS="date"
+elif [[ "$MODE" == "--flat" ]]; then
   TEXT="${DATE_SHORT}  |  ${TIME_STR}${POMO_SUFFIX}"
 else
   TEXT="${TIME_STR}${POMO_SUFFIX}"

@@ -8,25 +8,19 @@
 }
 
 window {
-  background-color: rgba(5, 5, 10, 0.72);
+  background-color: rgba(5, 5, 10, 0.76);
 }
 
 button {
-  color: @text_primary;
-  background-color: @surface;
-  border: 1px solid @border_subtle;
-  border-radius: 18px;
-  margin: 12px;
+  margin: 14px;
+  font-size: 15px;
+  font-weight: 600;
   background-repeat: no-repeat;
-  background-position: center;
-  background-size: 25%;
-  transition: all 200ms ease;
+  background-position: center 42%;
+  background-size: 24%;
 }
 
 button:focus, button:active, button:hover {
-  background-color: @accent_soft;
-  border-color: @border_active;
-  box-shadow: 0 0 22px @accent_glow;
   outline-style: none;
 }
 

@@ -1,5 +1,5 @@
 Name:           milkyway-shell
-Version:        7.0.0
+Version:        7.2.0
 Release:        1%{?dist}
 Summary:        Modular, event-driven Hyprland desktop shell with 28 UI styles
 

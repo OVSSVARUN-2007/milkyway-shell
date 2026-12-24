@@ -35,6 +35,8 @@ DEFAULTS = {
         "font_scale": 1.0,
         "bar_height": 32,
         "bar_position": "top",
+        "bar_hidden_modules": [],
+        "bar_primary_only": False,
         "animation_scale": 1.0,
         "shadow_intensity": 1.0,
         "accent_override": "",

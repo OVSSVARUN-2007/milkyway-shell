@@ -34,12 +34,21 @@ WP_MODE_FILE = STATE_DIR / "wallpaper-mode"
 WP_PATH_FILE = STATE_DIR / "wallpaper-path"
 
 BAR_HIDDEN = False
+_WAYBAR_PID = ""
 STOP = False
 INHIBIT_PROC = None
 LAST_FS_ANY = False
 LAST_MEDIA_PLAYING = False
 _CFG_MTIME = -1.0
 _CFG_IDLE = {"inhibit_on_fullscreen": True, "inhibit_on_media": True}
+
+
+def current_waybar_pid() -> str:
+    try:
+        out = subprocess.check_output(["pgrep", "-xo", "waybar"], text=True, stderr=subprocess.DEVNULL).strip()
+        return out.splitlines()[0].strip() if out else ""
+    except Exception:
+        return ""
 
 
 def read_text(path: Path, default: str = "") -> str:
@@ -134,7 +143,12 @@ def get_focused_monitor_state():
 
 
 def set_bar_hidden(hide: bool):
-    global BAR_HIDDEN
+    global BAR_HIDDEN, _WAYBAR_PID
+    wb_pid = current_waybar_pid()
+    if wb_pid and wb_pid != _WAYBAR_PID:
+        # Waybar restarted since our last toggle; its initial mapped state is visible.
+        BAR_HIDDEN = False
+        _WAYBAR_PID = wb_pid
     if hide == BAR_HIDDEN:
         return
     BAR_HIDDEN = hide

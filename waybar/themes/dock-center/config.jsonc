@@ -32,7 +32,7 @@
     "custom/updates",
     "custom/recording",
     "idle_inhibitor",
-    "tray",
+    "group/tray-drawer",
     "custom/quicksettings",
     "custom/power"
   ],

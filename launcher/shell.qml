@@ -278,18 +278,19 @@ ShellRoot {
                 id: mainCard
                 width: parent.width
                 implicitHeight: contentCol.implicitHeight + 28
-                radius: 22
+                radius: theme.cardRadiusPx
                 color: theme.bgWindow
-                border.width: 1
+                border.width: theme.ctrlBorderPx
                 border.color: theme.borderAccent
                 clip: true
 
                 Behavior on implicitHeight {
-                    NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: theme.animMs; easing.type: Easing.OutCubic }
                 }
 
                 // Subtle top specular sheen for modern glass polish
                 Rectangle {
+                    visible: !theme.isMinimal && !theme.isHardShadow
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -312,13 +313,13 @@ ShellRoot {
                         id: searchBox
                         width: parent.width
                         height: 52
-                        radius: 14
+                        radius: theme.subRadiusPx
                         color: theme.bgInput
-                        border.width: 1
+                        border.width: theme.ctrlBorderPx
                         border.color: searchInput.activeFocus ? theme.accent : theme.borderSubtle
 
                         Behavior on border.color {
-                            ColorAnimation { duration: 150 }
+                            ColorAnimation { duration: theme.animMs }
                         }
 
                         Row {
@@ -593,14 +594,14 @@ ShellRoot {
                         visible: root.heroItem !== null
                         width: parent.width
                         height: visible ? 64 : 0
-                        radius: 14
+                        radius: theme.subRadiusPx
                         color: theme.bgElevated
-                        border.width: 1
+                        border.width: theme.ctrlBorderPx
                         border.color: theme.borderAccent
                         clip: true
 
                         Behavior on height {
-                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: theme.animMs; easing.type: Easing.OutCubic }
                         }
 
                         Row {
@@ -711,9 +712,9 @@ ShellRoot {
 
                                 // Gliding selection highlight bar
                                 highlight: Rectangle {
-                                    radius: 11
+                                    radius: theme.subRadiusPx
                                     color: theme.bgElevated
-                                    border.width: 1
+                                    border.width: theme.ctrlBorderPx
                                     border.color: theme.borderAccent
                                 }
 
@@ -721,8 +722,8 @@ ShellRoot {
                                 Text {
                                     anchors.centerIn: parent
                                     visible: listView.count === 0
-                                    text: "No matching results"
-                                    font.family: "Inter"
+                                    text: searchInput.text.length === 0 ? "Type to search apps, files, =math, ? AI, or >cmd" : "No matching results for \"" + searchInput.text + "\""
+                                    font.family: theme.fontBody
                                     font.pixelSize: 13
                                     color: theme.textMuted
                                 }
@@ -900,9 +901,9 @@ ShellRoot {
                             visible: root.selectedItem !== null
                             width: 250
                             height: parent.height
-                            radius: 14
+                            radius: theme.subRadiusPx
                             color: theme.bgCard
-                            border.width: 1
+                            border.width: theme.ctrlBorderPx
                             border.color: theme.borderSubtle
                             clip: true
 

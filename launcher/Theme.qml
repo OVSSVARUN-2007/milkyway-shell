@@ -77,7 +77,15 @@ QtObject {
     readonly property string uiStyleId: styleTok.id || colMap["waybar_popup_style"] || "glass"
     readonly property bool isMinimal: (styleTok.blur_mode === "off") || ((colMap["waybar_popup_style"] || "glass") === "minimal")
     readonly property int cardRadiusPx: styleTok.radius_px !== undefined ? parseInt(styleTok.radius_px, 10) : 20
+    readonly property int subRadiusPx: styleTok.sub_radius_px !== undefined ? parseInt(styleTok.sub_radius_px, 10) : Math.max(0, cardRadiusPx - 4)
+    readonly property int pillRadiusPx: styleTok.pill_radius_px !== undefined ? Math.min(24, parseInt(styleTok.pill_radius_px, 10)) : 10
     readonly property int borderWidthPx: styleTok.border_width_px !== undefined ? Math.max(0, parseInt(styleTok.border_width_px, 10)) : 1
+    readonly property int ctrlBorderPx: styleTok.ctrl_border_width_px !== undefined ? Math.max(1, parseInt(styleTok.ctrl_border_width_px, 10)) : Math.max(1, borderWidthPx)
+    readonly property string shadowMode: styleTok.shadow_mode || "soft"
+    readonly property int animMs: styleTok.anim_ms !== undefined ? parseInt(styleTok.anim_ms, 10) : 160
+    readonly property bool isHardShadow: shadowMode === "hard" || shadowMode === "brutal" || shadowMode === "pixel"
+    readonly property bool isMonoStyle: (styleTok.font_family || "").indexOf("monospace") >= 0
+    readonly property string fontBody: isMonoStyle ? "JetBrainsMono Nerd Font" : "Inter"
 
     readonly property color solidHex: parseColorStr(styleTok.solid_bg || colMap["waybar_tint_hex"], Qt.rgba(0.09, 0.09, 0.14, 1.0))
     readonly property color solidAltHex: parseColorStr(styleTok.solid_alt || colMap["waybar_solid_alt_hex"], Qt.rgba(0.14, 0.15, 0.21, 1.0))

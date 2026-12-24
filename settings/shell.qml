@@ -895,32 +895,72 @@ ShellRoot {
                                 }
                             }
 
-                            // Active Style Inspector Card
+                            // Active Style Inspector Card + Live Interactive Visual Specimen
                             Rectangle {
                                 Layout.fillWidth: true
-                                implicitHeight: 46
+                                implicitHeight: 82
                                 radius: theme.subRadiusPx
                                 color: theme.cardBg
                                 border.width: theme.ctrlBorderPx
                                 border.color: theme.borderActive
-                                RowLayout {
+
+                                // Art-Deco inner double hairline frame preview
+                                Rectangle {
+                                    visible: theme.isDoubleFrame
                                     anchors.fill: parent
-                                    anchors.leftMargin: 12; anchors.rightMargin: 12
-                                    spacing: 10
-                                    Text {
-                                        text: "Active: " + theme.uiStyleName + " (" + theme.uiCategory + ")"
-                                        color: theme.accent
-                                        font.family: theme.fontUI
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                    }
-                                    Text {
-                                        text: "shape:" + theme.buttonShape + " · border:" + theme.borderWidthPx + "px " + theme.borderStyle + " · radius:" + theme.cardRadiusPx + "px · shadow:" + theme.shadowMode + " · anim:" + theme.animMs + "ms"
-                                        color: theme.textMuted
-                                        font.family: theme.fontUI
-                                        font.pixelSize: 11
-                                        elide: Text.ElideRight
+                                    anchors.margins: 3
+                                    radius: Math.max(0, parent.radius - 2)
+                                    color: "transparent"
+                                    border.width: 1
+                                    border.color: theme.accent
+                                }
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8
+                                    spacing: 6
+                                    RowLayout {
                                         Layout.fillWidth: true
+                                        spacing: 10
+                                        Text {
+                                            text: "Active Style: " + theme.uiStyleName + " (" + theme.uiCategory + ")"
+                                            color: theme.accent
+                                            font.family: theme.fontUI
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            text: "shape:" + theme.buttonShape + " · border:" + theme.borderWidthPx + "px " + theme.borderStyle + " · rad:" + theme.cardRadiusPx + "px · shadow:" + theme.shadowMode + " · anim:" + theme.animMs + "ms"
+                                            color: theme.textMuted
+                                            font.family: theme.fontUI
+                                            font.pixelSize: 11
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Rectangle {
+                                            height: 24; implicitWidth: 84
+                                            radius: theme.pillRadiusPx
+                                            color: theme.accent
+                                            Text { anchors.centerIn: parent; text: "Primary Pill"; color: theme.onAccent; font.family: theme.fontBody; font.pixelSize: 11; font.bold: true }
+                                        }
+                                        Rectangle {
+                                            height: 24; implicitWidth: 96
+                                            radius: theme.pillRadiusPx
+                                            color: theme.cardHover
+                                            border.width: theme.ctrlBorderPx; border.color: theme.borderSubtle
+                                            Text { anchors.centerIn: parent; text: "Surface Chip"; color: theme.textPrimary; font.family: theme.fontBody; font.pixelSize: 11 }
+                                        }
+                                        Rectangle {
+                                            height: 24; Layout.fillWidth: true
+                                            radius: theme.subRadiusPx
+                                            color: theme.sidebarBg
+                                            border.width: 1; border.color: theme.borderSubtle
+                                            Text { anchors.centerIn: parent; text: "Bar (" + (root.cfgGet("appearance", "bar_position", "top")) + " · " + (root.st.theme || "minimal-flat") + ") · Font Scale " + theme.fontScale + "x"; color: theme.textMuted; font.family: theme.fontUI; font.pixelSize: 10 }
+                                        }
                                     }
                                 }
                             }
@@ -1163,6 +1203,37 @@ ShellRoot {
                                 ActionPill {
                                     label: "Reset"
                                     onClicked: root.runAction(["--studio-reset"], "Reset Theme Studio tokens")
+                                }
+                            }
+
+                            SectionTitle { text: "WAYBAR MODULES & OUTPUT SCOPE" }
+                            ToggleCard {
+                                title: "Show Bar on Primary / Active Monitor Only"
+                                subtitle: "Restricts Waybar output to focused monitor instead of spanning all displays"
+                                checked: Boolean(root.cfgGet("appearance", "bar_primary_only", false))
+                                onToggled: root.runAction(["--studio-set", "bar_primary_only", root.cfgGet("appearance", "bar_primary_only", false) ? "false" : "true"], "Updated monitor scope")
+                            }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 7
+                                Repeater {
+                                    model: [
+                                        { id: "custom/weather", label: "Weather" },
+                                        { id: "custom/updates", label: "Updates" },
+                                        { id: "cpu", label: "CPU" },
+                                        { id: "memory", label: "RAM" },
+                                        { id: "custom/live-activity", label: "Live Activity" },
+                                        { id: "idle_inhibitor", label: "Keep Awake" },
+                                        { id: "tray", label: "Tray Drawer" },
+                                        { id: "hyprland/window", label: "Window Title" }
+                                    ]
+                                    delegate: ActionPill {
+                                        required property var modelData
+                                        readonly property var hid: root.cfgGet("appearance", "bar_hidden_modules", []) || []
+                                        label: (hid.indexOf(modelData.id) >= 0 ? "✕ " : "✓ ") + modelData.label
+                                        active: hid.indexOf(modelData.id) < 0
+                                        onClicked: root.runAction(["--toggle-bar-module", modelData.id], "Toggled " + modelData.label)
+                                    }
                                 }
                             }
                         }

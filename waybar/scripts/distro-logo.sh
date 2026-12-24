@@ -194,10 +194,18 @@ build_os_label() {
   fi
 }
 
+REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
+CACHE_STATE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
+MW_VER="$(tr -d '[:space:]' <"$REPO_ROOT/VERSION" 2>/dev/null || echo "7.2.0")"
+BAR_LAY="$(tr -d '[:space:]' <"$CACHE_STATE/theme" 2>/dev/null || echo "minimal-flat")"
+UI_STY="$(tr -d '[:space:]' <"$CACHE_STATE/popup-style" 2>/dev/null || echo "glass")"
+UPTIME_STR="$(uptime -p 2>/dev/null | sed 's/^up //' || true)"
+
 OS_LABEL="$(build_os_label)"
 KERNEL="$(uname -r 2>/dev/null || echo unknown)"
-TOOLTIP="${OS_LABEL}
-Kernel: ${KERNEL}
+TOOLTIP="${OS_LABEL} · Milkyway v${MW_VER}
+Kernel: ${KERNEL}${UPTIME_STR:+ · Up ${UPTIME_STR}}
+Style: ${BAR_LAY} / ${UI_STY}
 Left: Launcher · Right: Open Windows · Middle: Quick Actions"
 
 case "${1:---bar}" in

@@ -405,12 +405,25 @@ def main() -> None:
     elif act == "--studio-set" and len(args) > 2:
         field, val = args[1], args[2]
         run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", f"appearance.{field}", val])
-        if field in ("bar_height", "bar_position"):
+        if field in ("bar_height", "bar_position", "bar_primary_only"):
             # Refresh active-config.jsonc and restart waybar cleanly
             cur_theme = read_text_trimmed(CACHE_DIR / "theme", "minimal-flat")
             run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), cur_theme])
         else:
             sync_live_shell(restart_bar=False)
+    elif act == "--toggle-bar-module" and len(args) > 1:
+        mod = args[1]
+        cfg_cur = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
+        hidden = list((cfg_cur.get("appearance") or {}).get("bar_hidden_modules") or [])
+        if mod in hidden:
+            hidden.remove(mod)
+        else:
+            hidden.append(mod)
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", "appearance.bar_hidden_modules", json.dumps(hidden)])
+        cur_theme = read_text_trimmed(CACHE_DIR / "theme", "minimal-flat")
+        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), cur_theme])
+        if shutil.which("systemctl"):
+            run_cmd(["systemctl", "--user", "restart", "waybar-shell.service"])
     elif act == "--studio-preview-start":
         run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "create", "studio-preview"])
     elif act == "--studio-cancel":
@@ -423,6 +436,7 @@ def main() -> None:
         for k, v in (
             ("surface_alpha", '""'), ("card_radius", '""'), ("border_width", "1"),
             ("font_scale", "1.0"), ("bar_height", "32"), ("bar_position", '"top"'),
+            ("bar_hidden_modules", "[]"), ("bar_primary_only", "false"),
             ("animation_scale", "1.0"), ("shadow_intensity", "1.0"), ("blur_level", '"balanced"'),
             ("accent_override", '""'), ("custom_gradient", '""'),
         ):

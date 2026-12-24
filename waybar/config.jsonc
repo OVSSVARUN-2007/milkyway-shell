@@ -14,7 +14,7 @@
   "custom/submap": {
     "format": "{}",
     "exec": "~/.config/eww/scripts/submap.sh",
-    "interval": 2,
+    "interval": 8,
     "signal": 12,
     "return-type": "json"
   },
@@ -32,7 +32,8 @@
   "custom/live-activity": {
     "format": "{}",
     "exec": "~/.config/eww/scripts/live-activity.sh",
-    "interval": 2,
+    "interval": 8,
+    "signal": 14,
     "return-type": "json",
     "escape": false,
     "on-click": "~/.config/eww/scripts/live-activity.sh --click",
@@ -43,6 +44,8 @@
   "hyprland/workspaces": {
     "format": "{id}",
     "on-click": "activate",
+    "on-scroll-up": "~/.config/waybar/scripts/workspace-scroll.sh up",
+    "on-scroll-down": "~/.config/waybar/scripts/workspace-scroll.sh down",
     "all-outputs": false,
     "active-only": false,
     "sort-by-number": true,
@@ -58,15 +61,23 @@
     "icon-size": 16,
     "separate-outputs": true,
     "rewrite": {
+      "(.*) — Mozilla Firefox": "󰈹 $1",
+      "(.*) - Chromium": "󰊯 $1",
+      "(.*) - Google Chrome": "󰊯 $1",
+      "(.*) - Visual Studio Code": "󰨞 $1",
+      "(.*) - Antigravity.*": "󰚩 $1",
       "": "Desktop"
-    }
+    },
+    "on-click": "~/.config/waybar/scripts/window-act.sh --overview",
+    "on-click-middle": "~/.config/waybar/scripts/window-act.sh --float"
   },
 
   "custom/date": {
     "format": "󰃭  {}",
-    "exec": "date '+%a, %d %b %Y'",
+    "exec": "~/.config/eww/scripts/clock-bar.sh --date",
     "interval": 60,
-    "tooltip-format": "Click: Calendar &amp; Tasks · Right-click: Clock Tools",
+    "signal": 7,
+    "return-type": "json",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh calendar",
     "on-click-right": "~/.config/eww/scripts/popup-toggle.sh clock"
   },
@@ -348,8 +359,9 @@
     "format-charging": "󰂄 {capacity}%",
     "format-plugged": "󰚥 {capacity}%",
     "format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
-    "tooltip-format": "{timeTo} · {power:.1f}W",
-    "on-click": "~/.config/eww/scripts/popup-toggle.sh battery"
+    "tooltip-format": "{timeTo} · {power:.1f}W\nLeft: Battery Details · Middle: Cycle Power Profile",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh battery",
+    "on-click-middle": "~/.config/eww/scripts/battery.sh --cycle-profile"
   },
 
   "custom/weather": {
@@ -364,7 +376,8 @@
   "custom/recording": {
     "format": "{}",
     "exec": "~/.config/eww/scripts/quicksettings.sh --recording-bar",
-    "interval": 2,
+    "interval": 15,
+    "signal": 13,
     "return-type": "json",
     "on-click": "~/.config/eww/scripts/quicksettings.sh --toggle-record"
   },
@@ -378,6 +391,24 @@
     "tooltip-format-activated": "Screen Always On: Active (won't turn off)",
     "tooltip-format-deactivated": "Screen Always On: Off (Click to keep screen awake)",
     "on-click-right": "~/.config/eww/scripts/quicksettings.sh --toggle-caffeine"
+  },
+
+  "custom/tray-toggle": {
+    "format": "󰅁",
+    "tooltip-format": "Hover to expand System Tray"
+  },
+
+  "group/tray-drawer": {
+    "orientation": "horizontal",
+    "drawer": {
+      "transition-duration": 200,
+      "children-class": "tray-drawer-item",
+      "transition-left-to-right": false
+    },
+    "modules": [
+      "custom/tray-toggle",
+      "tray"
+    ]
   },
 
   "tray": {

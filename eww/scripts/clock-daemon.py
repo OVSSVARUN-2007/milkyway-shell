@@ -7,6 +7,7 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -14,8 +15,7 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent
 REPO_SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 if str(REPO_SCRIPTS) not in sys.path:
-    import sys as _sys
-    _sys.path.insert(0, str(REPO_SCRIPTS))
+    sys.path.insert(0, str(REPO_SCRIPTS))
 try:
     import bus_client as _bus
 except Exception:

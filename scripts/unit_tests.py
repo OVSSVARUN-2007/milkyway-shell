@@ -117,5 +117,33 @@ class TestBusClientAndDaemonState(unittest.TestCase):
             self.assertIsNone(bus.get_state(sock_path=sock))
 
 
+class TestWaybarThemesAndHelpers(unittest.TestCase):
+    def test_all_waybar_themes_parse_and_include_tray_drawer(self):
+        import re
+        token_re = re.compile(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', re.DOTALL)
+        themes = sorted((REPO_DIR / "waybar" / "themes").glob("*/config.jsonc"))
+        self.assertGreaterEqual(len(themes), 9)
+        for p in themes:
+            raw = p.read_text(encoding="utf-8")
+            cleaned = re.sub(r",(\s*[}\]])", r"\1", token_re.sub(lambda m: m.group(1) or "", raw))
+            data = json.loads(cleaned)
+            flat = json.dumps(data)
+            self.assertIn("group/tray-drawer", flat, f"{p} missing group/tray-drawer")
+
+    def test_clock_bar_date_and_distro_logo_v72(self):
+        out_date = subprocess.check_output(
+            [str(REPO_DIR / "eww" / "scripts" / "clock-bar.sh"), "--date"], text=True
+        )
+        d = json.loads(out_date)
+        self.assertEqual(d["class"], "date")
+        self.assertTrue(len(d["text"]) > 4)
+
+        out_logo = subprocess.check_output(
+            [str(REPO_DIR / "waybar" / "scripts" / "distro-logo.sh"), "--bar"], text=True
+        )
+        logo = json.loads(out_logo)
+        self.assertIn("Milkyway v7.2.0", logo["tooltip"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

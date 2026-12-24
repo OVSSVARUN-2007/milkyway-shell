@@ -57,6 +57,8 @@ refresh_all() {
     ui_styles="$(jq -c '[.styles[] | {id, name, category}]' "$reg_file" 2>/dev/null || echo '[]')"
   fi
   eww update qs_recording="$rec" qs_caffeine="$caf" active_theme="$theme" active_palette="$palette" popup_style="$pstyle" wallpaper_mode="$wp_bool" ui_styles_json="$ui_styles" >/dev/null 2>&1 || true
+  pkill -RTMIN+13 -x waybar >/dev/null 2>&1 || true
+  pkill -RTMIN+14 -x waybar >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in
@@ -121,6 +123,8 @@ case "${1:-}" in
       ' >/dev/null 2>&1
     fi
     refresh_all
+    pkill -RTMIN+13 -x waybar >/dev/null 2>&1 || true
+    pkill -RTMIN+14 -x waybar >/dev/null 2>&1 || true
     ;;
   --toggle-caffeine)
     if is_caffeine; then

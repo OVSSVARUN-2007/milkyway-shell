@@ -337,15 +337,22 @@ eww update popup_x="$WIN_X" popup_arrow_x="$ARROW_X" active_popup="$TARGET" popu
 
 OPEN_OK=0
 OPEN_ERR=""
+BAR_POS="top"
+if [[ -x "$SCRIPTS_DIR/shell-config.py" ]] && command -v python3 >/dev/null 2>&1; then
+  BAR_POS="$(python3 "$SCRIPTS_DIR/shell-config.py" --get appearance.bar_position 2>/dev/null || echo top)"
+fi
+[[ "$BAR_POS" == "bottom" ]] || BAR_POS="top"
+WIN_ANCHOR="${BAR_POS} left"
+
 if [[ -n "$MON_NAME" ]]; then
-  if OPEN_ERR="$(eww open --no-daemonize "$TARGET" --screen "$MON_NAME" --pos "${WIN_X}x12" 2>&1 >/dev/null)"; then
+  if OPEN_ERR="$(eww open --no-daemonize "$TARGET" --screen "$MON_NAME" --anchor "$WIN_ANCHOR" --pos "${WIN_X}x12" 2>&1 >/dev/null)"; then
     OPEN_OK=1
   fi
 fi
 if [[ "$OPEN_OK" -eq 0 ]]; then
-  if OPEN_ERR="$(eww open --no-daemonize "$TARGET" --pos "${WIN_X}x12" 2>&1 >/dev/null)"; then
+  if OPEN_ERR="$(eww open --no-daemonize "$TARGET" --anchor "$WIN_ANCHOR" --pos "${WIN_X}x12" 2>&1 >/dev/null)"; then
     OPEN_OK=1
-  elif OPEN_ERR="$(eww open "$TARGET" --pos "${WIN_X}x12" 2>&1 >/dev/null)"; then
+  elif OPEN_ERR="$(eww open "$TARGET" --anchor "$WIN_ANCHOR" --pos "${WIN_X}x12" 2>&1 >/dev/null)"; then
     OPEN_OK=1
   elif OPEN_ERR="$(eww open "$TARGET" 2>&1 >/dev/null)"; then
     OPEN_OK=1

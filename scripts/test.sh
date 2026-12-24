@@ -218,7 +218,7 @@ check "milkyway update --check" "$REPO_DIR/scripts/milkyway" update --check
 
 # 4. Static lint & portability guard
 check "doctor.sh --lint" "$REPO_DIR/scripts/doctor.sh" --lint
-if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' --exclude-dir=.git --exclude='lint.yml' "$REPO_DIR" >/dev/null 2>&1; then
+if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' --exclude-dir=.git --exclude-dir=__pycache__ --exclude='*.pyc' --exclude='lint.yml' "$REPO_DIR" >/dev/null 2>&1; then
   printf '  [FAIL] hardcoded user path found in repo\n' >&2
   FAIL=$((FAIL + 1))
 else
