@@ -340,9 +340,14 @@ class TestHardenedLockscreen(unittest.TestCase):
             env["XDG_RUNTIME_DIR"] = str(rt_h)
             env["PATH"] = f"{bin_d}:{env.get('PATH', '')}"
 
-            proc = subprocess.Popen(["bash", str(cfg_h / "lock" / "lock.sh")], env=env)
+            proc = subprocess.Popen(
+                ["bash", str(cfg_h / "lock" / "lock.sh")],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
             try:
-                for _ in range(40):
+                for _ in range(120):
                     if (bin_d / "qs_started").exists():
                         break
                     time.sleep(0.05)

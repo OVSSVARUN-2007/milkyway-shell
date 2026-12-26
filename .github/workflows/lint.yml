@@ -67,7 +67,7 @@ jobs:
       - name: Check for hardcoded user paths
         run: |
           if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' \
-            --exclude-dir=.git --exclude='lint.yml' --exclude='security-check.sh' .; then
+            --exclude-dir=.git --exclude-dir=__pycache__ --exclude='*.pyc' --exclude='lint.yml' --exclude='security-check.sh' .; then
             echo "Found hardcoded personal home path in repository files!" >&2
             exit 1
           fi

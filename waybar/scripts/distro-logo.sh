@@ -196,9 +196,9 @@ build_os_label() {
 
 REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
 CACHE_STATE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
-MW_VER="$(tr -d '[:space:]' <"$REPO_ROOT/VERSION" 2>/dev/null || echo "7.2.0")"
-BAR_LAY="$(tr -d '[:space:]' <"$CACHE_STATE/theme" 2>/dev/null || echo "minimal-flat")"
-UI_STY="$(tr -d '[:space:]' <"$CACHE_STATE/popup-style" 2>/dev/null || echo "glass")"
+MW_VER="$([[ -f "$REPO_ROOT/VERSION" ]] && tr -d '[:space:]' <"$REPO_ROOT/VERSION" 2>/dev/null || echo "7.2.0")"
+BAR_LAY="$([[ -f "$CACHE_STATE/theme" ]] && tr -d '[:space:]' <"$CACHE_STATE/theme" 2>/dev/null || echo "minimal-flat")"
+UI_STY="$([[ -f "$CACHE_STATE/popup-style" ]] && tr -d '[:space:]' <"$CACHE_STATE/popup-style" 2>/dev/null || echo "minimal")"
 UPTIME_STR="$(uptime -p 2>/dev/null | sed 's/^up //' || true)"
 
 OS_LABEL="$(build_os_label)"

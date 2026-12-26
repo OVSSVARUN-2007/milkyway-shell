@@ -83,7 +83,7 @@ else
 fi
 
 # Detect private keys or common high-confidence API tokens inside tracked/repo files
-secret_hits="$(grep -rnE --exclude-dir=.git --exclude='security-check.sh' \
+secret_hits="$(grep -rnE --exclude-dir=.git --exclude-dir=__pycache__ --exclude='*.pyc' --exclude='security-check.sh' \
   '(-----BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9]{20,})' \
   "$REPO_DIR" 2>/dev/null || true)"
 if [[ -z "$secret_hits" ]]; then
@@ -105,15 +105,15 @@ fi
 # 3. Script & config syntax validation
 sh_bad=0
 while IFS= read -r -d '' sf; do
-  if ! bash -n "$sf" 2>/dev/null; then
+  if ! bash -n "$sf"; then
     log_fail "Bash syntax error in $sf"
     sh_bad=$((sh_bad + 1))
   fi
-done < <(find "$REPO_DIR" -maxdepth 4 -type f ! -name '*.py' \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" -o -path "$REPO_DIR/scripts/hooks/*" \) -print0)
+done < <(find "$REPO_DIR" -maxdepth 4 -type f ! -path '*/.git/*' ! -path '*/__pycache__/*' ! -name '*.py' ! -name '*.pyc' \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" -o -path "$REPO_DIR/scripts/hooks/*" \) -print0)
 [[ "$sh_bad" -eq 0 ]] && log_ok "All shell scripts pass bash -n syntax check"
 
 if command -v python3 >/dev/null 2>&1; then
-  if python3 -B - "$REPO_DIR" <<'PY' 2>/dev/null
+  if python3 -B - "$REPO_DIR" <<'PY'
 import json, pathlib, py_compile, re, sys, tempfile
 root = pathlib.Path(sys.argv[1])
 for p in sorted(root.rglob("*.py")):

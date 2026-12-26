@@ -142,10 +142,8 @@ fi
 
 [[ -f "$AUDIT_PY" ]] && python3 "$AUDIT_PY" --record-event lock_engage supervisor "$BACKEND" >/dev/null 2>&1 || true
 
-# Pre-render hyprlock config continuously so emergency fallback is instantaneous on crash
-"$LOCK_DIR/scripts/render-hyprlock" >/dev/null 2>&1 || true
-
 if [[ "$BACKEND" == "hyprlock" ]]; then
+  "$LOCK_DIR/scripts/render-hyprlock" >/dev/null 2>&1 || true
   if hyprlock --immediate-render; then
     rm -f "$STRICT_FILE" "$EXPECTED_NONCE" "$VERIFIED_NONCE"
     [[ -f "$AUDIT_PY" ]] && python3 "$AUDIT_PY" --on-unlock password >/dev/null 2>&1 || true
@@ -153,6 +151,10 @@ if [[ "$BACKEND" == "hyprlock" ]]; then
   fi
   exit 1
 fi
+
+# Pre-render hyprlock config asynchronously so emergency fallback stays fresh without delaying locker launch
+"$LOCK_DIR/scripts/render-hyprlock" >/dev/null 2>&1 &
+RENDER_PID=$!
 
 # Issue per-session cryptographic unlock nonce (verified exclusively after PamResult.Success)
 NONCE="$(python3 "$AUDIT_PY" --init-nonce 2>/dev/null || true)"
@@ -184,6 +186,7 @@ fi
 
 # Locker crashed or exited without verified PAM authentication -> STAY LOCKED via hyprlock fallback!
 [[ -f "$AUDIT_PY" ]] && python3 "$AUDIT_PY" --record-event crash_recovery supervisor "qs_rc_${QS_RC}" >/dev/null 2>&1 || true
+wait "${RENDER_PID:-}" 2>/dev/null || true
 "$LOCK_DIR/scripts/render-hyprlock" >/dev/null 2>&1 || true
 
 while true; do
