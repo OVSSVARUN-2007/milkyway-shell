@@ -184,12 +184,12 @@ def launch_gtk(initial_tab: str) -> bool:
             p_flow.add(b)
         ab.pack_start(p_flow, False, False, 0)
 
-        s_hdr = Gtk.Label(label="28 UI SURFACE STYLES", xalign=0)
+        s_hdr = Gtk.Label(label="ACTIVE UI STYLE", xalign=0)
         s_hdr.get_style_context().add_class("mw-sec")
         ab.pack_start(s_hdr, False, False, 0)
-        s_flow = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=2, column_spacing=6, row_spacing=6)
+        s_flow = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=1, column_spacing=6, row_spacing=6)
         s_flow.set_selection_mode(Gtk.SelectionMode.NONE)
-        for st_obj in (d.get("ui_styles") or [{"id": "glass", "label": "Frosted Glass"}, {"id": "minimal", "label": "Normal Minimal"}]):
+        for st_obj in (d.get("ui_styles") or [{"id": "minimal", "label": "Normal Minimal"}]):
             b = Gtk.Button(label=st_obj["label"])
             if d.get("popup_style") == st_obj["id"]:
                 b.get_style_context().add_class("suggested-action")

@@ -19,9 +19,9 @@ SCHEMA_VERSION = 700
 DEFAULTS = {
     "schema_version": SCHEMA_VERSION,
     "appearance": {
-        "bar_layout": "",
-        "palette": "",
-        "ui_style": "glass",
+        "bar_layout": "minimal-flat",
+        "palette": "catppuccin",
+        "ui_style": "minimal",
         "auto_pair": False,
         "wallpaper_mode": False,
         "wallpaper_path": "",

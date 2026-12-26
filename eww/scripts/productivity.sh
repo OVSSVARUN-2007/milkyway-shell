@@ -64,8 +64,7 @@ apply_focus_profile() {
       gaming)
         [[ ! -f /tmp/waybar-shell-caffeine.pid ]] && "$SCRIPTS_DIR/quicksettings.sh" --toggle-caffeine >/dev/null 2>&1 || true
         "$SCRIPTS_DIR/battery.sh" --set-profile performance >/dev/null 2>&1 || true
-        setsid -f "$WAYBAR_DIR/switch-theme.sh" cyberpunk-neon >/dev/null 2>&1
-        notify-send -u normal "Focus: Gaming" "DND + Caffeine + Performance + Cyberpunk Neon" >/dev/null 2>&1 || true
+        notify-send -u normal "Focus: Gaming" "DND + Caffeine + Performance" >/dev/null 2>&1 || true
         ;;
     esac
   fi

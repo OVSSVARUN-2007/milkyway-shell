@@ -116,9 +116,9 @@ case "$cmd" in
     ;;
   theme)
     if [[ "${1:-}" == "--list" || "${1:-}" == "list" ]]; then
-      echo "Layouts (9):  glassmorphism, liquid-glass, floating-islands, neumorphism, cyberpunk-neon, minimal-flat, dock-center, minimal-solid, split-pills"
+      echo "Layout (1):    minimal-flat"
       echo "Palettes (12): style-default, catppuccin, rose-pine, tokyo-night, nord, gruvbox, obsidian, minimal-dark, dracula, everforest, kanagawa, synthwave"
-      echo "UI Styles (28):"
+      echo "UI Style (1):"
       python3 "$REPO_DIR/scripts/style-engine.py" --list
       exit 0
     fi

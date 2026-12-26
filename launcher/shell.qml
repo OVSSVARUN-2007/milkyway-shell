@@ -15,7 +15,7 @@ ShellRoot {
     property string activeTab: "all"
     property int currentIndex: 0
     property int reqSeq: 0
-    property string hintText: "Type =math, ? question, :emoji, >cmd, or natural language"
+    property string hintText: "Type math/integral/det/triangle, ? question, :emoji, >cmd"
     property var heroItem: null
     property var results: []
     property string wifiPromptSsid: ""

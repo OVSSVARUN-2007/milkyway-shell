@@ -447,7 +447,7 @@ hist["cpu"] = (hist.get("cpu", []) + [cpu_pct])[-24:]
 hist["ram"] = (hist.get("ram", []) + [ram_pct])[-24:]
 hist_file.write_text(json.dumps(hist), encoding="utf-8")
 
-theme = "floating-islands"
+theme = "minimal-flat"
 if (state_dir / "theme").exists():
     theme = (state_dir / "theme").read_text(encoding="utf-8").strip()
 PALETTES = {

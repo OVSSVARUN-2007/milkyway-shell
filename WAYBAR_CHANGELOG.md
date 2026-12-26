@@ -4,13 +4,16 @@ Complete chronological history of **Waybar** changes, layouts, modules, bugfixes
 
 ---
 
-## v7.2.0 — Event-Driven Bar, Bottom Parity, Tray Drawer & Module Customizer
+## v7.2.0 — Event-Driven Bar, Bottom Parity, Tray Drawer & Streamlined Minimal Style
 *Highlights:*
+- **Streamlined Single-Style Cleanup:**
+  - Removed extra preset Bar Layouts and the 27 alternate UI surface styles, standardizing the shell on the active **`minimal-flat`** bar layout and **`minimal` (*Normal Minimal*)** UI surface style across [`styles/registry.json`](styles/registry.json), [`waybar/switch-theme.sh`](waybar/switch-theme.sh), [`waybar/themes/`](waybar/themes/), [`eww/`](eww/), [`settings/`](settings/), packaging manifests, and tests while retaining all **12 Color Palettes** and adaptive `--wallpaper` mode.
+  - Added legacy fallback normalization in [`switch-theme.sh`](waybar/switch-theme.sh) and [`style-engine.py`](scripts/style-engine.py) so older configs cleanly resolve to `minimal-flat` and `minimal`.
 - **Event-Driven Signal Upgrades ([`waybar/config.jsonc`](waybar/config.jsonc)):**
   - Replaced `2s` polling loops on `custom/submap`, `custom/live-activity`, and `custom/recording` with signal-driven triggers (`signal: 12`, `14`, and `13`) and slower fallback intervals (`8s` / `15s`), firing `RTMIN+13` and `RTMIN+14` directly from [`eww/scripts/quicksettings.sh`](eww/scripts/quicksettings.sh).
   - Routed `custom/date` through [`eww/scripts/clock-bar.sh`](eww/scripts/clock-bar.sh) `--date` (`signal: 7`) instead of standalone `date` polling.
 - **Collapsible Tray Drawer & New Module Interactions:**
-  - Added `custom/tray-toggle` + hover `drawer` (`group/tray-drawer`, `200ms`) across all 11 Waybar theme configs under `waybar/themes/*/config.jsonc`.
+  - Added `custom/tray-toggle` + hover `drawer` (`group/tray-drawer`, `200ms`) in `waybar/themes/minimal-flat/config.jsonc`.
   - Added cross-config workspace scrolling (`on-scroll-up` / `on-scroll-down` via [`waybar/scripts/workspace-scroll.sh`](waybar/scripts/workspace-scroll.sh)) and active-window click/middle-click actions (Overview / Toggle Float via [`waybar/scripts/window-act.sh`](waybar/scripts/window-act.sh)) supporting both `hyprland.lua` and `hyprland.conf`.
   - Added middle-click **Power Profile** cycling on `battery` (`battery.sh --cycle-profile`) and cleaner browser/IDE window title rewrite patterns (`Firefox`, `Chromium`, `Chrome`, `VS Code`, `Antigravity`).
   - Enriched [`waybar/scripts/distro-logo.sh`](waybar/scripts/distro-logo.sh) tooltips with Milkyway version (`v7.2.0`), kernel release, uptime, and active layout/UI style.

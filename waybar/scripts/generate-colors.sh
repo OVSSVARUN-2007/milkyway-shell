@@ -17,7 +17,7 @@ WALLPAPER_PATH=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --theme)
-      THEME="${2:-floating-islands}"
+      THEME="${2:-minimal-flat}"
       shift 2
       ;;
     --palette)
@@ -40,7 +40,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$THEME" ]]; then
-  [[ -f "$STATE_DIR/theme" ]] && THEME="$(<"$STATE_DIR/theme")" || THEME="floating-islands"
+  [[ -f "$STATE_DIR/theme" ]] && THEME="$(<"$STATE_DIR/theme")" || THEME="minimal-flat"
 fi
 
 if [[ -z "$PALETTE" ]]; then

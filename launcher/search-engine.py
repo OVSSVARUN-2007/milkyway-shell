@@ -35,6 +35,13 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "waybar-sh
 SHELL_CFG = CFG_DIR / "waybar-shell" / "config.json"
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+try:
+    import math_engine as _math_engine
+except Exception:
+    _math_engine = None
 EMOJI_FILE = CFG_DIR / "rofi" / "scripts" / "emojis.tsv"
 if not EMOJI_FILE.exists():
     EMOJI_FILE = REPO_ROOT / "rofi" / "scripts" / "emojis.tsv"
@@ -96,8 +103,8 @@ SEMANTIC_CLUSTERS = [
      "world clock time timezone city"),
     ({"dict", "dictionary", "meaning", "definition", "define", "synonym", "word"},
      "dictionary meaning definition word synonym"),
-    ({"calc", "calculate", "math", "arithmetic", "equation", "percentage", "sum", "multiply", "divide"},
-     "calculator math evaluate percentage arithmetic"),
+    ({"calc", "calculate", "math", "arithmetic", "equation", "percentage", "sum", "multiply", "divide", "integral", "derivative", "limit", "matrix", "determinant", "eigenvalue", "geometry", "triangle", "circle", "algebra", "solve"},
+     "calculator math evaluate percentage arithmetic integral derivative calculus matrix determinant eigenvalues linear algebra geometry"),
     ({"convert", "unit", "units", "miles", "kilometers", "km", "celsius", "fahrenheit", "pounds", "kg", "bytes", "gb", "mib"},
      "unit converter convert length mass temperature data speed"),
     ({"window", "windows", "focus", "switch", "workspace", "fullscreen"},
@@ -577,41 +584,40 @@ def safe_eval_node(node: ast.AST):
     raise ValueError("Unsupported expression")
 
 
-def eval_math(expr: str) -> str | None:
+def eval_math_rich(expr: str) -> dict | None:
     s = expr.strip()
     if not s:
         return None
-    # Natural language math phrases -> arithmetic
+    if _math_engine is not None:
+        res = _math_engine.evaluate_math_query(s)
+        if res is not None:
+            return res
+
+    # Fallback basic AST evaluator + qalc for explicit = / calc prefixes
     s_nl = re.sub(r"^(?:what\s+is|calculate|calc|eval)\s+", "", s, flags=re.I)
-    s_nl = re.sub(r"\btimes\b", "*", s_nl, flags=re.I)
-    s_nl = re.sub(r"\bdivided\s+by\b", "/", s_nl, flags=re.I)
-    s_nl = re.sub(r"\bplus\b", "+", s_nl, flags=re.I)
-    s_nl = re.sub(r"\bminus\b", "-", s_nl, flags=re.I)
-    s_nl = re.sub(r"\bsquare\s+root\s+of\s+([0-9.]+)", r"sqrt(\1)", s_nl, flags=re.I)
-    s_nl = re.sub(r"\bhalf\s+of\s+([0-9.]+)", r"(\1/2)", s_nl, flags=re.I)
-
-    m_pct = re.match(r"^\s*([+-]?\d+(?:\.\d+)?)\s*%\s+of\s+([+-]?\d+(?:\.\d+)?)\s*$", s_nl, re.I)
-    if m_pct:
-        val = (float(m_pct.group(1)) / 100.0) * float(m_pct.group(2))
-        return str(int(val)) if val.is_integer() else f"{val:.10g}"
-
     norm = s_nl.replace("^", "**").replace("×", "*").replace("÷", "/").replace(",", "")
-    if not any(ch in norm for ch in "+-*/%()") and not re.match(r"^(sqrt|sin|cos|tan|log|ln|exp|abs|fact)\(", norm):
-        return None
-    try:
-        val = safe_eval_node(ast.parse(norm, mode="eval"))
-        if isinstance(val, float):
-            return str(int(val)) if val.is_integer() else f"{val:.10g}"
-        return str(val)
-    except Exception:
-        pass
-    if shutil.which("qalc") and (expr.startswith("=") or expr.lower().startswith("calc ")):
+    if any(ch in norm for ch in "+-*/%()") or re.match(r"^(sqrt|sin|cos|tan|log|ln|exp|abs|fact)\(", norm):
         try:
-            res = subprocess.check_output(["qalc", "-t", s_nl], text=True, stderr=subprocess.DEVNULL, timeout=2).strip()
-            if res and "error" not in res.lower():
-                return res.splitlines()[-1].strip()
+            val = safe_eval_node(ast.parse(norm, mode="eval"))
+            ans = (str(int(val)) if val.is_integer() else f"{val:.10g}") if isinstance(val, float) else str(val)
+            return {"answer": ans, "subtitle": f"{s} = {ans}", "badge": "Math", "preview": f"Expression: {s}\nResult: {ans}"}
         except Exception:
             pass
+    if shutil.which("qalc") and (expr.startswith("=") or expr.lower().startswith("calc ")):
+        try:
+            res_q = subprocess.check_output(["qalc", "-t", s_nl], text=True, stderr=subprocess.DEVNULL, timeout=2).strip()
+            if res_q and "error" not in res_q.lower():
+                ans = res_q.splitlines()[-1].strip()
+                return {"answer": ans, "subtitle": f"{s_nl} = {ans}", "badge": "Qalc", "preview": f"Expression: {s_nl}\nResult: {ans}"}
+        except Exception:
+            pass
+    return None
+
+
+def eval_math(expr: str) -> str | None:
+    r = eval_math_rich(expr)
+    if r and not str(r.get("answer", "")).startswith("Math error:"):
+        return str(r["answer"])
     return None
 
 
@@ -1326,7 +1332,7 @@ def query_search(tab: str, text: str) -> dict:
     if q_low == "win" or q_low.startswith("win "):
         arg = q.split(None, 1)[1] if " " in q else ""
         return {"tab": "all", "hero": None, "items": window_items(arg), "hint": "Open Windows"}
-    if q_low.startswith(("find ", "fd ", "~/")) or (q.startswith("/") and len(q) > 1):
+    if (q_low.startswith(("fd ", "~/")) or (q.startswith("/") and len(q) > 1) or (q_low.startswith("find ") and eval_math_rich(q) is None)):
         arg = q.split(None, 1)[1] if q_low.startswith(("find ", "fd ")) else q
         return {"tab": "all", "hero": None, "items": file_items(arg), "hint": f"Files matching '{arg}'"}
     if q_low.startswith(("note ", "notes ")) or q_low in ("note", "notes"):
@@ -1336,12 +1342,25 @@ def query_search(tab: str, text: str) -> dict:
     # Unified "all" Live Search: Instant Calculators, Conversions, Colors, Clocks, Web Triggers + Fuzzy/Semantic Items!
     instant_items = []
 
-    # 1. Live Calculator (works with =..., calc ..., OR live math / natural language!)
-    math_raw = q[1:].strip() if q.startswith("=") else (q[5:].strip() if q_low.startswith("calc ") else q)
-    math_res = eval_math(math_raw)
-    if math_res is not None:
-        hero = make_item("hero:math", math_res, f"{math_raw} = {math_res}  ·  Enter copies result", "Math", "copy", math_res, glyph="󰃬", matchType="instant", preview=f"Expression: {math_raw}\nResult: {math_res}\n\nEnter copies {math_res}")
+    # 1. Live Symbolic & Scientific Calculator (Calculus, Linear Algebra, Geometry, Complex, Basic Arithmetic)
+    math_raw = re.sub(r"^(?:=\s*|calc\s+)+", "", q, flags=re.I).strip() if (q.startswith("=") or q_low.startswith("calc ")) else q
+    math_rich = eval_math_rich(math_raw)
+    if math_rich is not None:
+        m_ans = str(math_rich["answer"])
+        m_sub = str(math_rich.get("subtitle") or f"{math_raw} = {m_ans}")
+        m_badge = str(math_rich.get("badge") or "Math")
+        m_prev = str(math_rich.get("preview") or f"Expression: {math_raw}\nResult: {m_ans}")
+        hero = make_item(
+            "hero:math", m_ans, f"{m_sub}  ·  Enter copies result", m_badge,
+            "copy", m_ans, glyph="󰃬", matchType="instant", preview=m_prev,
+        )
         instant_items.append(hero)
+        for idx_sub, (s_lbl, s_val) in enumerate(math_rich.get("sub_items") or []):
+            instant_items.append(make_item(
+                f"hero:math:sub:{idx_sub}", f"{s_lbl}: {s_val}",
+                f"Enter copies {s_val}", m_badge, "copy", str(s_val),
+                glyph="󰃬", matchType="instant", preview=m_prev,
+            ))
 
     # 2. Live Unit Conversion
     unit_res = convert_units(q)

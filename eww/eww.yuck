@@ -1,9 +1,9 @@
 ;; eww.yuck — Shared state variables, listeners, reusable popup frame, and window includes.
 
 ;; Theme & layout state
-(defvar active_theme "floating-islands")
-(defvar active_palette "style-default")
-(defvar popup_style "glass")
+(defvar active_theme "minimal-flat")
+(defvar active_palette "catppuccin")
+(defvar popup_style "minimal")
 (defvar ui_styles_json "[]")
 (defvar dock_enabled false)
 (defvar dock_apps_json "[]")

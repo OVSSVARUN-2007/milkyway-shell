@@ -1,4 +1,4 @@
-// Theme.qml — Reactive theme tokens synced with ~/.config/lock/colors-waybar & ~/.config/lock/style-tokens.json (28 UI styles).
+// Theme.qml — Reactive theme tokens synced with ~/.config/lock/colors-waybar & ~/.config/lock/style-tokens.json.
 import QtQuick
 import Quickshell
 import Quickshell.Io

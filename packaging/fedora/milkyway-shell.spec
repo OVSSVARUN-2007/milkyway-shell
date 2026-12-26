@@ -1,7 +1,7 @@
 Name:           milkyway-shell
 Version:        7.2.0
 Release:        1%{?dist}
-Summary:        Modular, event-driven Hyprland desktop shell with 28 UI styles
+Summary:        Modular, event-driven Hyprland desktop shell (minimal-flat + 12 palettes)
 
 License:        MIT
 URL:            https://github.com/OVSSVARUN-2007/waybar-arch-V
@@ -34,7 +34,7 @@ Recommends:     tesseract
 %description
 Milkyway Shell is a modular, event-driven Hyprland desktop shell unifying
 Waybar, Eww popups, Quickshell Launcher/Settings/Lockscreen, SwayNC, Rofi,
-Wlogout, and hardware telemetry across 28 UI surface styles.
+Wlogout, and hardware telemetry with Minimal Flat + Normal Minimal styling.
 
 %prep
 %autosetup -n waybar-arch-V-%{version}

@@ -44,6 +44,14 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "waybar-sh
 SHELL_CFG = CFG_DIR / "waybar-shell" / "config.json"
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parent.parent
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+try:
+    import math_engine as _math_engine
+except Exception:
+    _math_engine = None
 EMOJI_FILE = SCRIPT_DIR / "emojis.tsv"
 APPS_CACHE = CACHE_DIR / "rofi-apps-cache.json"
 FRECENCY_FILE = CACHE_DIR / "rofi-frecency.json"
@@ -421,31 +429,44 @@ def safe_eval_node(node: ast.AST):
     raise ValueError("Unsupported expression")
 
 
-def eval_math(expr: str) -> str | None:
+def eval_math_rich(expr: str) -> dict | None:
     expr = expr.strip()
     if not expr:
         return None
+    if _math_engine is not None:
+        res = _math_engine.evaluate_math_query(expr)
+        if res is not None:
+            return res
+
     # Support "20% of 150"
     m_pct = re.match(r"^\s*([+-]?\d+(?:\.\d+)?)\s*%\s+of\s+([+-]?\d+(?:\.\d+)?)\s*$", expr, re.I)
     if m_pct:
         val = (float(m_pct.group(1)) / 100.0) * float(m_pct.group(2))
-        return str(int(val)) if val.is_integer() else f"{val:.10g}"
+        ans = str(int(val)) if val.is_integer() else f"{val:.10g}"
+        return {"answer": ans, "subtitle": f"{m_pct.group(1)}% of {m_pct.group(2)}", "badge": "Math", "preview": ans}
 
     norm = expr.replace("^", "**").replace("×", "*").replace("÷", "/").replace(",", "")
     try:
         val = safe_eval_node(ast.parse(norm, mode="eval"))
-        if isinstance(val, float):
-            return str(int(val)) if val.is_integer() else f"{val:.10g}"
-        return str(val)
+        ans = (str(int(val)) if val.is_integer() else f"{val:.10g}") if isinstance(val, float) else str(val)
+        return {"answer": ans, "subtitle": expr, "badge": "Math", "preview": ans}
     except Exception:
         pass
     if shutil.which("qalc"):
         try:
             res = subprocess.check_output(["qalc", "-t", expr], text=True, stderr=subprocess.DEVNULL, timeout=3).strip()
             if res and "error" not in res.lower():
-                return res.splitlines()[-1].strip()
+                ans = res.splitlines()[-1].strip()
+                return {"answer": ans, "subtitle": expr, "badge": "Qalc", "preview": ans}
         except Exception:
             pass
+    return None
+
+
+def eval_math(expr: str) -> str | None:
+    r = eval_math_rich(expr)
+    if r and not str(r.get("answer", "")).startswith("Math error:"):
+        return str(r["answer"])
     return None
 
 
@@ -458,18 +479,25 @@ def show_calc_view(expr: str = "") -> None:
         history = []
 
     if expr.strip():
-        res = eval_math(expr)
+        rich = eval_math_rich(expr)
+        res = str(rich["answer"]) if (rich and not str(rich.get("answer", "")).startswith("Math error:")) else None
         if res is not None:
             copy_text(res)
             entry = {"expr": expr.strip(), "res": res}
             history = [entry] + [h for h in history if h.get("expr") != entry["expr"]][:24]
             save_json_obj(CALC_HIST_FILE, history)
-            rofi_opt("message", f"<b>{esc(expr.strip())} = {esc(res)}</b>  <span alpha='65%'>(copied)</span>")
-            rofi_row(f"<b>= {esc(res)}</b>   <span alpha='60%'>Copy result ({esc(expr.strip())})</span>", info=f"copy:{res}", icon="accessories-calculator", active=True)
+            badge = esc(str((rich or {}).get("badge") or "Math"))
+            sub = esc(str((rich or {}).get("subtitle") or expr.strip()))
+            rofi_opt("message", f"<b>[{badge}] {esc(res)}</b>  <span alpha='65%'>({sub} · copied)</span>")
+            rofi_row(f"<b>= {esc(res)}</b>   <span alpha='60%'>Copy result ({sub})</span>", info=f"copy:{res}", icon="accessories-calculator", active=True)
+            for s_lbl, s_val in (rich or {}).get("sub_items") or []:
+                rofi_row(f"<b>{esc(str(s_lbl))}:</b> {esc(str(s_val))}   <span alpha='55%'>Copy</span>", info=f"copy:{s_val}", icon="accessories-calculator")
+        elif rich:
+            rofi_opt("message", f"<span foreground='#F38BA8'>{esc(str(rich['answer']))}</span>")
         else:
             rofi_opt("message", f"<span foreground='#F38BA8'>Could not evaluate:</span> {esc(expr)}")
     else:
-        rofi_opt("message", "<span alpha='75%' size='small'>Type math (e.g. <b>25*45</b>, <b>sqrt(144)+2^3</b>, <b>20% of 150</b>) and press Enter</span>")
+        rofi_opt("message", "<span alpha='75%' size='small'>Try: <b>integral of x^2</b> · <b>det([[1,2],[3,4]])</b> · <b>triangle (0,0),(4,0),(0,3)</b> · <b>25*45</b></span>")
 
     for h in history:
         e_txt, r_txt = h.get("expr", ""), h.get("res", "")
@@ -1571,7 +1599,7 @@ def dispatch_trigger(query: str) -> bool:
             return True
 
     if q.startswith("="):
-        show_calc_view(q[1:])
+        show_calc_view(re.sub(r"^(?:=\s*|calc\s+)+", "", q, flags=re.I).strip())
         return True
     if q.startswith(">"):
         cmd = q[1:].strip()
@@ -1628,6 +1656,9 @@ def dispatch_trigger(query: str) -> bool:
         show_windows_view(arg)
         return True
     if head in ("find", "fd"):
+        if head == "find" and eval_math_rich(q) is not None:
+            show_calc_view(q)
+            return True
         show_files_view(arg)
         return True
     if head == "sys":
@@ -1691,6 +1722,10 @@ def dispatch_trigger(query: str) -> bool:
         return True
     if head == "power":
         run_power_action(arg) if arg else show_power_view()
+        return True
+
+    if eval_math_rich(q) is not None:
+        show_calc_view(q)
         return True
 
     return False
@@ -1906,7 +1941,8 @@ def should_override_fuzzy_match(mode: str, info: str, raw_input: str) -> bool:
     if EXPLICIT_TRIGGER_RE.match(raw_input) and not info.startswith(RESULT_INFO_PREFIXES):
         return True
     if mode == "calc" and info.startswith("copy:") and (
-        any(ch in raw_input for ch in "+-*/^()%×÷") or re.search(r"\b(sqrt|sin|cos|tan|log|ln|exp|abs|fact)\b", raw_input, re.I)
+        any(ch in raw_input for ch in "+-*/^()%×÷[]=")
+        or re.search(r"\b(sqrt|cbrt|sin|cos|tan|log|ln|exp|abs|fact|integral|integrate|diff|derivative|limit|lim|det|inv|rref|eigen|dot|cross|triangle|circle|sphere|cone|polygon|solve|taylor|expand|factor|simplify|gradient|curl)\b", raw_input, re.I)
     ):
         return True
     if mode == "unit" and (info.startswith(("copy:", "act:unit:")) and re.search(r"\s+(?:to|in|->|as)\s+", raw_input, re.I)):

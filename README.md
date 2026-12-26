@@ -13,7 +13,7 @@
 
 *Event-driven **Waybar + Eww + Quickshell + Rofi** desktop environment built for speed, tiny idle RAM footprint, decoupled theming, synced calendars & tasks, and zero-effort portability across laptops and desktops.*
 
-[Quick Start](#installation) · [Bar Layouts & Palettes](#themes--customization) · [Interactive Widgets](#popups--widgets-overview) · [Lock Screen](#unified-lock-screen) · [Architecture](#architecture--low-ram-design) · [Changelog](CHANGELOG.md)
+[Quick Start](#installation) · [Theme & Palettes](#themes--customization) · [Interactive Widgets](#popups--widgets-overview) · [Lock Screen](#unified-lock-screen) · [Architecture](#architecture--low-ram-design) · [Changelog](CHANGELOG.md)
 
 ![Milkyway Shell Default Wallpaper](assets/wallpapers/milkyway-default.jpg)
 
@@ -23,11 +23,11 @@
 
 ## Highlights
 
-- **9 Switchable Bar Layouts × 12 Color Palettes × 28 UI Surface Styles:** Mix any bar geometry (`minimal-flat`, `minimal-solid`, `split-pills`, `floating-islands`, `glassmorphism`, `liquid-glass`, `neumorphism`, `cyberpunk-neon`, `dock-center`) with any palette preset, live `--wallpaper` accent extraction, **Top / Bottom bar positioning**, **hover-collapsible `group/tray-drawer`**, **per-module Waybar visibility & primary-monitor toggles**, and **28 system-wide UI styles** compiled from [`styles/registry.json`](styles/registry.json) via [`scripts/style-engine.py`](scripts/style-engine.py) (`glass`, `liquid`, `minimal`, `neumorphic`, `cyberpunk`, `oled`, `material`, `tui`, `skeuomorphic`, `bauhaus`, `y2k`, `swiss`, `vaporwave`, `brutalist`, `claymorphism`, `synthwave`, `editorial`, `biophilic`, `pixel-art`, `monochrome`, `art-deco`, `retro-desktop`, `holographic`, `japanese-zen`, `tactical-hud`, `constructivist`, `crt-terminal`, `parametric`) with optional `--auto-pair` — all live-editable in **Milkyway Settings → Theme Studio** and synced across Waybar, Eww, SwayNC, Rofi, Wlogout, Launcher, Optional Dock, Hardware OSD, and Lock Screen.
+- **Streamlined Minimal Aesthetic (`minimal-flat` × `minimal`) + 12 Color Palettes:** Built around the signature full-width **`minimal-flat`** bar layout and crisp **`minimal` (*Normal Minimal*)** UI surface style compiled from [`styles/registry.json`](styles/registry.json) via [`scripts/style-engine.py`](scripts/style-engine.py), paired with **12 color palettes**, live **`--wallpaper` accent extraction**, **Top / Bottom bar positioning**, **hover-collapsible `group/tray-drawer`**, **per-module Waybar visibility & primary-monitor toggles**, and the redesigned **Milkyway Settings** app synced across Waybar, Eww, SwayNC, Rofi, Wlogout, Launcher, Optional Dock, Hardware OSD, and Lock Screen. *(Extra bar layouts & styles removed to keep the shell ultra-clean; additional styles can be added later.)*
 - **Unified `milkywayd` Event Bus & Schema `v700` Snapshots:** [`scripts/milkywayd.py`](scripts/milkywayd.py) provides an async Unix-socket state bus (`$XDG_RUNTIME_DIR/milkyway-shell.sock`) unifying clock, MPRIS, notifications, and Hyprland IPC updates, paired with unified `schema_version: 700` configuration ([`shell-config.py`](eww/scripts/shell-config.py)) featuring pre-migration backups, validation, rollback, and atomic tarball snapshots (`milkyway snapshot create|list|restore`).
 - **Separated Date & Clock Controls:** Clicking the **Date** pill opens **Calendar & Tasks** (`Month` | `Agenda & Sync` | `Tasks`); clicking the **Time** pill opens **Clock Tools** (`Timer`, `Alarm`, `Stopwatch` with laps, `Pomodoro`, `12h/24h` toggle).
 - **Multi-Country Holidays, Telugu Festivals & `.ics` Sync:** Clickable calendar grid with amber holiday indicators, built-in **India (`IN`), US, UK, CA, AU, DE, JP, SG** (+ any 2-letter ISO code via `date.nager.at`), **Telugu & AP/Telangana regional festivals**, `https://` / `webcal://` / local `.ics` parsing with `RRULE` & `EXDATE`, `khal` / `gcalcli` fallback, and bidirectional **Tasks** synced across Calendar and Control Center.
-- **Unified Quickshell + Hyprlock Lock Screen:** `WlSessionLock` primary UI with `hyprlock` fallback, synced to all 28 UI styles, hardware-gated `fprintd` status (with mandatory password fallback), live `systemd-inhibit` badges in Quick Controls, interactive Volume & Brightness sliders, Bluetooth, DND, Power Profile cycling (`powerprofilesctl`), Awake/Caffeine toggle, Wi-Fi switcher, **Notification Privacy Mode** (`Private` / `Preview`), **offline METAR/Open-Meteo Weather popover (`Alt+C`)**, blurred-art expandable **`MediaPill`**, and graphical settings under **Milkyway Settings** (`milkyway settings`).
+- **Unified Quickshell + Hyprlock Lock Screen:** `WlSessionLock` primary UI with `hyprlock` fallback, synced to `minimal` + active Waybar palette, hardware-gated `fprintd` status (with mandatory password fallback), live `systemd-inhibit` badges in Quick Controls, interactive Volume & Brightness sliders, Bluetooth, DND, Power Profile cycling (`powerprofilesctl`), Awake/Caffeine toggle, Wi-Fi switcher, **Notification Privacy Mode** (`Private` / `Preview`), **offline METAR/Open-Meteo Weather popover (`Alt+C`)**, blurred-art expandable **`MediaPill`**, and the redesigned GNOME/macOS-style **Milkyway Settings** (`milkyway settings`).
 - **Hardware Telemetry, AI Safe Command Assistant & Smart Clipboard:** GPU clock/VRAM & `hwmon` fan/power telemetry ([`sysperf.sh`](eww/scripts/sysperf.sh)), BlueZ codec switching, saved Wi-Fi/hotspot/QR management, `fuser /dev/video*` camera privacy detection, streaming Ollama/cloud AI with risk-classified command confirmation ([`scripts/ai-assist.py`](scripts/ai-assist.py)), and 60s auto-expiring sensitive OTP/token clipboard protection.
 - **Smart Notification Center & Frosted Toasts:** App-grouped expandable **Stacks**, **All**, **Urgent**, and **Muted** tabs with debounced search, **OTP verification code copy** & **Open Link** action chips, timed **DND snooze (`15m` / `1h`)**, per-app muting, Privacy Shield toast suppression, and palette-synced right-side **SwayNC** toasts ([`swaync/`](swaync/)). Network popup includes live `↓/↑` interface throughput, Wi-Fi rescan/passphrase prompts, and VPN / Tailscale toggle.
 - **MPRIS Media Hub & Live Weather Telemetry:** Dynamic player priority (`followed` → `Playing` → `Paused`), per-app PipeWire stream volume, dynamic 2-color album-art accents, Cava bars, synced lyrics (`lyrics.py`), and multi-source Weather powered by **live airport METAR stations (`aviationweather.gov`) + MET Norway + Open-Meteo `best_match` + Air Quality (AQI)** with 12h hourly & 5-day outlooks.
@@ -105,7 +105,7 @@ Make sure there is no duplicate `exec-once = waybar` or competing notification d
 ### 4. Set Style & Start Services
 
 ```bash
-# Pick any bar layout + palette + dropdown surface (or change anytime via Control Center -> Styles)
+# Apply active minimal-flat layout + palette + Normal Minimal surface (or switch palettes via Control Center / Milkyway Settings)
 ~/.config/waybar/switch-theme.sh minimal-flat --palette catppuccin --popup-style minimal --fixed
 
 # Reload & start systemd user services
@@ -121,20 +121,20 @@ systemctl --user enable --now waybar-shell.target
 
 ## Themes & Customization
 
-Open **Control Center (`󰒓`) → `Styles`** or run [`switch-theme.sh`](waybar/switch-theme.sh) from a terminal:
+Open **Milkyway Settings (`milkyway settings`) → `Appearance`**, **Control Center (`󰒓`) → `Styles`**, or run [`switch-theme.sh`](waybar/switch-theme.sh) from a terminal:
 
 | Surface / Selector | Available Options |
 | --- | --- |
-| **Bar Layouts (9 active + 2 legacy)** | `minimal-flat`, `minimal-solid`, `split-pills`, `floating-islands`, `glassmorphism`, `liquid-glass`, `neumorphism`, `cyberpunk-neon`, `dock-center` *(legacy: `floating-purple`, `flat-blue`)* |
+| **Bar Layout (Active)** | `minimal-flat` *(clean edge-to-edge strip; additional bar layouts removed for now)* |
+| **UI Surface Style (Active)** | `minimal` (**Normal Minimal** matte surface with subtle 1px borders; extra styles removed for now) |
 | **Color Palettes (12 Presets)** | `style-default`, `minimal-dark` (*Graphite*), `catppuccin` (*Mocha*), `rose-pine`, `tokyo-night`, `dracula`, `everforest` (*Forest*), `kanagawa`, `nord`, `gruvbox`, `obsidian`, `synthwave` |
-| **Dropdown Surface** | `glass` (**Frosted Glass** with compositor blur & sheen) · `minimal` (**Normal Minimal** matte solid card, zero bleed-through) |
 | **Adaptive Wallpaper Mode** | `--wallpaper` (auto-detects current wallpaper via `swww` / `hyprpaper` / `matugen` / ImageMagick) |
 
 ```bash
 # Examples
-~/.config/waybar/switch-theme.sh minimal-solid --palette minimal-dark --popup-style minimal --fixed
-~/.config/waybar/switch-theme.sh split-pills --palette dracula --popup-style glass --fixed
-~/.config/waybar/switch-theme.sh liquid-glass --wallpaper /path/to/wallpaper.jpg
+~/.config/waybar/switch-theme.sh minimal-flat --palette catppuccin --ui-style minimal --fixed
+~/.config/waybar/switch-theme.sh minimal-flat --palette nord --ui-style minimal --fixed
+~/.config/waybar/switch-theme.sh minimal-flat --wallpaper /path/to/wallpaper.jpg
 ```
 
 ---
@@ -163,7 +163,7 @@ Launch via **Launcher (`󰣇`)** or `SUPER + R` (`~/.config/waybar/scripts/launc
 | Prefix / Trigger | Feature | Example |
 | --- | --- | --- |
 | *(plain query)* | **Smart App Search** (name, category, keywords, aliases & frecency boost) | `chrome`, `editor` |
-| `=` / `calc` | **Calculator** (`math` + `qalc`, auto-copies result + history) | `= 25*45`, `calc 45*23` |
+| `=` / `calc` / live math | **Symbolic & Scientific Math Engine** (Calculus integrals/derivatives/limits/ODEs/series, Linear Algebra matrices/eigenvalues/vectors, Classical & Coordinate Geometry, Complex Algebra via [`math_engine.py`](scripts/math_engine.py) + `qalc`) | `integral of x^2`, `det([[1,2],[3,4]])`, `triangle (0,0),(4,0),(0,3)` |
 | `clip` | **Clipboard History** (`cliphist` text & image picker) | `clip` |
 | `:` | **Emoji Search** (1,736 offline searchable emojis, copies on Enter) | `:fire`, `:emoji` |
 | `>` / `man` | **Command Search** (terminal runner with held output) & **Manpage Reader** | `> fastfetch`, `man fd` |
@@ -207,7 +207,7 @@ flowchart LR
     BUS --> EWW["Eww Daemon (0.5.0)"]
     WB -->|Left / Right Click| TOGGLE["popup-toggle.sh (focus monitor + single-popup guard)"]
     TOGGLE --> EWW
-    ENGINE["style-engine.py (28 UI Styles) + generate-colors.sh"] -->|CSS / SCSS / JSON / RASI| WB & EWW & LOCK["Quickshell / hyprlock / Wlogout / SwayNC"]
+    ENGINE["style-engine.py (minimal) + generate-colors.sh"] -->|CSS / SCSS / JSON / RASI| WB & EWW & LOCK["Quickshell / hyprlock / Wlogout / SwayNC"]
 ```
 
 - **Systemd User Target (`waybar-shell.target`):** Manages `milkyway-daemon.service`, `eww-daemon.service`, `waybar-shell.service`, `waybar-clock.service`, `waybar-media.service`, `waybar-notif-watcher.service`, `waybar-hypr-ipc.service`, and `waybar-clipboard.service`.
@@ -260,7 +260,7 @@ milkyway doctor --lint
 milkyway doctor --fix
 milkyway test
 milkyway theme --list
-milkyway theme glassmorphism --palette catppuccin --ui-style holographic
+milkyway theme minimal-flat --palette catppuccin --ui-style minimal
 milkyway ai --classify "ls -la"
 milkyway privacy status
 milkyway updates --json
@@ -316,14 +316,15 @@ milkyway-shell/
 │   └── wallpapers/               # 9 cosmic & night wallpapers bundled for desktop & lockscreen
 ├── scripts/
 │   ├── doctor.sh                 # Health check for symlinks, binaries, active theme, JSON & services
+│   ├── math_engine.py            # Pure-Python symbolic Calculus, Linear Algebra, Geometry & Complex solver
 │   ├── milkyway                  # Unified CLI (--version, status, doctor, test, lock, reload, theme, privacy, updates, logs)
 │   └── test.sh                   # Automated non-destructive schema, CLI, JSON contract & lint suite
 ├── hypr/waybar-eww.conf          # Hyprland env propagation, autostart, blur rules & Escape close bind
 ├── systemd/user/                 # Hyprland-scoped systemd services & waybar-shell.target umbrella
 ├── waybar/
 │   ├── config.jsonc              # Shared Waybar module definitions & click bindings
-│   ├── switch-theme.sh           # Layout + Palette + Dropdown Surface + Wallpaper switcher
-│   ├── themes/                   # 9 active Bar Layouts + 2 legacy layouts (config.jsonc + style.css)
+│   ├── switch-theme.sh           # Palette + UI-Style + Bar Position + Wallpaper switcher
+│   ├── themes/                   # Active minimal-flat Bar Layout (config.jsonc + style.css)
 │   └── scripts/                  # Color/lock palette generation, accent extraction, IPC & launcher scripts
 ├── eww/
 │   ├── eww.yuck / eww.scss       # Reactive variables, listeners, popup_frame (Glass & Normal Minimal)
@@ -334,7 +335,7 @@ milkyway-shell/
 │   └── scripts/                  # blur-background, render-hyprlock, notifs-ctl, quick-ctl, caffeine
 ├── launcher/                     # Animated Quickshell glass launcher (shell.qml, Theme.qml, search-engine.py)
 ├── rofi/                         # Theme-synced Dark Glass Rofi fallback, continuous scrollbar & trigger scripts (`scripts/`)
-├── settings/                     # Standalone Milkyway Settings & Wallpaper Gallery window (Quickshell + GTK3 fallback)
+├── settings/                     # Redesigned GNOME/macOS-style Milkyway Settings & Wallpapers (Quickshell + GTK3 fallback)
 ├── wlogout/                      # Power menu layout & palette-synced styling
 └── swaync/                       # Companion swaync notification daemon configuration & styling
 ```

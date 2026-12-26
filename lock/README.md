@@ -104,11 +104,10 @@ Optional (for fingerprint authentication):
 Edit `~/.config/lock/config`:
 
 ```ini
-# Theme: purple | blue
-theme = purple
-# theme = blue
+# Theme: waybar (recommended — syncs automatically with active palette & minimal UI style) | purple | blue
+theme = waybar
 
-# Background: wallpaper (auto-detected) | /absolute/path/to/image.jpg
+# Background: wallpaper (auto-detected) | /absolute/path/to/image.jpg | screenshot
 background = wallpaper
 ```
 

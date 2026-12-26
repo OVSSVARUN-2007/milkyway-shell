@@ -116,16 +116,16 @@ else
   FAIL=$((FAIL + 1))
 fi
 
-# 1e. Style Engine 28-style registry & token emission test
+# 1e. Style Engine registry & token emission test
 STYLE_OK=0
-if python3 "$REPO_DIR/scripts/style-engine.py" --list --json | jq -e 'length == 28' >/dev/null 2>&1 \
-  && python3 "$REPO_DIR/scripts/style-engine.py" --validate cyberpunk | jq -e '.valid == true and .resolved == "cyberpunk"' >/dev/null 2>&1 \
+if python3 "$REPO_DIR/scripts/style-engine.py" --list --json | jq -e 'length >= 1' >/dev/null 2>&1 \
+  && python3 "$REPO_DIR/scripts/style-engine.py" --validate minimal | jq -e '.valid == true and .resolved == "minimal"' >/dev/null 2>&1 \
   && ! python3 "$REPO_DIR/scripts/style-engine.py" --validate nonexistent_style >/dev/null 2>&1 \
-  && python3 "$REPO_DIR/scripts/style-engine.py" --auto-pair cyberpunk-neon | grep -qx "cyberpunk" \
+  && python3 "$REPO_DIR/scripts/style-engine.py" --auto-pair minimal-flat | grep -qx "minimal" \
   && XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" bash -c '
        mkdir -p "$XDG_CONFIG_HOME/waybar" "$XDG_CONFIG_HOME/eww" "$XDG_CONFIG_HOME/swaync" "$XDG_CONFIG_HOME/rofi/themes" "$XDG_CONFIG_HOME/wlogout" "$XDG_CONFIG_HOME/lock"
        cp "'"$REPO_DIR"'/waybar/colors.css" "$XDG_CONFIG_HOME/waybar/colors.css" 2>/dev/null || : > "$XDG_CONFIG_HOME/waybar/colors.css"
-       for id in glass liquid minimal neumorphic cyberpunk oled material tui skeuomorphic bauhaus y2k swiss vaporwave brutalist claymorphism synthwave editorial biophilic pixel-art monochrome art-deco retro-desktop holographic japanese-zen tactical-hud constructivist crt-terminal parametric; do
+       for id in minimal; do
          python3 "'"$REPO_DIR"'/scripts/style-engine.py" --emit "$id" >/dev/null
          grep -q "ui-style-id: \"$id\"" "$XDG_CONFIG_HOME/eww/style-tokens.scss"
          jq -e --arg s "$id" ".id == \$s" "$XDG_CONFIG_HOME/lock/style-tokens.json" >/dev/null
@@ -134,10 +134,10 @@ if python3 "$REPO_DIR/scripts/style-engine.py" --list --json | jq -e 'length == 
   STYLE_OK=1
 fi
 if [[ "$STYLE_OK" -eq 1 ]]; then
-  printf '  [PASS] style-engine emits valid multi-target tokens for all 28 UI styles\n'
+  printf '  [PASS] style-engine emits valid multi-target tokens for active UI style (minimal)\n'
   PASS=$((PASS + 1))
 else
-  printf '  [FAIL] style-engine 28-style test\n' >&2
+  printf '  [FAIL] style-engine active style test\n' >&2
   FAIL=$((FAIL + 1))
 fi
 

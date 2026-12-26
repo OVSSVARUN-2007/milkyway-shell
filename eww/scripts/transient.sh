@@ -19,7 +19,7 @@ URGENCY="${6:-normal}"
 
 [[ -n "$KIND" ]] || exit 0
 
-THEME="floating-islands"
+THEME="minimal-flat"
 [[ -f "$THEME_FILE" ]] && THEME="$(<"$THEME_FILE")"
 [[ "$THEME" != "minimal-flat" && "$THEME" != "flat-blue" ]] || exit 0
 

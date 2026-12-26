@@ -18,38 +18,31 @@ WALLPAPER_FLAG=""
 WALLPAPER_PATH=""
 
 ALL_THEMES=(
-  glassmorphism
-  liquid-glass
-  floating-islands
-  neumorphism
-  cyberpunk-neon
   minimal-flat
-  dock-center
-  minimal-solid
-  split-pills
 )
 
 normalize_theme() {
   case "$1" in
-    floating-purple) echo "floating-islands" ;;
-    flat-blue) echo "minimal-flat" ;;
-    *) echo "$1" ;;
+    minimal-flat|flat-blue|floating-purple|floating-islands|glassmorphism|liquid-glass|neumorphism|cyberpunk-neon|dock-center|minimal-solid|split-pills)
+      echo "minimal-flat"
+      ;;
+    *) echo "minimal-flat" ;;
   esac
 }
 
 validate_ui_style() {
-  local raw="${1:-glass}"
+  local raw="${1:-minimal}"
   if [[ -f "$STYLE_ENGINE" ]] && command -v python3 >/dev/null 2>&1; then
     local res ok resolved
-    res="$(python3 "$STYLE_ENGINE" --validate "$raw" 2>/dev/null || echo '{"valid":false,"resolved":"glass"}')"
+    res="$(python3 "$STYLE_ENGINE" --validate "$raw" 2>/dev/null || echo '{"valid":false,"resolved":"minimal"}')"
     ok="$(jq -r '.valid' <<<"$res" 2>/dev/null || echo false)"
-    resolved="$(jq -r '.resolved // "glass"' <<<"$res" 2>/dev/null || echo glass)"
+    resolved="$(jq -r '.resolved // "minimal"' <<<"$res" 2>/dev/null || echo minimal)"
     if [[ "$ok" != "true" ]]; then
       echo "Warning: unknown UI style '$raw', falling back to '$resolved'." >&2
     fi
     echo "$resolved"
   else
-    [[ "$raw" == "minimal" ]] && echo "minimal" || echo "glass"
+    echo "minimal"
   fi
 }
 
@@ -60,12 +53,12 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --palette)
-      PALETTE="${2:-style-default}"
+      PALETTE="${2:-catppuccin}"
       echo "0" > "$STATE_DIR/wallpaper-mode"
       shift 2
       ;;
     --popup-style|--ui-style)
-      UI_STYLE="$(validate_ui_style "${2:-glass}")"
+      UI_STYLE="$(validate_ui_style "${2:-minimal}")"
       shift 2
       ;;
     --auto-pair)
@@ -78,15 +71,7 @@ while [[ $# -gt 0 ]]; do
       fi
       ;;
     --next)
-      CUR="floating-islands"
-      [[ -f "$STATE_DIR/theme" ]] && CUR="$(normalize_theme "$(<"$STATE_DIR/theme")")"
-      for i in "${!ALL_THEMES[@]}"; do
-        if [[ "${ALL_THEMES[$i]}" == "$CUR" ]]; then
-          THEME="${ALL_THEMES[$(( (i + 1) % ${#ALL_THEMES[@]} ))]}"
-          break
-        fi
-      done
-      [[ -n "$THEME" ]] || THEME="floating-islands"
+      THEME="minimal-flat"
       shift
       ;;
     --toggle-wallpaper)
@@ -114,7 +99,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     -h|--help)
       echo "Usage: $0 [LAYOUT] [--palette PALETTE] [--ui-style|--popup-style STYLE] [--auto-pair on|off] [--wallpaper [path] | --fixed | --toggle-wallpaper | --next]"
-      echo "Run 'milkyway theme --list' to inspect all 9 layouts, 12 palettes, and 28 UI styles."
+      echo "Run 'milkyway theme --list' to inspect active layout, 12 palettes, and UI style."
       exit 0
       ;;
     *)
@@ -128,18 +113,14 @@ PREV_THEME=""
 [[ -f "$STATE_DIR/theme" ]] && PREV_THEME="$(normalize_theme "$(<"$STATE_DIR/theme")")"
 
 if [[ -z "$THEME" ]]; then
-  if [[ -n "$PREV_THEME" ]]; then
-    THEME="$PREV_THEME"
-  else
-    THEME="floating-islands"
-  fi
+  THEME="minimal-flat"
 fi
 
 if [[ -z "$PALETTE" ]]; then
   if [[ -f "$STATE_DIR/palette" ]]; then
     PALETTE="$(<"$STATE_DIR/palette")"
   else
-    PALETTE="style-default"
+    PALETTE="catppuccin"
   fi
 fi
 
@@ -155,13 +136,7 @@ if [[ -f "$SHELL_CFG" ]] && command -v python3 >/dev/null 2>&1; then
 fi
 
 if [[ -z "$UI_STYLE" ]]; then
-  if [[ "$AUTO_PAIR" == "true" && -n "$PREV_THEME" && "$THEME" != "$PREV_THEME" && -f "$STYLE_ENGINE" ]]; then
-    UI_STYLE="$(python3 "$STYLE_ENGINE" --auto-pair "$THEME" 2>/dev/null || echo glass)"
-  elif [[ -f "$STATE_DIR/popup-style" ]]; then
-    UI_STYLE="$(validate_ui_style "$(<"$STATE_DIR/popup-style")")"
-  else
-    UI_STYLE="glass"
-  fi
+  UI_STYLE="minimal"
 fi
 
 if [[ -n "$WALLPAPER_FLAG" ]]; then

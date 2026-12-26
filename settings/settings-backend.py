@@ -23,15 +23,7 @@ LOCK_DIR = REPO_DIR / "lock"
 WALLPAPER_DIR = REPO_DIR / "assets" / "wallpapers"
 
 LAYOUTS = [
-    {"id": "minimal-flat", "label": "Minimal Flat", "desc": "Ultra-clean edge bar"},
-    {"id": "minimal-solid", "label": "Minimal Solid", "desc": "Crisp high-contrast bar"},
-    {"id": "split-pills", "label": "Split Pills", "desc": "Modular pill clusters"},
-    {"id": "floating-islands", "label": "Floating Islands", "desc": "Elevated floating bar"},
-    {"id": "glassmorphism", "label": "Glassmorphism", "desc": "Frosted translucent glass"},
-    {"id": "liquid-glass", "label": "Liquid Glass", "desc": "Deep refracted sheen"},
-    {"id": "neumorphism", "label": "Neumorphism", "desc": "Soft sculpted depth"},
-    {"id": "cyberpunk-neon", "label": "Cyberpunk Neon", "desc": "Vibrant neon edges"},
-    {"id": "dock-center", "label": "Dock Center", "desc": "Centered dock capsules"},
+    {"id": "minimal-flat", "label": "Minimal Flat", "desc": "Current slim full-width bar (Normal Minimal)"},
 ]
 
 PALETTES = [
@@ -259,7 +251,7 @@ def load_ui_styles() -> list[dict]:
             ]
         except Exception:
             pass
-    return [{"id": "glass", "label": "Frosted Glass", "category": "Core", "tagline": ""}]
+    return [{"id": "minimal", "label": "Normal Minimal", "category": "Core", "tagline": "Opaque matte surfaces, subtle 1px border"}]
 
 
 def read_privacy_status() -> dict:
@@ -326,7 +318,7 @@ def dump_state() -> dict:
 
 def sync_live_shell(restart_bar: bool = False) -> None:
     run_cmd([sys.executable, str(REPO_DIR / "scripts" / "style-engine.py"), "--emit"])
-    popup_style = read_text_trimmed(CACHE_DIR / "popup-style", "glass")
+    popup_style = read_text_trimmed(CACHE_DIR / "popup-style", "minimal")
     if shutil.which("eww"):
         run_cmd(["eww", "update", f"popup_style={popup_style}"])
         run_cmd(["eww", "reload"])

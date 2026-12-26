@@ -174,7 +174,7 @@ def sync_focus_and_fullscreen():
     if _bus is not None:
         _bus.publish("hypr", {"monitor": mon or prev_mon, "fullscreen": is_fs, "fullscreen_any": is_fs_any, "media_inhibit": LAST_MEDIA_PLAYING})
 
-    if not is_fs and mon and mon != prev_mon and read_text(THEME_FILE, "floating-islands") not in ("minimal-flat", "flat-blue"):
+    if not is_fs and mon and mon != prev_mon and read_text(THEME_FILE, "minimal-flat") not in ("minimal-flat", "flat-blue"):
         if shutil.which("eww"):
             wins = subprocess.run(["eww", "active-windows"], capture_output=True, text=True).stdout
             if "dynamic_island" in wins:

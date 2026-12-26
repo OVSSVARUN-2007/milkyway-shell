@@ -8,10 +8,10 @@ A complete technical and functional reference describing how Waybar looks, behav
 
 Milkyway Shell's Waybar implementation is engineered as a **layered, decoupled Wayland status bar** running under GTK Layer Shell (`"layer": "top"`, `"exclusive": true`, `"gtk-layer-shell": true`):
 
-- **Three Independent Visual Dimensions:**
-  1. **Bar Layout (9 Active Presets + 2 Legacy Aliases):** Defines geometric positioning, bar margins, outer vs. floating container grouping, media pill flavor (`island-pill` vs `flat-media`), and module arrangement.
+- **Streamlined Single-Style Architecture:**
+  1. **Bar Layout (`minimal-flat`):** Active full-width flat edge bar layout ([`waybar/themes/minimal-flat/`](waybar/themes/minimal-flat/)) featuring crisp module spacing, `2px` underline active workspace indicator, `hyprland/window`, `custom/flat-datetime`, hover-reveal `group/flat-media`, and `group/tray-drawer`. *(Extra bar layouts removed to keep the shell clean; additional styles can be added later.)*
   2. **Color Palette (12 Presets + Adaptive Wallpaper Mode):** Supplies semantic surface, text, border, shadow, glow, warning, danger, and accent tokens via [`colors.css`](waybar/colors.css).
-  3. **UI Surface Style (28 Styles):** Applies consistent design-system characteristics (corner radius, button shape, border thickness/style `solid|double|outset`, shadow geometry, font family/weight, transitions, tooltips, and active states) via [`style-tokens.css`](waybar/style-tokens.css).
+  3. **UI Surface Style (`minimal` — *Normal Minimal*):** Applies crisp matte surfaces, subtle `1px` borders, `12px` card radius, and zero distraction via [`style-tokens.css`](waybar/style-tokens.css) compiled from [`styles/registry.json`](styles/registry.json).
 - **Dynamic Collapse at Rest:** Conditional modules (`custom/submap`, `custom/recording`, `custom/live-activity`, `custom/updates`) collapse to `min-width: 0; padding: 0; margin: 0; border: none; background: transparent;` via `.hidden` / `.empty` classes when idle so unused indicators occupy zero pixels.
 - **Smooth Motion & Tactile Feedback:** Uses cubic-bezier hover/active curves (`220ms–280ms cubic-bezier(0.22, 1, 0.36, 1)`) scaled by `appearance.animation_scale`, zero-width pill collapse/expand transitions, and GTK drawers (`group/tray-drawer`, `group/flat-media-controls`) that expand smoothly on hover.
 - **Typography:** Combines clean UI sans-serif (`Inter`, `Rubik`, `11.5px`) with Nerd Font glyphs (`JetBrainsMono Nerd Font`, `AtkynsonMono Nerd Font`) and switches cleanly to monospace typography on technical/HUD/terminal UI styles (`cyberpunk`, `tui`, `crt-terminal`, `tactical-hud`, `pixel-art`).
@@ -26,10 +26,10 @@ waybar/
 ├── active-config.jsonc        # Active layout (symlink or generated config when bottom/scaled/filtered)
 ├── active-style.css           # Symlink to active theme's style.css
 ├── colors.css                 # Generated palette variables (@bar_bg, @accent, @surface, etc.)
-├── style-tokens.css           # Generated 28-style design-token overrides (@ui_*, tooltips, pills)
+├── style-tokens.css           # Generated design-token overrides (@ui_*, tooltips, pills)
 ├── island-state.css           # Runtime rule hiding #island-pill / #flat-media when idle
 ├── switch-theme.sh            # Layout/palette/UI-style/bar-position switcher
-├── themes/                    # 9 active layouts + 2 legacy aliases (each with config.jsonc + style.css)
+├── themes/                    # Active minimal-flat layout directory (config.jsonc + style.css)
 └── scripts/                   # Modular Waybar helper scripts
 ```
 
@@ -37,37 +37,27 @@ waybar/
 
 ---
 
-## 3. Bar Layouts (`waybar/themes/`)
+## 3. Active Bar Layout (`waybar/themes/minimal-flat/`)
 
 | Layout | Height | Margins (T/L/R/B) | Center Fixed | Visual Structure & Key Modules |
 | --- | --- | --- | --- | --- |
-| **`glassmorphism`** | `42px` | `8 / 44 / 44 / 0` | `false` | Frosted translucent gradient bar (`16px` radius, subtle `1px` border, `inset` top highlight) with separated frosted pills and `group/island-pill`. |
-| **`liquid-glass`** | `47px` | `8 / 44 / 44 / 0` | `false` | Full capsule bar (`999px` radius), `1.5px` specular top edge (`@glass_highlight`), `@water_rim` sides, outer glow, and glossy capsule controls. |
-| **`floating-islands`** | `47px` | `6 / 44 / 44 / 0` | `false` | Transparent outer bar suspending independent capsule islands (`#workspaces`, `group/island-pill`, `group/islands-sys`, `group/islands-status`). |
-| **`neumorphism`** | `46px` | `8 / 44 / 44 / 0` | `false` | Soft monochromatic surface (`18px` radius) with paired light/dark directional shadows (`@neu_light` / `@neu_dark`) instead of glow. |
-| **`cyberpunk-neon`** | `40px` | `6 / 40 / 40 / 0` | `false` | High-contrast HUD bar with `3px` sharp corners, `1.5px` neon border (`@bar_border`), outer glow, and monospace typography. |
-| **`minimal-flat`** | `32px` | `0 / 0 / 0 / 0` | `true` | Full-width edge strip with flat text/icons, `2px` underline active workspace indicator, `hyprland/window`, `custom/flat-datetime`, and `group/flat-media`. |
-| **`minimal-solid`** | `34px` | `0 / 0 / 0 / 0` | `true` | Opaque matte full-width bar (zero background bleed-through) with flat iconography, `hyprland/window`, `custom/flat-datetime`, and `group/flat-media`. |
-| **`dock-center`** | `42px` | `8 / 14 / 14 / 0` | `true` | Compact centered floating pill container (`modules-left: []`, `modules-right: []`) keeping workspaces, media, status, and controls centered together. |
-| **`split-pills`** | `38px` | `6 / 18 / 18 / 0` | `true` | Three floating capsule clusters (`group/split-left`, `group/split-center`, `group/split-right`) paired alongside `group/island-pill`. |
+| **`minimal-flat`** | `32px` | `0 / 0 / 0 / 0` | `true` | Full-width edge strip with flat text/icons, `2px` underline active workspace indicator, `hyprland/window`, `custom/flat-datetime`, `group/flat-media` hover transport drawer, and collapsible `group/tray-drawer`. |
 
-*Legacy compatibility aliases maintained in `waybar/themes/`: `floating-purple` (→ `floating-islands`) and `flat-blue` (→ `minimal-flat`).*
+*All other preset bar layouts (`glassmorphism`, `liquid-glass`, `floating-islands`, `neumorphism`, `cyberpunk-neon`, `minimal-solid`, `dock-center`, `split-pills`, `floating-purple`, `flat-blue`) were removed in the Settings & Style streamlining update so only the active `minimal-flat` bar remains.*
 
 ---
 
-## 4. Color Palettes & 28 UI Styles
+## 4. Color Palettes & Normal Minimal UI Style
 
 ### 4.1 Color Palettes (12 Presets + `--wallpaper`)
 Managed by [`waybar/scripts/generate-colors.sh`](waybar/scripts/generate-colors.sh):
 - **12 Built-In Presets:** `style-default`, `catppuccin`, `rose-pine`, `tokyo-night`, `nord`, `gruvbox`, `obsidian`, `minimal-dark`, `dracula`, `everforest`, `kanagawa`, `synthwave`.
 - **Adaptive Wallpaper Mode (`--wallpaper`):** Extracts palette colors directly from the active wallpaper using `matugen` with [`waybar/scripts/extract-accent.py`](waybar/scripts/extract-accent.py) fallback, keeping Waybar, Eww popups, SwayNC, Rofi, Wlogout, Settings, Launcher, and Lockscreen visually unified.
 
-### 4.2 28 System-Wide UI Surface Styles
+### 4.2 Active UI Surface Style (`minimal`)
 Compiled from [`styles/registry.json`](styles/registry.json) by [`scripts/style-engine.py`](scripts/style-engine.py) into [`waybar/style-tokens.css`](waybar/style-tokens.css):
-- **8 Core:** `glass`, `liquid`, `minimal`, `neumorphic`, `cyberpunk`, `oled`, `material`, `tui`.
-- **20 Extended:** `skeuomorphic`, `bauhaus`, `y2k`, `swiss`, `vaporwave`, `brutalist`, `claymorphism`, `synthwave`, `editorial`, `biophilic`, `pixel-art`, `monochrome`, `art-deco`, `retro-desktop`, `holographic`, `japanese-zen`, `tactical-hud`, `constructivist`, `crt-terminal`, `parametric`.
-
-Every theme's `style.css` imports `colors.css`, `island-state.css`, and `style-tokens.css`. Non-default styles automatically apply custom borders (`solid`, `double`, `outset`), corner radii, box shadows (`neon`, `retro_bevel`, `hard`/`brutal`/`pixel`, `neumorphic`, `clay`, `crt`), fonts, active/urgent workspace styles, and hover states across bars and module clusters.
+- **Active Style:** `minimal` (*Normal Minimal* — solid matte card surfaces, `12px` card radius, `1px` border, zero visual clutter).
+- Waybar imports `colors.css`, `island-state.css`, and `style-tokens.css` so custom edge borders, corner radii, active/urgent workspace highlights, and hover transitions stay synchronized with Eww, SwayNC, Rofi, Settings, Launcher, and Lockscreen.
 
 ### 4.3 Top/Bottom Parity, Height Scaling & Module Filtering
 Implemented inside [`waybar/switch-theme.sh`](waybar/switch-theme.sh):

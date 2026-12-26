@@ -1,8 +1,8 @@
 {
   "appearance": {
-    "bar_layout": "floating-islands",
-    "palette": "style-default",
-    "ui_style": "glass",
+    "bar_layout": "minimal-flat",
+    "palette": "catppuccin",
+    "ui_style": "minimal",
     "auto_pair": false,
     "card_radius": "14px",
     "border_width": 1,

@@ -186,69 +186,12 @@
               (button :timeout "5s" :class "icon-btn" :tooltip "Delete task"
                 :onclick "~/.config/eww/scripts/productivity.sh --task-delete '${t.id}'" "󰅖"))))))
 
-    ;; Styles & Palettes tab
-    (box :visible {qs_tab == "themes"} :orientation "v" :space-evenly false :spacing 7
-      (label :class "section-label" :halign "start" :text "UI Surface Style (${popup_style}) · 28 Styles")
-      (scroll :vscroll true :hscroll false :height 84
-        (box :orientation "v" :space-evenly false :spacing 4
-          (for st in ui_styles_json
-            (button :timeout "5s" :class "theme-card ${popup_style == st.id ? 'active' : ''}"
-              :onclick "~/.config/eww/scripts/quicksettings.sh --ui-style '${st.id}'"
-              (box :orientation "h" :space-evenly false :spacing 8
-                (label :class "qs-label" :halign "start" :text "${st.name}")
-                (label :class "row-meta" :hexpand true :halign "end" :text "${st.category}"))))))
-
-      (label :class "section-label" :halign "start" :text "Bar Layout Style")
-      (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "theme-card ${active_theme == 'glassmorphism' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme glassmorphism"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-glass")
-            (label :class "qs-label" :text "Glassmorphism")))
-        (button :timeout "5s" :class "theme-card ${active_theme == 'liquid-glass' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme liquid-glass"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-liquid")
-            (label :class "qs-label" :text "Liquid Glass"))))
-      (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "theme-card ${active_theme == 'floating-islands' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme floating-islands"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-islands")
-            (label :class "qs-label" :text "Floating Islands")))
-        (button :timeout "5s" :class "theme-card ${active_theme == 'neumorphism' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme neumorphism"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-neu")
-            (label :class "qs-label" :text "Neumorphism"))))
-      (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "theme-card ${active_theme == 'cyberpunk-neon' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme cyberpunk-neon"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-cyber")
-            (label :class "qs-label" :text "Cyberpunk Neon")))
-        (button :timeout "5s" :class "theme-card ${active_theme == 'minimal-flat' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme minimal-flat"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-minimal")
-            (label :class "qs-label" :text "Minimal Flat"))))
-      (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "theme-card ${active_theme == 'minimal-solid' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme minimal-solid"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-minimal-solid")
-            (label :class "qs-label" :text "Minimal Solid")))
-        (button :timeout "5s" :class "theme-card ${active_theme == 'split-pills' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme split-pills"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-split-pills")
-            (label :class "qs-label" :text "Split Pills"))))
-      (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "theme-card ${active_theme == 'dock-center' ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --theme dock-center"
-          (box :orientation "h" :space-evenly false :spacing 8
-            (box :class "swatch sw-dock")
-            (label :class "qs-label" :text "Dock Center"))))
+    ;; Styles & Palettes tab (streamlined to active minimal style + 12 palettes)
+    (box :visible {qs_tab == "themes"} :orientation "v" :space-evenly false :spacing 8
+      (box :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+        (label :class "accent-text" :text "󰏘 Active Style:")
+        (label :class "qs-label" :hexpand true :halign "start" :text "Minimal Flat · Normal Minimal")
+        (button :timeout "5s" :class "pill-btn primary" :onclick "setsid -f ~/.config/settings/open-settings.sh appearance >/dev/null 2>&1" "Customize"))
 
       (label :class "section-label" :halign "start" :text "Color Palette (12 Presets)")
       (box :orientation "h" :space-evenly true :spacing 5
@@ -280,6 +223,5 @@
           :onclick "~/.config/eww/scripts/quicksettings.sh --palette synthwave" "Synth"))
 
       (box :orientation "h" :space-evenly true :spacing 8
-        (button :timeout "5s" :class "pill-btn primary" :onclick "setsid -f ~/.config/settings/open-settings.sh appearance >/dev/null 2>&1" "󰏘 Open Theme Studio")
-        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --next-theme" "Cycle Layout")
+        (button :timeout "5s" :class "pill-btn primary" :onclick "setsid -f ~/.config/settings/open-settings.sh appearance >/dev/null 2>&1" "󰏘 Open Settings")
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/quicksettings.sh --reload" "Reload CSS")))))

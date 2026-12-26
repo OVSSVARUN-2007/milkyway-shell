@@ -407,7 +407,7 @@ def render_waybar_island_css(active: bool, theme: str) -> str:
 
 def sync_waybar_island_css(active: bool, reload_waybar: bool = True):
     global last_css_state
-    theme = read_text(THEME_FILE, "floating-islands")
+    theme = read_text(THEME_FILE, "minimal-flat")
     target_state = (bool(active), theme)
     if last_css_state == target_state:
         return
@@ -455,7 +455,7 @@ def write_state_file(state: dict, notify_waybar: bool = True):
     tmp_tsv.write_text(tsv_line, encoding="utf-8")
     tmp_tsv.replace(STATE_TSV)
 
-    theme = read_text(THEME_FILE, "floating-islands")
+    theme = read_text(THEME_FILE, "minimal-flat")
     changed = last_css_state != (bool(state.get("active")), theme)
     sync_waybar_island_css(bool(state.get("active")))
     if changed:

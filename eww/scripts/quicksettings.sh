@@ -43,7 +43,7 @@ refresh_all() {
   "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true
   "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true
-  local rec="false" caf="false" theme="floating-islands" palette="style-default" pstyle="glass" wp_bool="false"
+  local rec="false" caf="false" theme="minimal-flat" palette="catppuccin" pstyle="minimal" wp_bool="false"
   is_recording && rec="true"
   is_caffeine && caf="true"
   [[ -f "$STATE_DIR/theme" ]] && theme="$(<"$STATE_DIR/theme")"
@@ -154,15 +154,15 @@ case "${1:-}" in
     ' >/dev/null 2>&1
     ;;
   --theme)
-    TARGET="${2:-floating-islands}"
+    TARGET="${2:-minimal-flat}"
     setsid -f "$WAYBAR_DIR/switch-theme.sh" "$TARGET" >/dev/null 2>&1
     ;;
   --palette)
-    PAL="${2:-style-default}"
+    PAL="${2:-catppuccin}"
     setsid -f "$WAYBAR_DIR/switch-theme.sh" --palette "$PAL" >/dev/null 2>&1
     ;;
   --popup-style|--ui-style)
-    PSTYLE="${2:-glass}"
+    PSTYLE="${2:-minimal}"
     setsid -f "$WAYBAR_DIR/switch-theme.sh" --ui-style "$PSTYLE" >/dev/null 2>&1
     ;;
   --next-theme)

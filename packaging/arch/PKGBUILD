@@ -2,7 +2,7 @@
 pkgname=milkyway-shell
 pkgver=7.2.0
 pkgrel=1
-pkgdesc="Modular, event-driven Arch Linux + Hyprland desktop shell with 28 UI styles"
+pkgdesc="Modular, event-driven Arch Linux + Hyprland desktop shell (minimal-flat + 12 palettes)"
 arch=('any')
 url="https://github.com/OVSSVARUN-2007/waybar-arch-V"
 license=('MIT')

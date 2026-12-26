@@ -67,7 +67,7 @@ def resolve_style(requested: str | None, reg: dict) -> tuple[dict, bool]:
     req = (requested or "").strip().lower()
     if req in smap:
         return smap[req], True
-    default_id = reg.get("default_style", "glass")
+    default_id = reg.get("default_style", "minimal")
     return smap[default_id], False
 
 
@@ -77,7 +77,7 @@ def build_tokens(style_id: str | None = None, palette_override_file: Path | None
         style_id = (STATE_DIR / "popup-style").read_text(encoding="utf-8").strip()
     app = load_user_appearance()
     if not style_id:
-        style_id = app.get("ui_style") or "glass"
+        style_id = app.get("ui_style") or "minimal"
 
     st, valid = resolve_style(style_id, reg)
     colors_path = palette_override_file or (CFG_DIR / "waybar" / "colors.css")

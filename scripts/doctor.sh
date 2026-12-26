@@ -123,10 +123,10 @@ if [[ -f "$SHELL_CFG" ]]; then
 else
   warn "waybar-shell/config.json not initialized yet (created on first run)"
 fi
-if [[ "$(python3 "$REPO_DIR/scripts/style-engine.py" --list --json 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null || echo 0)" -eq 28 ]]; then
-  ok "28 UI styles registry verified"
+if [[ "$(python3 "$REPO_DIR/scripts/style-engine.py" --list --json 2>/dev/null | python3 -c 'import json,sys; s=json.load(sys.stdin); print(1 if any(x.get("id")=="minimal" for x in s) else 0)' 2>/dev/null || echo 0)" -eq 1 ]]; then
+  ok "active UI style registry verified (minimal)"
 else
-  fail "28 UI styles registry validation failed"
+  fail "active UI style registry validation failed"
 fi
 echo
 

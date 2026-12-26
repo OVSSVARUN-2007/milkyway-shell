@@ -48,7 +48,7 @@ REPO_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 
-THEME="floating-islands"
+THEME="minimal-flat"
 [[ -f "$STATE_DIR/theme" ]] && THEME="$(<"$STATE_DIR/theme")"
 [[ -e "$WAYBAR_DIR/active-config.jsonc" ]] || "$WAYBAR_DIR/switch-theme.sh" "$THEME" >/dev/null 2>&1 || true
 [[ -f "$WAYBAR_DIR/colors.css" && -f "$HOME/.config/eww/colors.scss" && -f "$HOME/.config/rofi/themes/colors.rasi" ]] || "$WAYBAR_DIR/scripts/generate-colors.sh" >/dev/null 2>&1 || true
