@@ -1,0 +1,8 @@
+#%PAM-1.0
+# Reference template for /etc/pam.d/hyprlock-u2f (optional concurrent FIDO2/U2F hardware key auth).
+# Requires `pam_u2f` (pam-u2f package) and enrolled keys in ~/.config/Yubico/u2f_keys.
+# Do NOT auto-install; review and install manually:
+#   sudo install -m 644 ~/.config/lock/pam/hyprlock-u2f.example /etc/pam.d/hyprlock-u2f
+
+auth        sufficient    pam_u2f.so cue origin=pam://milkyway-lock appid=pam://milkyway-lock
+auth        required      pam_deny.so

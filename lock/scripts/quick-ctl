@@ -4,9 +4,14 @@
 set -euo pipefail
 
 LOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib.sh
+[[ -f "$LOCK_DIR/scripts/lib.sh" ]] && source "$LOCK_DIR/scripts/lib.sh" || true
 
 get_status() {
-  local vol=0 muted="false" mic_muted="false" bright=50 bt_on="false" bt_dev="" dnd="false" pprof="balanced" caff="false" inhibitors=""
+  local vol=0 muted="false" mic_muted="false" bright=50 bt_on="false" bt_dev="" dnd="false" pprof="balanced" caff="false" inhibitors="" strict="false"
+  if declare -F is_strict_privacy >/dev/null 2>&1 && is_strict_privacy; then
+    strict="true"
+  fi
 
   if command -v wpctl >/dev/null 2>&1; then
     local vline mline
@@ -51,6 +56,10 @@ get_status() {
   if command -v systemd-inhibit >/dev/null 2>&1; then
     inhibitors=$(systemd-inhibit --list --no-legend 2>/dev/null | awk 'NF >= 4 {print $1}' | paste -sd ', ' - | cut -c1-48)
   fi
+  if [[ "$strict" == "true" ]]; then
+    bt_dev="Hidden"
+    inhibitors=""
+  fi
   export MW_INHIBITORS="$inhibitors"
 
   jq -cn \
@@ -63,7 +72,8 @@ get_status() {
     --argjson dnd "$dnd" \
     --arg powerProfile "$pprof" \
     --argjson caffeine "$caff" \
-    '{vol:$vol,muted:$muted,micMuted:$micMuted,brightness:$brightness,btPowered:$btPowered,btDevice:$btDevice,dnd:$dnd,powerProfile:$powerProfile,caffeine:$caffeine,inhibitors:(env.MW_INHIBITORS // "")}'
+    --argjson strict "$strict" \
+    '{vol:$vol,muted:$muted,micMuted:$micMuted,brightness:$brightness,btPowered:$btPowered,btDevice:$btDevice,dnd:$dnd,powerProfile:$powerProfile,caffeine:$caffeine,strict:$strict,inhibitors:(env.MW_INHIBITORS // "")}'
   unset MW_INHIBITORS
 }
 

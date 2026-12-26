@@ -3,17 +3,30 @@
 
 set -euo pipefail
 
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+# shellcheck source=lib.sh
+[[ -f "$LOCK_DIR/scripts/lib.sh" ]] && source "$LOCK_DIR/scripts/lib.sh" || true
+
+STRICT="false"
+if declare -F is_strict_privacy >/dev/null 2>&1 && is_strict_privacy; then
+  STRICT="true"
+fi
+
 if command -v nmcli >/dev/null 2>&1; then
   active="$(nmcli -t -f TYPE,NAME connection show --active 2>/dev/null || true)"
   ssid="$(awk -F: '$1=="802-11-wireless" {print substr($0, index($0, ":")+1); exit}' <<<"$active")"
   if [[ -n "$ssid" ]]; then
-    jq -cn --arg icon "󰤨" --arg text "$ssid" '{connected:true,icon:$icon,text:$text}'
+    if [[ "$STRICT" == "true" ]]; then
+      printf '{"connected":true,"icon":"󰤨","text":"Protected Wi-Fi","strict":true}\n'
+      exit 0
+    fi
+    jq -cn --arg icon "󰤨" --arg text "$ssid" '{connected:true,icon:$icon,text:$text,strict:false}'
     exit 0
   fi
   if grep -q '^802-3-ethernet:' <<<"$active"; then
-    printf '{"connected":true,"icon":"󰈀","text":"Ethernet"}\n'
+    printf '{"connected":true,"icon":"󰈀","text":"Ethernet","strict":%s}\n' "$STRICT"
     exit 0
   fi
 fi
 
-printf '{"connected":false,"icon":"󰤭","text":"Offline"}\n'
+printf '{"connected":false,"icon":"󰤭","text":"Offline","strict":%s}\n' "$STRICT"

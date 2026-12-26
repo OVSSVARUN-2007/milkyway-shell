@@ -12,6 +12,9 @@ FocusScope {
     required property bool capsLockOn
     required property bool fingerprintEnrolled
     property string fprintStatus: ""
+    property bool u2fActive: false
+    property string u2fStatus: ""
+    property string authHintText: ""
     required property int failedAttempts
     required property string errorText
     property string previewText: ""
@@ -95,7 +98,7 @@ FocusScope {
     onFailedAttemptsChanged: {
         if (failedAttempts > 0) {
             triggerShake(failedAttempts >= 3);
-            if (failedAttempts >= 3 && !root.previewMode) {
+            if (root.theme.retryCooldownEnabled && failedAttempts >= 3 && !root.previewMode) {
                 root.cooldownSeconds = Math.min(20, 3 * Math.pow(2, failedAttempts - 3));
                 cooldownTimer.restart();
             }
@@ -119,7 +122,7 @@ FocusScope {
 
     Timer {
         id: autoClearTimer
-        interval: 15000
+        interval: root.theme.autoClearSeconds * 1000
         repeat: false
         onTriggered: {
             if (hiddenInput.text.length > 0 && !root.checking) {
@@ -420,18 +423,24 @@ FocusScope {
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: root.theme.grid(0.75, root.screenH)
-            visible: root.fingerprintEnrolled && root.errorText === ""
-            opacity: 0.60
+            visible: (root.fingerprintEnrolled || root.u2fActive || root.authHintText !== "") && root.errorText === ""
+            opacity: 0.72
             Text {
-                text: "󰈷"
-                color: root.theme.text
+                text: root.u2fActive ? "󰌋" : (root.fingerprintEnrolled ? "󰈷" : "󰒃")
+                color: root.theme.accentBright
                 font.family: root.theme.fontMono
                 font.pixelSize: Math.max(13, Math.round(root.screenH * 0.016))
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
-                text: root.fprintStatus !== "" ? root.fprintStatus : "Touch the sensor or enter password"
-                color: root.fprintStatus.indexOf("mismatch") >= 0 ? root.theme.warning : root.theme.text
+                text: {
+                    if (root.authHintText !== "") return root.authHintText;
+                    const parts = [];
+                    if (root.fingerprintEnrolled) parts.push(root.fprintStatus !== "" ? root.fprintStatus : "Touch sensor or enter password");
+                    if (root.u2fActive) parts.push(root.u2fStatus !== "" ? root.u2fStatus : "Security key ready");
+                    return parts.join(" · ");
+                }
+                color: (root.fprintStatus.indexOf("mismatch") >= 0 || root.u2fStatus.indexOf("removed") >= 0) ? root.theme.warning : root.theme.text
                 font.family: root.theme.fontSans
                 font.pixelSize: Math.max(12, Math.round(root.screenH * 0.014))
                 anchors.verticalCenter: parent.verticalCenter

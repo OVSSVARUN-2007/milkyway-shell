@@ -1,0 +1,7 @@
+#%PAM-1.0
+# Reference template for /etc/pam.d/hyprlock-fprint (optional concurrent fingerprint auth).
+# Do NOT auto-install; review and install manually if using an enrolled fprintd reader:
+#   sudo install -m 644 ~/.config/lock/pam/hyprlock-fprint.example /etc/pam.d/hyprlock-fprint
+
+auth        sufficient    pam_fprintd.so
+auth        required      pam_deny.so

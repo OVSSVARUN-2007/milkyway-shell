@@ -155,7 +155,16 @@ QtObject {
     readonly property bool notifPrivacy: (cfgMap["notif_privacy"] || "false") === "true"
     readonly property bool strictPrivacy: (cfgMap["strict_privacy"] || "false") === "true"
     readonly property bool muteMicOnLock: (cfgMap["mute_mic_on_lock"] || "false") === "true"
-    readonly property bool fingerprintCfg: (cfgMap["fingerprint"] || "true") === "true"
+    readonly property bool fingerprintCfg: (cfgMap["fingerprint"] || "false") === "true"
+    readonly property bool fido2Cfg: (cfgMap["fido2"] || "true") === "true"
+    readonly property string authMethodsCfg: (cfgMap["auth_methods"] || "password,fingerprint,fido2").toLowerCase()
+    readonly property string fprintPamService: cfgMap["fprint_pam_service"] || "hyprlock-fprint"
+    readonly property string u2fPamService: cfgMap["u2f_pam_service"] || "hyprlock-u2f"
+    readonly property int graceWarningSeconds: Math.max(0, parseInt(cfgMap["grace_warning_seconds"] || "12", 10) || 0)
+    readonly property int autoClearSeconds: Math.max(3, parseInt(cfgMap["auto_clear_seconds"] || "15", 10) || 15)
+    readonly property bool retryCooldownEnabled: (cfgMap["retry_cooldown"] || "true") === "true"
+    readonly property bool postUnlockSummary: (cfgMap["post_unlock_summary"] || "true") === "true"
+    readonly property int auditRetentionDays: Math.max(1, parseInt(cfgMap["audit_retention_days"] || "30", 10) || 30)
     readonly property string clockStyle: {
         const s = (cfgMap["clock_style"] || "minimal").toLowerCase();
         return (s === "split" || s === "compact" || s === "ring") ? s : "minimal";

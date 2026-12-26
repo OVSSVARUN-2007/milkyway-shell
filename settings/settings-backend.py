@@ -135,11 +135,27 @@ def read_lock_config() -> dict:
         "notif_privacy": cfg.get("notif_privacy", "false") == "true",
         "strict_privacy": cfg.get("strict_privacy", "false") == "true",
         "mute_mic_on_lock": cfg.get("mute_mic_on_lock", "false") == "true",
-        "fingerprint": cfg.get("fingerprint", "true") == "true",
+        "fingerprint": cfg.get("fingerprint", "false") == "true",
+        "fido2": cfg.get("fido2", "true") == "true",
+        "post_unlock_summary": cfg.get("post_unlock_summary", "true") == "true",
+        "retry_cooldown": cfg.get("retry_cooldown", "true") == "true",
+        "grace_warning_seconds": int(cfg.get("grace_warning_seconds", "12") or 12),
+        "auto_clear_seconds": int(cfg.get("auto_clear_seconds", "15") or 15),
         "idle_preset": preset,
         "avatar_set": (HOME / ".face").is_file(),
         "avatar_path": str(HOME / ".face") if (HOME / ".face").is_file() else "",
     }
+
+
+def read_lock_security() -> dict:
+    p = LOCK_DIR / "scripts" / "sec-audit.py"
+    if p.is_file():
+        try:
+            out = subprocess.check_output([sys.executable, str(p), "--dashboard"], text=True, stderr=subprocess.DEVNULL, timeout=2)
+            return json.loads(out)
+        except Exception:
+            pass
+    return {"failsSinceUnlock": 0, "fails24h": 0, "crashes24h": 0, "activeMethods": ["Password"], "strictPrivacy": False, "lastSummary": {}}
 
 
 def read_keybinds() -> list[dict]:
@@ -307,6 +323,7 @@ def dump_state() -> dict:
         "palettes": PALETTES,
         "cfg": cfg,
         "lock": read_lock_config(),
+        "lock_security": read_lock_security(),
         "privacy_active": read_privacy_active(),
         "privacy_status": read_privacy_status(),
         "services": read_services(),
@@ -492,6 +509,8 @@ def main() -> None:
         run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--lock-avatar-reset"])
     elif act == "--lock-preview":
         run_cmd([str(LOCK_DIR / "lock.sh"), "--preview"], background=True)
+    elif act == "--lock-audit-clear":
+        run_cmd([sys.executable, str(LOCK_DIR / "scripts" / "sec-audit.py"), "--clear"])
     elif act == "--privacy-toggle":
         run_cmd([str(EWW_SCRIPTS / "privacy.sh"), "--toggle-meeting"])
     elif act == "--fix-call-audio":

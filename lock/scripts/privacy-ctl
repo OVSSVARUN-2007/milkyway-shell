@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# privacy-ctl — Manages lockscreen Strict Privacy at the data-provider boundary.
+# Enabling is immediate (Alt+P); disabling while locked requires authentication.
+
+set -euo pipefail
+
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+# shellcheck source=lib.sh
+source "$LOCK_DIR/scripts/lib.sh"
+
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/milkyway-lock-$UID}/milkyway-lock"
+STRICT_FILE="$RUNTIME_DIR/strict-privacy"
+AUDIT_PY="$LOCK_DIR/scripts/sec-audit.py"
+
+emit_status() {
+  local persistent="false" runtime="false" active="false"
+  [[ "$(lock_cfg_get strict_privacy false)" == "true" ]] && persistent="true"
+  [[ -f "$STRICT_FILE" ]] && runtime="true"
+  if [[ "$persistent" == "true" || "$runtime" == "true" ]]; then
+    active="true"
+  fi
+  printf '{"active":%s,"persistent":%s,"sessionActive":%s}\n' "$active" "$persistent" "$runtime"
+}
+
+cmd="${1:---status}"
+case "$cmd" in
+  --status)
+    emit_status
+    ;;
+  --enable)
+    mkdir -p "$RUNTIME_DIR"
+    chmod 700 "$RUNTIME_DIR" 2>/dev/null || true
+    : > "$STRICT_FILE"
+    chmod 600 "$STRICT_FILE" 2>/dev/null || true
+    [[ -f "$AUDIT_PY" ]] && python3 "$AUDIT_PY" --record-event strict_privacy_on user hotkey >/dev/null 2>&1 || true
+    emit_status
+    ;;
+  --disable)
+    # Disabling strict privacy is blocked whenever an active lock session exists unless invoked from unlocked session
+    if pgrep -x hyprlock >/dev/null 2>&1 || pgrep -f "quickshell.*lock/shell\.qml" >/dev/null 2>&1; then
+      printf '{"ok":false,"error":"authentication_required"}\n'
+      exit 1
+    fi
+    rm -f "$STRICT_FILE"
+    lock_cfg_set strict_privacy false
+    [[ -f "$AUDIT_PY" ]] && python3 "$AUDIT_PY" --record-event strict_privacy_off user unlocked >/dev/null 2>&1 || true
+    emit_status
+    ;;
+  *)
+    emit_status
+    ;;
+esac

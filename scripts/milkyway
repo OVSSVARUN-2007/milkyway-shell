@@ -103,6 +103,10 @@ case "$cmd" in
   lock)
     if [[ "${1:-}" == "--suspend" || "${1:-}" == "--lock-suspend" ]]; then
       exec "$CFG_DIR/lock/lock.sh" --lock-suspend
+    elif [[ "${1:-}" == "--audit" || "${1:-}" == "audit" ]]; then
+      exec python3 "$CFG_DIR/lock/scripts/sec-audit.py" --dashboard
+    elif [[ "${1:-}" == "--purge-audit" ]]; then
+      exec python3 "$CFG_DIR/lock/scripts/sec-audit.py" --purge
     fi
     exec "$CFG_DIR/lock/lock.sh" "$@"
     ;;

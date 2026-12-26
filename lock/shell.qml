@@ -1,4 +1,4 @@
-// shell.qml — Quickshell WlSessionLock + PAM authentication entrypoint (and safe --preview window sharing the exact UI).
+// shell.qml — Isolated Quickshell WlSessionLock + concurrent PAM authentication entrypoint (Zero IPC unlock).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -14,16 +14,32 @@ ShellRoot {
     readonly property string previewInputText: Quickshell.env("LOCK_PREVIEW_INPUT") || ""
     readonly property bool previewWrongState: Quickshell.env("LOCK_PREVIEW_WRONG") === "1"
     readonly property real previewScaleOverride: parseFloat(Quickshell.env("LOCK_PREVIEW_SCALE") || "1.0") || 1.0
+    readonly property string sessionNonce: Quickshell.env("LOCK_AUTH_NONCE") || ""
 
     readonly property string username: Quickshell.env("USER") || "user"
     readonly property string facePath: Quickshell.env("HOME") + "/.face"
 
     property bool checking: false
     property bool unlocking: false
+    property string unlockMethod: "password"
+    property bool commitDone: root.previewMode
+    property bool fadeDone: false
     property bool capsLockOn: false
+
     property bool fingerprintEnrolled: false
+    property bool fprintPamReady: false
     property int fprintAttempts: 0
     property string fprintStatus: ""
+
+    property bool u2fActive: false
+    property bool u2fWasPresent: false
+    property string u2fStatus: ""
+
+    property bool strictPrivacy: appTheme.strictPrivacy
+    property bool pendingDisablePrivacy: false
+    property string authHintText: ""
+    property string lockWarningText: previewWrongState ? "1 unsuccessful unlock attempt" : ""
+
     property int failedAttempts: previewWrongState ? 1 : 0
     property string errorText: previewWrongState ? "Incorrect password (1)" : ""
     property string layoutCode: "EN"
@@ -39,6 +55,31 @@ ShellRoot {
         if (!capsProc.running) capsProc.running = true;
     }
 
+    function toggleStrictPrivacy() {
+        if (!root.strictPrivacy) {
+            root.strictPrivacy = true;
+            root.pendingDisablePrivacy = false;
+            root.authHintText = "Strict Privacy enabled (Alt+P)";
+            if (!privacyEnableProc.running) privacyEnableProc.running = true;
+            if (!sysProc.running) sysProc.running = true;
+        } else {
+            // Disabling Strict Privacy requires successful PAM authentication
+            root.pendingDisablePrivacy = true;
+            root.authHintText = "Authenticate to disable Strict Privacy";
+        }
+    }
+
+    function recordFailAudit(method, reason) {
+        if (root.previewMode) return;
+        const p = Qt.createQmlObject('import Quickshell.Io; Process {}', root);
+        p.command = ["python3", appTheme.lockDir + "/scripts/sec-audit.py", "--record-fail", method, reason];
+        p.onExited.connect(function() {
+            if (!auditSummaryProc.running) auditSummaryProc.running = true;
+            p.destroy();
+        });
+        p.running = true;
+    }
+
     // Light safety refresh for Caps Lock (instant refresh also fires on keypress)
     Timer {
         interval: 1500
@@ -46,6 +87,34 @@ ShellRoot {
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refreshCaps()
+    }
+
+    // Monitor FIDO2/U2F USB presence while waiting so unplugging a key never bypasses auth
+    Timer {
+        interval: 3000
+        running: !root.previewMode && (root.u2fActive || root.u2fWasPresent)
+        repeat: true
+        onTriggered: if (!authCapsProc.running) authCapsProc.running = true
+    }
+
+    Process {
+        id: privacyEnableProc
+        command: [appTheme.lockDir + "/scripts/privacy-ctl", "--enable"]
+    }
+
+    Process {
+        id: auditSummaryProc
+        running: !root.previewMode
+        command: ["python3", appTheme.lockDir + "/scripts/sec-audit.py", "--lockscreen-summary"]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                try {
+                    const obj = JSON.parse(this.text.trim());
+                    if (obj.warningText !== undefined) root.lockWarningText = obj.warningText;
+                } catch (e) {}
+            }
+        }
     }
 
     Process {
@@ -67,8 +136,9 @@ ShellRoot {
                 try {
                     const obj = JSON.parse(this.text.trim());
                     if (obj.layout) root.layoutCode = obj.layout;
-                    if (obj.displayName) root.displayName = obj.displayName;
+                    if (obj.displayName !== undefined) root.displayName = obj.displayName;
                     if (obj.uptime !== undefined) root.uptimeStr = obj.uptime;
+                    if (obj.strictPrivacy !== undefined && obj.strictPrivacy) root.strictPrivacy = true;
                     if (obj.primaryMonitor) {
                         root.primaryMonitorName = obj.primaryMonitor;
                         if (root.activeMonitorName === "") {
@@ -81,22 +151,51 @@ ShellRoot {
     }
 
     Process {
-        id: fprintCheckProc
-        running: appTheme.fingerprintCfg
-        command: [appTheme.lockDir + "/scripts/fprint-check"]
+        id: authCapsProc
+        running: true
+        command: [appTheme.lockDir + "/scripts/auth-caps"]
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
-                root.fingerprintEnrolled = (this.text.trim() === "true");
-                if (root.fingerprintEnrolled && !root.previewMode && !fprintPam.active) {
-                    root.fprintStatus = "Touch sensor or enter password";
-                    fprintPam.start();
-                }
+                try {
+                    const obj = JSON.parse(this.text.trim());
+                    root.fingerprintEnrolled = !!obj.fprintEnrolled;
+                    root.fprintPamReady = !!obj.fprintActive;
+                    if (root.fingerprintEnrolled && !root.previewMode) {
+                        if (root.fprintPamReady) {
+                            if (!fprintPam.active && root.fprintAttempts < 3) {
+                                root.fprintStatus = "Touch sensor or enter password";
+                                fprintPam.start();
+                            }
+                        } else {
+                            root.fprintStatus = "Fingerprint enrolled (PAM approval needed)";
+                        }
+                    }
+
+                    const nowU2f = !!obj.u2fActive;
+                    if (nowU2f) {
+                        root.u2fActive = true;
+                        root.u2fWasPresent = true;
+                        if (!u2fPam.active && !root.previewMode) {
+                            root.u2fStatus = "Touch security key";
+                            u2fPam.start();
+                        }
+                    } else {
+                        if (root.u2fWasPresent) {
+                            if (u2fPam.active) u2fPam.abort();
+                            root.u2fStatus = "Security key removed — password required";
+                            root.recordFailAudit("fido2", "device_disconnected");
+                        } else if (obj.u2fToken) {
+                            root.u2fStatus = "Security key detected (PAM approval needed)";
+                        }
+                        root.u2fActive = false;
+                    }
+                } catch (e) {}
             }
         }
     }
 
-    // Primary PAM context for password entry
+    // Primary PAM context strictly dedicated to password entry (never blocked by biometrics/FIDO2)
     PamContext {
         id: pamAuth
         configDirectory: "/etc/pam.d"
@@ -120,9 +219,10 @@ ShellRoot {
             root.checking = false;
             root.pendingPassword = "";
             if (result === PamResult.Success) {
-                root.beginUnlock();
+                root.beginUnlock("password");
             } else {
                 root.failedAttempts += 1;
+                root.recordFailAudit("password", "bad_credentials");
                 root.errorText = "Incorrect password (" + root.failedAttempts + ")";
                 resetFocusTimer.restart();
             }
@@ -133,6 +233,7 @@ ShellRoot {
             root.checking = false;
             root.pendingPassword = "";
             root.failedAttempts += 1;
+            root.recordFailAudit("password", "pam_error");
             root.errorText = "Authentication error (" + root.failedAttempts + ")";
             resetFocusTimer.restart();
         }
@@ -147,27 +248,29 @@ ShellRoot {
                 root.checking = false;
                 root.pendingPassword = "";
                 root.failedAttempts += 1;
+                root.recordFailAudit("password", "timeout");
                 root.errorText = "Authentication timed out (" + root.failedAttempts + ")";
                 resetFocusTimer.restart();
             }
         }
     }
 
-    // Concurrent PAM context listening for enrolled fingerprint sensor touches
+    // Concurrent PAM context for enrolled fingerprint touches (requires approved fprint PAM service)
     PamContext {
         id: fprintPam
         configDirectory: "/etc/pam.d"
-        config: "hyprlock"
+        config: appTheme.fprintPamService
         user: root.username
 
         onCompleted: result => {
             if (result === PamResult.Success) {
                 root.fprintStatus = "Fingerprint matched";
-                root.beginUnlock();
+                root.beginUnlock("fingerprint");
             } else {
                 root.fprintAttempts += 1;
+                root.recordFailAudit("fingerprint", "fprint_mismatch");
                 if (root.fprintAttempts < 3 && !root.unlocking && !root.previewMode) {
-                    root.fprintStatus = "Sensor mismatch (" + root.fprintAttempts + "/3) — try again";
+                    root.fprintStatus = "Sensor mismatch (" + root.fprintAttempts + "/3) — use password or retry";
                     fprintRetryTimer.restart();
                 } else {
                     root.fprintStatus = "Fingerprint locked — use password";
@@ -186,10 +289,42 @@ ShellRoot {
         id: fprintRetryTimer
         interval: 850
         onTriggered: {
-            if (root.fingerprintEnrolled && !root.unlocking && !root.previewMode && !fprintPam.active) {
+            if (root.fingerprintEnrolled && root.fprintPamReady && !root.unlocking && !root.previewMode && !fprintPam.active) {
                 root.fprintStatus = "Touch sensor or enter password";
                 fprintPam.start();
             }
+        }
+    }
+
+    // Concurrent PAM context for FIDO2/U2F hardware security keys
+    PamContext {
+        id: u2fPam
+        configDirectory: "/etc/pam.d"
+        config: appTheme.u2fPamService
+        user: root.username
+
+        onCompleted: result => {
+            if (result === PamResult.Success) {
+                root.u2fStatus = "Security key verified";
+                root.beginUnlock("fido2");
+            } else {
+                root.recordFailAudit("fido2", "u2f_failed");
+                root.u2fStatus = "Security key failed — use password";
+            }
+        }
+
+        onError: err => {
+            if (!root.unlocking) {
+                root.u2fStatus = "Security key unavailable — use password";
+            }
+        }
+    }
+
+    Process {
+        id: commitUnlockProc
+        onExited: (exitCode, exitStatus) => {
+            root.commitDone = true;
+            root.tryCompleteExit();
         }
     }
 
@@ -210,20 +345,37 @@ ShellRoot {
         id: finishUnlockTimer
         interval: 155
         onTriggered: {
-            if (!root.previewMode) {
-                if (fprintPam.active) fprintPam.abort();
-                sessionLock.locked = false;
-                quitFlushTimer.start();
-            } else {
-                Qt.quit();
-            }
+            root.fadeDone = true;
+            root.tryCompleteExit();
         }
     }
 
-    function beginUnlock() {
+    function tryCompleteExit() {
+        if (!root.fadeDone || !root.commitDone) return;
+        if (!root.previewMode) {
+            sessionLock.locked = false;
+            quitFlushTimer.start();
+        } else {
+            Qt.quit();
+        }
+    }
+
+    function beginUnlock(method) {
         if (root.unlocking) return;
+        root.unlockMethod = method || "password";
         root.unlocking = true;
         root.errorText = "";
+        if (!root.previewMode) {
+            if (fprintPam.active) fprintPam.abort();
+            if (u2fPam.active) u2fPam.abort();
+            const args = ["python3", appTheme.lockDir + "/scripts/sec-audit.py", "--commit-unlock", root.unlockMethod, root.sessionNonce];
+            if (root.pendingDisablePrivacy) args.push("--disable-strict");
+            root.commitDone = false;
+            commitUnlockProc.command = args;
+            commitUnlockProc.running = true;
+        } else {
+            root.commitDone = true;
+        }
         finishUnlockTimer.start();
     }
 
@@ -246,6 +398,7 @@ ShellRoot {
             root.checking = false;
             root.pendingPassword = "";
             root.failedAttempts += 1;
+            root.recordFailAudit("password", "pam_start_failed");
             root.errorText = "Authentication unavailable";
             resetFocusTimer.restart();
         }
@@ -259,7 +412,7 @@ ShellRoot {
             root.pendingPassword = "";
             root.checking = false;
             if (pwd === "test") {
-                root.beginUnlock();
+                root.beginUnlock("password");
             } else {
                 root.failedAttempts += 1;
                 root.errorText = "Incorrect password (" + root.failedAttempts + ")";
@@ -290,7 +443,7 @@ ShellRoot {
 
     Timer {
         id: quitFlushTimer
-        interval: 180
+        interval: 120
         onTriggered: Qt.quit()
     }
 
@@ -326,6 +479,11 @@ ShellRoot {
                 capsLockOn: root.capsLockOn
                 fingerprintEnrolled: root.fingerprintEnrolled
                 fprintStatus: root.fprintStatus
+                u2fActive: root.u2fActive
+                u2fStatus: root.u2fStatus
+                authHintText: root.authHintText
+                strictPrivacy: root.strictPrivacy
+                lockWarningText: root.lockWarningText
                 failedAttempts: root.failedAttempts
                 errorText: root.errorText
                 avatarPath: root.facePath
@@ -344,6 +502,7 @@ ShellRoot {
                 onCapsCheckRequested: root.refreshCaps()
                 onRefreshSysStatusRequested: if (!sysProc.running) sysProc.running = true
                 onMonitorActivated: root.activateMonitor(lockSurface.screen)
+                onStrictPrivacyToggled: root.toggleStrictPrivacy()
             }
         }
     }
@@ -380,6 +539,11 @@ ShellRoot {
                 capsLockOn: root.capsLockOn
                 fingerprintEnrolled: root.fingerprintEnrolled
                 fprintStatus: root.fprintStatus
+                u2fActive: root.u2fActive
+                u2fStatus: root.u2fStatus
+                authHintText: root.authHintText
+                strictPrivacy: root.strictPrivacy
+                lockWarningText: root.lockWarningText
                 failedAttempts: root.failedAttempts
                 errorText: root.errorText
                 avatarPath: root.facePath
@@ -399,6 +563,10 @@ ShellRoot {
                 onCapsCheckRequested: root.refreshCaps()
                 onRefreshSysStatusRequested: if (!sysProc.running) sysProc.running = true
                 onPreviewEscape: Qt.quit()
+                onStrictPrivacyToggled: {
+                    root.strictPrivacy = !root.strictPrivacy;
+                    root.authHintText = root.strictPrivacy ? "Strict Privacy preview enabled" : "";
+                }
             }
         }
     }

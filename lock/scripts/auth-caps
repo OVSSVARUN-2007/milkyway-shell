@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# auth-caps — Detects configured PAM auth methods (Password, fprintd, FIDO2/U2F hardware tokens) cleanly.
+
+set -euo pipefail
+
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+# shellcheck source=lib.sh
+source "$LOCK_DIR/scripts/lib.sh"
+
+cfg_methods="$(lock_cfg_get auth_methods "password,fingerprint,fido2")"
+cfg_fprint="$(lock_cfg_get fingerprint false)"
+cfg_fprint_svc="$(lock_cfg_get fprint_pam_service "hyprlock-fprint")"
+cfg_u2f_svc="$(lock_cfg_get u2f_pam_service "hyprlock-u2f")"
+cfg_u2f_enabled="$(lock_cfg_get fido2 true)"
+
+fprint_enrolled="false"
+fprint_active="false"
+if [[ "$cfg_fprint" == "true" && ",$cfg_methods," == *",fingerprint,"* ]] && command -v fprintd-list >/dev/null 2>&1; then
+  out="$(fprintd-list "$USER" 2>/dev/null || true)"
+  if grep -qE 'Fingerprints for user| - #' <<<"$out" && ! grep -q 'has no fingers enrolled' <<<"$out"; then
+    fprint_enrolled="true"
+    if [[ -f "/etc/pam.d/$cfg_fprint_svc" ]] || grep -q "pam_fprintd.so" /etc/pam.d/hyprlock 2>/dev/null; then
+      fprint_active="true"
+    fi
+  fi
+fi
+
+u2f_module="false"
+u2f_keyfile="false"
+u2f_token="false"
+u2f_active="false"
+
+for pdir in /usr/lib/security /lib/security /usr/lib64/security; do
+  if [[ -f "$pdir/pam_u2f.so" ]]; then
+    u2f_module="true"
+    break
+  fi
+done
+
+if [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/Yubico/u2f_keys" ]]; then
+  u2f_keyfile="true"
+fi
+
+# Detect attached FIDO/HID security tokens (read-only HID descriptor or fido2-token / lsusb check)
+if command -v fido2-token >/dev/null 2>&1; then
+  if [[ -n "$(fido2-token -L 2>/dev/null || true)" ]]; then
+    u2f_token="true"
+  fi
+elif ls /sys/class/hidraw/hidraw*/device/uevent >/dev/null 2>&1; then
+  if grep -qiE 'yubikey|fido|solo|nitrokey|feitian|titan' /sys/class/hidraw/hidraw*/device/uevent 2>/dev/null; then
+    u2f_token="true"
+  fi
+fi
+
+if [[ "$cfg_u2f_enabled" == "true" && ",$cfg_methods," == *",fido2,"* && "$u2f_module" == "true" && "$u2f_keyfile" == "true" && "$u2f_token" == "true" ]]; then
+  if [[ -f "/etc/pam.d/$cfg_u2f_svc" ]]; then
+    u2f_active="true"
+  fi
+fi
+
+printf '{"password":true,"fprintEnrolled":%s,"fprintActive":%s,"fprintService":"%s","u2fModule":%s,"u2fKeyfile":%s,"u2fToken":%s,"u2fActive":%s,"u2fService":"%s"}\n' \
+  "$fprint_enrolled" "$fprint_active" "$cfg_fprint_svc" "$u2f_module" "$u2f_keyfile" "$u2f_token" "$u2f_active" "$cfg_u2f_svc"

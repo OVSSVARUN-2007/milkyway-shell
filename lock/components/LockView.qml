@@ -13,6 +13,11 @@ FocusScope {
     required property bool capsLockOn
     required property bool fingerprintEnrolled
     property string fprintStatus: ""
+    property bool u2fActive: false
+    property string u2fStatus: ""
+    property string authHintText: ""
+    property bool strictPrivacy: false
+    property string lockWarningText: ""
     required property int failedAttempts
     required property string errorText
     required property string avatarPath
@@ -31,6 +36,7 @@ FocusScope {
     signal previewEscape()
     signal capsCheckRequested()
     signal monitorActivated()
+    signal strictPrivacyToggled()
 
     anchors.fill: parent
     focus: root.isPrimary
@@ -162,6 +168,14 @@ FocusScope {
                 pwdField.toggleReveal();
                 return true;
             }
+            if (event.key === Qt.Key_P) {
+                if (!root.strictPrivacy) {
+                    root.activePopup = "";
+                }
+                root.strictPrivacyToggled();
+                root.focusPassword();
+                return true;
+            }
         }
         return false;
     }
@@ -212,7 +226,7 @@ FocusScope {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Click anywhere to unlock here"
+                text: root.strictPrivacy ? "Strict Privacy Active · Click anywhere to unlock" : "Click anywhere to unlock here"
                 color: root.theme.textMuted
                 font.family: root.theme.fontSans
                 font.pixelSize: Math.max(12, Math.round(root.height * root.logicalScaleOverride * 0.014))
@@ -294,20 +308,60 @@ FocusScope {
             theme: root.theme
             screenH: foregroundUi.effH
             screenW: foregroundUi.effW
-            wifiOpen: root.activePopup === "wifi"
-            notifOpen: root.activePopup === "notifs"
-            weatherOpen: root.activePopup === "weather"
+            strictPrivacy: root.strictPrivacy
+            wifiOpen: root.activePopup === "wifi" && !root.strictPrivacy
+            notifOpen: root.activePopup === "notifs" && !root.strictPrivacy
+            weatherOpen: root.activePopup === "weather" && !root.strictPrivacy
             onWifiClicked: {
+                if (root.strictPrivacy) return;
                 root.activePopup = (root.activePopup === "wifi") ? "" : "wifi";
                 if (root.activePopup === "") root.focusPassword();
             }
             onNotifClicked: {
+                if (root.strictPrivacy) return;
                 root.activePopup = (root.activePopup === "notifs") ? "" : "notifs";
                 root.focusPassword();
             }
             onWeatherClicked: {
+                if (root.strictPrivacy) return;
                 root.activePopup = (root.activePopup === "weather") ? "" : "weather";
                 root.focusPassword();
+            }
+        }
+
+        // Subtle macOS-style Intrusion Alert Banner when unsuccessful attempts occurred since last unlock
+        Rectangle {
+            id: intrusionBanner
+            visible: root.lockWarningText !== ""
+            anchors.top: parent.top
+            anchors.topMargin: Math.round(foregroundUi.effH * 0.03)
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: intrusionRow.implicitWidth + root.theme.grid(3.2, foregroundUi.effH)
+            height: Math.max(32, Math.round(foregroundUi.effH * 0.038))
+            radius: height / 2
+            color: root.theme.panelBg
+            border.width: 1
+            border.color: root.theme.warning
+
+            Row {
+                id: intrusionRow
+                anchors.centerIn: parent
+                spacing: root.theme.grid(0.9, foregroundUi.effH)
+                Text {
+                    text: "󰀦"
+                    color: root.theme.warning
+                    font.family: root.theme.fontMono
+                    font.pixelSize: Math.max(13, Math.round(foregroundUi.effH * 0.015))
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    text: root.lockWarningText
+                    color: root.theme.text
+                    font.family: root.theme.fontSans
+                    font.pixelSize: Math.max(12, Math.round(foregroundUi.effH * 0.0135))
+                    font.weight: Font.Medium
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
         }
 
@@ -329,6 +383,7 @@ FocusScope {
             username: root.username
             displayName: root.displayName
             uptimeStr: root.uptimeStr
+            strictPrivacy: root.strictPrivacy
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.max(clockItem.y + clockItem.height + root.theme.grid(2, foregroundUi.effH), Math.round(root.height * 0.505 - height / 2))
         }
@@ -346,6 +401,9 @@ FocusScope {
             capsLockOn: root.capsLockOn
             fingerprintEnrolled: root.fingerprintEnrolled
             fprintStatus: root.fprintStatus
+            u2fActive: root.u2fActive
+            u2fStatus: root.u2fStatus
+            authHintText: root.authHintText
             failedAttempts: root.failedAttempts
             errorText: root.errorText
             previewText: root.previewInputText
@@ -381,6 +439,7 @@ FocusScope {
             theme: root.theme
             screenH: foregroundUi.effH
             screenW: foregroundUi.effW
+            strictPrivacy: root.strictPrivacy
         }
 
         // Bottom-right Layout + Sleep / Restart / Power buttons

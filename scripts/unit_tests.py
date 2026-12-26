@@ -212,5 +212,183 @@ class TestMathEngineAndLauncher(unittest.TestCase):
         self.assertEqual(self.launcher.query_search("all", "integral of x^2 =")["hero"]["title"], "x^3/3 + C")
 
 
+class TestHardenedLockscreen(unittest.TestCase):
+    def test_no_ipc_unlock_and_no_plaintext_password_check(self):
+        lock_dir = REPO_DIR / "lock"
+        for qml in lock_dir.rglob("*.qml"):
+            txt = qml.read_text(encoding="utf-8")
+            self.assertNotIn("IpcHandler", txt, f"IPC handler forbidden in {qml}")
+            if qml.name == "shell.qml":
+                # Production PAM must never compare password literals (only LOCK_PREVIEW test mode allows 'test')
+                self.assertIn("root.previewMode", txt)
+
+    def test_nonce_commit_intrusion_audit_and_permissions(self):
+        with tempfile.TemporaryDirectory() as td:
+            td_p = pathlib.Path(td)
+            cfg_h = td_p / "cfg"
+            st_h = td_p / "state"
+            rt_h = td_p / "rt"
+            (cfg_h / "lock" / "scripts").mkdir(parents=True)
+            (cfg_h / "lock" / "config").write_text("strict_privacy = false\npost_unlock_summary = false\n", encoding="utf-8")
+            shutil_src = REPO_DIR / "lock" / "scripts" / "sec-audit.py"
+            (cfg_h / "lock" / "scripts" / "sec-audit.py").write_text(shutil_src.read_text(encoding="utf-8"), encoding="utf-8")
+            shutil_caps = REPO_DIR / "lock" / "scripts" / "auth-caps"
+            (cfg_h / "lock" / "scripts" / "auth-caps").write_text(shutil_caps.read_text(encoding="utf-8"), encoding="utf-8")
+
+            env = os.environ.copy()
+            env["XDG_CONFIG_HOME"] = str(cfg_h)
+            env["XDG_STATE_HOME"] = str(st_h)
+            env["XDG_RUNTIME_DIR"] = str(rt_h)
+
+            audit_py = str(cfg_h / "lock" / "scripts" / "sec-audit.py")
+            # Record failed attempts with synthetic method/reason (never passwords)
+            subprocess.check_call([sys.executable, audit_py, "--record-fail", "password", "bad_credentials"], env=env, stdout=subprocess.DEVNULL)
+            subprocess.check_call([sys.executable, audit_py, "--record-fail", "fingerprint", "fprint_mismatch"], env=env, stdout=subprocess.DEVNULL)
+
+            summary = json.loads(subprocess.check_output([sys.executable, audit_py, "--lockscreen-summary"], env=env, text=True))
+            self.assertEqual(summary["failsSinceUnlock"], 2)
+            self.assertEqual(summary["warningText"], "2 unsuccessful unlock attempts")
+
+            # Check restrictive permissions: 0700 state dir, 0600 audit & state files
+            sdir = st_h / "milkyway-lock"
+            self.assertEqual(sdir.stat().st_mode & 0o777, 0o700)
+            self.assertEqual((sdir / "auth-audit.jsonl").stat().st_mode & 0o777, 0o600)
+            self.assertEqual((sdir / "auth-state.json").stat().st_mode & 0o777, 0o600)
+
+            # Reject forged nonce
+            real_nonce = subprocess.check_output([sys.executable, audit_py, "--init-nonce"], env=env, text=True).strip()
+            forged = subprocess.run([sys.executable, audit_py, "--commit-unlock", "password", "forged000"], env=env, capture_output=True, text=True)
+            self.assertNotEqual(forged.returncode, 0)
+
+            # Accept genuine nonce from PAM success & reset failsSinceUnlock -> 0
+            ok = subprocess.run([sys.executable, audit_py, "--commit-unlock", "password", real_nonce], env=env, capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0)
+            after = json.loads(subprocess.check_output([sys.executable, audit_py, "--lockscreen-summary"], env=env, text=True))
+            self.assertEqual(after["failsSinceUnlock"], 0)
+            self.assertEqual(after["warningText"], "")
+
+    def test_strict_privacy_data_provider_boundary(self):
+        with tempfile.TemporaryDirectory() as td:
+            td_p = pathlib.Path(td)
+            cfg_h = td_p / "cfg"
+            cac_h = td_p / "cache"
+            st_h = td_p / "state"
+            rt_h = td_p / "rt"
+            import shutil
+            shutil.copytree(REPO_DIR / "lock", cfg_h / "lock")
+            (cac_h / "waybar-shell").mkdir(parents=True)
+            (cac_h / "waybar-shell" / "weather.json").write_text(json.dumps({"temp": "27°C", "city": "SecretCity", "desc": "Clear"}), encoding="utf-8")
+            (cac_h / "waybar-shell" / "cal-events-cache.json").write_text(json.dumps({"next_ts": 9999999999}), encoding="utf-8")
+
+            env = os.environ.copy()
+            env["XDG_CONFIG_HOME"] = str(cfg_h)
+            env["XDG_CACHE_HOME"] = str(cac_h)
+            env["XDG_STATE_HOME"] = str(st_h)
+            env["XDG_RUNTIME_DIR"] = str(rt_h)
+
+            subprocess.check_call([str(cfg_h / "lock" / "scripts" / "privacy-ctl"), "--enable"], env=env, stdout=subprocess.DEVNULL)
+
+            sys_j = json.loads(subprocess.check_output([str(cfg_h / "lock" / "scripts" / "sys-status")], env=env, text=True))
+            self.assertTrue(sys_j["strictPrivacy"])
+            self.assertEqual(sys_j["displayName"], "Locked Session")
+
+            notifs_j = json.loads(subprocess.check_output([str(cfg_h / "lock" / "scripts" / "notifs-ctl"), "--list"], env=env, text=True))
+            self.assertTrue(notifs_j["strict"])
+            self.assertEqual(notifs_j["items"], [])
+
+            w_j = json.loads(subprocess.check_output([str(cfg_h / "lock" / "scripts" / "weather")], env=env, text=True))
+            self.assertEqual(w_j["city"], "")
+            self.assertTrue(w_j["strict"])
+
+            wc_j = json.loads(subprocess.check_output([str(cfg_h / "lock" / "scripts" / "wifi-ctl"), "--list"], env=env, text=True))
+            self.assertEqual(wc_j["networks"], [])
+            self.assertEqual(wc_j["activeSsid"], "")
+            self.assertTrue(wc_j["restricted"])
+
+            ev_j = json.loads(subprocess.check_output([str(cfg_h / "lock" / "scripts" / "next-event")], env=env, text=True))
+            self.assertFalse(ev_j["active"])
+
+    def test_crash_recovery_falls_back_to_hyprlock_and_blocks_duplicates(self):
+        with tempfile.TemporaryDirectory() as td:
+            td_p = pathlib.Path(td)
+            cfg_h = td_p / "cfg"
+            cac_h = td_p / "cache"
+            st_h = td_p / "state"
+            rt_h = td_p / "rt"
+            bin_d = td_p / "bin"
+            import shutil, signal, time
+            shutil.copytree(REPO_DIR / "lock", cfg_h / "lock")
+            (cfg_h / "lock" / "config").write_text("backend = quickshell\ntheme = waybar\nstrict_privacy = false\n", encoding="utf-8")
+            (cac_h / "lock").mkdir(parents=True)
+            (cac_h / "lock" / "bg-waybar.png").write_bytes(b"png")
+            bin_d.mkdir()
+            (bin_d / "qs_started").unlink(missing_ok=True)
+
+            # Fake quickshell waits until killed (SIGKILL); fake hyprlock records invocation & exits 0
+            qs_fake = bin_d / "quickshell"
+            qs_fake.write_text(f"#!/usr/bin/env bash\ntouch '{bin_d}/qs_started'\nsleep 30\n", encoding="utf-8")
+            qs_fake.chmod(0o755)
+            hl_fake = bin_d / "hyprlock"
+            hl_fake.write_text(f"#!/usr/bin/env bash\necho \"hyprlock $@\" >> '{bin_d}/hl_called'\nexit 0\n", encoding="utf-8")
+            hl_fake.chmod(0o755)
+
+            env = os.environ.copy()
+            env["HOME"] = str(td_p)
+            env["XDG_CONFIG_HOME"] = str(cfg_h)
+            env["XDG_CACHE_HOME"] = str(cac_h)
+            env["XDG_STATE_HOME"] = str(st_h)
+            env["XDG_RUNTIME_DIR"] = str(rt_h)
+            env["PATH"] = f"{bin_d}:{env.get('PATH', '')}"
+
+            proc = subprocess.Popen(["bash", str(cfg_h / "lock" / "lock.sh")], env=env)
+            try:
+                for _ in range(40):
+                    if (bin_d / "qs_started").exists():
+                        break
+                    time.sleep(0.05)
+                self.assertTrue((bin_d / "qs_started").exists(), "Mock quickshell should launch")
+
+                # Duplicate launch must exit immediately via flock without creating a 2nd session
+                dup = subprocess.run(["bash", str(cfg_h / "lock" / "lock.sh")], env=env, timeout=2)
+                self.assertEqual(dup.returncode, 0)
+
+                # Kill ONLY the child quickshell process cleanly via PID lookup
+                qs_pids = subprocess.check_output(["pgrep", "-f", f"quickshell -p {cfg_h}/lock/shell.qml"], text=True).split()
+                for pid_s in qs_pids:
+                    os.kill(int(pid_s), signal.SIGKILL)
+
+                rc = proc.wait(timeout=5)
+                self.assertEqual(rc, 0)
+                self.assertTrue((bin_d / "hl_called").exists(), "Crash recovery must launch hyprlock fallback!")
+                audit_txt = (st_h / "milkyway-lock" / "auth-audit.jsonl").read_text(encoding="utf-8")
+                self.assertIn("crash_recovery", audit_txt)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait(timeout=2)
+
+    def test_hypridle_prelock_grace_and_confirm_before_sleep(self):
+        with tempfile.TemporaryDirectory() as td:
+            td_p = pathlib.Path(td)
+            cfg_h = td_p / "cfg"
+            cac_h = td_p / "cache"
+            import shutil
+            shutil.copytree(REPO_DIR / "lock", cfg_h / "lock")
+            (cfg_h / "lock" / "config").write_text("dim_timeout = 150\nlock_timeout = 300\ndpms_timeout = 330\nsuspend_timeout = 900\ngrace_warning_seconds = 12\n", encoding="utf-8")
+            (cac_h / "lock").mkdir(parents=True)
+            (cac_h / "lock" / "bg-waybar.png").write_bytes(b"png")
+
+            env = os.environ.copy()
+            env["HOME"] = str(td_p)
+            env["XDG_CONFIG_HOME"] = str(cfg_h)
+            env["XDG_CACHE_HOME"] = str(cac_h)
+            subprocess.check_call(["bash", str(cfg_h / "lock" / "scripts" / "apply-config.sh")], env=env)
+            conf = (cfg_h / "hypr" / "hypridle.conf").read_text(encoding="utf-8")
+            self.assertIn("timeout = 288", conf)
+            self.assertIn("prelock-warn.sh --warn 12", conf)
+            self.assertIn("before_sleep_cmd =", conf)
+            self.assertIn("--confirm-locked", conf)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

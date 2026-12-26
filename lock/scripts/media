@@ -179,8 +179,22 @@ def inactive_payload() -> dict:
     return {
         "active": False, "playing": False, "title": "", "artist": "", "art": "",
         "pos": 0, "dur": 0, "posStr": "0:00", "durStr": "0:00", "progress": 0.0,
-        "canPrev": False, "canNext": False,
+        "canPrev": False, "canNext": False, "strict": False,
     }
+
+def is_strict_privacy() -> bool:
+    rt = Path(os.environ.get("XDG_RUNTIME_DIR", f"/tmp/milkyway-lock-{os.getuid()}")) / "milkyway-lock" / "strict-privacy"
+    if rt.exists():
+        return True
+    cfg = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "lock" / "config"
+    try:
+        for ln in cfg.read_text(encoding="utf-8").splitlines():
+            s = ln.strip()
+            if s.startswith("strict_privacy") and "=" in s:
+                return s.split("=", 1)[1].strip().strip("\"'").lower() == "true"
+    except Exception:
+        pass
+    return False
 
 def query_live() -> dict:
     if os.environ.get("LOCK_PREVIEW_NO_PLAYER") == "1":
@@ -293,6 +307,26 @@ def query_live() -> dict:
     except Exception:
         pass
 
+    strict = is_strict_privacy()
+    if strict:
+        return {
+            "active": True,
+            "playing": st == "Playing",
+            "title": "Media Hidden",
+            "artist": "Strict Privacy Active",
+            "art": "",
+            "pos": int(pos),
+            "dur": int(round(dur)),
+            "posStr": fmt_time(pos),
+            "durStr": fmt_time(dur),
+            "progress": round(min(1.0, pos / dur), 4) if dur > 0 else 0.0,
+            "shuffle": shuf,
+            "loop": loop,
+            "canPrev": True,
+            "canNext": True,
+            "strict": True,
+        }
+
     return {
         "active": True,
         "playing": st == "Playing",
@@ -308,6 +342,7 @@ def query_live() -> dict:
         "loop": loop,
         "canPrev": True,
         "canNext": True,
+        "strict": False,
     }
 
 last_sig = None

@@ -17,6 +17,7 @@ Item {
     readonly property real smallPx: Math.max(11, Math.round(root.screenH * 0.012))
 
     readonly property var bindings: [
+        { key: "Alt + P", desc: "Enable Strict Privacy (unlocks to disable)" },
         { key: "Alt + W", desc: "Toggle Wi-Fi & networks" },
         { key: "Alt + N", desc: "Toggle notification center" },
         { key: "Alt + K", desc: "Toggle quick controls" },

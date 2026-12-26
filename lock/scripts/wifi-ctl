@@ -3,6 +3,19 @@
 
 set -euo pipefail
 
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+# shellcheck source=lib.sh
+[[ -f "$LOCK_DIR/scripts/lib.sh" ]] && source "$LOCK_DIR/scripts/lib.sh" || true
+
+if declare -F is_strict_privacy >/dev/null 2>&1 && is_strict_privacy; then
+  if [[ "${1:---list}" == "--list" ]]; then
+    printf '{"radio":true,"activeSsid":"","networks":[],"restricted":true,"message":"Hidden in Strict Privacy"}\n'
+  else
+    printf '{"ok":false,"restricted":true,"message":"Wi-Fi changes disabled in Strict Privacy"}\n'
+  fi
+  exit 0
+fi
+
 if ! command -v nmcli >/dev/null 2>&1; then
   printf '{"ok":false,"radio":false,"message":"nmcli not installed","networks":[]}\n'
   exit 0

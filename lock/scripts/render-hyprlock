@@ -113,7 +113,7 @@ INPUT_Y=$(( - (LOG_H * 15 / 100) ))
 HINT_Y=$(( INPUT_Y - IN_H / 2 - 22 ))
 
 AVATAR_PATH="$HOME/.face"
-if [[ ! -s "$AVATAR_PATH" ]]; then
+if is_strict_privacy || [[ ! -s "$AVATAR_PATH" ]]; then
   AVATAR_PATH="$LOCK_CACHE/avatar-placeholder.png"
   MAGICK_BIN="$(resolve_magick)"
   if [[ ! -f "$AVATAR_PATH" && -n "$MAGICK_BIN" ]]; then

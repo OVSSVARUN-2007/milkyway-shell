@@ -88,3 +88,11 @@ lock_active_session() {
   fi
   loginctl lock-session >/dev/null 2>&1
 }
+
+# Check whether Strict Privacy mode is active (persistent config or live session lock toggle).
+is_strict_privacy() {
+  local rfile="${XDG_RUNTIME_DIR:-/tmp/milkyway-lock-$UID}/milkyway-lock/strict-privacy"
+  [[ -f "$rfile" ]] && return 0
+  [[ "$(lock_cfg_get strict_privacy false)" == "true" ]] && return 0
+  return 1
+}

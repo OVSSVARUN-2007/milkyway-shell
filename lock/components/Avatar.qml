@@ -12,6 +12,7 @@ Item {
     required property string username
     property string displayName: ""
     property string uptimeStr: ""
+    property bool strictPrivacy: false
 
     readonly property real avatarSize: Math.round(root.screenH * 0.11)
     width: Math.max(avatarSize + 32, userLabel.implicitWidth + 16, greetingLabel.implicitWidth + 16)
@@ -74,23 +75,24 @@ Item {
                     Image {
                         id: faceImg
                         anchors.fill: parent
-                        source: root.avatarPath ? ("file://" + root.avatarPath) : ""
+                        source: (!root.strictPrivacy && root.avatarPath) ? ("file://" + root.avatarPath) : ""
                         fillMode: Image.PreserveAspectCrop
                         cache: false
                         smooth: true
-                        visible: status === Image.Ready
+                        visible: !root.strictPrivacy && status === Image.Ready
                     }
 
-                    // Initials fallback when ~/.face is absent or cleared
+                    // Initials fallback when ~/.face is absent or strict privacy mask when locked privately
                     Text {
                         anchors.centerIn: parent
-                        visible: faceImg.status !== Image.Ready
+                        visible: root.strictPrivacy || faceImg.status !== Image.Ready
                         text: {
+                            if (root.strictPrivacy) return "󰌾";
                             const u = (root.username || "U").trim();
                             return u.length >= 2 ? (u[0] + u[1]).toUpperCase() : u.toUpperCase();
                         }
                         color: root.theme.accentBright
-                        font.family: root.theme.fontDisplay
+                        font.family: root.strictPrivacy ? root.theme.fontMono : root.theme.fontDisplay
                         font.pixelSize: Math.round(root.avatarSize * 0.36)
                         font.weight: Font.Bold
                     }
@@ -102,7 +104,7 @@ Item {
             id: greetingLabel
             visible: root.theme.showGreeting
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.greetingPrefix + ", " + root.shownName
+            text: root.strictPrivacy ? "Locked Session" : (root.greetingPrefix + ", " + root.shownName)
             color: root.theme.text
             font.family: root.theme.fontDisplay
             font.pixelSize: Math.max(15, Math.round(root.screenH * 0.020))
@@ -112,7 +114,7 @@ Item {
         Text {
             id: userLabel
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.uptimeStr !== "" ? (root.username + " · " + root.uptimeStr) : root.username
+            text: root.strictPrivacy ? "Strict privacy enabled" : (root.uptimeStr !== "" ? (root.username + " · " + root.uptimeStr) : root.username)
             color: root.theme.showGreeting ? root.theme.textDim : root.theme.text
             font.family: root.theme.fontSans
             font.pixelSize: root.theme.showGreeting ? Math.max(12, Math.round(root.screenH * 0.0135)) : Math.max(14, Math.round(root.screenH * 0.020))

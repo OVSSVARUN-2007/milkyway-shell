@@ -27,7 +27,11 @@ Modular **Wayland `ext-session-lock-v1`** lockscreen powered by **Quickshell (`W
 │   ├── NotifPanel.qml          # Interactive top-left notification drawer, DND toggle & clear/dismiss
 │   └── QuickControlsPanel.qml  # Volume, Brightness, Bluetooth & Do Not Disturb lockscreen controls
 └── scripts/
-    ├── lib.sh                  # Shared config reader and paths
+    ├── lib.sh                  # Shared config reader, strict privacy & session helpers
+    ├── sec-audit.py            # Intrusion monitor, nonce commit, post-unlock security dashboard
+    ├── privacy-ctl             # Strict Privacy data-boundary toggle (Alt+P enable, PAM to disable)
+    ├── auth-caps               # Concurrent Password, fprintd & FIDO2/U2F capability probe
+    ├── prelock-warn.sh         # Pre-lock dim grace warning before hard lock engages
     ├── media                   # playerctl --follow JSON stream & playback controls
     ├── weather                 # Reads Waybar Open-Meteo cache (zero network calls)
     ├── battery                 # Reads sysfs BAT* percentage, AC status, charging icon
@@ -143,10 +147,21 @@ Once at least one finger is enrolled and `fingerprint = true` is set in `~/.conf
 | `lock_timeout` | `300` | Seconds before locking session (5 min) |
 | `dpms_timeout` | `330` | Seconds before turning screen off via DPMS (5.5 min) |
 | `suspend_timeout` | `900` | Seconds before suspend (15 min; skipped while audio/fullscreen video plays) |
-| `fingerprint` | `true` | Enable concurrent fingerprint PAM + hint when enrolled |
+| `fingerprint` | `false` | Enable concurrent fingerprint PAM when approved & enrolled |
+| `fido2` | `true` | Detect hardware FIDO2/U2F tokens when approved in PAM |
+| `strict_privacy` | `false` | Conceal avatar, SSID, notifications, weather city & media at data-provider boundary (`Alt+P` enables anytime; unlocking required to disable) |
+| `grace_warning_seconds` | `12` | Pre-lock dim warning before hard lock (manual `Super+L` has zero grace) |
+| `auto_clear_seconds` | `15` | Auto-clear partial password input after idle timeout |
+| `post_unlock_summary` | `true` | Show discreet security summary after unlock (`milkyway lock --audit`) |
+| `audit_retention_days` | `30` | Retention window for sanitized local attempt audit (`0600` inside `0700`) |
 | `show_media` | `true` | Show bottom-center media player pill when MPRIS player is active |
 | `show_weather` | `true` | Show top-right cached Open-Meteo weather pill |
 | `show_notifications` | `true` | Show top-left `swaync` count pill |
+
+## Hardened Security Architecture
+- **Process Isolation & Crash Recovery:** `lock.sh` holds an atomic `flock` session lock (preventing duplicate auth windows), issues a single-use cryptographic unlock nonce only released by `PamResult.Success`, has **zero `IpcHandler` unlock vectors**, and immediately engages `hyprlock --immediate-render` if the Quickshell locker crashes or is killed.
+- **Concurrent PAM & Proposed Companion Files:** Password input stays active while `fprintd` or `pam_u2f` waits. Review and approve optional PAM companion templates under `lock/pam/` (`hyprlock-fprint.example`, `hyprlock-u2f.example`) before copying into `/etc/pam.d/`.
+- **Strict Privacy (`Alt+P`):** Enforced inside data providers (`sys-status`, `notifs`, `notifs-ctl`, `weather`, `next-event`, `wifi`, `wifi-ctl`, `media`, `quick-ctl`) rather than QML blur alone; disabling while locked requires PAM authentication.
 
 ---
 

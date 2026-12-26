@@ -1155,7 +1155,52 @@ ShellRoot {
                                     RowDivider {}
                                     SwitchRow { title: "Auto-Mute Microphone on Lock"; checked: Boolean(root.lockGet("mute_mic_on_lock", false)); onToggled: root.runAction(["--lock-toggle", "mute_mic_on_lock"], "Updated lockscreen") }
                                     RowDivider {}
-                                    SwitchRow { title: "Fingerprint Authentication (Hardware Gated)"; checked: Boolean(root.lockGet("fingerprint", true)); onToggled: root.runAction(["--lock-toggle", "fingerprint"], "Updated lockscreen") }
+                                    SwitchRow { title: "Strict Privacy by Default (Alt+P on Lock)"; subtitle: "Conceals avatar, Wi-Fi SSID, notifications, weather city & media titles"; checked: Boolean(root.lockGet("strict_privacy", false)); onToggled: root.runAction(["--lock-toggle", "strict_privacy"], "Updated strict privacy") }
+                                    RowDivider {}
+                                    SwitchRow { title: "Fingerprint Authentication (fprintd)"; checked: Boolean(root.lockGet("fingerprint", false)); onToggled: root.runAction(["--lock-toggle", "fingerprint"], "Updated fingerprint setting") }
+                                    RowDivider {}
+                                    SwitchRow { title: "Hardware Security Key (FIDO2 / U2F)"; checked: Boolean(root.lockGet("fido2", true)); onToggled: root.runAction(["--lock-toggle", "fido2"], "Updated FIDO2 setting") }
+                                    RowDivider {}
+                                    SwitchRow { title: "Post-Unlock Security Summary"; checked: Boolean(root.lockGet("post_unlock_summary", true)); onToggled: root.runAction(["--lock-toggle", "post_unlock_summary"], "Updated security summary") }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Pre-Lock Dim Warning"
+                                        subtitle: "Grace dim warning BEFORE hard locking (manual Super+L always locks immediately)"
+                                        PillButton { label: "Off"; active: Number(root.lockGet("grace_warning_seconds", 12)) === 0; onClicked: root.runAction(["--lock-set", "grace_warning_seconds", "0"], "Pre-lock warning disabled") }
+                                        PillButton { label: "12s"; active: Number(root.lockGet("grace_warning_seconds", 12)) === 12; onClicked: root.runAction(["--lock-set", "grace_warning_seconds", "12"], "Pre-lock warning -> 12s") }
+                                        PillButton { label: "20s"; active: Number(root.lockGet("grace_warning_seconds", 12)) === 20; onClicked: root.runAction(["--lock-set", "grace_warning_seconds", "20"], "Pre-lock warning -> 20s") }
+                                    }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Password Auto-Clear Timeout"
+                                        PillButton { label: "10s"; active: Number(root.lockGet("auto_clear_seconds", 15)) === 10; onClicked: root.runAction(["--lock-set", "auto_clear_seconds", "10"], "Auto-clear -> 10s") }
+                                        PillButton { label: "15s"; active: Number(root.lockGet("auto_clear_seconds", 15)) === 15; onClicked: root.runAction(["--lock-set", "auto_clear_seconds", "15"], "Auto-clear -> 15s") }
+                                        PillButton { label: "30s"; active: Number(root.lockGet("auto_clear_seconds", 15)) === 30; onClicked: root.runAction(["--lock-set", "auto_clear_seconds", "30"], "Auto-clear -> 30s") }
+                                    }
+                                }
+
+                                SectionHeader { text: "POST-UNLOCK SECURITY DASHBOARD" }
+                                GroupedCard {
+                                    SettingRow {
+                                        title: "Authentication Stack"
+                                        subtitle: (root.st && root.st.lock_security && Array.isArray(root.st.lock_security.activeMethods)) ? root.st.lock_security.activeMethods.join(" · ") : "Password"
+                                        PillButton { label: "Clear Audit"; onClicked: root.runAction(["--lock-audit-clear"], "Cleared lock attempt log") }
+                                    }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Failed Attempts (24h)"
+                                        subtitle: (root.st && root.st.lock_security && root.st.lock_security.lastSummary && root.st.lock_security.lastSummary.lastFailIso) ? ("Last fail: " + String(root.st.lock_security.lastSummary.lastFailIso) + " (" + String(root.st.lock_security.lastSummary.lastFailMethod || "auth") + ")") : "No failed unlock attempts recorded"
+                                        Text {
+                                            text: (root.st && root.st.lock_security) ? String(root.st.lock_security.fails24h || 0) : "0"
+                                            color: (root.st && root.st.lock_security && Number(root.st.lock_security.fails24h || 0) > 0) ? theme.amber : theme.green
+                                            font.family: theme.fontMono; font.pixelSize: 13; font.weight: Font.Bold
+                                        }
+                                    }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Last Verified Unlock"
+                                        subtitle: (root.st && root.st.lock_security && root.st.lock_security.lastSummary && root.st.lock_security.lastSummary.unlockedAt) ? (String(root.st.lock_security.lastSummary.unlockedAt) + " via " + String(root.st.lock_security.lastSummary.unlockedBy || "password")) : "No session recorded yet"
+                                    }
                                 }
                             }
 

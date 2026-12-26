@@ -10,6 +10,7 @@ Item {
     required property var theme
     required property real screenH
     required property real screenW
+    property bool strictPrivacy: false
 
     property bool active: false
     property bool playing: false
@@ -84,6 +85,15 @@ Item {
             syncFromPillJson();
         }
         function syncFromPillJson() {
+            if (root.strictPrivacy || root.theme.strictPrivacy) {
+                root.artPath = "";
+                root.lyricCurr = "";
+                if (root.active) {
+                    root.title = "Media Hidden";
+                    root.artist = "Strict Privacy Active";
+                }
+                return;
+            }
             const raw = text();
             if (!raw) return;
             try {
@@ -109,6 +119,21 @@ Item {
         Component.onCompleted: syncFromPillJson()
     }
 
+    onStrictPrivacyChanged: {
+        if (root.strictPrivacy) {
+            root.artPath = "";
+            root.lyricCurr = "";
+            root.drawerOpen = false;
+            if (root.active) {
+                root.title = "Media Hidden";
+                root.artist = "Strict Privacy Active";
+            }
+        } else {
+            pillStateFile.reload();
+            pillStateFile.syncFromPillJson();
+        }
+    }
+
     Process {
         id: mediaFollower
         command: [root.theme.lockDir + "/scripts/media", "--follow"]
@@ -121,9 +146,16 @@ Item {
                     const obj = JSON.parse(s);
                     root.active = !!obj.active;
                     root.playing = !!obj.playing;
-                    root.title = obj.title || "";
-                    root.artist = obj.artist || "";
-                    if (!root.artPath && obj.art) root.artPath = obj.art;
+                    if (obj.strict || root.strictPrivacy || root.theme.strictPrivacy) {
+                        root.title = obj.active ? "Media Hidden" : "";
+                        root.artist = obj.active ? "Strict Privacy Active" : "";
+                        root.artPath = "";
+                        root.lyricCurr = "";
+                    } else {
+                        root.title = obj.title || "";
+                        root.artist = obj.artist || "";
+                        if (!root.artPath && obj.art) root.artPath = obj.art;
+                    }
                     root.durStr = obj.durStr || "0:00";
                     root.trackDur = obj.dur || 0;
                     root.shuffle = !!obj.shuffle;

@@ -3,6 +3,15 @@
 
 set -euo pipefail
 
+LOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lock"
+# shellcheck source=lib.sh
+[[ -f "$LOCK_DIR/scripts/lib.sh" ]] && source "$LOCK_DIR/scripts/lib.sh" || true
+
+if declare -F is_strict_privacy >/dev/null 2>&1 && is_strict_privacy; then
+  printf '{"active":false,"text":"","strict":true}\n'
+  exit 0
+fi
+
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/cal-events-cache.json"
 LOCAL="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell/local-events.json"
 

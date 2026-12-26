@@ -12,24 +12,34 @@ primary=""
 uptime_str=""
 display_name=""
 
-if declare -F lock_cfg_get >/dev/null 2>&1; then
-  display_name="$(lock_cfg_get display_name "")"
+strict="false"
+if declare -F is_strict_privacy >/dev/null 2>&1 && is_strict_privacy; then
+  strict="true"
 fi
-if [[ -z "$display_name" ]]; then
-  gecos="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f5 | cut -d, -f1 || true)"
-  display_name="${gecos:-${USER:-user}}"
-fi
-display_name="${display_name^}"
 
-if [[ -r /proc/uptime ]]; then
-  read -r up_s _ < /proc/uptime
-  up_int="${up_s%.*}"
-  if [[ "$up_int" -ge 86400 ]]; then
-    uptime_str="up $((up_int / 86400))d $(( (up_int % 86400) / 3600 ))h"
-  elif [[ "$up_int" -ge 3600 ]]; then
-    uptime_str="up $((up_int / 3600))h $(( (up_int % 3600) / 60 ))m"
-  else
-    uptime_str="up $((up_int / 60))m"
+if [[ "$strict" == "true" ]]; then
+  display_name="Locked Session"
+  uptime_str=""
+else
+  if declare -F lock_cfg_get >/dev/null 2>&1; then
+    display_name="$(lock_cfg_get display_name "")"
+  fi
+  if [[ -z "$display_name" ]]; then
+    gecos="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f5 | cut -d, -f1 || true)"
+    display_name="${gecos:-${USER:-user}}"
+  fi
+  display_name="${display_name^}"
+
+  if [[ -r /proc/uptime ]]; then
+    read -r up_s _ < /proc/uptime
+    up_int="${up_s%.*}"
+    if [[ "$up_int" -ge 86400 ]]; then
+      uptime_str="up $((up_int / 86400))d $(( (up_int % 86400) / 3600 ))h"
+    elif [[ "$up_int" -ge 3600 ]]; then
+      uptime_str="up $((up_int / 3600))h $(( (up_int % 3600) / 60 ))m"
+    else
+      uptime_str="up $((up_int / 60))m"
+    fi
   fi
 fi
 
@@ -53,4 +63,5 @@ jq -cn \
   --arg primary "$primary" \
   --arg uptime "$uptime_str" \
   --arg displayName "$display_name" \
-  '{layout:$layout,primaryMonitor:$primary,uptime:$uptime,displayName:$displayName}'
+  --argjson strict "$strict" \
+  '{layout:$layout,primaryMonitor:$primary,uptime:$uptime,displayName:$displayName,strictPrivacy:$strict}'

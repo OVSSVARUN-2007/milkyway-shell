@@ -109,7 +109,7 @@ while IFS= read -r -d '' sf; do
     log_fail "Bash syntax error in $sf"
     sh_bad=$((sh_bad + 1))
   fi
-done < <(find "$REPO_DIR" -maxdepth 4 -type f \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" -o -path "$REPO_DIR/scripts/hooks/*" \) -print0)
+done < <(find "$REPO_DIR" -maxdepth 4 -type f ! -name '*.py' \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" -o -path "$REPO_DIR/scripts/hooks/*" \) -print0)
 [[ "$sh_bad" -eq 0 ]] && log_ok "All shell scripts pass bash -n syntax check"
 
 if command -v python3 >/dev/null 2>&1; then

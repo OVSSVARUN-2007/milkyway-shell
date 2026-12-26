@@ -211,7 +211,7 @@ if [[ "$LINT_MODE" -eq 1 ]]; then
       fail "bash syntax error in $sf"
       sh_bad=$((sh_bad + 1))
     fi
-  done < <(find "$REPO_DIR" -maxdepth 4 -type f \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" \) -print0)
+  done < <(find "$REPO_DIR" -maxdepth 4 -type f ! -name '*.py' \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" \) -print0)
   [[ "$sh_bad" -eq 0 ]] && ok "All repo .sh scripts pass bash -n"
 
   if python3 -B - "$REPO_DIR" <<'PY'; then
@@ -263,7 +263,7 @@ if [[ "$FIX_MODE" -eq 1 ]]; then
     if [[ ! -x "$sf" ]]; then
       fix_do "chmod +x $(basename "$sf")" chmod +x "$sf"
     fi
-  done < <(find "$REPO_DIR" -maxdepth 4 -type f \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" \) -print0)
+  done < <(find "$REPO_DIR" -maxdepth 4 -type f ! -name '*.py' \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" \) -print0)
   for pf in "$REPO_DIR/scripts/milkywayd.py" "$REPO_DIR/scripts/snapshot.py" "$REPO_DIR/scripts/style-engine.py" "$REPO_DIR/scripts/ai-assist.py"; do
     [[ -f "$pf" && ! -x "$pf" ]] && fix_do "chmod +x $(basename "$pf")" chmod +x "$pf"
   done

@@ -54,12 +54,17 @@ Item {
     property string wifiIcon: "󰤭"
     property string wifiText: "Offline"
 
+    property bool strictPrivacy: false
     property bool wifiOpen: false
     property bool notifOpen: false
     property bool weatherOpen: false
     signal wifiClicked()
     signal notifClicked()
     signal weatherClicked()
+
+    onStrictPrivacyChanged: {
+        refreshAll();
+    }
 
     function refreshAll() {
         if (root.theme.showNotifications) notifProc.running = true;
@@ -250,7 +255,7 @@ Item {
         }
     }
 
-    // ── Top-Left: Notification Count Pill + Optional Privacy Next-Event Chip ──
+        // Top-Left: Notification Count Pill + Optional Privacy Next-Event Chip
     Row {
         id: topLeftRow
         anchors.top: parent.top
@@ -258,6 +263,42 @@ Item {
         anchors.topMargin: root.edgeMargin
         anchors.leftMargin: root.edgeMargin
         spacing: root.theme.grid(1, root.screenH)
+
+        // Subtle Strict Privacy indicator chip
+        Item {
+            visible: root.strictPrivacy || root.theme.strictPrivacy
+            width: privRow.implicitWidth + root.pillPadX * 2
+            height: root.pillH
+
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: root.theme.surface
+                border.width: 1
+                border.color: root.theme.warning
+            }
+
+            Row {
+                id: privRow
+                anchors.centerIn: parent
+                spacing: root.theme.grid(0.7, root.screenH)
+                Text {
+                    text: "󰒃"
+                    color: root.theme.warning
+                    font.family: root.theme.fontMono
+                    font.pixelSize: root.iconPx
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    text: "Privacy"
+                    color: root.theme.text
+                    font.family: root.theme.fontSans
+                    font.pixelSize: root.fontPx
+                    font.weight: Font.Medium
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
 
         Item {
             visible: root.theme.showNotifications
@@ -318,7 +359,7 @@ Item {
 
         // Privacy-safe next-event countdown pill (hidden in strict privacy mode)
         Item {
-            visible: root.nextEventActive && root.nextEventText !== "" && !root.theme.strictPrivacy
+            visible: root.nextEventActive && root.nextEventText !== "" && !root.strictPrivacy && !root.theme.strictPrivacy
             width: nextEvRow.implicitWidth + root.pillPadX * 2
             height: root.pillH
 

@@ -11,14 +11,22 @@ HIST_FILE="$STATE_DIR/notifications.json"
 MUTED_FILE="$STATE_DIR/notif-muted-apps.json"
 
 get_list() {
-  local count=0 dnd="false" priv="false"
+  local count=0 dnd="false" priv="false" strict="false"
   priv="$(lock_cfg_get notif_privacy false)"
   [[ "$priv" == "true" ]] || priv="false"
+  if is_strict_privacy; then
+    strict="true"
+    priv="true"
+  fi
   if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
     local raw
     raw="$(swaync-client -c 2>/dev/null || true)"
     [[ "$raw" =~ ^[0-9]+$ ]] && count="$raw"
     [[ "$(swaync-client -D 2>/dev/null || echo false)" == "true" ]] && dnd="true"
+  fi
+  if [[ "$strict" == "true" ]]; then
+    printf '{"count":%s,"dnd":%s,"privacy":true,"strict":true,"items":[]}\n' "$count" "$dnd"
+    return 0
   fi
 
   python3 - "$HIST_FILE" "$MUTED_FILE" "$count" "$dnd" "$priv" <<'PY'
@@ -92,6 +100,11 @@ case "$cmd" in
     get_list
     ;;
   --privacy-toggle)
+    if is_strict_privacy; then
+      # Cannot disable notification masking while strict privacy is active
+      get_list
+      exit 0
+    fi
     CUR_PRIV="$(lock_cfg_get notif_privacy false)"
     if [[ "$CUR_PRIV" == "true" ]]; then
       lock_cfg_set notif_privacy false
