@@ -18,11 +18,11 @@ get_list() {
     strict="true"
     priv="true"
   fi
-  if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+  if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
     local raw
-    raw="$(swaync-client -c 2>/dev/null || true)"
+    raw="$(timeout 0.5 swaync-client -c 2>/dev/null || true)"
     [[ "$raw" =~ ^[0-9]+$ ]] && count="$raw"
-    [[ "$(swaync-client -D 2>/dev/null || echo false)" == "true" ]] && dnd="true"
+    [[ "$(timeout 0.5 swaync-client -D 2>/dev/null || echo false)" == "true" ]] && dnd="true"
   fi
   if [[ "$strict" == "true" ]]; then
     printf '{"count":%s,"dnd":%s,"privacy":true,"strict":true,"items":[]}\n' "$count" "$dnd"

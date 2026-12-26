@@ -99,8 +99,12 @@ fi
 # Close overlays so keyboard/pointer focus transfers immediately to the lock surface
 pkill -x wlogout >/dev/null 2>&1 || true
 pkill -x rofi >/dev/null 2>&1 || true
-if command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
-  swaync-client -cp >/dev/null 2>&1 || true
+if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && command -v swaync-client >/dev/null 2>&1 && pgrep -x swaync >/dev/null 2>&1; then
+  if command -v timeout >/dev/null 2>&1; then
+    timeout 0.5 swaync-client -cp >/dev/null 2>&1 || true
+  else
+    swaync-client -cp >/dev/null 2>&1 || true
+  fi
 fi
 
 if [[ -x "$EWW_POPUP_CTL" ]]; then
