@@ -11,7 +11,7 @@ TAB="wallpapers"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --tab) TAB="${2:-wallpapers}"; shift 2 ;;
-    wallpapers|appearance|general|lock|privacy|keybinds|system) TAB="$1"; shift ;;
+    wallpapers|appearance|general|launcher|intelligence|extensions|lock|privacy|keybinds|system) TAB="$1"; shift ;;
     *) shift ;;
   esac
 done

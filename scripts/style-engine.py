@@ -121,11 +121,43 @@ def build_tokens(style_id: str | None = None, palette_override_file: Path | None
         accent_bright = accent
 
     raw_alpha = app.get("surface_alpha", "")
+    color_scheme = str(app.get("color_scheme", "dark") or "dark").lower()
+    if color_scheme == "auto":
+        day_flag = STATE_DIR / "daynight-phase"
+        if day_flag.exists() and day_flag.read_text(encoding="utf-8").strip().lower() == "day":
+            color_scheme = "light"
+        else:
+            color_scheme = "dark"
+    elif color_scheme not in ("light", "dark"):
+        color_scheme = "dark"
+
+    glass_variant = str(app.get("glass_variant", "minimal") or "minimal").lower()
+    if glass_variant not in ("minimal", "clear", "tinted"):
+        glass_variant = "minimal"
+
+    if color_scheme == "light":
+        solid_bg = "#f4f6fb"
+        solid_alt = "#e7ebf4"
+        solid_hover = "#dce2ef"
+        text_primary = "#161925"
+        text_secondary = "#3a4158"
+        text_muted = "#636b84"
+        on_accent = "#ffffff"
+
     try:
-        opacity = float(raw_alpha) if str(raw_alpha).strip() != "" else float(st.get("surface_opacity", 0.85))
+        if str(raw_alpha).strip() != "":
+            opacity = float(raw_alpha)
+        elif glass_variant == "clear":
+            opacity = 0.72
+        elif glass_variant == "tinted":
+            opacity = 0.84
+        else:
+            opacity = float(st.get("surface_opacity", 1.0))
     except Exception:
-        opacity = float(st.get("surface_opacity", 0.85))
+        opacity = float(st.get("surface_opacity", 1.0))
     opacity = max(0.35, min(1.0, opacity))
+
+    reduced_motion = bool(app.get("reduced_motion", False))
 
     raw_rad = str(app.get("card_radius", "") or "").replace("px", "").strip()
     try:
@@ -140,10 +172,15 @@ def build_tokens(style_id: str | None = None, palette_override_file: Path | None
         border_w = int(st.get("border_width_px", 1))
 
     try:
-        anim_scale = float(app.get("animation_scale", 1.0))
+        anim_scale = 0.0 if reduced_motion else float(app.get("animation_scale", 1.0))
     except Exception:
-        anim_scale = 1.0
-    anim_ms = max(0, int(round(int(st.get("anim_ms", 200)) * anim_scale)))
+        anim_scale = 0.0 if reduced_motion else 1.0
+    anim_ms = max(0, int(round(int(st.get("anim_ms", 160)) * anim_scale)))
+
+    try:
+        icon_scale = max(0.75, min(1.5, float(app.get("icon_scale", 1.0))))
+    except Exception:
+        icon_scale = 1.0
 
     try:
         shadow_scale = float(app.get("shadow_intensity", 1.0))
@@ -237,7 +274,24 @@ def build_tokens(style_id: str | None = None, palette_override_file: Path | None
         "border_width_px": border_w,
         "border_style": st.get("border_style", "solid"),
         "surface_opacity": round(opacity, 2),
-        "blur_mode": st.get("blur_mode", "on"),
+        "blur_mode": "on" if glass_variant in ("clear", "tinted") else st.get("blur_mode", "on"),
+        "color_scheme": color_scheme,
+        "glass_variant": glass_variant,
+        "reduced_motion": reduced_motion,
+        "icon_scale": icon_scale,
+        "type_xs": round(10.5 * font_scale, 1),
+        "type_sm": round(12.0 * font_scale, 1),
+        "type_md": round(13.5 * font_scale, 1),
+        "type_lg": round(16.0 * font_scale, 1),
+        "type_title": round(20.0 * font_scale, 1),
+        "space_xs": 4,
+        "space_sm": 8,
+        "space_md": 12,
+        "space_lg": 16,
+        "space_xl": 24,
+        "anim_hover_ms": 0 if reduced_motion else min(150, max(90, int(round(120 * anim_scale)))),
+        "anim_open_ms": 0 if reduced_motion else min(220, max(120, int(round(180 * anim_scale)))),
+        "anim_close_ms": 0 if reduced_motion else min(180, max(100, int(round(140 * anim_scale)))),
         "glow_intensity": round(glow_a, 2),
         "shadow_mode": smode,
         "gradient_mode": gmode,
@@ -646,14 +700,19 @@ def emit_all_targets(tok: dict) -> None:
             ]),
         )
 
-    # 6. Quickshell shared tokens JSON (Lockscreen + Launcher + Settings)
+    # 6. Quickshell shared tokens JSON (Lockscreen + Launcher + Settings + DesignSystem)
+    qml_tok = dict(tok)
+    qml_tok["sub_radius_px"] = sub_rad
+    qml_tok["pill_radius_px"] = btn_rad
+    qml_tok["ctrl_border_width_px"] = ctrl_bw
+    qml_json_text = json.dumps(qml_tok, indent=2, ensure_ascii=False) + "\n"
+
     lock_json = CFG_DIR / "lock" / "style-tokens.json"
     if lock_json.parent.exists():
-        qml_tok = dict(tok)
-        qml_tok["sub_radius_px"] = sub_rad
-        qml_tok["pill_radius_px"] = btn_rad
-        qml_tok["ctrl_border_width_px"] = ctrl_bw
-        atomic_write(lock_json, json.dumps(qml_tok, indent=2, ensure_ascii=False) + "\n")
+        atomic_write(lock_json, qml_json_text)
+
+    ds_json = STATE_DIR / "design-tokens.json"
+    atomic_write(ds_json, qml_json_text)
 
 
 def main() -> None:

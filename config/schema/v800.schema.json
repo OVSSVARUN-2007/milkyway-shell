@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://milkyway-shell.local/schemas/v800.schema.json",
+  "title": "Milkyway Shell v800 Configuration",
+  "type": "object",
+  "required": ["schema_version", "appearance", "lock", "weather", "clock", "privacy", "clipboard", "ai"],
+  "properties": {
+    "schema_version": { "type": "integer", "enum": [800] },
+    "appearance": {
+      "type": "object",
+      "properties": {
+        "bar_layout": { "type": "string", "minLength": 1 },
+        "palette": { "type": "string", "minLength": 1 },
+        "ui_style": { "type": "string", "enum": ["minimal"] },
+        "color_scheme": { "type": "string", "enum": ["auto", "light", "dark"] },
+        "glass_variant": { "type": "string", "enum": ["minimal", "clear", "tinted"] },
+        "reduced_motion": { "type": "boolean" },
+        "auto_pair": { "type": "boolean" },
+        "wallpaper_mode": { "type": "boolean" },
+        "wallpaper_path": { "type": "string" },
+        "wallpaper_day": { "type": "string" },
+        "wallpaper_night": { "type": "string" },
+        "adaptive_day_night": { "type": "boolean" },
+        "wallpaper_favorites": { "type": "array", "items": { "type": "string" } },
+        "animated_wallpaper": { "type": "boolean" },
+        "border_width": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "font_scale": { "type": "number", "minimum": 0.7, "maximum": 1.6 },
+        "icon_scale": { "type": "number", "minimum": 0.7, "maximum": 1.6 },
+        "bar_height": { "type": "integer", "minimum": 22, "maximum": 64 },
+        "bar_position": { "type": "string", "enum": ["top", "bottom"] },
+        "bar_hidden_modules": { "type": "array", "items": { "type": "string" } },
+        "bar_primary_only": { "type": "boolean" },
+        "animation_scale": { "type": "number", "minimum": 0.0, "maximum": 2.5 },
+        "shadow_intensity": { "type": "number", "minimum": 0.0, "maximum": 2.0 },
+        "accent_override": { "type": "string" },
+        "blur_level": { "type": "string", "enum": ["soft", "balanced", "deep"] }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "properties": {
+        "popup_backend": { "type": "string", "enum": ["quickshell", "eww"] },
+        "bar_backend": { "type": "string", "enum": ["waybar", "quickshell"] },
+        "notif_backend": { "type": "string", "enum": ["swaync", "quickshell"] }
+      }
+    },
+    "lock": {
+      "type": "object",
+      "properties": {
+        "backend": { "type": "string", "enum": ["quickshell", "hyprlock"] },
+        "theme": { "type": "string" },
+        "clock_style": { "type": "string", "enum": ["minimal", "split", "compact", "ring"] },
+        "blur_level": { "type": "string", "enum": ["soft", "balanced", "deep"] },
+        "background": { "type": "string", "enum": ["wallpaper", "screenshot", "solid"] },
+        "dim_timeout": { "type": "integer", "minimum": 10, "maximum": 3600 },
+        "lock_timeout": { "type": "integer", "minimum": 15, "maximum": 7200 },
+        "dpms_timeout": { "type": "integer", "minimum": 20, "maximum": 7200 },
+        "suspend_timeout": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "grace_warning_seconds": { "type": "integer", "minimum": 0, "maximum": 60 },
+        "fingerprint": { "type": "boolean" },
+        "fido2": { "type": "boolean" },
+        "strict_privacy": { "type": "boolean" }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "properties": {
+        "poll_cpu_ms": { "type": "integer", "minimum": 500, "maximum": 30000 },
+        "poll_gpu_ms": { "type": "integer", "minimum": 1000, "maximum": 60000 },
+        "poll_temp_ms": { "type": "integer", "minimum": 1000, "maximum": 60000 },
+        "history_samples": { "type": "integer", "minimum": 10, "maximum": 300 }
+      }
+    },
+    "intelligence": {
+      "type": "object",
+      "properties": {
+        "code_engine_enabled": { "type": "boolean" },
+        "math_plotting": { "type": "boolean" },
+        "contextual_desktop": { "type": "boolean" },
+        "ocr_context": { "type": "boolean" }
+      }
+    },
+    "launcher": {
+      "type": "object",
+      "properties": {
+        "tabs": { "type": "array", "items": { "type": "string" } },
+        "custom_tabs": { "type": "array", "items": { "type": "object" } }
+      }
+    }
+  }
+}

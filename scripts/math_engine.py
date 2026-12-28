@@ -3793,6 +3793,81 @@ def eval_math_str(raw_query: str) -> str | None:
     return None
 
 
+def render_plot_png(raw_expr: str, out_path: str | None = None, x_min: float = -10.0, x_max: float = 10.0) -> dict[str, Any] | None:
+    """Render a crisp 2D coordinate plot PNG using Pillow (zero extra deps)."""
+    try:
+        from PIL import Image, ImageDraw
+    except Exception:
+        return None
+    expr_s = re.sub(r"^(?:plot|graph)\s+", "", raw_expr.strip(), flags=re.I).strip()
+    expr_s = re.sub(r"^\s*y\s*=\s*", "", expr_s, flags=re.I)
+    if not expr_s:
+        return None
+    env_base = {
+        "sin": math.sin, "cos": math.cos, "tan": math.tan, "asin": math.asin,
+        "acos": math.acos, "atan": math.atan, "sinh": math.sinh, "cosh": math.cosh,
+        "tanh": math.tanh, "exp": math.exp, "log": math.log, "ln": math.log,
+        "log10": math.log10, "sqrt": math.sqrt, "abs": abs, "floor": math.floor,
+        "ceil": math.ceil, "pi": math.pi, "e": math.e,
+    }
+    py_expr = expr_s.replace("^", "**")
+    py_expr = re.sub(r"(\d)([a-zA-Z(])", r"\1*\2", py_expr)
+    w, h = 440, 220
+    xs = [x_min + (x_max - x_min) * i / (w - 1) for i in range(w)]
+    ys: list[float | None] = []
+    for x in xs:
+        try:
+            v = float(eval(py_expr, {"__builtins__": {}}, {**env_base, "x": x}))
+            ys.append(v if math.isfinite(v) and abs(v) < 1e6 else None)
+        except Exception:
+            ys.append(None)
+    finite = [y for y in ys if y is not None]
+    if len(finite) < 4:
+        return None
+    y_lo, y_hi = min(finite), max(finite)
+    if abs(y_hi - y_lo) < 1e-9:
+        y_lo -= 1.0
+        y_hi += 1.0
+    pad = (y_hi - y_lo) * 0.12
+    y_lo -= pad
+    y_hi += pad
+
+    img = Image.new("RGBA", (w, h), (16, 18, 28, 255))
+    draw = ImageDraw.Draw(img)
+    # Axes
+    if y_lo <= 0 <= y_hi:
+        ay = int(round((y_hi - 0.0) / (y_hi - y_lo) * (h - 1)))
+        draw.line([(0, ay), (w - 1, ay)], fill=(70, 80, 110, 255), width=1)
+    if x_min <= 0 <= x_max:
+        ax = int(round((0.0 - x_min) / (x_max - x_min) * (w - 1)))
+        draw.line([(ax, 0), (ax, h - 1)], fill=(70, 80, 110, 255), width=1)
+
+    pts: list[tuple[int, int]] = []
+    prev_y: float | None = None
+    for i, y in enumerate(ys):
+        if y is None or (prev_y is not None and abs(y - prev_y) > (y_hi - y_lo) * 0.7):
+            if len(pts) >= 2:
+                draw.line(pts, fill=(137, 180, 250, 255), width=2)
+            pts = []
+            prev_y = y
+            continue
+        py = int(round((y_hi - y) / (y_hi - y_lo) * (h - 1)))
+        pts.append((i, max(0, min(h - 1, py))))
+        prev_y = y
+    if len(pts) >= 2:
+        draw.line(pts, fill=(137, 180, 250, 255), width=2)
+
+    if not out_path:
+        import hashlib, os
+        from pathlib import Path
+        cdir = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
+        cdir.mkdir(parents=True, exist_ok=True)
+        hsh = hashlib.sha1(expr_s.encode("utf-8")).hexdigest()[:10]
+        out_path = str(cdir / f"plot-{hsh}.png")
+    img.save(out_path, "PNG")
+    return {"path": out_path, "expr": expr_s, "y_min": round(y_lo, 3), "y_max": round(y_hi, 3)}
+
+
 if __name__ == "__main__":
     import sys
     query = " ".join(sys.argv[1:]).strip()

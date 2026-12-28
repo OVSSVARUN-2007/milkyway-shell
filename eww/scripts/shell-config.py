@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shell-config.py — Unified Single Source of Truth configuration (schema v700) with atomic writes, validation, pre-migration backups & rollback."""
+"""shell-config.py — Unified Single Source of Truth configuration (schema v800) with atomic writes, validation, pre-migration backups & rollback."""
 
 import datetime
 import json
@@ -14,7 +14,7 @@ BACKUP_DIR = CONFIG_DIR / "backups"
 LOCK_CFG_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "lock" / "config"
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
 REPO_VERSION_FILE = Path(__file__).resolve().parents[2] / "VERSION"
-SCHEMA_VERSION = 700
+SCHEMA_VERSION = 800
 
 DEFAULTS = {
     "schema_version": SCHEMA_VERSION,
@@ -22,6 +22,9 @@ DEFAULTS = {
         "bar_layout": "minimal-flat",
         "palette": "catppuccin",
         "ui_style": "minimal",
+        "color_scheme": "dark",
+        "glass_variant": "minimal",
+        "reduced_motion": False,
         "auto_pair": False,
         "wallpaper_mode": False,
         "wallpaper_path": "",
@@ -33,6 +36,7 @@ DEFAULTS = {
         "card_radius": "",
         "border_width": 1,
         "font_scale": 1.0,
+        "icon_scale": 1.0,
         "bar_height": 32,
         "bar_position": "top",
         "bar_hidden_modules": [],
@@ -43,6 +47,11 @@ DEFAULTS = {
         "custom_gradient": "",
         "surface_alpha": "",
         "blur_level": "balanced",
+    },
+    "ui": {
+        "popup_backend": "quickshell",
+        "bar_backend": "waybar",
+        "notif_backend": "swaync",
     },
     "lock": {
         "backend": "quickshell",
@@ -79,6 +88,28 @@ DEFAULTS = {
     "sysperf": {
         "net_iface": "auto",
         "disk_mount": "/",
+    },
+    "telemetry": {
+        "poll_cpu_ms": 2000,
+        "poll_gpu_ms": 3000,
+        "poll_temp_ms": 3000,
+        "history_samples": 60,
+    },
+    "power": {
+        "ac_profile": "balanced",
+        "battery_profile": "power-saver",
+        "auto_profile_switch": False,
+        "low_battery_pct": 15,
+    },
+    "intelligence": {
+        "code_engine_enabled": True,
+        "math_plotting": True,
+        "contextual_desktop": False,
+        "ocr_context": False,
+    },
+    "launcher": {
+        "tabs": ["all", "ai", "code", "apps", "files", "clip", "emoji", "windows", "notes"],
+        "custom_tabs": [],
     },
     "audio": {
         "pinned_apps": {},
@@ -272,6 +303,13 @@ def validate_config(cfg: dict) -> tuple[bool, list[str]]:
         errors.append("appearance.bar_position must be 'top' or 'bottom'")
     if app.get("blur_level") not in ("soft", "balanced", "deep"):
         errors.append("appearance.blur_level must be soft|balanced|deep")
+    if app.get("color_scheme", "dark") not in ("auto", "light", "dark"):
+        errors.append("appearance.color_scheme must be auto|light|dark")
+    if app.get("glass_variant", "minimal") not in ("minimal", "clear", "tinted"):
+        errors.append("appearance.glass_variant must be minimal|clear|tinted")
+    ui = cfg.get("ui", {})
+    if ui.get("popup_backend", "quickshell") not in ("quickshell", "eww"):
+        errors.append("ui.popup_backend must be quickshell|eww")
     try:
         bh = int(app.get("bar_height", 32))
         if bh < 22 or bh > 64:

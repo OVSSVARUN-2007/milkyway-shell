@@ -1,0 +1,13 @@
+{
+  "id": "official.system-notes",
+  "name": "System Notes Extension",
+  "version": "1.0.0",
+  "compatible_shell": ">=8.0.0",
+  "description": "Out-of-process quick notes & Pomodoro streak extension over scoped IPC.",
+  "permissions": ["state.read:clock", "notify"],
+  "entrypoint": "run.py",
+  "timeout_sec": 3,
+  "config_schema": {
+    "max_notes": { "type": "integer", "default": 20 }
+  }
+}

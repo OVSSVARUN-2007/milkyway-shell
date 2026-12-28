@@ -17,15 +17,20 @@ ShellRoot {
     property string wpFilter: ""
     property bool wpFavOnly: false
     property string navFilter: ""
+    property string newCustomTabKind: "apps"
+    property string newCustomTabIcon: "󰀻"
 
     readonly property var navItems: [
-        { id: "wallpapers",  label: "Wallpapers",      sub: "Gallery, favorites & adaptive wallpaper accent",    icon: "󰸉", keywords: "wallpaper image gallery background day night favorite" },
-        { id: "appearance",  label: "Appearance",      sub: "Palettes, Waybar geometry, module visibility & style", icon: "󰏘", keywords: "palette color accent bar height top bottom border radius opacity monitor modules" },
-        { id: "general",     label: "General & HUD",   sub: "Clock, weather, calendar holidays, dock, AI & toasts", icon: "󰒓", keywords: "clock 24h weather celsius fahrenheit city pomodoro calendar telugu country dock otp ai ollama gemini claude" },
-        { id: "lock",        label: "Lock & Idle",     sub: "Quickshell/Hyprlock, blur, avatar, idle & biometrics", icon: "󰌾", keywords: "lockscreen avatar idle inhibit dpms blur greeting fingerprint" },
-        { id: "privacy",     label: "Privacy & Calls", sub: "Camera & mic sensor guard, redaction & call audio", icon: "󰒃", keywords: "privacy camera mic screen share redact audio bluetooth meeting" },
-        { id: "keybinds",    label: "Keybinds",        sub: "Active Hyprland shortcuts with instant clipboard copy", icon: "󰌌", keywords: "shortcut keybind super ctrl alt hyprland" },
-        { id: "system",      label: "System",          sub: "Snapshots, systemd services, diagnostics & updates", icon: "󰍛", keywords: "snapshot backup restore systemd service doctor update restart" }
+        { id: "wallpapers",   label: "Wallpapers",      sub: "Gallery, favorites & adaptive wallpaper accent",       icon: "󰸉", keywords: "wallpaper image gallery background day night favorite" },
+        { id: "appearance",   label: "Appearance",      sub: "Auto/Light/Dark, Liquid Glass, palettes & Waybar",    icon: "󰏘", keywords: "palette color accent bar height top bottom border radius light dark clear tinted glass" },
+        { id: "general",      label: "General & HUD",   sub: "Clock, weather, calendar holidays, dock & toasts",      icon: "󰒓", keywords: "clock 24h weather celsius fahrenheit city pomodoro calendar telugu country dock otp" },
+        { id: "launcher",     label: "Launcher Tabs",   sub: "Add, remove & create custom window manager tabs",     icon: "󰓩", keywords: "launcher tabs custom exam hide code all ai apps files clip emoji windows notes" },
+        { id: "intelligence", label: "Intelligence",    sub: "DSA Code Engine, SymPy Math plots & AI providers",    icon: "󰚩", keywords: "ai gemini claude openai ollama code c++ python java math plot ocr contextual" },
+        { id: "lock",         label: "Lock & Idle",     sub: "Quickshell/Hyprlock, blur, avatar, idle & PAM auth",  icon: "󰌾", keywords: "lockscreen avatar idle inhibit dpms blur greeting fingerprint fido2" },
+        { id: "privacy",      label: "Privacy & Calls", sub: "Camera & mic sensor guard, redaction & call audio",    icon: "󰒃", keywords: "privacy camera mic screen share redact audio bluetooth meeting" },
+        { id: "keybinds",     label: "Keybinds",        sub: "Active Hyprland shortcuts with instant clipboard copy", icon: "󰌌", keywords: "shortcut keybind super ctrl alt hyprland" },
+        { id: "extensions",   label: "Extensions",      sub: "Manifest-validated plugins & isolated IPC scopes",    icon: "󰏖", keywords: "extension plugin manifest permissions" },
+        { id: "system",       label: "System",          sub: "Snapshots, daemon health, recovery, doctor & updates",icon: "󰍛", keywords: "snapshot backup restore systemd service doctor update restart recovery health" }
     ]
 
     Theme { id: theme }
@@ -335,16 +340,31 @@ ShellRoot {
                             Layout.bottomMargin: 4
                             spacing: 10
 
-                            Rectangle {
-                                width: 36; height: 36; radius: 10
-                                color: theme.accentSoft
-                                border.width: 1; border.color: theme.borderActive
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰌽"
-                                    color: theme.accent
-                                    font.family: theme.fontUI
-                                    font.pixelSize: 18
+                            Item {
+                                width: 40; height: 40
+                                Image {
+                                    id: mwLogoImg
+                                    anchors.fill: parent
+                                    source: "file://" + ((root.st && root.st.repo_dir) ? (root.st.repo_dir + "/assets/icons/milkyway-settings.svg") : (root.settingsDir + "/../assets/icons/milkyway-settings.svg"))
+                                    sourceSize: Qt.size(80, 80)
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+                                    asynchronous: true
+                                }
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 10
+                                    visible: mwLogoImg.status !== Image.Ready
+                                    color: theme.accentSoft
+                                    border.width: 1
+                                    border.color: theme.borderActive
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "✦"
+                                        color: theme.accent
+                                        font.family: theme.fontUI
+                                        font.pixelSize: 18
+                                    }
                                 }
                             }
 
@@ -359,7 +379,7 @@ ShellRoot {
                                     font.bold: true
                                 }
                                 Text {
-                                    text: "Settings · v" + (root.st.version || "7.2.0")
+                                    text: "Settings · v" + (root.st.version || "8.0.0")
                                     color: theme.textMuted
                                     font.family: theme.fontUI
                                     font.pixelSize: 11
@@ -788,11 +808,71 @@ ShellRoot {
                                 Layout.fillWidth: true
                                 spacing: 12
 
-                                // Active Style Banner
+                                // macOS-Inspired Appearance Mode & Surface Cards (Auto/Light/Dark + Minimal/Clear/Tinted)
                                 GroupedCard {
                                     SettingRow {
-                                        title: "Active Shell Style: Minimal Flat · Normal Minimal"
-                                        subtitle: "Clean slim edge bar with opaque matte cards · Extra styles can be added later"
+                                        title: "Appearance Mode"
+                                        subtitle: "Unified dark, light, or sunrise/sunset automatic mode"
+                                        Repeater {
+                                            model: [
+                                                { label: "Auto", val: "auto" },
+                                                { label: "Light", val: "light" },
+                                                { label: "Dark", val: "dark" }
+                                            ]
+                                            delegate: PillButton {
+                                                required property var modelData
+                                                label: modelData.label
+                                                active: String(root.cfgGet("appearance", "color_scheme", "dark")) === modelData.val
+                                                onClicked: root.runAction(["--studio-set", "color_scheme", JSON.stringify(modelData.val)], "Appearance -> " + modelData.label)
+                                            }
+                                        }
+                                    }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Surface Style (Liquid Glass / Minimal)"
+                                        subtitle: "Choose opaque matte Minimal (default) or translucent Clear / Tinted glass"
+                                        Repeater {
+                                            model: [
+                                                { label: "Minimal", val: "minimal" },
+                                                { label: "Clear", val: "clear" },
+                                                { label: "Tinted", val: "tinted" }
+                                            ]
+                                            delegate: PillButton {
+                                                required property var modelData
+                                                label: modelData.label
+                                                active: String(root.cfgGet("appearance", "glass_variant", "minimal")) === modelData.val
+                                                onClicked: root.runAction(["--studio-set", "glass_variant", JSON.stringify(modelData.val)], "Surface -> " + modelData.label)
+                                            }
+                                        }
+                                    }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Popover Engine"
+                                        subtitle: "Quickshell Qt6 Control Center (default) or legacy Eww widgets"
+                                        Repeater {
+                                            model: [
+                                                { label: "Quickshell", val: "quickshell" },
+                                                { label: "Eww", val: "eww" }
+                                            ]
+                                            delegate: PillButton {
+                                                required property var modelData
+                                                label: modelData.label
+                                                active: String(root.cfgGet("ui", "popup_backend", "quickshell")) === modelData.val
+                                                onClicked: root.runAction(["--set", "ui.popup_backend", JSON.stringify(modelData.val)], "Popups -> " + modelData.label)
+                                            }
+                                        }
+                                    }
+                                    RowDivider {}
+                                    SwitchRow {
+                                        title: "Reduced Motion"
+                                        subtitle: "Disable transition animations across Waybar, Control Center & Launcher"
+                                        checked: Boolean(root.cfgGet("appearance", "reduced_motion", false))
+                                        onToggled: root.runAction(["--toggle", "appearance.reduced_motion"], "Toggled Reduced Motion")
+                                    }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Restore Visual Defaults"
+                                        subtitle: "Transactional reset of bar geometry, palette & motion back to v8 defaults"
                                         PillButton {
                                             label: "Reset Defaults"
                                             onClicked: root.runAction(["--studio-reset"], "Reset appearance defaults")
@@ -1331,6 +1411,253 @@ ShellRoot {
                                                         label: "Copy"
                                                         onClicked: root.runAction(["--copy-text", kbRow.modelData.keys + " -> " + kbRow.modelData.action], "Copied binding")
                                                     }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // =================================================
+                            // TAB: CUSTOMIZE LAUNCHER TABS
+                            // =================================================
+                            ColumnLayout {
+                                visible: root.activeTab === "launcher"
+                                Layout.fillWidth: true
+                                spacing: 12
+
+                                Flow {
+                                    Layout.fillWidth: true; spacing: 8
+                                    readonly property var enabledTabs: root.cfgGet("launcher", "tabs", ["all", "ai", "code", "apps", "files", "clip", "emoji", "windows", "notes"]) || []
+                                    readonly property bool codeVisible: enabledTabs.indexOf("code") >= 0
+                                    PillButton {
+                                        label: codeVisible ? "󰒃 Hide Code Tab (Exam Safe)" : "󰅩 Restore Code Tab"
+                                        primaryStyle: codeVisible
+                                        active: !codeVisible
+                                        onClicked: root.runAction(["--launcher-toggle-tab", "code"], codeVisible ? "Hidden Code tab (Exam Safe)" : "Restored Code tab")
+                                    }
+                                    PillButton {
+                                        label: "↺ Restore Default Tabs"
+                                        onClicked: root.runAction(["--launcher-reset-tabs"], "Restored default built-in tabs")
+                                    }
+                                }
+
+                                SectionHeader { text: "BUILT-IN LAUNCHER TABS" }
+                                GroupedCard {
+                                    Repeater {
+                                        model: (root.st && root.st.launcher_builtin_tabs) ? root.st.launcher_builtin_tabs : []
+                                        delegate: ColumnLayout {
+                                            id: btRow
+                                            required property var modelData
+                                            required property int index
+                                            readonly property var enabledTabs: root.cfgGet("launcher", "tabs", ["all", "ai", "code", "apps", "files", "clip", "emoji", "windows", "notes"]) || []
+                                            readonly property bool isEnabled: btRow.modelData.locked || enabledTabs.indexOf(btRow.modelData.id) >= 0
+                                            Layout.fillWidth: true; spacing: 0
+                                            RowDivider { visible: btRow.index > 0 }
+                                            SwitchRow {
+                                                title: btRow.modelData.icon + "  " + btRow.modelData.label + (btRow.modelData.locked ? "  [Always On]" : "")
+                                                subtitle: btRow.modelData.sub
+                                                checked: btRow.isEnabled
+                                                onToggled: {
+                                                    if (!btRow.modelData.locked) {
+                                                        root.runAction(["--launcher-toggle-tab", btRow.modelData.id], (btRow.isEnabled ? "Removed tab: " : "Added tab: ") + btRow.modelData.label);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                SectionHeader { text: "CREATE CUSTOM TAB" }
+                                GroupedCard {
+                                    SettingRow {
+                                        title: "Tab Name"
+                                        subtitle: "Shown in the launcher tab bar"
+                                        Rectangle {
+                                            implicitWidth: 220; height: 32; radius: 8
+                                            color: theme.controlBg
+                                            border.width: 1; border.color: customTabNameIn.activeFocus ? theme.borderActive : theme.borderSubtle
+                                            TextInput {
+                                                id: customTabNameIn
+                                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                                verticalAlignment: TextInput.AlignVCenter
+                                                color: theme.textPrimary; font.family: theme.fontBody; font.pixelSize: 12
+                                                Text {
+                                                    visible: customTabNameIn.text === ""
+                                                    text: "e.g. Study, Work, Docs"
+                                                    color: theme.textMuted; font.family: theme.fontBody; font.pixelSize: 12
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                }
+                                            }
+                                        }
+                                    }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Tab Source Type"
+                                        subtitle: "Choose what this tab searches or displays"
+                                        Repeater {
+                                            model: [
+                                                { label: "Apps", val: "apps" },
+                                                { label: "Files", val: "files" },
+                                                { label: "Web / Cmd", val: "links" },
+                                                { label: "Windows", val: "windows" }
+                                            ]
+                                            delegate: PillButton {
+                                                required property var modelData
+                                                label: modelData.label
+                                                active: root.newCustomTabKind === modelData.val
+                                                onClicked: root.newCustomTabKind = modelData.val
+                                            }
+                                        }
+                                    }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Icon"
+                                        Repeater {
+                                            model: ["󰀻", "󰖟", "󰈙", "", "󰠮", "󰍛", "󰎈", "󰃀"]
+                                            delegate: PillButton {
+                                                required property string modelData
+                                                label: modelData
+                                                active: root.newCustomTabIcon === modelData
+                                                onClicked: root.newCustomTabIcon = modelData
+                                            }
+                                        }
+                                    }
+                                    RowDivider {}
+                                    SettingRow {
+                                        title: "Filter / Folder / Targets"
+                                        subtitle: root.newCustomTabKind === "links"
+                                            ? "Comma-separated URLs or Name=https://... or cmd:..."
+                                            : (root.newCustomTabKind === "files" ? "Folder path (e.g. ~/Documents) or search keyword" : "Keywords to filter items (e.g. pdf browser code)")
+                                        Rectangle {
+                                            implicitWidth: 260; height: 32; radius: 8
+                                            color: theme.controlBg
+                                            border.width: 1; border.color: customTabQueryIn.activeFocus ? theme.borderActive : theme.borderSubtle
+                                            TextInput {
+                                                id: customTabQueryIn
+                                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                                verticalAlignment: TextInput.AlignVCenter
+                                                color: theme.textPrimary; font.family: theme.fontUI; font.pixelSize: 12
+                                                Text {
+                                                    visible: customTabQueryIn.text === ""
+                                                    text: root.newCustomTabKind === "files" ? "~/Documents" : (root.newCustomTabKind === "links" ? "GitHub=https://github.com" : "terminal code")
+                                                    color: theme.textMuted; font.family: theme.fontUI; font.pixelSize: 12
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                }
+                                            }
+                                        }
+                                        PillButton {
+                                            label: "+ Add Tab"
+                                            primaryStyle: true
+                                            onClicked: {
+                                                const lbl = customTabNameIn.text.trim();
+                                                if (!lbl) return;
+                                                const qv = customTabQueryIn.text.trim();
+                                                root.runAction(["--launcher-add-custom", lbl, root.newCustomTabIcon, root.newCustomTabKind, qv], "Added custom tab: " + lbl);
+                                                customTabNameIn.text = "";
+                                                customTabQueryIn.text = "";
+                                            }
+                                        }
+                                    }
+                                }
+
+                                SectionHeader {
+                                    visible: (root.cfgGet("launcher", "custom_tabs", []) || []).length > 0
+                                    text: "YOUR CUSTOM TABS"
+                                }
+                                GroupedCard {
+                                    visible: (root.cfgGet("launcher", "custom_tabs", []) || []).length > 0
+                                    Repeater {
+                                        model: root.cfgGet("launcher", "custom_tabs", []) || []
+                                        delegate: ColumnLayout {
+                                            id: ctRow
+                                            required property var modelData
+                                            required property int index
+                                            Layout.fillWidth: true; spacing: 0
+                                            RowDivider { visible: ctRow.index > 0 }
+                                            SettingRow {
+                                                title: (ctRow.modelData.icon || "󰀻") + "  " + (ctRow.modelData.label || "Custom") + "  [" + (ctRow.modelData.kind || "apps") + "]"
+                                                subtitle: (ctRow.modelData.query && ctRow.modelData.query !== "") ? ("Filter: " + ctRow.modelData.query) : "No filter (shows all items of this type)"
+                                                PillButton {
+                                                    label: Boolean(ctRow.modelData.enabled !== false) ? "Shown" : "Hidden"
+                                                    active: Boolean(ctRow.modelData.enabled !== false)
+                                                    onClicked: root.runAction(["--launcher-toggle-custom", ctRow.modelData.id], "Toggled " + ctRow.modelData.label)
+                                                }
+                                                PillButton {
+                                                    label: "Remove"
+                                                    onClicked: root.runAction(["--launcher-del-custom", ctRow.modelData.id], "Removed tab: " + ctRow.modelData.label)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // =================================================
+                            // TAB: INTELLIGENCE
+                            // =================================================
+                            ColumnLayout {
+                                visible: root.activeTab === "intelligence"
+                                Layout.fillWidth: true
+                                spacing: 12
+
+                                SectionHeader { text: "MILKYWAY INTELLIGENCE SUBSYSTEMS" }
+                                GroupedCard {
+                                    SwitchRow {
+                                        title: "Offline 4-Language DSA Code Engine"
+                                        subtitle: "Only shown inside the dedicated Code tab (never in All/other tabs). Hide the Code tab under Launcher Tabs for exams."
+                                        checked: Boolean(root.cfgGet("intelligence", "code_engine_enabled", true))
+                                        onToggled: root.runAction(["--toggle", "intelligence.code_engine_enabled"], "Toggled DSA Code Engine")
+                                    }
+                                    RowDivider {}
+                                    SwitchRow {
+                                        title: "Scientific Engine 2D Plotting"
+                                        subtitle: "Render coordinate curve previews for 'plot <expr>' queries"
+                                        checked: Boolean(root.cfgGet("intelligence", "math_plotting", true))
+                                        onToggled: root.runAction(["--toggle", "intelligence.math_plotting"], "Toggled Math Plotting")
+                                    }
+                                    RowDivider {}
+                                    SwitchRow {
+                                        title: "Opt-In Contextual Desktop Search"
+                                        subtitle: "Include local launcher history when suggesting shortcuts & tools (never leaves device)"
+                                        checked: Boolean(root.cfgGet("intelligence", "contextual_desktop", false))
+                                        onToggled: root.runAction(["--toggle", "intelligence.contextual_desktop"], "Toggled Contextual Search")
+                                    }
+                                    RowDivider {}
+                                    SwitchRow {
+                                        title: "Clipboard & Screenshot OCR Context"
+                                        subtitle: "Allow manual AI queries to attach clipboard or OCR screen selections"
+                                        checked: Boolean(root.cfgGet("intelligence", "ocr_context", false))
+                                        onToggled: root.runAction(["--toggle", "intelligence.ocr_context"], "Toggled OCR Context")
+                                    }
+                                }
+                            }
+
+                            // =================================================
+                            // TAB: EXTENSIONS
+                            // =================================================
+                            ColumnLayout {
+                                visible: root.activeTab === "extensions"
+                                Layout.fillWidth: true
+                                spacing: 12
+
+                                SectionHeader { text: "INSTALLED EXTENSIONS (SCOPED IPC SANDBOX)" }
+                                GroupedCard {
+                                    Repeater {
+                                        model: root.st.extensions || []
+                                        delegate: ColumnLayout {
+                                            id: extRow
+                                            required property var modelData
+                                            required property int index
+                                            Layout.fillWidth: true; spacing: 0
+                                            RowDivider { visible: extRow.index > 0 }
+                                            SettingRow {
+                                                title: extRow.modelData.name + " (v" + extRow.modelData.version + ")"
+                                                subtitle: "[" + extRow.modelData.tier + "] Permissions: " + (extRow.modelData.permissions || []).join(", ")
+                                                Text {
+                                                    text: extRow.modelData.valid ? "Valid" : "Invalid"
+                                                    color: extRow.modelData.valid ? theme.green : theme.danger
+                                                    font.family: theme.fontUI; font.pixelSize: 11; font.bold: true
                                                 }
                                             }
                                         }

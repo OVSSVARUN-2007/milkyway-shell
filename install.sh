@@ -159,8 +159,18 @@ for unit in "$REPO_DIR"/systemd/user/*.service "$REPO_DIR"/systemd/user/*.target
   ln -sfn "$unit" "$CFG_DIR/systemd/user/$(basename "$unit")"
 done
 
-# Install desktop entry so Milkyway Settings appears in App Launchers
-mkdir -p "$DATA_DIR/../applications"
+# Build optional Rust core daemon (`milkywayd`) when Cargo is available
+if command -v cargo >/dev/null 2>&1 && cargo --version >/dev/null 2>&1 && [[ -f "$REPO_DIR/core/Cargo.toml" ]]; then
+  echo "Building Rust core daemon (milkywayd)..."
+  cargo build --manifest-path "$REPO_DIR/core/Cargo.toml" --release --bin milkywayd >/dev/null 2>&1 || true
+fi
+
+# Install desktop entry & scalable icon so Milkyway Settings appears with its logo in App Launchers
+mkdir -p "$DATA_DIR/../applications" "$DATA_DIR/../icons/hicolor/scalable/apps"
+if [[ -f "$REPO_DIR/assets/icons/milkyway-settings.svg" ]]; then
+  ln -sfn "$REPO_DIR/assets/icons/milkyway-settings.svg" "$DATA_DIR/../icons/hicolor/scalable/apps/milkyway-settings.svg"
+  command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$DATA_DIR/../icons/hicolor" >/dev/null 2>&1 || true
+fi
 if [[ -f "$REPO_DIR/assets/desktop/milkyway-settings.desktop" ]]; then
   ln -sfn "$REPO_DIR/assets/desktop/milkyway-settings.desktop" "$DATA_DIR/../applications/milkyway-settings.desktop"
   command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$DATA_DIR/../applications" >/dev/null 2>&1 || true

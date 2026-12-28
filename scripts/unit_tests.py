@@ -75,7 +75,7 @@ class TestShellConfigMigration(unittest.TestCase):
             )
 
             migrated = json.loads(v6_path.read_text(encoding="utf-8"))
-            self.assertEqual(migrated["schema_version"], 700)
+            self.assertEqual(migrated["schema_version"], 800)
             self.assertEqual(migrated["appearance"]["theme"], "minimal-flat")
             self.assertEqual(migrated["appearance"]["palette"], "nord")
             self.assertEqual(migrated["appearance"]["ui_style"], "minimal")
@@ -116,6 +116,53 @@ class TestBusClientAndDaemonState(unittest.TestCase):
             self.assertIsNone(bus.ping(sock_path=sock))
             self.assertIsNone(bus.get_state(sock_path=sock))
 
+    def test_rust_milkywayd_ipc_and_transactional_config(self):
+        rust_bin = REPO_DIR / "core" / "target" / "release" / "milkywayd"
+        if not rust_bin.is_file():
+            return
+        import time
+        bus = load_module("bus_client", REPO_DIR / "scripts" / "bus_client.py")
+        with tempfile.TemporaryDirectory() as td:
+            td_p = pathlib.Path(td)
+            sock = td_p / "mw.sock"
+            env = os.environ.copy()
+            env["HOME"] = td
+            env["XDG_CONFIG_HOME"] = str(td_p / "cfg")
+            env["XDG_CACHE_HOME"] = str(td_p / "cache")
+            env["MILKYWAY_BUS_SOCK"] = str(sock)
+            proc = subprocess.Popen(
+                [str(rust_bin), "--serve"],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            try:
+                for _ in range(40):
+                    if sock.exists():
+                        break
+                    time.sleep(0.05)
+                ping = bus.ping(sock_path=sock)
+                self.assertIsNotNone(ping)
+                self.assertEqual(ping.get("runtime"), "rust")
+                self.assertTrue(bus.publish("style", {"ui_style": "minimal"}, sock_path=sock))
+                st = bus.get_state("style", sock_path=sock)
+                self.assertEqual(st.get("ui_style"), "minimal")
+
+                # Reject invalid bar_position before apply
+                bad = bus.config_stage({"appearance": {"bar_position": "left"}}, sock_path=sock)
+                self.assertFalse(bad.get("ok"))
+
+                # Stage and apply valid config transaction
+                good = bus.config_stage({"appearance": {"bar_position": "bottom"}}, sock_path=sock)
+                self.assertTrue(good.get("ok"))
+                applied = bus.config_apply(sock_path=sock)
+                self.assertTrue(applied.get("ok"))
+                cfg_file = td_p / "cfg" / "waybar-shell" / "config.json"
+                self.assertEqual(json.loads(cfg_file.read_text())["appearance"]["bar_position"], "bottom")
+            finally:
+                proc.terminate()
+                proc.wait(timeout=3)
+
 
 class TestWaybarThemesAndHelpers(unittest.TestCase):
     def test_all_waybar_themes_parse_and_include_tray_drawer(self):
@@ -142,7 +189,8 @@ class TestWaybarThemesAndHelpers(unittest.TestCase):
             [str(REPO_DIR / "waybar" / "scripts" / "distro-logo.sh"), "--bar"], text=True
         )
         logo = json.loads(out_logo)
-        self.assertIn("Milkyway v7.2.0", logo["tooltip"])
+        ver = (REPO_DIR / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertIn(f"Milkyway v{ver}", logo["tooltip"])
 
 
 class TestMathEngineAndLauncher(unittest.TestCase):
@@ -393,6 +441,126 @@ class TestHardenedLockscreen(unittest.TestCase):
             self.assertIn("prelock-warn.sh --warn 12", conf)
             self.assertIn("before_sleep_cmd =", conf)
             self.assertIn("--confirm-locked", conf)
+
+
+class TestCodeEngineAndIntelligence(unittest.TestCase):
+    def test_code_engine_all_categories_and_compiler_verification(self):
+        import shutil
+        ce = load_module("code_engine", REPO_DIR / "scripts" / "code_engine.py")
+        lib = ce.load_library()
+        self.assertGreaterEqual(len(lib), 30)
+        cats = {a["category"] for a in lib}
+        for req in ("Sorting", "Searching", "Arrays", "Strings", "Stack/Queue", "Trees", "Graphs", "Dynamic Programming", "Backtracking"):
+            self.assertIn(req, cats)
+
+        res = ce.lookup_code("what is the code for dutch national flag in java")
+        self.assertIsNotNone(res)
+        self.assertEqual(res["preferred_lang"], "java")
+        self.assertEqual(res["matches"][0]["id"], "dutch_national_flag")
+
+        # Compile & run representative algorithms in all 4 languages when compilers exist on host
+        with tempfile.TemporaryDirectory() as td:
+            tp = pathlib.Path(td)
+            for aid in ("bubble_sort", "dutch_national_flag", "dijkstra", "knapsack_01"):
+                algo = next(a for a in lib if a["id"] == aid)
+                inp, exp = algo["sample_input"], algo["sample_output"].strip()
+                py_f = tp / f"{aid}.py"
+                py_f.write_text(algo["code"]["python"], encoding="utf-8")
+                self.assertEqual(subprocess.check_output([sys.executable, str(py_f)], input=inp, text=True).strip(), exp)
+                if shutil.which("gcc"):
+                    cf, cb = tp / f"{aid}.c", tp / f"{aid}_c"
+                    cf.write_text(algo["code"]["c"], encoding="utf-8")
+                    subprocess.check_call(["gcc", "-O2", str(cf), "-o", str(cb)])
+                    self.assertEqual(subprocess.check_output([str(cb)], input=inp, text=True).strip(), exp)
+                if shutil.which("g++"):
+                    xf, xb = tp / f"{aid}.cpp", tp / f"{aid}_cpp"
+                    xf.write_text(algo["code"]["cpp"], encoding="utf-8")
+                    subprocess.check_call(["g++", "-O2", "-std=c++17", str(xf), "-o", str(xb)])
+                    self.assertEqual(subprocess.check_output([str(xb)], input=inp, text=True).strip(), exp)
+                if shutil.which("javac") and shutil.which("java"):
+                    jd = tp / f"j_{aid}"
+                    jd.mkdir()
+                    jf = jd / "Main.java"
+                    jf.write_text(algo["code"]["java"], encoding="utf-8")
+                    subprocess.check_call(["javac", str(jf)])
+                    self.assertEqual(subprocess.check_output(["java", "-cp", str(jd), "Main"], input=inp, text=True).strip(), exp)
+
+    def test_math_plot_render_and_launcher_query(self):
+        me = load_module("math_engine", REPO_DIR / "scripts" / "math_engine.py")
+        with tempfile.TemporaryDirectory() as td:
+            out_png = str(pathlib.Path(td) / "plot.png")
+            res = me.render_plot_png("plot sin(x)", out_path=out_png)
+            if res is not None:  # Pillow present
+                self.assertTrue(pathlib.Path(out_png).exists())
+                self.assertGreater(pathlib.Path(out_png).stat().st_size, 200)
+        # Code queries must NOT appear in "all" tab (exam-safe isolation)
+        q_all = json.loads(subprocess.check_output(
+            [sys.executable, str(REPO_DIR / "launcher" / "search-engine.py"), "--tab", "all", "--query", "what is the code for bubble sort"],
+            text=True,
+        ))
+        self.assertFalse(any("codeLangs" in it or str(it.get("id", "")).startswith("code:") for it in q_all["items"]))
+
+        # Dedicated "code" tab returns 4-language DSA items
+        q_code = json.loads(subprocess.check_output(
+            [sys.executable, str(REPO_DIR / "launcher" / "search-engine.py"), "--tab", "code", "--query", "bubble sort"],
+            text=True,
+        ))
+        self.assertTrue(len(q_code["items"]) >= 1)
+        self.assertIn("codeLangs", q_code["items"][0])
+
+    def test_custom_launcher_tabs_and_exam_hide_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            env = dict(os.environ)
+            env["XDG_CONFIG_HOME"] = str(pathlib.Path(td) / "cfg")
+            env["XDG_CACHE_HOME"] = str(pathlib.Path(td) / "cache")
+            sb = str(REPO_DIR / "settings" / "settings-backend.py")
+            se = str(REPO_DIR / "launcher" / "search-engine.py")
+
+            # Hide Code tab (exam-safe)
+            subprocess.check_output([sys.executable, sb, "--launcher-toggle-tab", "code"], env=env, text=True)
+            q_hidden = json.loads(subprocess.check_output(
+                [sys.executable, se, "--tab", "code", "--query", "bubble sort"], env=env, text=True
+            ))
+            self.assertNotIn("code", [t["id"] for t in q_hidden["tabs"]])
+            self.assertEqual(q_hidden["tab"], "all")
+            self.assertFalse(any("codeLangs" in it for it in q_hidden["items"]))
+
+            # Add custom tab, query it, hide it, and remove it
+            subprocess.check_output(
+                [sys.executable, sb, "--launcher-add-custom", "Study", "󰖟", "links", "Portal=https://example.org"],
+                env=env, text=True,
+            )
+            q_cust = json.loads(subprocess.check_output(
+                [sys.executable, se, "--tab", "custom_study", "--query", "Portal"], env=env, text=True
+            ))
+            self.assertIn("custom_study", [t["id"] for t in q_cust["tabs"]])
+            self.assertEqual(q_cust["items"][0]["title"], "Portal")
+            self.assertEqual(q_cust["items"][0]["action"], "open_url")
+
+            subprocess.check_output([sys.executable, sb, "--launcher-toggle-custom", "custom_study"], env=env, text=True)
+            q_hid_cust = json.loads(subprocess.check_output(
+                [sys.executable, se, "--tab", "all", "--query", ""], env=env, text=True
+            ))
+            self.assertNotIn("custom_study", [t["id"] for t in q_hid_cust["tabs"]])
+
+            st_del = json.loads(subprocess.check_output(
+                [sys.executable, sb, "--launcher-del-custom", "custom_study"], env=env, text=True
+            ))
+            self.assertEqual(st_del["cfg"]["launcher"]["custom_tabs"], [])
+
+
+class TestExtensionsAndBenchmarks(unittest.TestCase):
+    def test_official_extension_sandbox_executes(self):
+        ext_py = REPO_DIR / "scripts" / "extensions.py"
+        res = json.loads(subprocess.check_output([sys.executable, str(ext_py), "--run", "official.system-notes", "--status"], text=True))
+        self.assertTrue(res["ok"])
+        self.assertIn("ready", res["stdout"])
+
+    def test_performance_benchmark_runs(self):
+        bench = REPO_DIR / "tests" / "performance" / "benchmark.py"
+        rep = json.loads(subprocess.check_output([sys.executable, str(bench)], text=True))
+        self.assertEqual(rep["code_matched"], "dutch_national_flag")
+        self.assertEqual(rep["math_answer"], "10")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,15 @@
+[package]
+name = "milkyway-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "milkywayd"
+path = "src/main.rs"
+
+[dependencies]
+milkyway-ipc = { path = "../milkyway-ipc" }
+milkyway-config = { path = "../milkyway-config" }
+milkyway-state = { path = "../milkyway-state" }
+milkyway-telemetry = { path = "../milkyway-telemetry" }

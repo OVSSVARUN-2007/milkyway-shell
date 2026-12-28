@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <!-- Deep space squircle backdrop -->
+    <radialGradient id="bgGrad" cx="38%" cy="30%" r="85%">
+      <stop offset="0%" stop-color="#191F42"/>
+      <stop offset="55%" stop-color="#0B0E1D"/>
+      <stop offset="100%" stop-color="#05060D"/>
+    </radialGradient>
+
+    <!-- Soft ambient nebula glow -->
+    <radialGradient id="nebulaCyan" cx="28%" cy="28%" r="55%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaViolet" cx="76%" cy="74%" r="55%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Galactic spiral arm gradients -->
+    <linearGradient id="armTop" x1="128" y1="128" x2="220" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="45%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#C084FC" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="armBottom" x1="128" y1="128" x2="36" y2="186" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5B4FC"/>
+      <stop offset="45%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="armAccentTop" x1="100" y1="86" x2="212" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.9"/>
+      <stop offset="65%" stop-color="#A855F7" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#C084FC" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="armAccentBottom" x1="156" y1="170" x2="44" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E879F9" stop-opacity="0.85"/>
+      <stop offset="65%" stop-color="#60A5FA" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Inner specular border highlight -->
+    <linearGradient id="rimGrad" x1="12" y1="12" x2="244" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="45%" stop-color="#818CF8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#C084FC" stop-opacity="0.14"/>
+    </linearGradient>
+
+    <!-- Center precision dial metal/glass gradient -->
+    <linearGradient id="gearGrad" x1="92" y1="92" x2="164" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="55%" stop-color="#E0E7FF"/>
+      <stop offset="100%" stop-color="#A5B4FC"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+
+    <clipPath id="squircleClip">
+      <rect x="12" y="12" width="232" height="232" rx="54" ry="54"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#squircleClip)">
+    <!-- Base canvas + ambient nebulae -->
+    <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#bgGrad)"/>
+    <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#nebulaCyan)"/>
+    <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#nebulaViolet)"/>
+
+    <!-- Subtle orbital guide ellipse -->
+    <ellipse cx="128" cy="128" rx="88" ry="38" transform="rotate(-24 128 128)"
+             stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="1.5"/>
+
+    <!-- Soft Milkyway galactic halo -->
+    <ellipse cx="128" cy="128" rx="90" ry="26" transform="rotate(-24 128 128)"
+             stroke="#818CF8" stroke-opacity="0.16" stroke-width="26"/>
+
+    <!-- Two true sweeping Milkyway spiral arms spiraling outward from core -->
+    <path d="M 104 94 C 146 66, 198 76, 222 118"
+          stroke="url(#armTop)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M 152 162 C 110 190, 58 180, 34 138"
+          stroke="url(#armBottom)" stroke-width="12" stroke-linecap="round"/>
+
+    <!-- Trailing outer galactic arms -->
+    <path d="M 78 144 C 78 96, 130 60, 206 86"
+          stroke="url(#armAccentTop)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M 178 112 C 178 160, 126 196, 50 170"
+          stroke="url(#armAccentBottom)" stroke-width="6" stroke-linecap="round"/>
+
+    <!-- Fine inner plasma highlights -->
+    <path d="M 88 106 C 116 80, 158 76, 192 92"
+          stroke="#BAE6FD" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.65"/>
+    <path d="M 168 150 C 140 176, 98 180, 64 164"
+          stroke="#F0ABFC" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.6"/>
+
+    <!-- Starfield dust & 4-point sparkles -->
+    <circle cx="56" cy="64" r="2.6" fill="#E0F2FE" fill-opacity="0.88"/>
+    <circle cx="92" cy="48" r="1.8" fill="#FFFFFF" fill-opacity="0.65"/>
+    <circle cx="198" cy="194" r="2.8" fill="#F5D0FE" fill-opacity="0.82"/>
+    <circle cx="166" cy="208" r="1.8" fill="#FFFFFF" fill-opacity="0.55"/>
+    <circle cx="64" cy="198" r="2.2" fill="#93C5FD" fill-opacity="0.72"/>
+    <circle cx="204" cy="56" r="2.2" fill="#C4B5FD" fill-opacity="0.78"/>
+
+    <!-- 4-point star sparkles -->
+    <path d="M 184 42 L 186.8 49.8 L 194.6 52.6 L 186.8 55.4 L 184 63.2 L 181.2 55.4 L 173.4 52.6 L 181.2 49.8 Z"
+          fill="#F0F9FF" fill-opacity="0.94"/>
+    <path d="M 52 184 L 54 189.6 L 59.6 191.6 L 54 193.6 L 52 199.2 L 50 193.6 L 44.4 191.6 L 50 189.6 Z"
+          fill="#E0E7FF" fill-opacity="0.84"/>
+
+    <!-- Dark backing disc keeps gear crisp at small icon sizes -->
+    <circle cx="128" cy="128" r="46" fill="#070914" fill-opacity="0.9"/>
+    <circle cx="128" cy="128" r="46" stroke="url(#armTop)" stroke-opacity="0.55" stroke-width="2"/>
+
+    <!-- Precision 8-tooth settings gear -->
+    <g fill="url(#gearGrad)">
+      <rect x="122" y="84" width="12" height="14" rx="4"/>
+      <rect x="122" y="158" width="12" height="14" rx="4"/>
+      <rect x="84" y="122" width="14" height="12" rx="4"/>
+      <rect x="158" y="122" width="14" height="12" rx="4"/>
+      <g transform="rotate(45 128 128)">
+        <rect x="122" y="84" width="12" height="14" rx="4"/>
+        <rect x="122" y="158" width="12" height="14" rx="4"/>
+        <rect x="84" y="122" width="14" height="12" rx="4"/>
+        <rect x="158" y="122" width="14" height="12" rx="4"/>
+      </g>
+    </g>
+    <circle cx="128" cy="128" r="30" fill="#090C19" stroke="url(#gearGrad)" stroke-width="10"/>
+
+    <!-- Luminous galactic core -->
+    <circle cx="128" cy="128" r="18" fill="url(#coreGlow)"/>
+    <circle cx="128" cy="128" r="8" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Crisp outer glass rim -->
+  <rect x="12.75" y="12.75" width="230.5" height="230.5" rx="53.25" ry="53.25"
+        stroke="url(#rimGrad)" stroke-width="2"/>
+</svg>

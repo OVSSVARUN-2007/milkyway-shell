@@ -1,6 +1,6 @@
-# Waybar in Milkyway Shell (`v7.2.0`)
+# Waybar in Milkyway Shell (`v8.0.0`)
 
-A complete technical and functional reference describing how Waybar looks, behaves, styles itself, responds to events, and integrates across **Milkyway Shell (`v7.2.0`)**.
+A complete technical and functional reference describing how Waybar looks, behaves, styles itself, responds to events, and integrates across **Milkyway Shell (`v8.0.0`)**.
 
 ---
 
@@ -74,7 +74,7 @@ Implemented inside [`waybar/switch-theme.sh`](waybar/switch-theme.sh):
 
 #### `custom/launcher` (Distro Logo)
 - **Source:** [`waybar/scripts/distro-logo.sh`](waybar/scripts/distro-logo.sh) `--bar` (`interval: 3600`).
-- **Look & Tooltip:** Scans `/etc/os-release`, `/etc/lsb-release`, and Omarchy version markers to display your Linux distribution's Nerd Font glyph (`distro-*` CSS class). Hover tooltip shows distro name/version, `Milkyway v7.2.0`, Linux kernel, uptime, and active bar layout + UI style.
+- **Look & Tooltip:** Scans `/etc/os-release`, `/etc/lsb-release`, and Omarchy version markers to display your Linux distribution's Nerd Font glyph (`distro-*` CSS class). Hover tooltip shows distro name/version, `Milkyway v8.0.0`, Linux kernel, uptime, and active bar layout + UI style.
 - **Actions:**
   - **Left Click:** Opens Quickshell / Rofi Launcher ([`waybar/scripts/launcher.sh`](waybar/scripts/launcher.sh)).
   - **Right Click:** Opens Eww Open Windows Overview (`overview_popup`).
@@ -115,7 +115,7 @@ Implemented inside [`waybar/switch-theme.sh`](waybar/switch-theme.sh):
   2. Active Privacy / Screen Share / Camera / Microphone Capture / Shielded window (`.privacy-*`)
   3. Running Timer (`󰔛`), Pomodoro (`󱎫`), or Stopwatch (`󰄉`)
   4. Fast Charging status (`󰂄  Charging X%` when AC is online and `< 99%`)
-  - Collapses completely (zero width) when none apply.
+  - Collapses completely (zero width, zero Python spawns at idle in `v8.0.0`) when none apply.
 - **Actions:**
   - **Left Click:** Context-aware action (`--click`).
   - **Right Click:** Toggle microphone mute (`audio.sh --mic-mute`).
@@ -161,7 +161,8 @@ Two synchronized MPRIS media pill implementations kept mutually hidden when stop
 
 - **Systemd User Unit ([`systemd/user/waybar-shell.service`](systemd/user/waybar-shell.service)):** Runs Waybar under `waybar-shell.target` only when `HYPRLAND_INSTANCE_SIGNATURE` is present, with automatic preflight theme/color generation and failure restarts.
 - **Session Bootstrap ([`waybar/scripts/start-shell.sh`](waybar/scripts/start-shell.sh)):** Starts Polkit agent fallback, resolves `swaync.service` duplicate-start errors, ensures active wallpaper is loaded, exports Wayland environment variables to systemd/D-Bus, and launches `waybar-shell.target` (with standalone fallback supervisor loops for non-systemd distros).
-- **Hyprland IPC Watcher ([`waybar/scripts/hypr-ipc-watcher.py`](waybar/scripts/hypr-ipc-watcher.py)):**
+- **Runtime Bridge (`v8.0.0` Quickshell Control Center):** Clicking **Notifications**, **Quick Settings**, **Media**, or **Audio/Network/Bluetooth** toggles (`quicksettings_popup`, `notifications_popup`, `media_popup`) routes cleanly through [`eww/scripts/popup-toggle.sh`](eww/scripts/popup-toggle.sh) to the GPU-accelerated Quickshell Control Center (`ui/quickshell/control-center/` when `ui.popup_backend == "quickshell"`), retaining full Eww widget fallback when switched to `"eww"`.
+- **IPC Event Bus (`milkywayd`):** Rust [`milkywayd`](core/crates/milkyway-daemon/src/main.rs) connects directly to Hyprland `.socket2.sock` alongside [`hypr-ipc-watcher.py`](waybar/scripts/hypr-ipc-watcher.py) for `RTMIN` signal propagation and `protocol: 2` pub/sub updates.
   - Listens to `.socket2.sock` for fullscreen transitions (hiding Waybar via `SIGUSR1` while tracking Waybar PID across restarts so toggle state never inverts), submaps (`RTMIN+12`), workspace changes (auto-closing unpinned popups), monitor connect/disconnect hotplug events (refreshing dock & moving `dynamic_island`), wallpaper changes (`wallpaper-hook.sh`), and automatic fullscreen/media idle inhibition (`systemd-inhibit --what=idle`).
 - **Real-Time Signal Map:**
   - `SIGUSR1`: Fullscreen bar visibility toggle

@@ -42,6 +42,10 @@ try:
     import math_engine as _math_engine
 except Exception:
     _math_engine = None
+try:
+    import code_engine as _code_engine
+except Exception:
+    _code_engine = None
 EMOJI_FILE = CFG_DIR / "rofi" / "scripts" / "emojis.tsv"
 if not EMOJI_FILE.exists():
     EMOJI_FILE = REPO_ROOT / "rofi" / "scripts" / "emojis.tsv"
@@ -719,9 +723,10 @@ def lookup_clock(city_q: str) -> list[dict]:
 
 def make_item(
     id: str, title: str, subtitle: str, badge: str, action: str, payload: str = "",
-    icon: str = "", glyph: str = "", colorHex: str = "", preview: str = "", matchType: str = "tool"
+    icon: str = "", glyph: str = "", colorHex: str = "", preview: str = "", matchType: str = "tool",
+    extra: dict | None = None,
 ) -> dict:
-    return {
+    item = {
         "id": id,
         "title": title,
         "subtitle": subtitle,
@@ -734,6 +739,45 @@ def make_item(
         "action": action,
         "payload": payload,
     }
+    if extra:
+        item.update(extra)
+    return item
+
+
+def code_items(q: str = "") -> list[dict]:
+    if _code_engine is None:
+        return [make_item("code:none", "Code Engine unavailable", "scripts/code_engine.py missing", "Code", "none", glyph="󰅩")]
+    query = q.strip() or "code"
+    res = _code_engine.lookup_code(query, limit=12)
+    if not res and not q.strip():
+        res = _code_engine.lookup_code("code for", limit=12)
+    if not res:
+        return [make_item("code:ai", f"Generate Code via AI: {q}", "Ask Gemini / Claude / OpenAI / Ollama for C, C++, Python, Java", "AI Code", "ai_ask", f"Write C, C++, Python, and Java code with sample input and output for: {q}", glyph="󰚩")]
+    items = []
+    for algo in res["matches"]:
+        pref = algo.get("preferred_lang", "python")
+        codes = algo.get("code") or {}
+        items.append(make_item(
+            f"code:{algo['id']}",
+            algo["title"],
+            f"{algo['category']} · {algo['time_complexity']} · In: {algo['sample_input'].strip().splitlines()[0] if algo['sample_input'] else ''}",
+            "Code",
+            "copy",
+            codes.get(pref, ""),
+            glyph="󰅩",
+            matchType="instant",
+            preview=_code_engine.format_preview(algo, pref),
+            extra={
+                "codeLangs": codes,
+                "activeLang": pref,
+                "sampleInput": algo.get("sample_input", ""),
+                "sampleOutput": algo.get("sample_output", ""),
+                "complexity": f"Time: {algo.get('time_complexity', '?')} · Space: {algo.get('space_complexity', '?')}",
+                "edgeCases": algo.get("edge_cases", ""),
+                "verified": bool(algo.get("verified", False)),
+            },
+        ))
+    return items
 
 
 def sys_items() -> list[dict]:
@@ -1250,14 +1294,161 @@ BUILTIN_TOOLS = [
 ]
 
 
+BUILTIN_TABS = [
+    {"id": "all",     "label": "All",     "icon": "󰍉", "builtin": True, "locked": True},
+    {"id": "ai",      "label": "AI",      "icon": "󰚩", "builtin": True},
+    {"id": "code",    "label": "Code",    "icon": "󰅩", "builtin": True},
+    {"id": "apps",    "label": "Apps",    "icon": "󰀻", "builtin": True},
+    {"id": "files",   "label": "Files",   "icon": "󰈞", "builtin": True},
+    {"id": "clip",    "label": "Clip",    "icon": "󰅍", "builtin": True},
+    {"id": "emoji",   "label": "Emoji",   "icon": "󰞅", "builtin": True},
+    {"id": "windows", "label": "Windows", "icon": "󱂬", "builtin": True},
+    {"id": "notes",   "label": "Notes",   "icon": "󰠮", "builtin": True},
+]
+
+
+def get_configured_tabs() -> tuple[list[dict], dict[str, dict], bool]:
+    cfg = load_shell_config()
+    lcfg = cfg.get("launcher") or {}
+    intel = cfg.get("intelligence") or {}
+    code_enabled = bool(intel.get("code_engine_enabled", True))
+    raw_enabled = lcfg.get("tabs")
+    if isinstance(raw_enabled, list) and raw_enabled:
+        enabled_ids = [str(x) for x in raw_enabled]
+    else:
+        enabled_ids = [t["id"] for t in BUILTIN_TABS]
+    if "all" not in enabled_ids:
+        enabled_ids.insert(0, "all")
+
+    builtin_map = {t["id"]: t for t in BUILTIN_TABS}
+    tabs: list[dict] = []
+    seen: set[str] = set()
+    for tid in enabled_ids:
+        if tid in builtin_map and tid not in seen:
+            if tid == "code" and not code_enabled:
+                continue
+            tabs.append(dict(builtin_map[tid]))
+            seen.add(tid)
+
+    custom_map: dict[str, dict] = {}
+    for c in (lcfg.get("custom_tabs") or []):
+        if not isinstance(c, dict):
+            continue
+        cid = str(c.get("id") or "").strip()
+        lbl = str(c.get("label") or "").strip()
+        if not cid or not lbl or cid in seen:
+            continue
+        ctab = {
+            "id": cid,
+            "label": lbl,
+            "icon": str(c.get("icon") or "󰀻"),
+            "kind": str(c.get("kind") or "apps"),
+            "query": str(c.get("query") or ""),
+            "enabled": bool(c.get("enabled", True)),
+            "builtin": False,
+        }
+        if ctab["enabled"]:
+            tabs.append({"id": cid, "label": lbl, "icon": ctab["icon"], "builtin": False, "kind": ctab["kind"]})
+            custom_map[cid] = ctab
+            seen.add(cid)
+    return tabs, custom_map, code_enabled
+
+
+def custom_tab_items(ctab: dict, q: str) -> tuple[list[dict], str]:
+    kind = ctab.get("kind", "apps")
+    base_q = (ctab.get("query") or "").strip()
+    label = ctab.get("label") or "Custom"
+
+    if kind == "links":
+        items: list[dict] = []
+        raw_entries = [part.strip() for part in re.split(r"[\n,;]+", base_q) if part.strip()]
+        for idx, entry in enumerate(raw_entries):
+            if "=" in entry:
+                title, target = (p.strip() for p in entry.split("=", 1))
+            else:
+                target = entry
+                title = entry.removeprefix("cmd:").strip()
+            is_cmd = target.startswith("cmd:")
+            cmd_val = target.removeprefix("cmd:").strip()
+            is_url = (not is_cmd) and (
+                target.startswith(("http://", "https://"))
+                or ("." in target and " " not in target and not target.startswith(("/", "~")))
+            )
+            if q and fuzzy_score(q, f"{title} {target}") <= 0:
+                continue
+            if is_url:
+                items.append(make_item(f"ctab:{ctab['id']}:{idx}", title, cmd_val, label, "open_url", cmd_val, glyph="󰖟"))
+            else:
+                items.append(make_item(f"ctab:{ctab['id']}:{idx}", title, f"Run: {cmd_val}", label, "run_term", cmd_val, glyph=""))
+        if not items and q:
+            items.append(make_item("ctab:web", f"Open '{q}' in Browser", q, label, "open_url", q, glyph="󰖟"))
+        return items, f"{label} · {len(items)} shortcuts"
+
+    if kind == "files":
+        if base_q.startswith(("~/", "/")):
+            root_path = Path(base_q).expanduser()
+            if root_path.is_dir():
+                all_ents = file_items(str(root_path))
+                if q:
+                    all_ents = [it for it in all_ents if fuzzy_score(q, f"{it['title']} {it['subtitle']}") > 0]
+                return all_ents, f"{label} · {len(all_ents)} files in {base_q}"
+        combined = f"{base_q} {q}".strip()
+        items = file_items(combined)
+        return items, f"{label} · {len(items)} files"
+
+    if kind == "windows":
+        combined = f"{base_q} {q}".strip()
+        items = window_items(combined)
+        return items, f"{label} · {len(items)} windows"
+
+    # Default: "apps" filtered by base_q + live q
+    apps = load_desktop_apps()
+    terms = [t.lower() for t in re.split(r"[\s,]+", base_q) if t]
+    filtered = []
+    for a in apps:
+        hay = f"{a['name']} {a.get('generic', '')} {a.get('comment', '')} {a.get('doc', '')}".lower()
+        if terms and not any(t in hay for t in terms):
+            continue
+        filtered.append(a)
+    sem = expand_semantic_tokens(q) if q else set()
+    scored = []
+    for a in filtered:
+        sc, mtype = hybrid_score(q, a["name"], a.get("doc", ""), sem, boost=min(a["uses"] * 8, 80))
+        if sc > 0:
+            scored.append((sc, a, mtype))
+    if q:
+        scored.sort(key=lambda x: (-x[0], -x[1]["uses"], x[1]["name"].lower()))
+    items = [
+        make_item(
+            f"app:{a['id']}", a["name"], f"{a['generic']}" + (f" · {a['comment'][:55]}" if a["comment"] else ""),
+            label, "launch_app", a["id"], icon=a["icon"], matchType=mtype or "exact",
+            preview=f"{a['name']}\nCategory: {a['generic']}\n{a['comment']}\n\nDesktop ID: {a['id']}\nLaunches: {a['uses']}",
+        )
+        for _, a, mtype in scored[:120]
+    ]
+    return items, f"{label} · {len(items)} applications"
+
+
 def query_search(tab: str, text: str) -> dict:
     q = text.strip()
     hero = None
+    active_tabs, custom_map, code_enabled = get_configured_tabs()
+    active_ids = {t["id"] for t in active_tabs}
+    if tab not in active_ids:
+        tab = "all"
+
+    def finalize(res: dict) -> dict:
+        res["tabs"] = active_tabs
+        return res
 
     # Tab-specific views
+    if tab in custom_map:
+        citems, chint = custom_tab_items(custom_map[tab], q)
+        return finalize({"tab": tab, "hero": None, "items": citems, "hint": chint})
+
     if tab == "ai":
         items = ai_tab_items(q)
-        return {"tab": tab, "hero": None, "items": items, "hint": "Type a question and press Enter to search in AI"}
+        return finalize({"tab": tab, "hero": None, "items": items, "hint": "Type a question and press Enter to search in AI"})
 
     if tab == "apps":
         sem = expand_semantic_tokens(q) if q else set()
@@ -1276,68 +1467,74 @@ def query_search(tab: str, text: str) -> dict:
             )
             for _, a, mtype in scored[:120]
         ]
-        return {"tab": tab, "hero": None, "items": items, "hint": f"{len(items)} applications"}
+        return finalize({"tab": tab, "hero": None, "items": items, "hint": f"{len(items)} applications"})
 
     if tab == "files":
         items = file_items(q)
-        return {"tab": tab, "hero": None, "items": items, "hint": f"{len(items)} files in ~"}
+        return finalize({"tab": tab, "hero": None, "items": items, "hint": f"{len(items)} files in ~"})
 
     if tab == "clip":
         items = clip_items(q)
-        return {"tab": tab, "hero": None, "items": items, "hint": f"{max(0, len(items) - 1)} clipboard items"}
+        return finalize({"tab": tab, "hero": None, "items": items, "hint": f"{max(0, len(items) - 1)} clipboard items"})
 
     if tab == "emoji":
         items = emoji_items(q)
-        return {"tab": tab, "hero": None, "items": items, "hint": f"{len(items)} emojis"}
+        return finalize({"tab": tab, "hero": None, "items": items, "hint": f"{len(items)} emojis"})
 
     if tab == "windows":
         items = window_items(q)
-        return {"tab": tab, "hero": None, "items": items, "hint": f"{len(items)} open windows"}
+        return finalize({"tab": tab, "hero": None, "items": items, "hint": f"{len(items)} open windows"})
 
     if tab == "notes":
         items = note_items(q)
-        return {"tab": tab, "hero": None, "items": items, "hint": "Quick Notes"}
+        return finalize({"tab": tab, "hero": None, "items": items, "hint": "Quick Notes"})
+
+    if tab == "code":
+        if not code_enabled:
+            return finalize({"tab": "all", "hero": None, "items": [], "hint": "Code tab is disabled in Milkyway Settings"})
+        items = code_items(q)
+        return finalize({"tab": tab, "hero": items[0] if items else None, "items": items, "hint": "Offline 4-language DSA Code Engine (C / C++ / Python / Java)"})
 
     # Special sub-views triggered via open_view prefix or direct query
     q_low = q.lower()
     if q_low.startswith("sys:"):
-        return {"tab": "all", "hero": None, "items": sys_items(), "hint": "System Monitor"}
+        return finalize({"tab": "all", "hero": None, "items": sys_items(), "hint": "System Monitor"})
     if q_low == "sys":
-        return {"tab": "all", "hero": None, "items": sys_items(), "hint": "System Monitor"}
+        return finalize({"tab": "all", "hero": None, "items": sys_items(), "hint": "System Monitor"})
     if q_low.startswith("wifi:") or q_low == "wifi":
-        return {"tab": "all", "hero": None, "items": wifi_items(), "hint": "Wi-Fi Manager"}
+        return finalize({"tab": "all", "hero": None, "items": wifi_items(), "hint": "Wi-Fi Manager"})
     if q_low.startswith("bt:") or q_low in ("bt", "bluetooth"):
-        return {"tab": "all", "hero": None, "items": bt_items(), "hint": "Bluetooth Manager"}
+        return finalize({"tab": "all", "hero": None, "items": bt_items(), "hint": "Bluetooth Manager"})
     if q_low.startswith("kill:") or q_low == "kill" or q_low.startswith("kill "):
         arg = q.split(":", 1)[1] if q_low.startswith("kill:") else (q.split(None, 1)[1] if " " in q else "")
-        return {"tab": "all", "hero": None, "items": kill_items(arg), "hint": "Process Killer"}
+        return finalize({"tab": "all", "hero": None, "items": kill_items(arg), "hint": "Process Killer"})
     if q_low.startswith("bm:") or q_low == "bm" or q_low.startswith("bm "):
         arg = q.split(":", 1)[1] if q_low.startswith("bm:") else (q.split(None, 1)[1] if " " in q else "")
-        return {"tab": "all", "hero": None, "items": bookmark_items(arg), "hint": "Bookmarks"}
+        return finalize({"tab": "all", "hero": None, "items": bookmark_items(arg), "hint": "Bookmarks"})
     if q_low.startswith("theme:") or q_low == "theme" or q_low.startswith("theme "):
         arg = q.split(":", 1)[1] if q_low.startswith("theme:") else (q.split(None, 1)[1] if " " in q else "")
-        return {"tab": "all", "hero": None, "items": theme_items(arg), "hint": "Theme Switcher"}
+        return finalize({"tab": "all", "hero": None, "items": theme_items(arg), "hint": "Theme Switcher"})
     if q_low.startswith("power:") or q_low == "power":
-        return {"tab": "all", "hero": None, "items": power_items(), "hint": "Power Menu"}
+        return finalize({"tab": "all", "hero": None, "items": power_items(), "hint": "Power Menu"})
     if q_low.startswith("time:") or q_low == "time" or q_low.startswith("time "):
         arg = q.split(":", 1)[1] if q_low.startswith("time:") else (q.split(None, 1)[1] if " " in q else "")
         clks = lookup_clock(arg)
-        return {"tab": "all", "hero": clks[0] if clks else None, "items": clks, "hint": "World Clock"}
+        return finalize({"tab": "all", "hero": clks[0] if clks else None, "items": clks, "hint": "World Clock"})
     if q_low == "clip" or q_low.startswith("clip "):
         arg = q.split(None, 1)[1] if " " in q else ""
-        return {"tab": "all", "hero": None, "items": clip_items(arg), "hint": "Clipboard History"}
+        return finalize({"tab": "all", "hero": None, "items": clip_items(arg), "hint": "Clipboard History"})
     if q.startswith(":"):
         items = emoji_items(q[1:])
-        return {"tab": "all", "hero": None, "items": items, "hint": f"{len(items)} emojis matching :{q[1:]}"}
+        return finalize({"tab": "all", "hero": None, "items": items, "hint": f"{len(items)} emojis matching :{q[1:]}"})
     if q_low == "win" or q_low.startswith("win "):
         arg = q.split(None, 1)[1] if " " in q else ""
-        return {"tab": "all", "hero": None, "items": window_items(arg), "hint": "Open Windows"}
+        return finalize({"tab": "all", "hero": None, "items": window_items(arg), "hint": "Open Windows"})
     if (q_low.startswith(("fd ", "~/")) or (q.startswith("/") and len(q) > 1) or (q_low.startswith("find ") and eval_math_rich(q) is None)):
         arg = q.split(None, 1)[1] if q_low.startswith(("find ", "fd ")) else q
-        return {"tab": "all", "hero": None, "items": file_items(arg), "hint": f"Files matching '{arg}'"}
+        return finalize({"tab": "all", "hero": None, "items": file_items(arg), "hint": f"Files matching '{arg}'"})
     if q_low.startswith(("note ", "notes ")) or q_low in ("note", "notes"):
         arg = q.split(None, 1)[1] if " " in q else ""
-        return {"tab": "all", "hero": None, "items": note_items(arg), "hint": "Quick Notes"}
+        return finalize({"tab": "all", "hero": None, "items": note_items(arg), "hint": "Quick Notes"})
 
     # Unified "all" Live Search: Instant Calculators, Conversions, Colors, Clocks, Web Triggers + Fuzzy/Semantic Items!
     instant_items = []
@@ -1361,6 +1558,22 @@ def query_search(tab: str, text: str) -> dict:
                 f"Enter copies {s_val}", m_badge, "copy", str(s_val),
                 glyph="󰃬", matchType="instant", preview=m_prev,
             ))
+
+    # 1b. Live 2D Function Plot ("plot sin(x)", "graph x^2 - 4")
+    if (q_low.startswith("plot ") or q_low.startswith("graph ")) and _math_engine is not None and hasattr(_math_engine, "render_plot_png"):
+        pl = _math_engine.render_plot_png(q)
+        if pl is not None:
+            p_item = make_item(
+                "hero:plot", f"y = {pl['expr']}",
+                f"x ∈ [-10, 10], y ∈ [{pl['y_min']}, {pl['y_max']}] · Enter copies path",
+                "Plot", "copy", pl["path"], glyph="󰄨", matchType="instant",
+                preview=f"Function: y = {pl['expr']}\nRange: y in [{pl['y_min']}, {pl['y_max']}]\nImage: {pl['path']}",
+                extra={"plotPath": pl["path"]},
+            )
+            hero = hero or p_item
+            instant_items.append(p_item)
+
+    # Note: Code Engine results are strictly isolated to the dedicated 'code' tab (exam-safe mode).
 
     # 2. Live Unit Conversion
     unit_res = convert_units(q)
@@ -1463,7 +1676,7 @@ def query_search(tab: str, text: str) -> dict:
         combined.extend(make_item(tid, title, sub, "Tool", act, pay, glyph=gly, matchType="tool") for tid, title, sub, _, act, pay, gly in BUILTIN_TOOLS)
 
     hint = f"{len(combined)} results" + (" · semantic & fuzzy active" if q else " · type =math, :emoji, >cmd, or natural language")
-    return {"tab": "all", "hero": hero, "items": combined, "hint": hint}
+    return finalize({"tab": "all", "hero": hero, "items": combined, "hint": hint})
 
 
 def exec_action(action: str, payload: str, tab: str, query: str) -> dict:

@@ -276,6 +276,9 @@ flock -w 2 9 || exit 0
 
 case "${1:-}" in
   --close-all)
+    if [[ -f "$STATE_DIR/qs-popover.json" ]]; then
+      printf '{"open":false}\n' > "$STATE_DIR/qs-popover.json" 2>/dev/null || true
+    fi
     close_all_popups
     exit 0
     ;;
@@ -283,6 +286,9 @@ case "${1:-}" in
     PINNED="false"
     [[ -f "$STATE_DIR/popup-pinned" ]] && PINNED="$(<"$STATE_DIR/popup-pinned")"
     [[ "$PINNED" == "true" ]] && exit 0
+    if [[ -f "$STATE_DIR/qs-popover.json" ]]; then
+      printf '{"open":false}\n' > "$STATE_DIR/qs-popover.json" 2>/dev/null || true
+    fi
     close_all_popups
     exit 0
     ;;
@@ -299,6 +305,9 @@ case "${1:-}" in
     exit 0
     ;;
   --escape)
+    if [[ -f "$STATE_DIR/qs-popover.json" ]]; then
+      printf '{"open":false}\n' > "$STATE_DIR/qs-popover.json" 2>/dev/null || true
+    fi
     ACTIVE_WINS="$(get_active_windows)"
     if has_any_popup_open "$ACTIVE_WINS"; then
       close_all_popups "$ACTIVE_WINS"
@@ -313,6 +322,39 @@ case "${1:-}" in
 esac
 
 TARGET="$(map_name "$1")"
+
+# v8 Quickshell popover bridge (progressive replacement for quicksettings/notifications/media while retaining Eww fallback)
+if [[ "$TARGET" == "quicksettings_popup" || "$TARGET" == "notifications_popup" || "$TARGET" == "media_popup" ]]; then
+  POPUP_BE="eww"
+  if [[ -x "$SCRIPTS_DIR/shell-config.py" ]] && command -v python3 >/dev/null 2>&1; then
+    POPUP_BE="$(python3 "$SCRIPTS_DIR/shell-config.py" --get ui.popup_backend 2>/dev/null || echo quickshell)"
+  fi
+  QS_SHELL="$(cd "$SCRIPTS_DIR/../.." && pwd)/ui/quickshell/control-center/shell.qml"
+  if [[ "$POPUP_BE" == "quickshell" && -f "$QS_SHELL" ]] && { command -v quickshell >/dev/null 2>&1 || command -v qs >/dev/null 2>&1; }; then
+    QS_CTL="$STATE_DIR/qs-popover.json"
+    QS_TAB="control"
+    [[ "$TARGET" == "notifications_popup" ]] && QS_TAB="notifications"
+    [[ "$TARGET" == "media_popup" ]] && QS_TAB="media"
+    close_all_popups
+    CUR_OPEN="false"
+    CUR_TAB=""
+    if [[ -f "$QS_CTL" ]] && command -v jq >/dev/null 2>&1; then
+      CUR_OPEN="$(jq -r '.open // false' "$QS_CTL" 2>/dev/null || echo false)"
+      CUR_TAB="$(jq -r '.tab // ""' "$QS_CTL" 2>/dev/null || true)"
+    fi
+    if [[ "$CUR_OPEN" == "true" && "$CUR_TAB" == "$QS_TAB" ]]; then
+      printf '{"open":false,"tab":"%s"}\n' "$QS_TAB" > "$QS_CTL"
+    else
+      if ! pgrep -f "ui/quickshell/control-center" >/dev/null 2>&1; then
+        QS_BIN="$(command -v quickshell 2>/dev/null || command -v qs)"
+        setsid -f "$QS_BIN" -p "$QS_SHELL" 9>&- >/dev/null 2>&1 || true
+      fi
+      printf '{"open":true,"tab":"%s"}\n' "$QS_TAB" > "$QS_CTL"
+    fi
+    exit 0
+  fi
+fi
+
 ACTIVE_WINS="$(get_active_windows)"
 
 # Check live eww window visibility first so stale cache files never cause a second click to re-open.

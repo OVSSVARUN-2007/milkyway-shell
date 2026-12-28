@@ -40,7 +40,7 @@ log_fail() { FAIL=$((FAIL + 1)); printf '  [FAIL] %s\n' "$*" >&2; }
 [[ "$QUIET" -eq 0 ]] && echo "=== Milkyway Shell Security Audit ==="
 
 # 1. File permission checks (no world-writable repo scripts/configs or state dirs)
-world_w="$(find "$REPO_DIR" -path "$REPO_DIR/.git" -prune -o -type f -perm -0002 -print 2>/dev/null || true)"
+world_w="$(find "$REPO_DIR" \( -path "$REPO_DIR/.git" -o -path "$REPO_DIR/core/target" \) -prune -o -type f -perm -0002 -print 2>/dev/null || true)"
 if [[ -z "$world_w" ]]; then
   log_ok "No world-writable files in repository"
 else
@@ -76,14 +76,14 @@ done
 
 # 2. Hardcoded user paths, secrets, and unsafe remote execution patterns
 if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' \
-  --exclude-dir=.git --exclude-dir=__pycache__ --exclude='*.pyc' --exclude='lint.yml' --exclude='security-check.sh' "$REPO_DIR" >/dev/null 2>&1; then
+  --exclude-dir=.git --exclude-dir=__pycache__ --exclude-dir=target --exclude='*.pyc' --exclude='lint.yml' --exclude='security-check.sh' "$REPO_DIR" >/dev/null 2>&1; then
   log_fail "Hardcoded user home path found in repository"
 else
   log_ok "Zero hardcoded user paths in repository"
 fi
 
 # Detect private keys or common high-confidence API tokens inside tracked/repo files
-secret_hits="$(grep -rnE --exclude-dir=.git --exclude-dir=__pycache__ --exclude='*.pyc' --exclude='security-check.sh' \
+secret_hits="$(grep -rnE --exclude-dir=.git --exclude-dir=__pycache__ --exclude-dir=target --exclude='*.pyc' --exclude='security-check.sh' \
   '(-----BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9]{20,})' \
   "$REPO_DIR" 2>/dev/null || true)"
 if [[ -z "$secret_hits" ]]; then
@@ -109,7 +109,7 @@ while IFS= read -r -d '' sf; do
     log_fail "Bash syntax error in $sf"
     sh_bad=$((sh_bad + 1))
   fi
-done < <(find "$REPO_DIR" -maxdepth 4 -type f ! -path '*/.git/*' ! -path '*/__pycache__/*' ! -name '*.py' ! -name '*.pyc' \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" -o -path "$REPO_DIR/scripts/hooks/*" \) -print0)
+done < <(find "$REPO_DIR" -maxdepth 4 -type f ! -path '*/.git/*' ! -path '*/__pycache__/*' ! -path '*/core/target/*' ! -name '*.py' ! -name '*.pyc' \( -name '*.sh' -o -path "$REPO_DIR/scripts/milkyway" -o -path "$REPO_DIR/lock/scripts/*" -o -path "$REPO_DIR/scripts/hooks/*" \) -print0)
 [[ "$sh_bad" -eq 0 ]] && log_ok "All shell scripts pass bash -n syntax check"
 
 if command -v python3 >/dev/null 2>&1; then

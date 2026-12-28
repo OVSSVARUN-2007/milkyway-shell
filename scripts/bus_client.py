@@ -59,3 +59,29 @@ def get_state(topic: str | None = None, sock_path: Path = DEFAULT_SOCK) -> dict 
     if res and res.get("ok"):
         return res.get("state")
     return None
+
+
+def health(sock_path: Path = DEFAULT_SOCK) -> dict | None:
+    res = _request({"op": "health", "protocol": 2}, timeout=0.25, sock_path=sock_path)
+    return res.get("health") if res and res.get("ok") else None
+
+
+def telemetry(history: bool = False, sock_path: Path = DEFAULT_SOCK) -> dict | None:
+    res = _request({"op": "telemetry", "protocol": 2, "history": bool(history)}, timeout=0.25, sock_path=sock_path)
+    return res.get("telemetry") if res and res.get("ok") else None
+
+
+def config_stage(patch: dict, sock_path: Path = DEFAULT_SOCK) -> dict | None:
+    return _request({"op": "config_stage", "protocol": 2, "patch": patch}, timeout=0.35, sock_path=sock_path)
+
+
+def config_apply(sock_path: Path = DEFAULT_SOCK) -> dict | None:
+    return _request({"op": "config_apply", "protocol": 2}, timeout=0.35, sock_path=sock_path)
+
+
+def config_cancel(sock_path: Path = DEFAULT_SOCK) -> dict | None:
+    return _request({"op": "config_cancel", "protocol": 2}, timeout=0.25, sock_path=sock_path)
+
+
+def config_rollback(sock_path: Path = DEFAULT_SOCK) -> dict | None:
+    return _request({"op": "config_rollback", "protocol": 2}, timeout=0.35, sock_path=sock_path)

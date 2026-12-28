@@ -52,6 +52,10 @@ try:
     import math_engine as _math_engine
 except Exception:
     _math_engine = None
+try:
+    import code_engine as _code_engine
+except Exception:
+    _code_engine = None
 EMOJI_FILE = SCRIPT_DIR / "emojis.tsv"
 APPS_CACHE = CACHE_DIR / "rofi-apps-cache.json"
 FRECENCY_FILE = CACHE_DIR / "rofi-frecency.json"
@@ -1727,6 +1731,27 @@ def dispatch_trigger(query: str) -> bool:
     if eval_math_rich(q) is not None:
         show_calc_view(q)
         return True
+
+    # Code Engine in Rofi is only allowed via explicit "code <topic>" prefix when the Code tab is enabled (exam-safe).
+    if head == "code" and _code_engine is not None:
+        cfg = load_json_obj(SHELL_CFG, {})
+        tabs_cfg = ((cfg.get("launcher") or {}).get("tabs")) if isinstance(cfg, dict) else None
+        code_tab_on = (not isinstance(tabs_cfg, list)) or ("code" in tabs_cfg)
+        code_eng_on = bool(((cfg.get("intelligence") or {}).get("code_engine_enabled", True))) if isinstance(cfg, dict) else True
+        if code_tab_on and code_eng_on:
+            cres = _code_engine.lookup_code(arg or "code", limit=1)
+            if cres and cres.get("matches"):
+                algo = cres["matches"][0]
+                rofi_opt("markup-rows", "true")
+                rofi_opt("prompt", f"Code · {algo['title']}")
+                io_preview = f"In: {algo['sample_input'].strip()}  |  Out: {algo['sample_output'].strip()}"
+                rofi_opt("message", f"<b>{esc(algo['title'])}</b> ({esc(algo['time_complexity'])}) — {esc(io_preview)}")
+                for lang, label in (("python", "Python"), ("cpp", "C++"), ("c", "C"), ("java", "Java")):
+                    snippet = (algo.get("code") or {}).get(lang, "")
+                    if snippet:
+                        rofi_row(f"󰅩  Copy {label} Code: {esc(algo['title'])}", info=f"copy:{snippet}", meta=f"{lang} {algo['title']}")
+                rofi_row("󰌍  Back to Omni Search", info="nav:home")
+                return True
 
     return False
 

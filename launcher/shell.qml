@@ -19,10 +19,12 @@ ShellRoot {
     property var heroItem: null
     property var results: []
     property string wifiPromptSsid: ""
+    property string selectedCodeLang: "python"
 
-    readonly property var tabs: [
+    property var tabs: [
         { id: "all",     label: "All",     icon: "󰍉" },
         { id: "ai",      label: "AI",      icon: "󰚩" },
+        { id: "code",    label: "Code",    icon: "󰅩" },
         { id: "apps",    label: "Apps",    icon: "󰀻" },
         { id: "files",   label: "Files",   icon: "󰈞" },
         { id: "clip",    label: "Clip",    icon: "󰅍" },
@@ -122,16 +124,25 @@ ShellRoot {
         engineProc.write(payload + "\n");
     }
 
+    function activeItemPayload(item) {
+        if (!item) return "";
+        if (item.codeLangs && item.codeLangs[root.selectedCodeLang]) {
+            return item.codeLangs[root.selectedCodeLang];
+        }
+        return item.payload || item.title || "";
+    }
+
     function activateItem(item) {
         if (!item) return;
         root.reqSeq += 1;
+        const pay = (item.codeLangs && item.action === "copy") ? activeItemPayload(item) : (item.payload || "");
         const payload = JSON.stringify({
             cmd: "exec",
             seq: root.reqSeq,
             tab: root.activeTab,
             query: searchInputRef ? searchInputRef.text : "",
             action: item.action || "",
-            payload: item.payload || ""
+            payload: pay
         });
         engineProc.write(payload + "\n");
     }
@@ -171,6 +182,9 @@ ShellRoot {
             }
             return;
         }
+        if (Array.isArray(obj.tabs) && obj.tabs.length > 0) {
+            root.tabs = obj.tabs;
+        }
         if (obj.tab && obj.tab !== root.activeTab) {
             root.activeTab = obj.tab;
         }
@@ -207,6 +221,12 @@ ShellRoot {
     readonly property var selectedItem: (root.currentIndex >= 0 && root.currentIndex < root.results.length)
         ? root.results[root.currentIndex]
         : null
+
+    onSelectedItemChanged: {
+        if (selectedItem && selectedItem.activeLang) {
+            root.selectedCodeLang = selectedItem.activeLang;
+        }
+    }
 
     PanelWindow {
         id: overlayWin
@@ -418,8 +438,7 @@ ShellRoot {
                                             event.accepted = true;
                                         } else if (event.key === Qt.Key_C && (event.modifiers & Qt.ControlModifier) && searchInput.selectedText.length === 0) {
                                             if (root.selectedItem) {
-                                                const copyVal = root.selectedItem.payload || root.selectedItem.title;
-                                                root.activateItem({ action: "copy", payload: copyVal });
+                                                root.activateItem({ action: "copy", payload: root.activeItemPayload(root.selectedItem) });
                                             }
                                             event.accepted = true;
                                         }
@@ -480,14 +499,19 @@ ShellRoot {
                         }
                     }
 
-                    // 2. Animated Category Pill Switcher
-                    Item {
+                    // 2. Animated Category Pill Switcher (scrollable for built-in + custom tabs)
+                    Flickable {
                         width: parent.width
                         height: 34
+                        clip: true
+                        contentWidth: tabRow.implicitWidth
+                        contentHeight: 34
+                        interactive: contentWidth > width
+                        boundsBehavior: Flickable.StopAtBounds
 
                         Row {
                             id: tabRow
-                            anchors.fill: parent
+                            height: 34
                             spacing: 6
 
                             Repeater {
@@ -963,22 +987,83 @@ ShellRoot {
                                     color: theme.borderSubtle
                                 }
 
+                                // Language Switcher for Code Snippets (C / C++ / Python / Java)
+                                Row {
+                                    visible: !!(root.selectedItem && root.selectedItem.codeLangs)
+                                    width: parent.width
+                                    spacing: 4
+
+                                    Repeater {
+                                        model: [
+                                            { id: "c", label: "C" },
+                                            { id: "cpp", label: "C++" },
+                                            { id: "python", label: "Python" },
+                                            { id: "java", label: "Java" }
+                                        ]
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            height: 24
+                                            width: langLbl.implicitWidth + 14
+                                            radius: 6
+                                            color: root.selectedCodeLang === modelData.id ? theme.accent : theme.bgElevated
+                                            border.width: 1
+                                            border.color: root.selectedCodeLang === modelData.id ? theme.accent : theme.borderSubtle
+                                            Text {
+                                                id: langLbl
+                                                anchors.centerIn: parent
+                                                text: modelData.label
+                                                font.family: "Inter"
+                                                font.pixelSize: 10
+                                                font.weight: Font.DemiBold
+                                                color: root.selectedCodeLang === modelData.id ? theme.onAccent : theme.textSecondary
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.selectedCodeLang = modelData.id
+                                            }
+                                        }
+                                    }
+                                }
+
                                 Flickable {
                                     width: parent.width
-                                    height: parent.height - 135
-                                    contentHeight: previewBody.implicitHeight
+                                    height: (root.selectedItem && root.selectedItem.codeLangs) ? (parent.height - 195) : (parent.height - 135)
+                                    contentWidth: (root.selectedItem && root.selectedItem.codeLangs) ? Math.max(width, previewBody.implicitWidth) : width
+                                    contentHeight: previewColInner.implicitHeight
                                     clip: true
                                     boundsBehavior: Flickable.StopAtBounds
 
-                                    Text {
-                                        id: previewBody
+                                    Column {
+                                        id: previewColInner
                                         width: parent.width
-                                        wrapMode: Text.WordWrap
-                                        text: root.selectedItem ? (root.selectedItem.preview || root.selectedItem.subtitle || "") : ""
-                                        font.family: "Inter"
-                                        font.pixelSize: 12
-                                        lineHeight: 1.35
-                                        color: theme.textSecondary
+                                        spacing: 8
+
+                                        Image {
+                                            visible: !!(root.selectedItem && root.selectedItem.plotPath)
+                                            width: parent.width
+                                            height: 112
+                                            fillMode: Image.PreserveAspectFit
+                                            source: (root.selectedItem && root.selectedItem.plotPath) ? ("file://" + root.selectedItem.plotPath) : ""
+                                        }
+
+                                        Text {
+                                            id: previewBody
+                                            width: parent.width
+                                            wrapMode: (root.selectedItem && root.selectedItem.codeLangs) ? Text.NoWrap : Text.WordWrap
+                                            text: {
+                                                if (!root.selectedItem) return "";
+                                                if (root.selectedItem.codeLangs) {
+                                                    const code = root.selectedItem.codeLangs[root.selectedCodeLang] || "";
+                                                    return code + "\n// Sample Input:\n" + (root.selectedItem.sampleInput || "") + "\n// Sample Output:\n" + (root.selectedItem.sampleOutput || "");
+                                                }
+                                                return root.selectedItem.preview || root.selectedItem.subtitle || "";
+                                            }
+                                            font.family: (root.selectedItem && root.selectedItem.codeLangs) ? "JetBrainsMono Nerd Font" : "Inter"
+                                            font.pixelSize: (root.selectedItem && root.selectedItem.codeLangs) ? 10.5 : 12
+                                            lineHeight: 1.32
+                                            color: theme.textSecondary
+                                        }
                                     }
                                 }
 
@@ -994,11 +1079,16 @@ ShellRoot {
                                         Text {
                                             id: enterHint
                                             anchors.centerIn: parent
-                                            text: "Enter · Activate"
+                                            text: (root.selectedItem && root.selectedItem.codeLangs) ? ("Enter · Copy " + root.selectedCodeLang.toUpperCase()) : "Enter · Activate"
                                             font.family: "Inter"
                                             font.pixelSize: 10
                                             font.weight: Font.Medium
                                             color: theme.accent
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (root.selectedItem) root.activateItem(root.selectedItem)
                                         }
                                     }
                                     Rectangle {

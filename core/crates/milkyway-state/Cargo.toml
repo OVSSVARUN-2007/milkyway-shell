@@ -1,0 +1,9 @@
+[package]
+name = "milkyway-state"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+milkyway-ipc = { path = "../milkyway-ipc" }
+milkyway-config = { path = "../milkyway-config" }

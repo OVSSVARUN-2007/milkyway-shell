@@ -14,3 +14,4 @@ lock/style-tokens.json
 swaync/colors-waybar.css
 wlogout/style-tokens.css
 *.bak-*
+core/target/

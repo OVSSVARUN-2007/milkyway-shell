@@ -1,10 +1,14 @@
 {
+  "schema_version": 800,
   "appearance": {
     "bar_layout": "minimal-flat",
     "palette": "catppuccin",
     "ui_style": "minimal",
+    "color_scheme": "dark",
+    "glass_variant": "minimal",
+    "reduced_motion": false,
     "auto_pair": false,
-    "card_radius": "14px",
+    "card_radius": "",
     "border_width": 1,
     "font_scale": 1.0,
     "bar_height": 32,
@@ -14,6 +18,21 @@
     "animation_scale": 1.0,
     "shadow_intensity": 1.0,
     "blur_level": "balanced"
+  },
+  "ui": {
+    "popup_backend": "quickshell",
+    "bar_backend": "waybar",
+    "notif_backend": "swaync"
+  },
+  "intelligence": {
+    "code_engine_enabled": true,
+    "math_plotting": true,
+    "contextual_desktop": false,
+    "ocr_context": false
+  },
+  "launcher": {
+    "tabs": ["all", "ai", "code", "apps", "files", "clip", "emoji", "windows", "notes"],
+    "custom_tabs": []
   },
   "lock": {
     "backend": "quickshell",

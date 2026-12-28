@@ -1,0 +1,745 @@
+{
+  "schema_version": 800,
+  "algorithms": [
+    {
+      "id": "bubble_sort",
+      "title": "Bubble Sort",
+      "category": "Sorting",
+      "aliases": [
+        "bubble",
+        "bubblesort"
+      ],
+      "sample_input": "5\n5 1 4 2 8\n",
+      "sample_output": "1 2 4 5 8",
+      "time_complexity": "O(n^2) avg/worst, O(n) best",
+      "space_complexity": "O(1)",
+      "explanation": "Repeatedly steps through the array, swaps adjacent out-of-order elements, and stops early if a pass performs no swaps.",
+      "edge_cases": "Empty or single-element array; already-sorted input finishes in one pass.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    for (int i = 0; i < n - 1; i++) {\n        int swapped = 0;\n        for (int j = 0; j < n - i - 1; j++) {\n            if (a[j] > a[j + 1]) {\n                int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t;\n                swapped = 1;\n            }\n        }\n        if (!swapped) break;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d%s\", a[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <utility>\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int i = 0; i < n; ++i) std::cin >> a[i];\n    for (int i = 0; i + 1 < n; ++i) {\n        bool swapped = false;\n        for (int j = 0; j + 1 < n - i; ++j) {\n            if (a[j] > a[j + 1]) { std::swap(a[j], a[j + 1]); swapped = true; }\n        }\n        if (!swapped) break;\n    }\n    for (int i = 0; i < n; ++i) std::cout << a[i] << (i + 1 < n ? ' ' : '\\n');\n    return 0;\n}\n",
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nif data:\n    n, a = data[0], data[1:1 + data[0]]\n    for i in range(n - 1):\n        swapped = False\n        for j in range(n - i - 1):\n            if a[j] > a[j + 1]:\n                a[j], a[j + 1] = a[j + 1], a[j]\n                swapped = True\n        if not swapped:\n            break\n    print(*a)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        for (int i = 0; i < n - 1; i++) {\n            boolean swapped = false;\n            for (int j = 0; j < n - i - 1; j++) {\n                if (a[j] > a[j + 1]) {\n                    int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t;\n                    swapped = true;\n                }\n            }\n            if (!swapped) break;\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(a[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "selection_sort",
+      "title": "Selection Sort",
+      "category": "Sorting",
+      "aliases": [
+        "selection",
+        "selectionsort"
+      ],
+      "sample_input": "5\n64 25 12 22 11\n",
+      "sample_output": "11 12 22 25 64",
+      "time_complexity": "O(n^2)",
+      "space_complexity": "O(1)",
+      "explanation": "Finds the minimum element from the unsorted suffix in each pass and swaps it into position.",
+      "edge_cases": "Not stable in standard swap form; performs at most n-1 swaps.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    for (int i = 0; i < n - 1; i++) {\n        int m = i;\n        for (int j = i + 1; j < n; j++) if (a[j] < a[m]) m = j;\n        int t = a[i]; a[i] = a[m]; a[m] = t;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d%s\", a[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <utility>\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    for (int i = 0; i + 1 < n; ++i) {\n        int m = i;\n        for (int j = i + 1; j < n; ++j) if (a[j] < a[m]) m = j;\n        std::swap(a[i], a[m]);\n    }\n    for (int i = 0; i < n; ++i) std::cout << a[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nif data:\n    n, a = data[0], data[1:1 + data[0]]\n    for i in range(n - 1):\n        m = i\n        for j in range(i + 1, n):\n            if a[j] < a[m]:\n                m = j\n        a[i], a[m] = a[m], a[i]\n    print(*a)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        for (int i = 0; i < n - 1; i++) {\n            int m = i;\n            for (int j = i + 1; j < n; j++) if (a[j] < a[m]) m = j;\n            int t = a[i]; a[i] = a[m]; a[m] = t;\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(a[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "insertion_sort",
+      "title": "Insertion Sort",
+      "category": "Sorting",
+      "aliases": [
+        "insertion",
+        "insertionsort"
+      ],
+      "sample_input": "5\n12 11 13 5 6\n",
+      "sample_output": "5 6 11 12 13",
+      "time_complexity": "O(n^2) worst, O(n) nearly sorted",
+      "space_complexity": "O(1)",
+      "explanation": "Builds the sorted prefix one element at a time by shifting larger elements right.",
+      "edge_cases": "Fast and stable for small or nearly-sorted arrays.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    for (int i = 1; i < n; i++) {\n        int key = a[i], j = i - 1;\n        while (j >= 0 && a[j] > key) { a[j + 1] = a[j]; j--; }\n        a[j + 1] = key;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d%s\", a[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    for (int i = 1; i < n; ++i) {\n        int key = a[i], j = i - 1;\n        while (j >= 0 && a[j] > key) { a[j + 1] = a[j]; --j; }\n        a[j + 1] = key;\n    }\n    for (int i = 0; i < n; ++i) std::cout << a[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys\ndata = list(map(int, sys.stdin.read().split()))\nif data:\n    n, a = data[0], data[1:1 + data[0]]\n    for i in range(1, n):\n        key, j = a[i], i - 1\n        while j >= 0 and a[j] > key:\n            a[j + 1] = a[j]\n            j -= 1\n        a[j + 1] = key\n    print(*a)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        for (int i = 1; i < n; i++) {\n            int key = a[i], j = i - 1;\n            while (j >= 0 && a[j] > key) { a[j + 1] = a[j]; j--; }\n            a[j + 1] = key;\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(a[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "merge_sort",
+      "title": "Merge Sort",
+      "category": "Sorting",
+      "aliases": [
+        "mergesort",
+        "merge"
+      ],
+      "sample_input": "6\n38 27 43 3 9 82\n",
+      "sample_output": "3 9 27 38 43 82",
+      "time_complexity": "O(n log n)",
+      "space_complexity": "O(n)",
+      "explanation": "Divide-and-conquer stable sort that recursively splits the array in half and merges sorted halves.",
+      "edge_cases": "Always O(n log n) even on reverse-sorted input; requires O(n) auxiliary buffer.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nvoid merge(int a[], int l, int m, int r, int tmp[]) {\n    int i = l, j = m + 1, k = l;\n    while (i <= m && j <= r) tmp[k++] = (a[i] <= a[j]) ? a[i++] : a[j++];\n    while (i <= m) tmp[k++] = a[i++];\n    while (j <= r) tmp[k++] = a[j++];\n    for (int p = l; p <= r; p++) a[p] = tmp[p];\n}\nvoid msort(int a[], int l, int r, int tmp[]) {\n    if (l >= r) return;\n    int m = l + (r - l) / 2;\n    msort(a, l, m, tmp); msort(a, m + 1, r, tmp); merge(a, l, m, r, tmp);\n}\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005], tmp[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    if (n > 0) msort(a, 0, n - 1, tmp);\n    for (int i = 0; i < n; i++) printf(\"%d%s\", a[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nvoid msort(std::vector<int>& a, int l, int r, std::vector<int>& tmp) {\n    if (l >= r) return;\n    int m = l + (r - l) / 2;\n    msort(a, l, m, tmp); msort(a, m + 1, r, tmp);\n    int i = l, j = m + 1, k = l;\n    while (i <= m && j <= r) tmp[k++] = (a[i] <= a[j]) ? a[i++] : a[j++];\n    while (i <= m) tmp[k++] = a[i++];\n    while (j <= r) tmp[k++] = a[j++];\n    for (int p = l; p <= r; ++p) a[p] = tmp[p];\n}\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n), tmp(n);\n    for (int &x : a) std::cin >> x;\n    if (n > 0) msort(a, 0, n - 1, tmp);\n    for (int i = 0; i < n; ++i) std::cout << a[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys\ndef merge_sort(a):\n    if len(a) <= 1: return a\n    mid = len(a) // 2\n    L, R = merge_sort(a[:mid]), merge_sort(a[mid:])\n    res, i, j = [], 0, 0\n    while i < len(L) and j < len(R):\n        if L[i] <= R[j]: res.append(L[i]); i += 1\n        else: res.append(R[j]); j += 1\n    return res + L[i:] + R[j:]\ndata = list(map(int, sys.stdin.read().split()))\nif data:\n    print(*merge_sort(data[1:1 + data[0]]))\n",
+        "java": "import java.util.*;\npublic class Main {\n    static void sort(int[] a, int l, int r, int[] tmp) {\n        if (l >= r) return;\n        int m = l + (r - l) / 2;\n        sort(a, l, m, tmp); sort(a, m + 1, r, tmp);\n        int i = l, j = m + 1, k = l;\n        while (i <= m && j <= r) tmp[k++] = (a[i] <= a[j]) ? a[i++] : a[j++];\n        while (i <= m) tmp[k++] = a[i++];\n        while (j <= r) tmp[k++] = a[j++];\n        System.arraycopy(tmp, l, a, l, r - l + 1);\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        if (n > 0) sort(a, 0, n - 1, new int[n]);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(a[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "quick_sort",
+      "title": "Quick Sort",
+      "category": "Sorting",
+      "aliases": [
+        "quicksort",
+        "quick"
+      ],
+      "sample_input": "6\n10 7 8 9 1 5\n",
+      "sample_output": "1 5 7 8 9 10",
+      "time_complexity": "O(n log n) avg, O(n^2) worst",
+      "space_complexity": "O(log n) stack",
+      "explanation": "Partitions elements around a pivot using Lomuto partition so smaller items go left and larger right.",
+      "edge_cases": "Pivot choice matters on sorted arrays; Hoare or randomized pivot avoids worst-case recursion depth.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nvoid swap(int *a, int *b) { int t = *a; *a = *b; *b = t; }\nint partition(int a[], int l, int r) {\n    int pivot = a[r], i = l - 1;\n    for (int j = l; j < r; j++) if (a[j] <= pivot) swap(&a[++i], &a[j]);\n    swap(&a[i + 1], &a[r]);\n    return i + 1;\n}\nvoid qsort_rec(int a[], int l, int r) {\n    if (l >= r) return;\n    int p = partition(a, l, r);\n    qsort_rec(a, l, p - 1); qsort_rec(a, p + 1, r);\n}\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    if (n > 0) qsort_rec(a, 0, n - 1);\n    for (int i = 0; i < n; i++) printf(\"%d%s\", a[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <utility>\nint part(std::vector<int>& a, int l, int r) {\n    int pivot = a[r], i = l - 1;\n    for (int j = l; j < r; ++j) if (a[j] <= pivot) std::swap(a[++i], a[j]);\n    std::swap(a[i + 1], a[r]);\n    return i + 1;\n}\nvoid qsort_rec(std::vector<int>& a, int l, int r) {\n    if (l >= r) return;\n    int p = part(a, l, r);\n    qsort_rec(a, l, p - 1); qsort_rec(a, p + 1, r);\n}\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    if (n > 0) qsort_rec(a, 0, n - 1);\n    for (int i = 0; i < n; ++i) std::cout << a[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys\ndef quick_sort(a):\n    if len(a) <= 1: return a\n    pivot = a[-1]\n    left = [x for x in a[:-1] if x <= pivot]\n    right = [x for x in a[:-1] if x > pivot]\n    return quick_sort(left) + [pivot] + quick_sort(right)\ndata = list(map(int, sys.stdin.read().split()))\nif data:\n    print(*quick_sort(data[1:1 + data[0]]))\n",
+        "java": "import java.util.*;\npublic class Main {\n    static int part(int[] a, int l, int r) {\n        int pivot = a[r], i = l - 1;\n        for (int j = l; j < r; j++) if (a[j] <= pivot) { int t = a[++i]; a[i] = a[j]; a[j] = t; }\n        int t = a[i + 1]; a[i + 1] = a[r]; a[r] = t;\n        return i + 1;\n    }\n    static void sort(int[] a, int l, int r) {\n        if (l >= r) return;\n        int p = part(a, l, r); sort(a, l, p - 1); sort(a, p + 1, r);\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        if (n > 0) sort(a, 0, n - 1);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(a[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "heap_sort",
+      "title": "Heap Sort",
+      "category": "Sorting",
+      "aliases": [
+        "heapsort",
+        "heap sort"
+      ],
+      "sample_input": "6\n12 11 13 5 6 7\n",
+      "sample_output": "5 6 7 11 12 13",
+      "time_complexity": "O(n log n)",
+      "space_complexity": "O(1)",
+      "explanation": "Builds a binary max-heap in place and repeatedly extracts the maximum element to the end.",
+      "edge_cases": "In-place worst-case O(n log n), not stable.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nvoid heapify(int a[], int n, int i) {\n    int lg = i, l = 2 * i + 1, r = 2 * i + 2;\n    if (l < n && a[l] > a[lg]) lg = l;\n    if (r < n && a[r] > a[lg]) lg = r;\n    if (lg != i) { int t = a[i]; a[i] = a[lg]; a[lg] = t; heapify(a, n, lg); }\n}\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    for (int i = n / 2 - 1; i >= 0; i--) heapify(a, n, i);\n    for (int i = n - 1; i > 0; i--) { int t = a[0]; a[0] = a[i]; a[i] = t; heapify(a, i, 0); }\n    for (int i = 0; i < n; i++) printf(\"%d%s\", a[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <utility>\nvoid heapify(std::vector<int>& a, int n, int i) {\n    int lg = i, l = 2 * i + 1, r = 2 * i + 2;\n    if (l < n && a[l] > a[lg]) lg = l;\n    if (r < n && a[r] > a[lg]) lg = r;\n    if (lg != i) { std::swap(a[i], a[lg]); heapify(a, n, lg); }\n}\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    for (int i = n / 2 - 1; i >= 0; --i) heapify(a, n, i);\n    for (int i = n - 1; i > 0; --i) { std::swap(a[0], a[i]); heapify(a, i, 0); }\n    for (int i = 0; i < n; ++i) std::cout << a[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys\ndef heapify(a, n, i):\n    lg, l, r = i, 2 * i + 1, 2 * i + 2\n    if l < n and a[l] > a[lg]: lg = l\n    if r < n and a[r] > a[lg]: lg = r\n    if lg != i:\n        a[i], a[lg] = a[lg], a[i]\n        heapify(a, n, lg)\ndata = list(map(int, sys.stdin.read().split()))\nif data:\n    n, a = data[0], data[1:1 + data[0]]\n    for i in range(n // 2 - 1, -1, -1): heapify(a, n, i)\n    for i in range(n - 1, 0, -1):\n        a[0], a[i] = a[i], a[0]\n        heapify(a, i, 0)\n    print(*a)\n",
+        "java": "import java.util.*;\npublic class Main {\n    static void heapify(int[] a, int n, int i) {\n        int lg = i, l = 2 * i + 1, r = 2 * i + 2;\n        if (l < n && a[l] > a[lg]) lg = l;\n        if (r < n && a[r] > a[lg]) lg = r;\n        if (lg != i) { int t = a[i]; a[i] = a[lg]; a[lg] = t; heapify(a, n, lg); }\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        for (int i = n / 2 - 1; i >= 0; i--) heapify(a, n, i);\n        for (int i = n - 1; i > 0; i--) { int t = a[0]; a[0] = a[i]; a[i] = t; heapify(a, i, 0); }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(a[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "linear_search",
+      "title": "Linear Search",
+      "category": "Searching",
+      "aliases": [
+        "linear",
+        "sequential search"
+      ],
+      "sample_input": "5\n10 20 30 40 50\n30\n",
+      "sample_output": "2",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(1)",
+      "explanation": "Scans each element sequentially from index 0 and returns the first matching index or -1.",
+      "edge_cases": "Works on unsorted arrays; returns -1 when target is absent.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n, target; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    scanf(\"%d\", &target);\n    int ans = -1;\n    for (int i = 0; i < n; i++) if (a[i] == target) { ans = i; break; }\n    printf(\"%d\\n\", ans);\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nint main() {\n    int n, t; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    std::cin >> t;\n    int ans = -1;\n    for (int i = 0; i < n; ++i) if (a[i] == t) { ans = i; break; }\n    std::cout << ans << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a, t = d[0], d[1:1 + d[0]], d[1 + d[0]]\n    print(next((i for i, x in enumerate(a) if x == t), -1))\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        int t = sc.nextInt(), ans = -1;\n        for (int i = 0; i < n; i++) if (a[i] == t) { ans = i; break; }\n        System.out.println(ans);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "binary_search",
+      "title": "Binary Search",
+      "category": "Searching",
+      "aliases": [
+        "binary",
+        "bsearch"
+      ],
+      "sample_input": "6\n1 3 5 7 9 11\n7\n",
+      "sample_output": "3",
+      "time_complexity": "O(log n)",
+      "space_complexity": "O(1)",
+      "explanation": "Halves the search interval on a sorted array using safe midpoint lo + (hi - lo) / 2.",
+      "edge_cases": "Input array must be sorted; returns -1 if target is not present.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n, target; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    scanf(\"%d\", &target);\n    int l = 0, r = n - 1, ans = -1;\n    while (l <= r) {\n        int m = l + (r - l) / 2;\n        if (a[m] == target) { ans = m; break; }\n        if (a[m] < target) l = m + 1; else r = m - 1;\n    }\n    printf(\"%d\\n\", ans);\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nint main() {\n    int n, t; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    std::cin >> t;\n    int l = 0, r = n - 1, ans = -1;\n    while (l <= r) {\n        int m = l + (r - l) / 2;\n        if (a[m] == t) { ans = m; break; }\n        if (a[m] < t) l = m + 1; else r = m - 1;\n    }\n    std::cout << ans << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a, t = d[0], d[1:1 + d[0]], d[1 + d[0]]\n    l, r, ans = 0, n - 1, -1\n    while l <= r:\n        m = l + (r - l) // 2\n        if a[m] == t: ans = m; break\n        if a[m] < t: l = m + 1\n        else: r = m - 1\n    print(ans)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        int t = sc.nextInt(), l = 0, r = n - 1, ans = -1;\n        while (l <= r) {\n            int m = l + (r - l) / 2;\n            if (a[m] == t) { ans = m; break; }\n            if (a[m] < t) l = m + 1; else r = m - 1;\n        }\n        System.out.println(ans);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "lower_bound",
+      "title": "Lower Bound",
+      "category": "Searching",
+      "aliases": [
+        "lower bound",
+        "first >= x"
+      ],
+      "sample_input": "6\n1 2 4 4 4 7\n4\n",
+      "sample_output": "2",
+      "time_complexity": "O(log n)",
+      "space_complexity": "O(1)",
+      "explanation": "Finds the first index i in a sorted array where a[i] >= target (or n if all elements are smaller).",
+      "edge_cases": "Handles duplicates cleanly by narrowing hi = mid.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n, t; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    scanf(\"%d\", &t);\n    int l = 0, r = n;\n    while (l < r) {\n        int m = l + (r - l) / 2;\n        if (a[m] >= t) r = m; else l = m + 1;\n    }\n    printf(\"%d\\n\", l);\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nint main() {\n    int n, t; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    std::cin >> t;\n    int l = 0, r = n;\n    while (l < r) {\n        int m = l + (r - l) / 2;\n        if (a[m] >= t) r = m; else l = m + 1;\n    }\n    std::cout << l << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a, t = d[0], d[1:1 + d[0]], d[1 + d[0]]\n    l, r = 0, n\n    while l < r:\n        m = (l + r) // 2\n        if a[m] >= t: r = m\n        else: l = m + 1\n    print(l)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        int t = sc.nextInt(), l = 0, r = n;\n        while (l < r) {\n            int m = l + (r - l) / 2;\n            if (a[m] >= t) r = m; else l = m + 1;\n        }\n        System.out.println(l);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "kadane",
+      "title": "Kadane's Maximum Subarray",
+      "category": "Arrays",
+      "aliases": [
+        "kadane",
+        "kadanes",
+        "max subarray",
+        "maximum subarray"
+      ],
+      "sample_input": "8\n-2 -3 4 -1 -2 1 5 -3\n",
+      "sample_output": "7",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(1)",
+      "explanation": "Tracks maximum subarray sum ending at index i by deciding whether to extend the current subarray or restart at a[i].",
+      "edge_cases": "Works when all numbers are negative (returns the least negative element).",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1 || n <= 0) return 0;\n    long long x; scanf(\"%lld\", &x);\n    long long cur = x, best = x;\n    for (int i = 1; i < n; i++) {\n        scanf(\"%lld\", &x);\n        cur = (cur + x > x) ? cur + x : x;\n        if (cur > best) best = cur;\n    }\n    printf(\"%lld\\n\", best);\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <algorithm>\nint main() {\n    int n; if (!(std::cin >> n) || n <= 0) return 0;\n    long long x; std::cin >> x;\n    long long cur = x, best = x;\n    for (int i = 1; i < n; ++i) {\n        std::cin >> x;\n        cur = std::max(x, cur + x);\n        best = std::max(best, cur);\n    }\n    std::cout << best << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d and d[0] > 0:\n    a = d[1:1 + d[0]]\n    cur = best = a[0]\n    for x in a[1:]:\n        cur = max(x, cur + x)\n        best = max(best, cur)\n    print(best)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt();\n        long cur = sc.nextLong(), best = cur;\n        for (int i = 1; i < n; i++) {\n            long x = sc.nextLong();\n            cur = Math.max(x, cur + x);\n            best = Math.max(best, cur);\n        }\n        System.out.println(best);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "two_pointers",
+      "title": "Two Pointers (Two Sum Sorted)",
+      "category": "Arrays",
+      "aliases": [
+        "two pointers",
+        "two pointer",
+        "two sum sorted"
+      ],
+      "sample_input": "5\n2 7 11 15 19\n9\n",
+      "sample_output": "0 1",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(1)",
+      "explanation": "Starts left/right pointers at opposite ends of a sorted array and moves inward based on sum vs target.",
+      "edge_cases": "Requires sorted input; prints -1 -1 if no pair matches.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n, target; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    scanf(\"%d\", &target);\n    int l = 0, r = n - 1;\n    while (l < r) {\n        int s = a[l] + a[r];\n        if (s == target) { printf(\"%d %d\\n\", l, r); return 0; }\n        if (s < target) l++; else r--;\n    }\n    printf(\"-1 -1\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nint main() {\n    int n, t; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    std::cin >> t;\n    int l = 0, r = n - 1;\n    while (l < r) {\n        int s = a[l] + a[r];\n        if (s == t) { std::cout << l << ' ' << r << '\\n'; return 0; }\n        if (s < t) ++l; else --r;\n    }\n    std::cout << \"-1 -1\\n\";\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a, t = d[0], d[1:1 + d[0]], d[1 + d[0]]\n    l, r = 0, n - 1\n    while l < r:\n        s = a[l] + a[r]\n        if s == t: print(l, r); sys.exit(0)\n        if s < t: l += 1\n        else: r -= 1\n    print(-1, -1)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        int t = sc.nextInt(), l = 0, r = n - 1;\n        while (l < r) {\n            int s = a[l] + a[r];\n            if (s == t) { System.out.println(l + \" \" + r); return; }\n            if (s < t) l++; else r--;\n        }\n        System.out.println(\"-1 -1\");\n    }\n}\n"
+      }
+    },
+    {
+      "id": "dutch_national_flag",
+      "title": "Dutch National Flag (Sort 0s, 1s, 2s)",
+      "category": "Arrays",
+      "aliases": [
+        "dutch national flag",
+        "dnf",
+        "sort 0 1 2",
+        "sort colors"
+      ],
+      "sample_input": "7\n2 0 2 1 1 0 1\n",
+      "sample_output": "0 0 1 1 1 2 2",
+      "time_complexity": "O(n) single pass",
+      "space_complexity": "O(1)",
+      "explanation": "Maintains three pointers (low, mid, high) to partition 0s left, 1s middle, and 2s right in one pass.",
+      "edge_cases": "Do not increment mid when swapping a[mid] with a[high] because the swapped element has not been inspected yet.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nvoid swap(int *a, int *b) { int t = *a; *a = *b; *b = t; }\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    int low = 0, mid = 0, high = n - 1;\n    while (mid <= high) {\n        if (a[mid] == 0) swap(&a[low++], &a[mid++]);\n        else if (a[mid] == 1) mid++;\n        else swap(&a[mid], &a[high--]);\n    }\n    for (int i = 0; i < n; i++) printf(\"%d%s\", a[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <utility>\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    int low = 0, mid = 0, high = n - 1;\n    while (mid <= high) {\n        if (a[mid] == 0) std::swap(a[low++], a[mid++]);\n        else if (a[mid] == 1) ++mid;\n        else std::swap(a[mid], a[high--]);\n    }\n    for (int i = 0; i < n; ++i) std::cout << a[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a = d[0], d[1:1 + d[0]]\n    low, mid, high = 0, 0, n - 1\n    while mid <= high:\n        if a[mid] == 0:\n            a[low], a[mid] = a[mid], a[low]; low += 1; mid += 1\n        elif a[mid] == 1:\n            mid += 1\n        else:\n            a[mid], a[high] = a[high], a[mid]; high -= 1\n    print(*a)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        int low = 0, mid = 0, high = n - 1;\n        while (mid <= high) {\n            if (a[mid] == 0) { int t = a[low]; a[low++] = a[mid]; a[mid++] = t; }\n            else if (a[mid] == 1) mid++;\n            else { int t = a[mid]; a[mid] = a[high]; a[high--] = t; }\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(a[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "sliding_window",
+      "title": "Sliding Window (Max Sum Subarray of Size K)",
+      "category": "Arrays",
+      "aliases": [
+        "sliding window",
+        "window max sum"
+      ],
+      "sample_input": "6\n2 1 5 1 3 2\n3\n",
+      "sample_output": "9",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(1)",
+      "explanation": "Maintains a running sum over a fixed window of size k by adding the incoming element and dropping the outgoing element.",
+      "edge_cases": "Handles k > n by returning 0.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n, k; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005];\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    scanf(\"%d\", &k);\n    if (k <= 0 || k > n) { printf(\"0\\n\"); return 0; }\n    long long win = 0;\n    for (int i = 0; i < k; i++) win += a[i];\n    long long best = win;\n    for (int i = k; i < n; i++) {\n        win += a[i] - a[i - k];\n        if (win > best) best = win;\n    }\n    printf(\"%lld\\n\", best);\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <algorithm>\nint main() {\n    int n, k; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n);\n    for (int &x : a) std::cin >> x;\n    std::cin >> k;\n    if (k <= 0 || k > n) { std::cout << \"0\\n\"; return 0; }\n    long long win = 0;\n    for (int i = 0; i < k; ++i) win += a[i];\n    long long best = win;\n    for (int i = k; i < n; ++i) { win += a[i] - a[i - k]; best = std::max(best, win); }\n    std::cout << best << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a, k = d[0], d[1:1 + d[0]], d[1 + d[0]]\n    if k <= 0 or k > n: print(0)\n    else:\n        win = sum(a[:k]); best = win\n        for i in range(k, n):\n            win += a[i] - a[i - k]\n            best = max(best, win)\n        print(best)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        int k = sc.nextInt();\n        if (k <= 0 || k > n) { System.out.println(0); return; }\n        long win = 0;\n        for (int i = 0; i < k; i++) win += a[i];\n        long best = win;\n        for (int i = k; i < n; i++) { win += a[i] - a[i - k]; best = Math.max(best, win); }\n        System.out.println(best);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "kmp",
+      "title": "KMP Pattern Search",
+      "category": "Strings",
+      "aliases": [
+        "kmp",
+        "knuth morris pratt",
+        "string matching"
+      ],
+      "sample_input": "ababcababa\naba\n",
+      "sample_output": "0 5 7",
+      "time_complexity": "O(n + m)",
+      "space_complexity": "O(m)",
+      "explanation": "Precomputes the Longest Prefix Suffix (LPS) table for the pattern so mismatches never backtrack text pointer i.",
+      "edge_cases": "Prints matching start indices or -1 if no occurrences exist.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char t[1005], p[1005];\n    if (scanf(\"%1000s %1000s\", t, p) != 2) return 0;\n    int n = strlen(t), m = strlen(p), lps[1005] = {0};\n    for (int i = 1, len = 0; i < m;) {\n        if (p[i] == p[len]) lps[i++] = ++len;\n        else if (len) len = lps[len - 1];\n        else lps[i++] = 0;\n    }\n    int found = 0;\n    for (int i = 0, j = 0; i < n;) {\n        if (t[i] == p[j]) { i++; j++; }\n        if (j == m) { printf(\"%s%d\", found++ ? \" \" : \"\", i - j); j = lps[j - 1]; }\n        else if (i < n && t[i] != p[j]) { if (j) j = lps[j - 1]; else i++; }\n    }\n    printf(found ? \"\\n\" : \"-1\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <string>\n#include <vector>\nint main() {\n    std::string t, p; if (!(std::cin >> t >> p)) return 0;\n    int n = t.size(), m = p.size();\n    std::vector<int> lps(m, 0), hits;\n    for (int i = 1, len = 0; i < m;) {\n        if (p[i] == p[len]) lps[i++] = ++len;\n        else if (len) len = lps[len - 1];\n        else lps[i++] = 0;\n    }\n    for (int i = 0, j = 0; i < n;) {\n        if (t[i] == p[j]) { ++i; ++j; }\n        if (j == m) { hits.push_back(i - j); j = lps[j - 1]; }\n        else if (i < n && t[i] != p[j]) { if (j) j = lps[j - 1]; else ++i; }\n    }\n    if (hits.empty()) std::cout << \"-1\\n\";\n    else for (size_t i = 0; i < hits.size(); ++i) std::cout << hits[i] << (i + 1 < hits.size() ? ' ' : '\\n');\n}\n",
+        "python": "import sys\nparts = sys.stdin.read().split()\nif len(parts) >= 2:\n    t, p = parts[0], parts[1]\n    lps = [0] * len(p)\n    length = 0; i = 1\n    while i < len(p):\n        if p[i] == p[length]: length += 1; lps[i] = length; i += 1\n        elif length: length = lps[length - 1]\n        else: i += 1\n    hits, i, j = [], 0, 0\n    while i < len(t):\n        if t[i] == p[j]: i += 1; j += 1\n        if j == len(p): hits.append(i - j); j = lps[j - 1]\n        elif i < len(t) and t[i] != p[j]:\n            if j: j = lps[j - 1]\n            else: i += 1\n    print(*hits if hits else [-1])\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNext()) return;\n        String t = sc.next(), p = sc.next();\n        int n = t.length(), m = p.length();\n        int[] lps = new int[m];\n        for (int i = 1, len = 0; i < m;) {\n            if (p.charAt(i) == p.charAt(len)) lps[i++] = ++len;\n            else if (len != 0) len = lps[len - 1];\n            else lps[i++] = 0;\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0, j = 0; i < n;) {\n            if (t.charAt(i) == p.charAt(j)) { i++; j++; }\n            if (j == m) { if (sb.length() > 0) sb.append(' '); sb.append(i - j); j = lps[j - 1]; }\n            else if (i < n && t.charAt(i) != p.charAt(j)) { if (j != 0) j = lps[j - 1]; else i++; }\n        }\n        System.out.println(sb.length() > 0 ? sb.toString() : \"-1\");\n    }\n}\n"
+      }
+    },
+    {
+      "id": "z_algorithm",
+      "title": "Z Algorithm",
+      "category": "Strings",
+      "aliases": [
+        "z algorithm",
+        "z array",
+        "z function"
+      ],
+      "sample_input": "aabxaab\n",
+      "sample_output": "0 1 0 0 3 1 0",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(n)",
+      "explanation": "Computes Z[i] = length of longest substring starting at i that matches a prefix of s using a sliding Z-box [l, r].",
+      "edge_cases": "Conventionally Z[0] = 0 for pattern concatenation (p + '$' + text).",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char s[1005]; if (scanf(\"%1000s\", s) != 1) return 0;\n    int n = strlen(s), z[1005] = {0};\n    for (int i = 1, l = 0, r = 0; i < n; i++) {\n        if (i <= r) z[i] = (r - i + 1 < z[i - l]) ? r - i + 1 : z[i - l];\n        while (i + z[i] < n && s[z[i]] == s[i + z[i]]) z[i]++;\n        if (i + z[i] - 1 > r) { l = i; r = i + z[i] - 1; }\n    }\n    for (int i = 0; i < n; i++) printf(\"%d%s\", z[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <string>\n#include <vector>\n#include <algorithm>\nint main() {\n    std::string s; if (!(std::cin >> s)) return 0;\n    int n = s.size(); std::vector<int> z(n, 0);\n    for (int i = 1, l = 0, r = 0; i < n; ++i) {\n        if (i <= r) z[i] = std::min(r - i + 1, z[i - l]);\n        while (i + z[i] < n && s[z[i]] == s[i + z[i]]) ++z[i];\n        if (i + z[i] - 1 > r) { l = i; r = i + z[i] - 1; }\n    }\n    for (int i = 0; i < n; ++i) std::cout << z[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys\ns = sys.stdin.read().strip()\nif s:\n    n = len(s); z = [0] * n; l = r = 0\n    for i in range(1, n):\n        if i <= r: z[i] = min(r - i + 1, z[i - l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] - 1 > r: l, r = i, i + z[i] - 1\n    print(*z)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNext()) return;\n        String s = sc.next(); int n = s.length(); int[] z = new int[n];\n        for (int i = 1, l = 0, r = 0; i < n; i++) {\n            if (i <= r) z[i] = Math.min(r - i + 1, z[i - l]);\n            while (i + z[i] < n && s.charAt(z[i]) == s.charAt(i + z[i])) z[i]++;\n            if (i + z[i] - 1 > r) { l = i; r = i + z[i] - 1; }\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(z[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "palindrome",
+      "title": "Palindrome Check",
+      "category": "Strings",
+      "aliases": [
+        "palindrome",
+        "check palindrome"
+      ],
+      "sample_input": "racecar\n",
+      "sample_output": "true",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(1)",
+      "explanation": "Uses two opposite-end pointers moving inward to verify symmetric characters.",
+      "edge_cases": "Empty or 1-char strings are palindromes; outputs 'true' or 'false'.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\n#include <string.h>\nint main(void) {\n    char s[1005]; if (scanf(\"%1000s\", s) != 1) return 0;\n    int l = 0, r = (int)strlen(s) - 1, ok = 1;\n    while (l < r) if (s[l++] != s[r--]) { ok = 0; break; }\n    printf(\"%s\\n\", ok ? \"true\" : \"false\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <string>\nint main() {\n    std::string s; if (!(std::cin >> s)) return 0;\n    int l = 0, r = (int)s.size() - 1; bool ok = true;\n    while (l < r) if (s[l++] != s[r--]) { ok = false; break; }\n    std::cout << (ok ? \"true\" : \"false\") << '\\n';\n}\n",
+        "python": "import sys\ns = sys.stdin.read().strip()\nif s:\n    print(\"true\" if s == s[::-1] else \"false\")\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNext()) return;\n        String s = sc.next(); int l = 0, r = s.length() - 1; boolean ok = true;\n        while (l < r) if (s.charAt(l++) != s.charAt(r--)) { ok = false; break; }\n        System.out.println(ok ? \"true\" : \"false\");\n    }\n}\n"
+      }
+    },
+    {
+      "id": "monotonic_stack",
+      "title": "Monotonic Stack (Next Greater Element)",
+      "category": "Stack/Queue",
+      "aliases": [
+        "monotonic stack",
+        "next greater element",
+        "nge"
+      ],
+      "sample_input": "4\n4 5 2 25\n",
+      "sample_output": "5 25 25 -1",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(n)",
+      "explanation": "Maintains a decreasing stack of unresolved indices; whenever a larger element arrives, it pops and sets their Next Greater Element.",
+      "edge_cases": "Last/maximum elements with no greater value on the right resolve to -1.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005], ans[1005], st[1005], top = -1;\n    for (int i = 0; i < n; i++) { scanf(\"%d\", &a[i]); ans[i] = -1; }\n    for (int i = 0; i < n; i++) {\n        while (top >= 0 && a[st[top]] < a[i]) ans[st[top--]] = a[i];\n        st[++top] = i;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d%s\", ans[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <stack>\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n), ans(n, -1);\n    for (int &x : a) std::cin >> x;\n    std::stack<int> st;\n    for (int i = 0; i < n; ++i) {\n        while (!st.empty() && a[st.top()] < a[i]) { ans[st.top()] = a[i]; st.pop(); }\n        st.push(i);\n    }\n    for (int i = 0; i < n; ++i) std::cout << ans[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a = d[0], d[1:1 + d[0]]\n    ans, st = [-1] * n, []\n    for i, v in enumerate(a):\n        while st and a[st[-1]] < v:\n            ans[st.pop()] = v\n        st.append(i)\n    print(*ans)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n], ans = new int[n];\n        Arrays.fill(ans, -1);\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        Deque<Integer> st = new ArrayDeque<>();\n        for (int i = 0; i < n; i++) {\n            while (!st.isEmpty() && a[st.peek()] < a[i]) ans[st.pop()] = a[i];\n            st.push(i);\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(ans[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "circular_queue",
+      "title": "Circular Queue",
+      "category": "Stack/Queue",
+      "aliases": [
+        "circular queue",
+        "ring buffer"
+      ],
+      "sample_input": "3\nenq 10\nenq 20\nenq 30\ndeq\nenq 40\ndump\n",
+      "sample_output": "20 30 40",
+      "time_complexity": "O(1) per op",
+      "space_complexity": "O(k)",
+      "explanation": "Fixed-capacity ring queue using modulo wrap-around indices for head and count tracking.",
+      "edge_cases": "Rejects enqueue when full; rejects dequeue when empty.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\n#include <string.h>\nint main(void) {\n    int cap; if (scanf(\"%d\", &cap) != 1) return 0;\n    int q[1005], head = 0, cnt = 0; char cmd[16];\n    while (scanf(\"%15s\", cmd) == 1) {\n        if (!strcmp(cmd, \"enq\")) {\n            int x; scanf(\"%d\", &x);\n            if (cnt < cap) { q[(head + cnt) % cap] = x; cnt++; }\n        } else if (!strcmp(cmd, \"deq\")) {\n            if (cnt > 0) { head = (head + 1) % cap; cnt--; }\n        } else if (!strcmp(cmd, \"dump\")) {\n            for (int i = 0; i < cnt; i++) printf(\"%d%s\", q[(head + i) % cap], i + 1 < cnt ? \" \" : \"\\n\");\n        }\n    }\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <string>\nint main() {\n    int cap; if (!(std::cin >> cap)) return 0;\n    std::vector<int> q(cap); int head = 0, cnt = 0; std::string cmd;\n    while (std::cin >> cmd) {\n        if (cmd == \"enq\") { int x; std::cin >> x; if (cnt < cap) { q[(head + cnt) % cap] = x; ++cnt; } }\n        else if (cmd == \"deq\") { if (cnt > 0) { head = (head + 1) % cap; --cnt; } }\n        else if (cmd == \"dump\") {\n            for (int i = 0; i < cnt; ++i) std::cout << q[(head + i) % cap] << (i + 1 < cnt ? ' ' : '\\n');\n        }\n    }\n}\n",
+        "python": "import sys\ntoks = sys.stdin.read().split()\nif toks:\n    cap = int(toks[0]); q = [0] * cap; head = cnt = 0; i = 1\n    while i < len(toks):\n        c = toks[i]\n        if c == \"enq\":\n            x = int(toks[i + 1]); i += 2\n            if cnt < cap: q[(head + cnt) % cap] = x; cnt += 1\n        elif c == \"deq\":\n            i += 1\n            if cnt > 0: head = (head + 1) % cap; cnt -= 1\n        elif c == \"dump\":\n            i += 1\n            print(*[q[(head + k) % cap] for k in range(cnt)])\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int cap = sc.nextInt(), head = 0, cnt = 0;\n        int[] q = new int[cap];\n        while (sc.hasNext()) {\n            String cmd = sc.next();\n            if (cmd.equals(\"enq\")) { int x = sc.nextInt(); if (cnt < cap) { q[(head + cnt) % cap] = x; cnt++; } }\n            else if (cmd.equals(\"deq\")) { if (cnt > 0) { head = (head + 1) % cap; cnt--; } }\n            else if (cmd.equals(\"dump\")) {\n                StringBuilder sb = new StringBuilder();\n                for (int i = 0; i < cnt; i++) sb.append(i > 0 ? \" \" : \"\").append(q[(head + i) % cap]);\n                System.out.println(sb);\n            }\n        }\n    }\n}\n"
+      }
+    },
+    {
+      "id": "tree_traversals",
+      "title": "Binary Tree Traversals (Inorder / Preorder / Postorder)",
+      "category": "Trees",
+      "aliases": [
+        "tree traversal",
+        "inorder",
+        "preorder",
+        "postorder"
+      ],
+      "sample_input": "7\n1 2 3 4 5 -1 6\n",
+      "sample_output": "4 2 5 1 3 6",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(h) stack",
+      "explanation": "Reads level-order array (-1 for null nodes) and outputs Inorder traversal recursively.",
+      "edge_cases": "Handles empty trees (-1 root) cleanly.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nvoid inorder(int a[], int n, int i, int *first) {\n    if (i >= n || a[i] == -1) return;\n    inorder(a, n, 2 * i + 1, first);\n    printf(\"%s%d\", (*first)++ ? \" \" : \"\", a[i]);\n    inorder(a, n, 2 * i + 2, first);\n}\nint main(void) {\n    int n; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005], first = 0;\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    inorder(a, n, 0, &first); printf(\"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nvoid inorder(const std::vector<int>& a, int i, bool& first) {\n    if (i >= (int)a.size() || a[i] == -1) return;\n    inorder(a, 2 * i + 1, first);\n    if (first) std::cout << ' '; first = true; std::cout << a[i];\n    inorder(a, 2 * i + 2, first);\n}\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n); for (int &x : a) std::cin >> x;\n    bool first = false; inorder(a, 0, first); std::cout << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a = d[0], d[1:1 + d[0]]; res = []\n    def inorder(i):\n        if i >= n or a[i] == -1: return\n        inorder(2 * i + 1); res.append(a[i]); inorder(2 * i + 2)\n    inorder(0); print(*res)\n",
+        "java": "import java.util.*;\npublic class Main {\n    static void inorder(int[] a, int i, StringBuilder sb) {\n        if (i >= a.length || a[i] == -1) return;\n        inorder(a, 2 * i + 1, sb);\n        if (sb.length() > 0) sb.append(' '); sb.append(a[i]);\n        inorder(a, 2 * i + 2, sb);\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        StringBuilder sb = new StringBuilder();\n        inorder(a, 0, sb); System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "bst",
+      "title": "Binary Search Tree (Insert & Search)",
+      "category": "Trees",
+      "aliases": [
+        "bst",
+        "binary search tree"
+      ],
+      "sample_input": "5\n5 3 7 1 4\n4\n",
+      "sample_output": "found",
+      "time_complexity": "O(h) avg O(log n), worst O(n)",
+      "space_complexity": "O(h)",
+      "explanation": "Inserts keys maintaining left < node < right invariant, then searches for the target key.",
+      "edge_cases": "Unbalanced input degenerates to O(n) chain height.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\n#include <stdlib.h>\ntypedef struct Node { int v; struct Node *l, *r; } Node;\nNode* ins(Node* root, int v) {\n    if (!root) { Node* n = calloc(1, sizeof(Node)); n->v = v; return n; }\n    if (v < root->v) root->l = ins(root->l, v);\n    else if (v > root->v) root->r = ins(root->r, v);\n    return root;\n}\nint find(Node* r, int t) {\n    while (r) { if (r->v == t) return 1; r = (t < r->v) ? r->l : r->r; }\n    return 0;\n}\nint main(void) {\n    int n, x, t; if (scanf(\"%d\", &n) != 1) return 0;\n    Node* root = NULL;\n    for (int i = 0; i < n; i++) { scanf(\"%d\", &x); root = ins(root, x); }\n    scanf(\"%d\", &t);\n    printf(\"%s\\n\", find(root, t) ? \"found\" : \"missing\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\nstruct Node { int v; Node *l = nullptr, *r = nullptr; Node(int x) : v(x) {} };\nNode* ins(Node* r, int v) {\n    if (!r) return new Node(v);\n    if (v < r->v) r->l = ins(r->l, v);\n    else if (v > r->v) r->r = ins(r->r, v);\n    return r;\n}\nint main() {\n    int n, x, t; if (!(std::cin >> n)) return 0;\n    Node* root = nullptr;\n    for (int i = 0; i < n; ++i) { std::cin >> x; root = ins(root, x); }\n    std::cin >> t;\n    Node* c = root; bool ok = false;\n    while (c) { if (c->v == t) { ok = true; break; } c = (t < c->v) ? c->l : c->r; }\n    std::cout << (ok ? \"found\" : \"missing\") << '\\n';\n}\n",
+        "python": "import sys\nclass Node:\n    def __init__(self, v): self.v = v; self.l = self.r = None\ndef ins(r, v):\n    if not r: return Node(v)\n    if v < r.v: r.l = ins(r.l, v)\n    elif v > r.v: r.r = ins(r.r, v)\n    return r\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, vals, t = d[0], d[1:1 + d[0]], d[1 + d[0]]\n    root = None\n    for v in vals: root = ins(root, v)\n    cur, ok = root, False\n    while cur:\n        if cur.v == t: ok = True; break\n        cur = cur.l if t < cur.v else cur.r\n    print(\"found\" if ok else \"missing\")\n",
+        "java": "import java.util.*;\npublic class Main {\n    static class Node { int v; Node l, r; Node(int v) { this.v = v; } }\n    static Node ins(Node r, int v) {\n        if (r == null) return new Node(v);\n        if (v < r.v) r.l = ins(r.l, v);\n        else if (v > r.v) r.r = ins(r.r, v);\n        return r;\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); Node root = null;\n        for (int i = 0; i < n; i++) root = ins(root, sc.nextInt());\n        int t = sc.nextInt(); Node c = root; boolean ok = false;\n        while (c != null) { if (c.v == t) { ok = true; break; } c = (t < c.v) ? c.l : c.r; }\n        System.out.println(ok ? \"found\" : \"missing\");\n    }\n}\n"
+      }
+    },
+    {
+      "id": "lca",
+      "title": "Lowest Common Ancestor (Binary Tree)",
+      "category": "Trees",
+      "aliases": [
+        "lca",
+        "lowest common ancestor"
+      ],
+      "sample_input": "7\n3 5 1 6 2 0 8\n5 1\n",
+      "sample_output": "3",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(h)",
+      "explanation": "Recursively checks left and right subtrees for nodes p and q; the deepest node where both subtrees return non-null is their LCA.",
+      "edge_cases": "Assumes unique values exist inside the tree.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint lca(int a[], int n, int i, int p, int q) {\n    if (i >= n || a[i] == -1) return -1;\n    if (a[i] == p || a[i] == q) return a[i];\n    int L = lca(a, n, 2 * i + 1, p, q), R = lca(a, n, 2 * i + 2, p, q);\n    if (L != -1 && R != -1) return a[i];\n    return L != -1 ? L : R;\n}\nint main(void) {\n    int n, p, q; if (scanf(\"%d\", &n) != 1) return 0;\n    int a[1005]; for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    scanf(\"%d %d\", &p, &q);\n    printf(\"%d\\n\", lca(a, n, 0, p, q));\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nint lca(const std::vector<int>& a, int i, int p, int q) {\n    if (i >= (int)a.size() || a[i] == -1) return -1;\n    if (a[i] == p || a[i] == q) return a[i];\n    int L = lca(a, 2 * i + 1, p, q), R = lca(a, 2 * i + 2, p, q);\n    if (L != -1 && R != -1) return a[i];\n    return L != -1 ? L : R;\n}\nint main() {\n    int n, p, q; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n); for (int &x : a) std::cin >> x;\n    std::cin >> p >> q;\n    std::cout << lca(a, 0, p, q) << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n = d[0]; a, p, q = d[1:1 + n], d[1 + n], d[2 + n]\n    def lca(i):\n        if i >= n or a[i] == -1: return -1\n        if a[i] == p or a[i] == q: return a[i]\n        L, R = lca(2 * i + 1), lca(2 * i + 2)\n        if L != -1 and R != -1: return a[i]\n        return L if L != -1 else R\n    print(lca(0))\n",
+        "java": "import java.util.*;\npublic class Main {\n    static int lca(int[] a, int i, int p, int q) {\n        if (i >= a.length || a[i] == -1) return -1;\n        if (a[i] == p || a[i] == q) return a[i];\n        int L = lca(a, 2 * i + 1, p, q), R = lca(a, 2 * i + 2, p, q);\n        if (L != -1 && R != -1) return a[i];\n        return L != -1 ? L : R;\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        int p = sc.nextInt(), q = sc.nextInt();\n        System.out.println(lca(a, 0, p, q));\n    }\n}\n"
+      }
+    },
+    {
+      "id": "bfs",
+      "title": "Breadth-First Search (BFS)",
+      "category": "Graphs",
+      "aliases": [
+        "bfs",
+        "breadth first search"
+      ],
+      "sample_input": "4 4 0\n0 1\n0 2\n1 3\n2 3\n",
+      "sample_output": "0 1 2 3",
+      "time_complexity": "O(V + E)",
+      "space_complexity": "O(V + E)",
+      "explanation": "Explores vertices layer by layer using a FIFO queue and a visited set.",
+      "edge_cases": "Marks nodes visited upon enqueueing to avoid duplicate queue entries.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint adj[105][105], deg[105], vis[105], q[105];\nint main(void) {\n    int n, m, s; if (scanf(\"%d %d %d\", &n, &m, &s) != 3) return 0;\n    for (int i = 0; i < m; i++) {\n        int u, v; scanf(\"%d %d\", &u, &v);\n        adj[u][deg[u]++] = v; adj[v][deg[v]++] = u;\n    }\n    int f = 0, b = 0, first = 0; q[b++] = s; vis[s] = 1;\n    while (f < b) {\n        int u = q[f++];\n        printf(\"%s%d\", first++ ? \" \" : \"\", u);\n        for (int i = 0; i < deg[u]; i++) {\n            int v = adj[u][i];\n            if (!vis[v]) { vis[v] = 1; q[b++] = v; }\n        }\n    }\n    printf(\"\\n\"); return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <queue>\nint main() {\n    int n, m, s; if (!(std::cin >> n >> m >> s)) return 0;\n    std::vector<std::vector<int>> g(n);\n    for (int i = 0; i < m; ++i) { int u, v; std::cin >> u >> v; g[u].push_back(v); g[v].push_back(u); }\n    std::vector<int> vis(n, 0), order; std::queue<int> q;\n    vis[s] = 1; q.push(s);\n    while (!q.empty()) {\n        int u = q.front(); q.pop(); order.push_back(u);\n        for (int v : g[u]) if (!vis[v]) { vis[v] = 1; q.push(v); }\n    }\n    for (size_t i = 0; i < order.size(); ++i) std::cout << order[i] << (i + 1 < order.size() ? ' ' : '\\n');\n}\n",
+        "python": "import sys\nfrom collections import deque\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, m, s = d[0], d[1], d[2]; g = [[] for _ in range(n)]\n    for i in range(m): u, v = d[3 + 2 * i], d[4 + 2 * i]; g[u].append(v); g[v].append(u)\n    vis, q, order = {s}, deque([s]), []\n    while q:\n        u = q.popleft(); order.append(u)\n        for v in g[u]:\n            if v not in vis: vis.add(v); q.append(v)\n    print(*order)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(), m = sc.nextInt(), s = sc.nextInt();\n        List<List<Integer>> g = new ArrayList<>();\n        for (int i = 0; i < n; i++) g.add(new ArrayList<>());\n        for (int i = 0; i < m; i++) { int u = sc.nextInt(), v = sc.nextInt(); g.get(u).add(v); g.get(v).add(u); }\n        boolean[] vis = new boolean[n]; Queue<Integer> q = new ArrayDeque<>();\n        vis[s] = true; q.add(s); StringBuilder sb = new StringBuilder();\n        while (!q.isEmpty()) {\n            int u = q.poll(); if (sb.length() > 0) sb.append(' '); sb.append(u);\n            for (int v : g.get(u)) if (!vis[v]) { vis[v] = true; q.add(v); }\n        }\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "dfs",
+      "title": "Depth-First Search (DFS)",
+      "category": "Graphs",
+      "aliases": [
+        "dfs",
+        "depth first search"
+      ],
+      "sample_input": "4 3 0\n0 1\n1 2\n0 3\n",
+      "sample_output": "0 1 2 3",
+      "time_complexity": "O(V + E)",
+      "space_complexity": "O(V)",
+      "explanation": "Traverses as deep as possible along each branch before backtracking.",
+      "edge_cases": "For disconnected graphs, loop over all unvisited vertices.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint adj[105][105], deg[105], vis[105], first = 0;\nvoid dfs(int u) {\n    vis[u] = 1; printf(\"%s%d\", first++ ? \" \" : \"\", u);\n    for (int i = 0; i < deg[u]; i++) if (!vis[adj[u][i]]) dfs(adj[u][i]);\n}\nint main(void) {\n    int n, m, s; if (scanf(\"%d %d %d\", &n, &m, &s) != 3) return 0;\n    for (int i = 0; i < m; i++) { int u, v; scanf(\"%d %d\", &u, &v); adj[u][deg[u]++] = v; adj[v][deg[v]++] = u; }\n    dfs(s); printf(\"\\n\"); return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nvoid dfs(int u, const std::vector<std::vector<int>>& g, std::vector<int>& vis, std::vector<int>& out) {\n    vis[u] = 1; out.push_back(u);\n    for (int v : g[u]) if (!vis[v]) dfs(v, g, vis, out);\n}\nint main() {\n    int n, m, s; if (!(std::cin >> n >> m >> s)) return 0;\n    std::vector<std::vector<int>> g(n);\n    for (int i = 0; i < m; ++i) { int u, v; std::cin >> u >> v; g[u].push_back(v); g[v].push_back(u); }\n    std::vector<int> vis(n, 0), out; dfs(s, g, vis, out);\n    for (size_t i = 0; i < out.size(); ++i) std::cout << out[i] << (i + 1 < out.size() ? ' ' : '\\n');\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, m, s = d[0], d[1], d[2]; g = [[] for _ in range(n)]\n    for i in range(m): u, v = d[3 + 2 * i], d[4 + 2 * i]; g[u].append(v); g[v].append(u)\n    vis, out = set(), []\n    def dfs(u):\n        vis.add(u); out.append(u)\n        for v in g[u]:\n            if v not in vis: dfs(v)\n    dfs(s); print(*out)\n",
+        "java": "import java.util.*;\npublic class Main {\n    static void dfs(int u, List<List<Integer>> g, boolean[] vis, StringBuilder sb) {\n        vis[u] = true; if (sb.length() > 0) sb.append(' '); sb.append(u);\n        for (int v : g.get(u)) if (!vis[v]) dfs(v, g, vis, sb);\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(), m = sc.nextInt(), s = sc.nextInt();\n        List<List<Integer>> g = new ArrayList<>();\n        for (int i = 0; i < n; i++) g.add(new ArrayList<>());\n        for (int i = 0; i < m; i++) { int u = sc.nextInt(), v = sc.nextInt(); g.get(u).add(v); g.get(v).add(u); }\n        StringBuilder sb = new StringBuilder();\n        dfs(s, g, new boolean[n], sb); System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "dijkstra",
+      "title": "Dijkstra Shortest Path",
+      "category": "Graphs",
+      "aliases": [
+        "dijkstra",
+        "shortest path"
+      ],
+      "sample_input": "4 4 0\n0 1 4\n0 2 1\n2 1 2\n1 3 1\n",
+      "sample_output": "0 3 1 4",
+      "time_complexity": "O((V + E) log V)",
+      "space_complexity": "O(V + E)",
+      "explanation": "Greedily relaxes shortest distances from source using non-negative edge weights.",
+      "edge_cases": "Fails with negative edge weights (use Bellman-Ford instead).",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\n#define INF 1000000000\nint wmat[105][105];\nint main(void) {\n    int n, m, s; if (scanf(\"%d %d %d\", &n, &m, &s) != 3) return 0;\n    for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) wmat[i][j] = INF;\n    for (int i = 0; i < m; i++) { int u, v, w; scanf(\"%d %d %d\", &u, &v, &w); if (w < wmat[u][v]) wmat[u][v] = w; }\n    int dist[105], vis[105] = {0};\n    for (int i = 0; i < n; i++) dist[i] = INF;\n    dist[s] = 0;\n    for (int it = 0; it < n; it++) {\n        int u = -1;\n        for (int i = 0; i < n; i++) if (!vis[i] && (u == -1 || dist[i] < dist[u])) u = i;\n        if (u == -1 || dist[u] == INF) break;\n        vis[u] = 1;\n        for (int v = 0; v < n; v++) if (wmat[u][v] < INF && dist[u] + wmat[u][v] < dist[v]) dist[v] = dist[u] + wmat[u][v];\n    }\n    for (int i = 0; i < n; i++) printf(\"%d%s\", dist[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <queue>\n#include <utility>\nint main() {\n    int n, m, s; if (!(std::cin >> n >> m >> s)) return 0;\n    std::vector<std::vector<std::pair<int,int>>> g(n);\n    for (int i = 0; i < m; ++i) { int u, v, w; std::cin >> u >> v >> w; g[u].push_back({v, w}); }\n    const int INF = 1e9;\n    std::vector<int> dist(n, INF); dist[s] = 0;\n    std::priority_queue<std::pair<int,int>, std::vector<std::pair<int,int>>, std::greater<>> pq;\n    pq.push({0, s});\n    while (!pq.empty()) {\n        auto [d, u] = pq.top(); pq.pop();\n        if (d != dist[u]) continue;\n        for (auto [v, w] : g[u]) if (d + w < dist[v]) { dist[v] = d + w; pq.push({dist[v], v}); }\n    }\n    for (int i = 0; i < n; ++i) std::cout << dist[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys, heapq\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, m, s = d[0], d[1], d[2]; g = [[] for _ in range(n)]\n    for i in range(m): u, v, w = d[3 + 3 * i], d[4 + 3 * i], d[5 + 3 * i]; g[u].append((v, w))\n    dist = [10**9] * n; dist[s] = 0; pq = [(0, s)]\n    while pq:\n        du, u = heapq.heappop(pq)\n        if du != dist[u]: continue\n        for v, w in g[u]:\n            if du + w < dist[v]: dist[v] = du + w; heapq.heappush(pq, (dist[v], v))\n    print(*dist)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(), m = sc.nextInt(), s = sc.nextInt();\n        List<List<int[]>> g = new ArrayList<>();\n        for (int i = 0; i < n; i++) g.add(new ArrayList<>());\n        for (int i = 0; i < m; i++) g.get(sc.nextInt()).add(new int[]{sc.nextInt(), sc.nextInt()});\n        int[] dist = new int[n]; Arrays.fill(dist, 1_000_000_000); dist[s] = 0;\n        PriorityQueue<int[]> pq = new PriorityQueue<>(Comparator.comparingInt(a -> a[0]));\n        pq.add(new int[]{0, s});\n        while (!pq.isEmpty()) {\n            int[] top = pq.poll(); int du = top[0], u = top[1];\n            if (du != dist[u]) continue;\n            for (int[] e : g.get(u)) if (du + e[1] < dist[e[0]]) { dist[e[0]] = du + e[1]; pq.add(new int[]{dist[e[0]], e[0]}); }\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(dist[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "bellman_ford",
+      "title": "Bellman-Ford Shortest Path",
+      "category": "Graphs",
+      "aliases": [
+        "bellman ford",
+        "negative edges"
+      ],
+      "sample_input": "4 4 0\n0 1 4\n0 2 5\n1 2 -3\n2 3 2\n",
+      "sample_output": "0 4 1 3",
+      "time_complexity": "O(V * E)",
+      "space_complexity": "O(V)",
+      "explanation": "Relaxes all E edges V-1 times to compute shortest paths even with negative edge weights.",
+      "edge_cases": "One extra V-th pass detects negative weight cycles.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\n#define INF 1000000000\nint main(void) {\n    int n, m, s; if (scanf(\"%d %d %d\", &n, &m, &s) != 3) return 0;\n    int U[505], V[505], W[505], dist[105];\n    for (int i = 0; i < m; i++) scanf(\"%d %d %d\", &U[i], &V[i], &W[i]);\n    for (int i = 0; i < n; i++) dist[i] = INF;\n    dist[s] = 0;\n    for (int it = 0; it < n - 1; it++)\n        for (int i = 0; i < m; i++)\n            if (dist[U[i]] < INF && dist[U[i]] + W[i] < dist[V[i]]) dist[V[i]] = dist[U[i]] + W[i];\n    for (int i = 0; i < n; i++) printf(\"%d%s\", dist[i], i + 1 < n ? \" \" : \"\\n\");\n    return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <tuple>\nint main() {\n    int n, m, s; if (!(std::cin >> n >> m >> s)) return 0;\n    std::vector<std::tuple<int,int,int>> edges(m);\n    for (auto &[u, v, w] : edges) std::cin >> u >> v >> w;\n    const int INF = 1e9; std::vector<int> dist(n, INF); dist[s] = 0;\n    for (int it = 0; it < n - 1; ++it)\n        for (auto [u, v, w] : edges)\n            if (dist[u] < INF && dist[u] + w < dist[v]) dist[v] = dist[u] + w;\n    for (int i = 0; i < n; ++i) std::cout << dist[i] << (i + 1 < n ? ' ' : '\\n');\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, m, s = d[0], d[1], d[2]\n    edges = [(d[3 + 3 * i], d[4 + 3 * i], d[5 + 3 * i]) for i in range(m)]\n    dist = [10**9] * n; dist[s] = 0\n    for _ in range(n - 1):\n        for u, v, w in edges:\n            if dist[u] < 10**9 and dist[u] + w < dist[v]: dist[v] = dist[u] + w\n    print(*dist)\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(), m = sc.nextInt(), s = sc.nextInt();\n        int[][] e = new int[m][3];\n        for (int i = 0; i < m; i++) { e[i][0] = sc.nextInt(); e[i][1] = sc.nextInt(); e[i][2] = sc.nextInt(); }\n        int[] dist = new int[n]; Arrays.fill(dist, 1_000_000_000); dist[s] = 0;\n        for (int it = 0; it < n - 1; it++)\n            for (int[] ed : e) if (dist[ed[0]] < 1_000_000_000 && dist[ed[0]] + ed[2] < dist[ed[1]]) dist[ed[1]] = dist[ed[0]] + ed[2];\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) sb.append(i > 0 ? \" \" : \"\").append(dist[i]);\n        System.out.println(sb);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "mst",
+      "title": "Minimum Spanning Tree (Kruskal)",
+      "category": "Graphs",
+      "aliases": [
+        "mst",
+        "kruskal",
+        "minimum spanning tree"
+      ],
+      "sample_input": "4 5\n0 1 10\n0 2 6\n0 3 5\n1 3 15\n2 3 4\n",
+      "sample_output": "19",
+      "time_complexity": "O(E log E)",
+      "space_complexity": "O(V + E)",
+      "explanation": "Sorts edges by weight ascending and greedily adds edges whose endpoints are in separate Union-Find sets.",
+      "edge_cases": "Disconnected graphs yield a minimum spanning forest.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\n#include <stdlib.h>\ntypedef struct { int u, v, w; } Edge;\nint cmp(const void *a, const void *b) { return ((Edge*)a)->w - ((Edge*)b)->w; }\nint p[105];\nint find(int x) { return p[x] == x ? x : (p[x] = find(p[x])); }\nint main(void) {\n    int n, m; if (scanf(\"%d %d\", &n, &m) != 2) return 0;\n    Edge e[505]; for (int i = 0; i < m; i++) scanf(\"%d %d %d\", &e[i].u, &e[i].v, &e[i].w);\n    for (int i = 0; i < n; i++) p[i] = i;\n    qsort(e, m, sizeof(Edge), cmp);\n    int cost = 0;\n    for (int i = 0; i < m; i++) {\n        int a = find(e[i].u), b = find(e[i].v);\n        if (a != b) { p[a] = b; cost += e[i].w; }\n    }\n    printf(\"%d\\n\", cost); return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <algorithm>\n#include <tuple>\nint findp(std::vector<int>& p, int x) { return p[x] == x ? x : p[x] = findp(p, p[x]); }\nint main() {\n    int n, m; if (!(std::cin >> n >> m)) return 0;\n    std::vector<std::tuple<int,int,int>> e(m);\n    for (auto &[w, u, v] : e) std::cin >> u >> v >> w;\n    std::sort(e.begin(), e.end());\n    std::vector<int> p(n); for (int i = 0; i < n; ++i) p[i] = i;\n    int cost = 0;\n    for (auto [w, u, v] : e) { int a = findp(p, u), b = findp(p, v); if (a != b) { p[a] = b; cost += w; } }\n    std::cout << cost << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, m = d[0], d[1]\n    edges = sorted((d[4 + 3 * i], d[2 + 3 * i], d[3 + 3 * i]) for i in range(m))\n    p = list(range(n))\n    def find(x):\n        while p[x] != x: p[x] = p[p[x]]; x = p[x]\n        return x\n    cost = 0\n    for w, u, v in edges:\n        a, b = find(u), find(v)\n        if a != b: p[a] = b; cost += w\n    print(cost)\n",
+        "java": "import java.util.*;\npublic class Main {\n    static int find(int[] p, int x) { return p[x] == x ? x : (p[x] = find(p, p[x])); }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(), m = sc.nextInt();\n        int[][] e = new int[m][3];\n        for (int i = 0; i < m; i++) { e[i][0] = sc.nextInt(); e[i][1] = sc.nextInt(); e[i][2] = sc.nextInt(); }\n        Arrays.sort(e, Comparator.comparingInt(a -> a[2]));\n        int[] p = new int[n]; for (int i = 0; i < n; i++) p[i] = i;\n        int cost = 0;\n        for (int[] ed : e) { int a = find(p, ed[0]), b = find(p, ed[1]); if (a != b) { p[a] = b; cost += ed[2]; } }\n        System.out.println(cost);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "knapsack_01",
+      "title": "0/1 Knapsack",
+      "category": "Dynamic Programming",
+      "aliases": [
+        "knapsack",
+        "0 1 knapsack",
+        "0/1 knapsack"
+      ],
+      "sample_input": "3 50\n10 60\n20 100\n30 120\n",
+      "sample_output": "220",
+      "time_complexity": "O(n * W)",
+      "space_complexity": "O(W)",
+      "explanation": "Uses 1D backward DP transition dp[w] = max(dp[w], dp[w - wt] + val) so each item is used at most once.",
+      "edge_cases": "Capacity W=0 yields 0; weights > W are ignored.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint dp[1005];\nint main(void) {\n    int n, W; if (scanf(\"%d %d\", &n, &W) != 2) return 0;\n    for (int i = 0; i < n; i++) {\n        int wt, val; scanf(\"%d %d\", &wt, &val);\n        for (int w = W; w >= wt; w--) if (dp[w - wt] + val > dp[w]) dp[w] = dp[w - wt] + val;\n    }\n    printf(\"%d\\n\", dp[W]); return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <algorithm>\nint main() {\n    int n, W; if (!(std::cin >> n >> W)) return 0;\n    std::vector<int> dp(W + 1, 0);\n    for (int i = 0; i < n; ++i) {\n        int wt, val; std::cin >> wt >> val;\n        for (int w = W; w >= wt; --w) dp[w] = std::max(dp[w], dp[w - wt] + val);\n    }\n    std::cout << dp[W] << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, W = d[0], d[1]; dp = [0] * (W + 1)\n    for i in range(n):\n        wt, val = d[2 + 2 * i], d[3 + 2 * i]\n        for w in range(W, wt - 1, -1):\n            if dp[w - wt] + val > dp[w]: dp[w] = dp[w - wt] + val\n    print(dp[W])\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(), W = sc.nextInt();\n        int[] dp = new int[W + 1];\n        for (int i = 0; i < n; i++) {\n            int wt = sc.nextInt(), val = sc.nextInt();\n            for (int w = W; w >= wt; w--) dp[w] = Math.max(dp[w], dp[w - wt] + val);\n        }\n        System.out.println(dp[W]);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "lis",
+      "title": "Longest Increasing Subsequence (LIS)",
+      "category": "Dynamic Programming",
+      "aliases": [
+        "lis",
+        "longest increasing subsequence"
+      ],
+      "sample_input": "8\n10 9 2 5 3 7 101 18\n",
+      "sample_output": "4",
+      "time_complexity": "O(n log n)",
+      "space_complexity": "O(n)",
+      "explanation": "Maintains smallest possible tail value for each subsequence length using binary search replacement.",
+      "edge_cases": "Strictly increasing uses lower_bound; non-decreasing uses upper_bound.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int n, x, tails[1005], sz = 0; if (scanf(\"%d\", &n) != 1) return 0;\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &x);\n        int l = 0, r = sz;\n        while (l < r) { int m = (l + r) / 2; if (tails[m] >= x) r = m; else l = m + 1; }\n        tails[l] = x; if (l == sz) sz++;\n    }\n    printf(\"%d\\n\", sz); return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\n#include <algorithm>\nint main() {\n    int n, x; if (!(std::cin >> n)) return 0;\n    std::vector<int> tails;\n    for (int i = 0; i < n; ++i) {\n        std::cin >> x;\n        auto it = std::lower_bound(tails.begin(), tails.end(), x);\n        if (it == tails.end()) tails.push_back(x); else *it = x;\n    }\n    std::cout << tails.size() << '\\n';\n}\n",
+        "python": "import sys, bisect\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    tails = []\n    for x in d[1:1 + d[0]]:\n        i = bisect.bisect_left(tails, x)\n        if i == len(tails): tails.append(x)\n        else: tails[i] = x\n    print(len(tails))\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(), sz = 0; int[] tails = new int[n];\n        for (int i = 0; i < n; i++) {\n            int x = sc.nextInt(), l = 0, r = sz;\n            while (l < r) { int m = (l + r) / 2; if (tails[m] >= x) r = m; else l = m + 1; }\n            tails[l] = x; if (l == sz) sz++;\n        }\n        System.out.println(sz);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "lcs",
+      "title": "Longest Common Subsequence (LCS)",
+      "category": "Dynamic Programming",
+      "aliases": [
+        "lcs",
+        "longest common subsequence"
+      ],
+      "sample_input": "abcde ace\n",
+      "sample_output": "3",
+      "time_complexity": "O(m * n)",
+      "space_complexity": "O(n)",
+      "explanation": "2D DP state compressed into rolling arrays comparing prefixes of strings a and b.",
+      "edge_cases": "Non-contiguous matching; empty strings produce 0.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\n#include <string.h>\nint dp[2][1005];\nint main(void) {\n    char a[1005], b[1005]; if (scanf(\"%1000s %1000s\", a, b) != 2) return 0;\n    int m = strlen(a), n = strlen(b);\n    for (int i = 1; i <= m; i++) {\n        for (int j = 1; j <= n; j++) {\n            if (a[i - 1] == b[j - 1]) dp[i & 1][j] = 1 + dp[(i - 1) & 1][j - 1];\n            else {\n                int x = dp[(i - 1) & 1][j], y = dp[i & 1][j - 1];\n                dp[i & 1][j] = x > y ? x : y;\n            }\n        }\n    }\n    printf(\"%d\\n\", dp[m & 1][n]); return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <string>\n#include <vector>\n#include <algorithm>\nint main() {\n    std::string a, b; if (!(std::cin >> a >> b)) return 0;\n    int m = a.size(), n = b.size();\n    std::vector<int> prev(n + 1, 0), cur(n + 1, 0);\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j)\n            cur[j] = (a[i - 1] == b[j - 1]) ? 1 + prev[j - 1] : std::max(prev[j], cur[j - 1]);\n        std::swap(prev, cur);\n    }\n    std::cout << prev[n] << '\\n';\n}\n",
+        "python": "import sys\np = sys.stdin.read().split()\nif len(p) >= 2:\n    a, b = p[0], p[1]\n    prev = [0] * (len(b) + 1)\n    for ca in a:\n        cur = [0] * (len(b) + 1)\n        for j, cb in enumerate(b, 1):\n            cur[j] = 1 + prev[j - 1] if ca == cb else max(prev[j], cur[j - 1])\n        prev = cur\n    print(prev[-1])\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNext()) return;\n        String a = sc.next(), b = sc.next();\n        int m = a.length(), n = b.length();\n        int[] prev = new int[n + 1], cur = new int[n + 1];\n        for (int i = 1; i <= m; i++) {\n            for (int j = 1; j <= n; j++)\n                cur[j] = (a.charAt(i - 1) == b.charAt(j - 1)) ? 1 + prev[j - 1] : Math.max(prev[j], cur[j - 1]);\n            System.arraycopy(cur, 0, prev, 0, n + 1);\n        }\n        System.out.println(prev[n]);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "grid_dp",
+      "title": "Grid Unique Paths DP",
+      "category": "Dynamic Programming",
+      "aliases": [
+        "grid dp",
+        "unique paths"
+      ],
+      "sample_input": "3 7\n",
+      "sample_output": "28",
+      "time_complexity": "O(R * C)",
+      "space_complexity": "O(C)",
+      "explanation": "Counts distinct paths from top-left to bottom-right moving only right or down using 1D row accumulation.",
+      "edge_cases": "1x1 grid returns 1; fits 64-bit integer up to ~35x35.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint main(void) {\n    int r, c; if (scanf(\"%d %d\", &r, &c) != 2) return 0;\n    long long dp[105]; for (int j = 0; j < c; j++) dp[j] = 1;\n    for (int i = 1; i < r; i++) for (int j = 1; j < c; j++) dp[j] += dp[j - 1];\n    printf(\"%lld\\n\", dp[c - 1]); return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nint main() {\n    int r, c; if (!(std::cin >> r >> c)) return 0;\n    std::vector<long long> dp(c, 1);\n    for (int i = 1; i < r; ++i) for (int j = 1; j < c; ++j) dp[j] += dp[j - 1];\n    std::cout << dp[c - 1] << '\\n';\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif len(d) >= 2:\n    r, c = d[0], d[1]; dp = [1] * c\n    for _ in range(1, r):\n        for j in range(1, c): dp[j] += dp[j - 1]\n    print(dp[-1])\n",
+        "java": "import java.util.*;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int r = sc.nextInt(), c = sc.nextInt();\n        long[] dp = new long[c]; Arrays.fill(dp, 1);\n        for (int i = 1; i < r; i++) for (int j = 1; j < c; j++) dp[j] += dp[j - 1];\n        System.out.println(dp[c - 1]);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "n_queens",
+      "title": "N-Queens (Count Solutions)",
+      "category": "Backtracking",
+      "aliases": [
+        "n queens",
+        "n-queens",
+        "queens"
+      ],
+      "sample_input": "4\n",
+      "sample_output": "2",
+      "time_complexity": "O(N!)",
+      "space_complexity": "O(N)",
+      "explanation": "Places one queen per row while tracking used columns, main diagonals, and anti-diagonals.",
+      "edge_cases": "n=2 and n=3 have 0 valid configurations.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint col[20], d1[40], d2[40], n, cnt = 0;\nvoid solve(int r) {\n    if (r == n) { cnt++; return; }\n    for (int c = 0; c < n; c++) {\n        if (col[c] || d1[r - c + n] || d2[r + c]) continue;\n        col[c] = d1[r - c + n] = d2[r + c] = 1;\n        solve(r + 1);\n        col[c] = d1[r - c + n] = d2[r + c] = 0;\n    }\n}\nint main(void) { if (scanf(\"%d\", &n) == 1) { solve(0); printf(\"%d\\n\", cnt); } return 0; }\n",
+        "cpp": "#include <iostream>\n#include <vector>\nint n, cnt = 0; std::vector<int> col, d1, d2;\nvoid solve(int r) {\n    if (r == n) { ++cnt; return; }\n    for (int c = 0; c < n; ++c) {\n        if (col[c] || d1[r - c + n] || d2[r + c]) continue;\n        col[c] = d1[r - c + n] = d2[r + c] = 1;\n        solve(r + 1);\n        col[c] = d1[r - c + n] = d2[r + c] = 0;\n    }\n}\nint main() {\n    if (!(std::cin >> n)) return 0;\n    col.assign(n, 0); d1.assign(2 * n + 1, 0); d2.assign(2 * n + 1, 0);\n    solve(0); std::cout << cnt << '\\n';\n}\n",
+        "python": "import sys\nd = sys.stdin.read().split()\nif d:\n    n = int(d[0]); col, d1, d2 = set(), set(), set(); cnt = 0\n    def solve(r):\n        global cnt\n        if r == n: cnt += 1; return\n        for c in range(n):\n            if c in col or (r - c) in d1 or (r + c) in d2: continue\n            col.add(c); d1.add(r - c); d2.add(r + c)\n            solve(r + 1)\n            col.remove(c); d1.remove(r - c); d2.remove(r + c)\n    solve(0); print(cnt)\n",
+        "java": "import java.util.*;\npublic class Main {\n    static int n, cnt = 0; static boolean[] col, d1, d2;\n    static void solve(int r) {\n        if (r == n) { cnt++; return; }\n        for (int c = 0; c < n; c++) {\n            if (col[c] || d1[r - c + n] || d2[r + c]) continue;\n            col[c] = d1[r - c + n] = d2[r + c] = true;\n            solve(r + 1);\n            col[c] = d1[r - c + n] = d2[r + c] = false;\n        }\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        n = sc.nextInt(); col = new boolean[n]; d1 = new boolean[2 * n + 1]; d2 = new boolean[2 * n + 1];\n        solve(0); System.out.println(cnt);\n    }\n}\n"
+      }
+    },
+    {
+      "id": "subsets",
+      "title": "Subsets (Power Set)",
+      "category": "Backtracking",
+      "aliases": [
+        "subsets",
+        "power set"
+      ],
+      "sample_input": "3\n1 2 3\n",
+      "sample_output": "[]\n[1]\n[1 2]\n[1 2 3]\n[1 3]\n[2]\n[2 3]\n[3]",
+      "time_complexity": "O(n * 2^n)",
+      "space_complexity": "O(n)",
+      "explanation": "Generates all 2^n subsets lexicographically via include-and-recurse backtracking.",
+      "edge_cases": "Empty input produces single empty subset [].",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint a[20], cur[20], n;\nvoid bt(int idx, int sz) {\n    printf(\"[\"); for (int i = 0; i < sz; i++) printf(\"%s%d\", i ? \" \" : \"\", cur[i]); printf(\"]\\n\");\n    for (int i = idx; i < n; i++) { cur[sz] = a[i]; bt(i + 1, sz + 1); }\n}\nint main(void) {\n    if (scanf(\"%d\", &n) != 1) return 0;\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    bt(0, 0); return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nvoid bt(int idx, const std::vector<int>& a, std::vector<int>& cur) {\n    std::cout << '[';\n    for (size_t i = 0; i < cur.size(); ++i) std::cout << (i ? \" \" : \"\") << cur[i];\n    std::cout << \"]\\n\";\n    for (size_t i = idx; i < a.size(); ++i) { cur.push_back(a[i]); bt(i + 1, a, cur); cur.pop_back(); }\n}\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n), cur; for (int &x : a) std::cin >> x;\n    bt(0, a, cur);\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a = d[0], d[1:1 + d[0]]\n    cur = []\n    def bt(idx):\n        print(\"[\" + \" \".join(map(str, cur)) + \"]\")\n        for i in range(idx, n):\n            cur.append(a[i]); bt(i + 1); cur.pop()\n    bt(0)\n",
+        "java": "import java.util.*;\npublic class Main {\n    static void bt(int idx, int[] a, List<Integer> cur) {\n        StringBuilder sb = new StringBuilder(\"[\");\n        for (int i = 0; i < cur.size(); i++) sb.append(i > 0 ? \" \" : \"\").append(cur.get(i));\n        System.out.println(sb.append(']'));\n        for (int i = idx; i < a.length; i++) { cur.add(a[i]); bt(i + 1, a, cur); cur.remove(cur.size() - 1); }\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        bt(0, a, new ArrayList<>());\n    }\n}\n"
+      }
+    },
+    {
+      "id": "permutations",
+      "title": "Permutations",
+      "category": "Backtracking",
+      "aliases": [
+        "permutations",
+        "permute",
+        "next permutation"
+      ],
+      "sample_input": "3\n1 2 3\n",
+      "sample_output": "1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 1 2\n3 2 1",
+      "time_complexity": "O(n * n!)",
+      "space_complexity": "O(n)",
+      "explanation": "Maintains a used boolean array and appends unused elements in order to emit all n! permutations.",
+      "edge_cases": "For inputs with duplicates, sort and skip identical adjacent unused values.",
+      "verified": true,
+      "code": {
+        "c": "#include <stdio.h>\nint a[15], cur[15], used[15], n;\nvoid bt(int depth) {\n    if (depth == n) { for (int i = 0; i < n; i++) printf(\"%d%s\", cur[i], i + 1 < n ? \" \" : \"\\n\"); return; }\n    for (int i = 0; i < n; i++) if (!used[i]) { used[i] = 1; cur[depth] = a[i]; bt(depth + 1); used[i] = 0; }\n}\nint main(void) {\n    if (scanf(\"%d\", &n) != 1) return 0;\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n    bt(0); return 0;\n}\n",
+        "cpp": "#include <iostream>\n#include <vector>\nvoid bt(const std::vector<int>& a, std::vector<int>& used, std::vector<int>& cur) {\n    if (cur.size() == a.size()) {\n        for (size_t i = 0; i < cur.size(); ++i) std::cout << cur[i] << (i + 1 < cur.size() ? ' ' : '\\n');\n        return;\n    }\n    for (size_t i = 0; i < a.size(); ++i) if (!used[i]) {\n        used[i] = 1; cur.push_back(a[i]); bt(a, used, cur); cur.pop_back(); used[i] = 0;\n    }\n}\nint main() {\n    int n; if (!(std::cin >> n)) return 0;\n    std::vector<int> a(n), used(n, 0), cur; for (int &x : a) std::cin >> x;\n    bt(a, used, cur);\n}\n",
+        "python": "import sys\nd = list(map(int, sys.stdin.read().split()))\nif d:\n    n, a = d[0], d[1:1 + d[0]]\n    used, cur = [False] * n, []\n    def bt():\n        if len(cur) == n: print(*cur); return\n        for i in range(n):\n            if not used[i]:\n                used[i] = True; cur.append(a[i]); bt(); cur.pop(); used[i] = False\n    bt()\n",
+        "java": "import java.util.*;\npublic class Main {\n    static void bt(int[] a, boolean[] used, List<Integer> cur) {\n        if (cur.size() == a.length) {\n            StringBuilder sb = new StringBuilder();\n            for (int i = 0; i < cur.size(); i++) sb.append(i > 0 ? \" \" : \"\").append(cur.get(i));\n            System.out.println(sb); return;\n        }\n        for (int i = 0; i < a.length; i++) if (!used[i]) {\n            used[i] = true; cur.add(a[i]); bt(a, used, cur); cur.remove(cur.size() - 1); used[i] = false;\n        }\n    }\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextInt()) return;\n        int n = sc.nextInt(); int[] a = new int[n];\n        for (int i = 0; i < n; i++) a[i] = sc.nextInt();\n        bt(a, new boolean[n], new ArrayList<>());\n    }\n}\n"
+      }
+    }
+  ]
+}

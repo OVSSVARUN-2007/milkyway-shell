@@ -41,6 +41,18 @@ PALETTES = [
     {"id": "synthwave", "label": "Synthwave", "accent": "#FF7EDB", "bg": "#181024"},
 ]
 
+BUILTIN_LAUNCHER_TABS = [
+    {"id": "all",     "label": "All (Home)", "sub": "Unified search & system tools (always enabled)", "icon": "󰍉", "locked": True},
+    {"id": "ai",      "label": "AI",         "sub": "Gemini, Claude, OpenAI & Ollama queries",       "icon": "󰚩", "locked": False},
+    {"id": "code",    "label": "Code",       "sub": "Isolated 4-language DSA Code Engine (hide for exams)", "icon": "󰅩", "locked": False},
+    {"id": "apps",    "label": "Apps",       "sub": "Installed desktop applications",                "icon": "󰀻", "locked": False},
+    {"id": "files",   "label": "Files",      "sub": "Fast home file finder (fd)",                    "icon": "󰈞", "locked": False},
+    {"id": "clip",    "label": "Clip",       "sub": "Clipboard history items",                       "icon": "󰅍", "locked": False},
+    {"id": "emoji",   "label": "Emoji",      "sub": "Offline Unicode emoji picker",                  "icon": "󰞅", "locked": False},
+    {"id": "windows", "label": "Windows",    "sub": "Open Hyprland windows across workspaces",       "icon": "󱂬", "locked": False},
+    {"id": "notes",   "label": "Notes",      "sub": "Persistent quick notes",                        "icon": "󰠮", "locked": False},
+]
+
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
 
@@ -298,9 +310,31 @@ def read_active_tokens(style_id: str) -> dict:
         return {}
 
 
+def read_extensions() -> list[dict]:
+    ext_py = REPO_DIR / "scripts" / "extensions.py"
+    if not ext_py.is_file():
+        return []
+    try:
+        out = subprocess.check_output([sys.executable, str(ext_py), "--list"], text=True, stderr=subprocess.DEVNULL, timeout=2)
+        return json.loads(out)
+    except Exception:
+        return []
+
+
+def read_daemon_health() -> dict:
+    try:
+        sys.path.insert(0, str(REPO_DIR / "scripts"))
+        import bus_client
+        h = bus_client.health()
+        p = bus_client.ping()
+        return {"ping": p or {"ok": False}, "adapters": h or {}}
+    except Exception:
+        return {"ping": {"ok": False}, "adapters": {}}
+
+
 def dump_state() -> dict:
     cfg = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
-    version = read_text_trimmed(REPO_DIR / "VERSION", "7.0.0")
+    version = read_text_trimmed(REPO_DIR / "VERSION", "8.0.0")
     theme = read_text_trimmed(CACHE_DIR / "theme", "minimal-flat")
     palette = read_text_trimmed(CACHE_DIR / "palette", "catppuccin")
     popup_style = read_text_trimmed(CACHE_DIR / "popup-style", "minimal")
@@ -328,6 +362,9 @@ def dump_state() -> dict:
         "privacy_status": read_privacy_status(),
         "services": read_services(),
         "snapshots": read_snapshots(),
+        "extensions": read_extensions(),
+        "daemon_health": read_daemon_health(),
+        "launcher_builtin_tabs": BUILTIN_LAUNCHER_TABS,
         "keybinds": read_keybinds(),
         "repo_dir": str(REPO_DIR),
     }
@@ -433,6 +470,63 @@ def main() -> None:
         run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), cur_theme])
         if shutil.which("systemctl"):
             run_cmd(["systemctl", "--user", "restart", "waybar-shell.service"])
+    elif act == "--launcher-toggle-tab" and len(args) > 1:
+        tid = args[1].strip()
+        valid_ids = [t["id"] for t in BUILTIN_LAUNCHER_TABS]
+        if tid in valid_ids and tid != "all":
+            cfg_cur = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
+            cur_tabs = list(((cfg_cur.get("launcher") or {}).get("tabs")) or valid_ids)
+            if tid in cur_tabs:
+                cur_tabs = [x for x in cur_tabs if x != tid]
+            else:
+                cur_set = set(cur_tabs) | {tid, "all"}
+                cur_tabs = [x for x in valid_ids if x in cur_set]
+            if "all" not in cur_tabs:
+                cur_tabs.insert(0, "all")
+            run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", "launcher.tabs", json.dumps(cur_tabs)])
+    elif act == "--launcher-add-custom" and len(args) >= 5:
+        label = args[1].strip()[:32]
+        icon = (args[2].strip() or "󰀻")[:8]
+        kind = args[3].strip().lower()
+        if kind not in ("apps", "files", "links", "windows"):
+            kind = "apps"
+        query_val = args[4].strip()
+        if label:
+            cfg_cur = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
+            customs = [c for c in list(((cfg_cur.get("launcher") or {}).get("custom_tabs")) or []) if isinstance(c, dict)]
+            slug_base = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_") or "tab"
+            cid = f"custom_{slug_base}"
+            existing_ids = {str(c.get("id", "")) for c in customs} | {t["id"] for t in BUILTIN_LAUNCHER_TABS}
+            n = 2
+            while cid in existing_ids:
+                cid = f"custom_{slug_base}_{n}"
+                n += 1
+            customs.append({
+                "id": cid,
+                "label": label,
+                "icon": icon,
+                "kind": kind,
+                "query": query_val,
+                "enabled": True,
+            })
+            run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", "launcher.custom_tabs", json.dumps(customs)])
+    elif act == "--launcher-toggle-custom" and len(args) > 1:
+        cid = args[1].strip()
+        cfg_cur = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
+        customs = [dict(c) for c in list(((cfg_cur.get("launcher") or {}).get("custom_tabs")) or []) if isinstance(c, dict)]
+        for c in customs:
+            if c.get("id") == cid:
+                c["enabled"] = not bool(c.get("enabled", True))
+                break
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", "launcher.custom_tabs", json.dumps(customs)])
+    elif act == "--launcher-del-custom" and len(args) > 1:
+        cid = args[1].strip()
+        cfg_cur = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
+        customs = [c for c in list(((cfg_cur.get("launcher") or {}).get("custom_tabs")) or []) if isinstance(c, dict) and c.get("id") != cid]
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", "launcher.custom_tabs", json.dumps(customs)])
+    elif act == "--launcher-reset-tabs":
+        valid_ids = [t["id"] for t in BUILTIN_LAUNCHER_TABS]
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", "launcher.tabs", json.dumps(valid_ids)])
     elif act == "--studio-preview-start":
         run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "create", "studio-preview"])
     elif act == "--studio-cancel":
@@ -517,6 +611,12 @@ def main() -> None:
         run_cmd([str(EWW_SCRIPTS / "audio.sh"), "--fix-call"])
     elif act == "--export-snapshot":
         run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--export-snapshot"])
+    elif act == "--export-diagnostics":
+        rep_path = CACHE_DIR / "diagnostics-report.txt"
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        doc_out = subprocess.run([str(REPO_DIR / "scripts" / "doctor.sh"), "--lint"], capture_output=True, text=True).stdout
+        rep_path.write_text(doc_out, encoding="utf-8")
+        os.chmod(rep_path, 0o600)
     elif act == "--restart-shell":
         run_cmd(["systemctl", "--user", "restart", "waybar-shell.target"], background=True)
     elif act == "--run-doctor":

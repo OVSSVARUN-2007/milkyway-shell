@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/milkyway-ipc",
+    "crates/milkyway-config",
+    "crates/milkyway-state",
+    "crates/milkyway-telemetry",
+    "crates/milkyway-daemon",
+]
+
+[workspace.package]
+version = "8.0.0"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+codegen-units = 1

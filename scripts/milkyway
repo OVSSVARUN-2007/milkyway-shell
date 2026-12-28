@@ -107,8 +107,21 @@ case "$cmd" in
       exec python3 "$CFG_DIR/lock/scripts/sec-audit.py" --dashboard
     elif [[ "${1:-}" == "--purge-audit" ]]; then
       exec python3 "$CFG_DIR/lock/scripts/sec-audit.py" --purge
+    elif [[ "${1:-}" == "--setup-pam" ]]; then
+      echo "=== Milkyway Lockscreen PAM Setup Inspector ==="
+      echo "TTY Recovery reminder: Ensure a root/user password works on another TTY (Ctrl+Alt+F3) before changing PAM."
+      [[ -x "$CFG_DIR/lock/scripts/auth-caps" ]] && "$CFG_DIR/lock/scripts/auth-caps"
+      echo ""
+      echo "Available reference templates (NEVER applied automatically):"
+      echo "  1) Fingerprint + Password: $REPO_DIR/lock/pam/hyprlock-fprint.example"
+      echo "  2) FIDO2/U2F + Password:   $REPO_DIR/lock/pam/hyprlock-u2f.example"
+      echo "Target example file: /etc/pam.d/hyprlock-fprint (keeps password login intact)."
+      exit 0
     fi
     exec "$CFG_DIR/lock/lock.sh" "$@"
+    ;;
+  extensions)
+    exec python3 "$REPO_DIR/scripts/extensions.py" "$@"
     ;;
   reload)
     if [[ -x "$CFG_DIR/waybar/scripts/reload.sh" ]]; then
@@ -176,7 +189,25 @@ case "$cmd" in
     exec python3 "$REPO_DIR/scripts/snapshot.py" "$@"
     ;;
   daemon)
+    RUST_DAEMON="$REPO_DIR/core/target/release/milkywayd"
+    if [[ -x "$RUST_DAEMON" ]]; then
+      exec "$RUST_DAEMON" "$@"
+    fi
     exec python3 "$REPO_DIR/scripts/milkywayd.py" "$@"
+    ;;
+  health)
+    RUST_DAEMON="$REPO_DIR/core/target/release/milkywayd"
+    if [[ -x "$RUST_DAEMON" ]]; then
+      exec "$RUST_DAEMON" --health
+    fi
+    exec python3 "$REPO_DIR/scripts/milkywayd.py" --ping
+    ;;
+  telemetry)
+    RUST_DAEMON="$REPO_DIR/core/target/release/milkywayd"
+    if [[ -x "$RUST_DAEMON" ]]; then
+      exec "$RUST_DAEMON" --telemetry
+    fi
+    exec "$CFG_DIR/eww/scripts/sysperf.sh" --snapshot
     ;;
   logs)
     lines="${1:-40}"

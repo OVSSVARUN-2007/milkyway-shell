@@ -24,7 +24,10 @@
 ## Highlights
 
 - **Streamlined Minimal Aesthetic (`minimal-flat` × `minimal`) + 12 Color Palettes:** Built around the signature full-width **`minimal-flat`** bar layout and crisp **`minimal` (*Normal Minimal*)** UI surface style compiled from [`styles/registry.json`](styles/registry.json) via [`scripts/style-engine.py`](scripts/style-engine.py), paired with **12 color palettes**, live **`--wallpaper` accent extraction**, **Top / Bottom bar positioning**, **hover-collapsible `group/tray-drawer`**, **per-module Waybar visibility & primary-monitor toggles**, and the redesigned **Milkyway Settings** app synced across Waybar, Eww, SwayNC, Rofi, Wlogout, Launcher, Optional Dock, Hardware OSD, and Lock Screen. *(Extra bar layouts & styles removed to keep the shell ultra-clean; additional styles can be added later.)*
-- **Unified `milkywayd` Event Bus & Schema `v700` Snapshots:** [`scripts/milkywayd.py`](scripts/milkywayd.py) provides an async Unix-socket state bus (`$XDG_RUNTIME_DIR/milkyway-shell.sock`) unifying clock, MPRIS, notifications, and Hyprland IPC updates, paired with unified `schema_version: 700` configuration ([`shell-config.py`](eww/scripts/shell-config.py)) featuring pre-migration backups, validation, rollback, and atomic tarball snapshots (`milkyway snapshot create|list|restore`).
+- **Unified `milkywayd` Rust Core, Schema `v800` & Snapshots (`core/`):** Modular zero-dependency Cargo workspace (`milkyway-ipc` protocol v2, `milkyway-config` `schema_version: 800` with transactional stage/apply/rollback, `milkyway-state` authoritative subsystem owners, `milkyway-telemetry` native Linux `/proc`+`/sys`+`hwmon` collector, and `milkywayd` daemon seamlessly prioritized by `milkyway daemon|health|telemetry` with Python fallback), paired with atomic tarball snapshots (`milkyway snapshot create|list|restore`).
+- **Unified Design System (`Auto | Light | Dark` × `Minimal | Clear | Tinted` Glass) & Quickshell Popovers:** [`ui/design-system/DesignTokens.qml`](ui/design-system/DesignTokens.qml) and [`scripts/style-engine.py`](scripts/style-engine.py) cascade consistent palette, mode, spacing, typography, and reduced-motion tokens across Waybar (`minimal-flat`), the unified **Quickshell Control Center / Notification Center / Media Pill** (`ui/quickshell/control-center/`, with optional `eww` fallback), **Milkyway Settings Studio** ([`settings/`](settings/)), SwayNC, Rofi, Wlogout, Launcher, and Lock Screen.
+- **Milkyway Intelligence Engine (`code_engine`, `math_engine`, `ai-assist`) & Customizable Launcher Tabs:** Added offline compiler-verified **33-algorithm × 4-language (`C`, `C++`, `Python`, `Java`) DSA Code Engine** ([`scripts/code_engine.py`](scripts/code_engine.py)) with sample I/O and interactive language-switcher copy tabs—**strictly isolated to the dedicated `Code` tab** (exam-safe: never surfaces in `All` or other tabs)—plus `plot <expr>` 2D coordinate plotting in [`scripts/math_engine.py`](scripts/math_engine.py), risk-classified AI execution ([`scripts/ai-assist.py`](scripts/ai-assist.py)), and live **Customize Launcher Tabs** in **Milkyway Settings → `Launcher Tabs`** (hide/show built-in tabs including 1-click **Hide Code Tab**, or create custom `Apps`, `Files`, `Web & Cmd`, and `Windows` tabs).
+- **Scoped Extensions Sandbox (`extensions/`):** Manifest-validated out-of-process extensions ([`scripts/extensions.py`](scripts/extensions.py)) with strict permission allowlists (`state.read:*`, `notify`, `launcher.items`).
 - **Separated Date & Clock Controls:** Clicking the **Date** pill opens **Calendar & Tasks** (`Month` | `Agenda & Sync` | `Tasks`); clicking the **Time** pill opens **Clock Tools** (`Timer`, `Alarm`, `Stopwatch` with laps, `Pomodoro`, `12h/24h` toggle).
 - **Multi-Country Holidays, Telugu Festivals & `.ics` Sync:** Clickable calendar grid with amber holiday indicators, built-in **India (`IN`), US, UK, CA, AU, DE, JP, SG** (+ any 2-letter ISO code via `date.nager.at`), **Telugu & AP/Telangana regional festivals**, `https://` / `webcal://` / local `.ics` parsing with `RRULE` & `EXDATE`, `khal` / `gcalcli` fallback, and bidirectional **Tasks** synced across Calendar and Control Center.
 - **Unified Quickshell + Hyprlock Lock Screen:** `WlSessionLock` primary UI with `hyprlock` fallback, synced to `minimal` + active Waybar palette, hardware-gated `fprintd` status (with mandatory password fallback), live `systemd-inhibit` badges in Quick Controls, interactive Volume & Brightness sliders, Bluetooth, DND, Power Profile cycling (`powerprofilesctl`), Awake/Caffeine toggle, Wi-Fi switcher, **Notification Privacy Mode** (`Private` / `Preview`), **offline METAR/Open-Meteo Weather popover (`Alt+C`)**, blurred-art expandable **`MediaPill`**, and the redesigned GNOME/macOS-style **Milkyway Settings** (`milkyway settings`).
@@ -143,18 +146,18 @@ Open **Milkyway Settings (`milkyway settings`) → `Appearance`**, **Control Cen
 
 | Bar Trigger / Module | Left Click | Right / Middle Click | Features |
 | --- | --- | --- | --- |
-| **Launcher (`󰣇`)** | **Quickshell Glass Omni Launcher** (`All` \| `Apps` \| `Files` \| `Clip` \| `Emoji` \| `Windows` \| `Notes`, Rofi fallback) | Right: Window Overview · Middle: Quick Actions | Smooth animations, gliding selection, draggable scrollbar, hybrid Fuzzy + Semantic search |
+| **Launcher (`󰣇`)** | **Quickshell Glass Omni Launcher** (Customizable tabs: `All` \| `AI` \| `Code` \| `Apps` \| `Files` \| `Clip` \| `Emoji` \| `Windows` \| `Notes` + custom user tabs, Rofi fallback) | Right: Window Overview · Middle: Quick Actions | Smooth animations, scrollable tab bar, exam-safe Code isolation, hybrid Fuzzy + Semantic search |
 | **Date Pill (`󰃭`)** | **Calendar & Tasks** popup | Right: Clock Tools | Month grid, multi-country & Telugu holidays, `.ics`/`RRULE` sync, shared tasks |
 | **Clock Pill (`󰥔`)** | **Clock Tools** popup | Right: Calendar & Tasks | Timer presets, Alarm + chime, Stopwatch + laps, Pomodoro, 12h/24h |
 | **Live Activity Pill** | Routes to active feature (`REC` / Clock / Battery) | — | Surfaces recording, timers, active microphone, or charging state |
-| **Media Module** | Media Player / Dynamic Island popup | Middle: Play/Pause · Right: Player Switcher · Scroll: App Vol ±5% | Per-app PipeWire volume, seek & ±10s nudge, Cava bars, dynamic album accents, synced lyrics |
-| **Notifications (`󰂚`)** | Notification Center (`Stacks` \| `All` \| `Urgent` \| `Muted`) | Right: Toggle DND · Middle: Clear All | OTP & URL chips, timed DND snooze (`15m`/`1h`), app muting, expandable stacks, theme-synced SwayNC toasts |
+| **Media Module** | **Quickshell Media Pill** / Dynamic Island (`eww` fallback) | Middle: Play/Pause · Right: Player Switcher · Scroll: App Vol ±5% | Per-app PipeWire volume, seek & ±10s nudge, Cava bars, dynamic album accents, synced lyrics |
+| **Notifications (`󰂚`)** | **Quickshell Notification Center** (`eww` fallback) | Right: Toggle DND · Middle: Clear All | OTP & URL chips, search filter, DND toggle, app alerts, theme-synced SwayNC toasts |
 | **Audio / Brightness** | Volume Mixer / Display & Night Light | Middle Audio: Mute · Scroll: ±5% | Per-app PipeWire streams, sink selector, `hyprsunset` blue-light filter |
 | **Network (`󰤨`)** | Wi-Fi, Throughput & VPN popup | Right: **Refresh Wi-Fi** · Middle: Toggle Wi-Fi | Live 1 Hz `↓/↑` speed, passphrase prompt, Tailscale/VPN |
 | **Bluetooth / Battery** | BT Devices / Power Profile & Health | — | Live scan & connect; wattage, ETA, `powerprofilesctl` |
 | **Weather (`󰖐`)** | Weather (`METAR` / `MET.no` / `Open-Meteo` + AQI) | — | Live station readings, 12h hourly + 5-day outlook, UV/AQI/sunrise-sunset, multi-city picker, `°C`/`°F` |
-| **Control Center (`󰒓`)** | **Quick Settings** (`Controls` \| `Focus` \| `Styles`) | Right: **Settings** · Middle: **Lock User Image** | Bento grid, Awake/Caffeine, Capture, Clipboard (`rofi`), SysPerf 1Hz sparklines |
-| **Settings / Power (`⏻`)** | **Shell Settings** / **Power Menu** | Right Power: **Lock** · Middle: **Change User Image** | `General \| Lock \| Keybinds`, Clock styles, Blur levels & User Avatar (`~/.face`) |
+| **Control Center (`󰒓`)** | **Quickshell 6-Section Control Center** (`eww` fallback) | Right: **Settings** · Middle: **Lock User Image** | Connectivity, Audio, Display, Performance, Power, Focus Bento grid & live telemetry |
+| **Settings / Power (`⏻`)** | **Milkyway Settings Studio** / **Power Menu** | Right Power: **Lock** · Middle: **Change User Image** | `Wallpapers \| Appearance \| General \| Launcher Tabs \| Intelligence \| Lock \| Privacy \| Keybinds \| Extensions \| System` |
 
 ### Omni Launcher & Semantic Search
 
@@ -163,7 +166,8 @@ Launch via **Launcher (`󰣇`)** or `SUPER + R` (`~/.config/waybar/scripts/launc
 | Prefix / Trigger | Feature | Example |
 | --- | --- | --- |
 | *(plain query)* | **Smart App Search** (name, category, keywords, aliases & frecency boost) | `chrome`, `editor` |
-| `=` / `calc` / live math | **Symbolic & Scientific Math Engine** (Calculus integrals/derivatives/limits/ODEs/series, Linear Algebra matrices/eigenvalues/vectors, Classical & Coordinate Geometry, Complex Algebra via [`math_engine.py`](scripts/math_engine.py) + `qalc`) | `integral of x^2`, `det([[1,2],[3,4]])`, `triangle (0,0),(4,0),(0,3)` |
+| `=` / `calc` / live math | **Symbolic & Scientific Math Engine** (Calculus integrals/derivatives/limits/ODEs/series, Linear Algebra matrices/eigenvalues/vectors, Classical & Coordinate Geometry, Complex Algebra, `plot <expr>` 2D curves via [`math_engine.py`](scripts/math_engine.py) + `qalc`) | `integral of x^2`, `plot sin(x)`, `det([[1,2],[3,4]])`, `triangle (0,0),(4,0),(0,3)` |
+| `Code` tab (isolated) / `code <topic>` (Rofi) | **Offline 4-Language DSA Code Engine** (33 verified algorithms across 9 categories in `C`, `C++`, `Python`, `Java` with sample I/O & copy; never leaks into `All` or other tabs) | `what is the code for bubble sort`, `dutch national flag in java` |
 | `clip` | **Clipboard History** (`cliphist` text & image picker) | `clip` |
 | `:` | **Emoji Search** (1,736 offline searchable emojis, copies on Enter) | `:fire`, `:emoji` |
 | `>` / `man` | **Command Search** (terminal runner with held output) & **Manpage Reader** | `> fastfetch`, `man fd` |
@@ -254,8 +258,14 @@ Runtime personal data and secrets are **never stored inside the repository**. Ev
 milkyway --version
 milkyway status
 milkyway daemon --ping
+milkyway health
+milkyway telemetry
 milkyway snapshot create --label "manual"
-milkyway settings
+milkyway settings            # opens Settings Studio (e.g. `milkyway settings launcher`)
+milkyway lock --setup-pam    # read-only PAM capability check & template paths
+milkyway lock --audit
+milkyway extensions --list
+milkyway security
 milkyway doctor --lint
 milkyway doctor --fix
 milkyway test
@@ -312,12 +322,23 @@ milkyway-shell/
 ├── install-deps.sh               # Cross-distro dependency, Nerd Font & Wayland eww installer
 ├── uninstall.sh                  # Reversible uninstaller (--restore supported; preserves user data)
 ├── assets/
-│   ├── desktop/                  # XDG desktop entry for Milkyway Settings
+│   ├── desktop/                  # XDG desktop entry for Milkyway Settings (Icon=milkyway-settings)
+│   ├── icons/                    # Custom scalable cosmic SVG icon (`milkyway-settings.svg`)
 │   └── wallpapers/               # 9 cosmic & night wallpapers bundled for desktop & lockscreen
+├── core/                         # Zero-dependency Cargo workspace (`milkywayd`, `milkyway-ipc`, `milkyway-config`, `milkyway-state`, `milkyway-telemetry`)
+├── config/schema/                # JSON Schema (`v800.schema.json`)
+├── docs/                         # Architecture ADRs, IPC v2 protocol spec & v7 -> v8 migration guide
+├── extensions/                   # Scoped out-of-process extension SDK & official extensions
+├── ui/
+│   ├── design-system/            # Unified QML DesignTokens (`Auto/Light/Dark`, `Minimal/Clear/Tinted`, `reduced_motion`)
+│   └── quickshell/control-center/# Quickshell Control Center, Notification Center & Media Pill + `cc-backend.py`
+├── tests/performance/            # Automated startup, lookup & daemon RSS benchmark harness
 ├── scripts/
+│   ├── code_engine.py / code_library.json  # 33-algorithm x 4-language compiler-verified DSA Code Engine
+│   ├── extensions.py             # Manifest validator & clean-env extension sandbox runner
 │   ├── doctor.sh                 # Health check for symlinks, binaries, active theme, JSON & services
-│   ├── math_engine.py            # Pure-Python symbolic Calculus, Linear Algebra, Geometry & Complex solver
-│   ├── milkyway                  # Unified CLI (--version, status, doctor, test, lock, reload, theme, privacy, updates, logs)
+│   ├── math_engine.py            # Pure-Python symbolic Calculus, Linear Algebra, Geometry, Complex & 2D plot solver
+│   ├── milkyway                  # Unified CLI (`daemon`, `health`, `telemetry`, `lock`, `settings`, `extensions`, `snapshot`, etc.)
 │   └── test.sh                   # Automated non-destructive schema, CLI, JSON contract & lint suite
 ├── hypr/waybar-eww.conf          # Hyprland env propagation, autostart, blur rules & Escape close bind
 ├── systemd/user/                 # Hyprland-scoped systemd services & waybar-shell.target umbrella

@@ -49,6 +49,12 @@ def launch_gtk(initial_tab: str) -> bool:
     win = Gtk.Window(title="Milkyway Settings")
     win.set_default_size(980, 660)
     win.connect("destroy", Gtk.main_quit)
+    logo_svg = SETTINGS_DIR.parent / "assets" / "icons" / "milkyway-settings.svg"
+    if logo_svg.is_file():
+        try:
+            win.set_icon_from_file(str(logo_svg))
+        except Exception:
+            pass
 
     root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
     win.add(root_box)

@@ -67,7 +67,7 @@ jobs:
       - name: Check for hardcoded user paths
         run: |
           if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' \
-            --exclude-dir=.git --exclude-dir=__pycache__ --exclude='*.pyc' --exclude='lint.yml' --exclude='security-check.sh' .; then
+            --exclude-dir=.git --exclude-dir=__pycache__ --exclude-dir=target --exclude='*.pyc' --exclude='lint.yml' --exclude='security-check.sh' .; then
             echo "Found hardcoded personal home path in repository files!" >&2
             exit 1
           fi
@@ -102,11 +102,15 @@ jobs:
           done
           rm -rf "$td"
 
-      - name: Run Milkyway v7 unit tests and style-engine verification
+      - name: Run Milkyway v8 unit tests, Rust workspace, and style-engine verification
         run: |
           set -euo pipefail
+          if command -v cargo >/dev/null 2>&1 && cargo --version >/dev/null 2>&1 && [[ -f core/Cargo.toml ]]; then
+            cargo test --manifest-path core/Cargo.toml --workspace
+          fi
           python3 scripts/unit_tests.py
           python3 scripts/style-engine.py --validate minimal
           test "$(python3 scripts/style-engine.py --list --json | jq 'length')" -ge 1
+          python3 scripts/extensions.py --list | jq -e 'length >= 1' >/dev/null
           bash -n install.sh install-deps.sh scripts/doctor.sh scripts/test.sh
 

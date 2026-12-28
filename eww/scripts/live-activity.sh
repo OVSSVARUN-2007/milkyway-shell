@@ -9,11 +9,7 @@ CLOCK_FILE="$STATE_DIR/clock-state.json"
 REC_PID_FILE="/tmp/waybar-shell-rec.pid"
 
 emit() {
-  # Sync screen-share auto-privacy and evaluate real PipeWire privacy state
-  local priv_out=""
-  priv_out="$("$SCRIPTS_DIR/privacy.sh" --bar-pill 2>/dev/null || true)"
-
-  # 1. Screen Recording (local wf-recorder / wl-screenrec)
+  # 1. Screen Recording (fast PID/proc check first)
   if [[ -f "$REC_PID_FILE" ]]; then
     local rpid
     rpid="$(<"$REC_PID_FILE")"
@@ -27,8 +23,16 @@ emit() {
     return
   fi
 
-  # 2. Active Privacy / Screen-Share / Camera / Microphone / Meeting Shield (ALWAYS outranks timers/charging)
-  if [[ -n "$priv_out" ]]; then
+  # 2. Fast-path Privacy check: zero Python spawn when idle; only invoke privacy.sh if meeting flag, recorder/OBS, or /dev/video* is actively opened
+  local priv_out=""
+  if [[ -f "$STATE_DIR/meeting-privacy" ]] && grep -qxE '1|true|on|manual' "$STATE_DIR/meeting-privacy" 2>/dev/null; then
+    priv_out="$("$SCRIPTS_DIR/privacy.sh" --bar-pill 2>/dev/null || true)"
+  elif pgrep -x obs >/dev/null 2>&1; then
+    priv_out="$("$SCRIPTS_DIR/privacy.sh" --bar-pill 2>/dev/null || true)"
+  elif command -v fuser >/dev/null 2>&1 && fuser -s /dev/video* >/dev/null 2>&1; then
+    priv_out="$("$SCRIPTS_DIR/privacy.sh" --bar-pill 2>/dev/null || true)"
+  fi
+  if [[ -n "$priv_out" && "$priv_out" != *'"hidden"'* ]]; then
     echo "$priv_out"
     return
   fi

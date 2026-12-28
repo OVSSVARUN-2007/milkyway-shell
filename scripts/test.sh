@@ -52,18 +52,18 @@ EOF
 
 MIG_OK=0
 if XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" python3 "$REPO_DIR/eww/scripts/shell-config.py" >/dev/null 2>&1; then
-  if jq -e '.schema_version == 700 and .weather.city == "Hyderabad" and .pomodoro.focus_min == 40 and .pomodoro.auto_dnd == false and .idle.inhibit_on_fullscreen == true and .idle.inhibit_on_media == true and .lock.clock_style == "ring" and .lock.blur_level == "deep" and .dock.enabled == false' \
+  if jq -e '.schema_version == 800 and .weather.city == "Hyderabad" and .pomodoro.focus_min == 40 and .pomodoro.auto_dnd == false and .idle.inhibit_on_fullscreen == true and .idle.inhibit_on_media == true and .lock.clock_style == "ring" and .lock.blur_level == "deep" and .dock.enabled == false' \
     "$TMP_CFG/cfg/waybar-shell/config.json" >/dev/null 2>&1 \
     && XDG_CONFIG_HOME="$TMP_CFG/cfg" XDG_CACHE_HOME="$TMP_CFG/cache" python3 "$REPO_DIR/eww/scripts/shell-config.py" --validate >/dev/null 2>&1 \
-    && compgen -G "$TMP_CFG/cfg/waybar-shell/backups/pre-v700-from-v601-*" >/dev/null; then
+    && compgen -G "$TMP_CFG/cfg/waybar-shell/backups/pre-v800-from-v601-*" >/dev/null; then
     MIG_OK=1
   fi
 fi
 if [[ "$MIG_OK" -eq 1 ]]; then
-  printf '  [PASS] schema migration v601 -> v700 preserves user values, lock config & creates backup\n'
+  printf '  [PASS] schema migration v601 -> v800 preserves user values, lock config & creates backup\n'
   PASS=$((PASS + 1))
 else
-  printf '  [FAIL] schema migration v601 -> v700\n' >&2
+  printf '  [FAIL] schema migration v601 -> v800\n' >&2
   FAIL=$((FAIL + 1))
 fi
 
@@ -218,7 +218,7 @@ check "milkyway update --check" "$REPO_DIR/scripts/milkyway" update --check
 
 # 4. Static lint & portability guard
 check "doctor.sh --lint" "$REPO_DIR/scripts/doctor.sh" --lint
-if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' --exclude-dir=.git --exclude-dir=__pycache__ --exclude='*.pyc' --exclude='lint.yml' "$REPO_DIR" >/dev/null 2>&1; then
+if grep -rnE '/home/[a-zA-Z0-9_-]+/|/Users/[a-zA-Z0-9_-]+/' --exclude-dir=.git --exclude-dir=__pycache__ --exclude-dir=target --exclude='*.pyc' --exclude='lint.yml' "$REPO_DIR" >/dev/null 2>&1; then
   printf '  [FAIL] hardcoded user path found in repo\n' >&2
   FAIL=$((FAIL + 1))
 else
