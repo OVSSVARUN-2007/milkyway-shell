@@ -265,20 +265,6 @@ def on_unlock(method: str) -> dict:
     st["last_unlock_method"] = rec["method"]
     st["last_summary"] = summary
     _save_state(st)
-
-    show_toast = (_cfg_get("post_unlock_summary", "true").lower() == "true") or prev_fails > 0
-    if show_toast and shutil.which("notify-send"):
-        urg = "critical" if prev_fails > 0 else "low"
-        if prev_fails > 0:
-            title = f"Security Alert — {prev_fails} unsuccessful unlock attempt{'s' if prev_fails != 1 else ''}"
-            body = f"Last failed attempt: {last_fail_str or 'recent'} ({last_fail_method or 'auth'})\nUnlocked via {rec['method']}"
-        else:
-            title = "Session Unlocked"
-            body = f"Method: {rec['method']} · Auth stack: {', '.join(methods)}"
-        subprocess.Popen(
-            ["notify-send", "-u", urg, "-a", "Milkyway Lock", title, body],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
-        )
     return summary
 
 

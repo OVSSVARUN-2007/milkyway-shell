@@ -1,226 +1,161 @@
-;; Quick Settings v5 popup — iOS Control Center Bento | Focus Profiles & Tasks | Themes
+;; Meridian Quick Settings Console (Eww Fallback for Control Center)
 
 (defwindow quicksettings_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "12px" :width "380px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "12px" :width "424px" :anchor "top left")
   :stacking "overlay"
   :focusable true
   :namespace "eww-popup"
-  (popup_frame :width 380
+  (popup_frame :width 424
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
-      (label :class "popup-title" :hexpand true :halign "start" :text "Control Center")
+      (label :class "m-kicker" :text "CONSOLE")
+      (label :class "popup-title" :hexpand true :halign "start" :text "Quick Controls")
       (button :timeout "5s" :visible {updates_count > 0} :class "pill-btn primary"
-        :tooltip "Pending updates (click to upgrade)"
-        :onclick "~/.config/eww/scripts/updates.sh --run"
-        "󰏗 ${updates_count}")
-      (button :timeout "5s" :class "icon-btn" :tooltip "Shell Settings & Keybinds"
-        :onclick "~/.config/eww/scripts/popup-toggle.sh settings" "󰒓")
+        :onclick "~/.config/eww/scripts/updates.sh --run" "󰏗 ${updates_count}")
+      (button :timeout "5s" :class "orb-btn" :onclick "~/.config/eww/scripts/popup-toggle.sh settings" "󰒓")
       (button :timeout "5s" :class "pill-btn ${wallpaper_mode ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-wallpaper"
-        {wallpaper_mode ? "󰸉  Auto" : "󰸉  Fixed"})
-      (button :timeout "5s" :class "icon-btn ${popup_pinned ? 'active' : ''}" :tooltip "Pin popup across workspaces"
+        {wallpaper_mode ? "󰸉 Auto" : "󰸉 Fixed"})
+      (button :timeout "5s" :class "orb-btn ${popup_pinned ? 'active' : ''}"
         :onclick "~/.config/eww/scripts/popup-toggle.sh --toggle-pin" "󰐃")
-      (button :timeout "5s" :class "icon-btn"
-        :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1"
-        "󰅖"))
+      (button :timeout "5s" :class "orb-btn"
+        :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1" "󰅖"))
 
-    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
+    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 4
       (button :timeout "5s" :class "tab-btn ${qs_tab == 'controls' ? 'active' : ''}"
         :onclick "~/.config/eww/scripts/quicksettings.sh --tab controls" "Controls")
       (button :timeout "5s" :class "tab-btn ${qs_tab == 'focus' ? 'active' : ''}"
-        :onclick "~/.config/eww/scripts/quicksettings.sh --tab focus" "Focus")
+        :onclick "~/.config/eww/scripts/quicksettings.sh --tab focus" "Focus & Tasks")
       (button :timeout "5s" :class "tab-btn ${qs_tab == 'themes' ? 'active' : ''}"
-        :onclick "~/.config/eww/scripts/quicksettings.sh --tab themes" "Styles"))
+        :onclick "~/.config/eww/scripts/quicksettings.sh --tab themes" "Palettes"))
 
-    ;; iOS Control Center Bento Layout
-    (box :visible {qs_tab == "controls"} :orientation "v" :space-evenly false :spacing 10
-      (box :orientation "h" :space-evenly true :spacing 10
-        ;; Top-Left 2x2 Connectivity Bento Card
-        (box :class "bento-card" :orientation "v" :space-evenly true :spacing 8
-          (box :orientation "h" :space-evenly true :spacing 8
-            (button :timeout "5s" :class "bento-orb ${wifi_enabled ? 'active' : ''}"
-              :tooltip "Wi-Fi"
-              :onclick "~/.config/eww/scripts/network.sh --toggle-wifi"
-              {wifi_enabled ? "󰤨" : "󰤭"})
-            (button :timeout "5s" :class "bento-orb ${bt_powered ? 'active' : ''}"
-              :tooltip "Bluetooth"
-              :onclick "~/.config/eww/scripts/bluetooth.sh --toggle"
-              {bt_powered ? "󰂯" : "󰂲"}))
-          (box :orientation "h" :space-evenly true :spacing 8
-            (button :timeout "5s" :class "bento-orb ${notif_dnd ? 'active' : ''}"
-              :tooltip "Do Not Disturb"
-              :onclick "~/.config/eww/scripts/notifications.sh --toggle-dnd"
-              {notif_dnd ? "󰂛" : "󰂚"})
-            (button :timeout "5s" :class "bento-orb ${nightlight_on ? 'active' : ''}"
-              :tooltip "Night Light"
-              :onclick "~/.config/eww/scripts/brightness.sh --toggle-nightlight"
-              "󰖔")))
+    (box :visible {qs_tab == "controls"} :orientation "v" :space-evenly false :spacing 8
+      (box :orientation "h" :space-evenly true :spacing 8
+        (box :class "m-plate" :orientation "v" :space-evenly true :spacing 6
+          (box :orientation "h" :space-evenly true :spacing 6
+            (button :timeout "5s" :class "bento-orb ${wifi_enabled ? 'active' : ''}" :tooltip "Wi-Fi"
+              :onclick "~/.config/eww/scripts/network.sh --toggle-wifi" {wifi_enabled ? "󰤨" : "󰤭"})
+            (button :timeout "5s" :class "bento-orb ${bt_powered ? 'active' : ''}" :tooltip "Bluetooth"
+              :onclick "~/.config/eww/scripts/bluetooth.sh --toggle" {bt_powered ? "󰂯" : "󰂲"}))
+          (box :orientation "h" :space-evenly true :spacing 6
+            (button :timeout "5s" :class "bento-orb ${notif_dnd ? 'active' : ''}" :tooltip "DND"
+              :onclick "~/.config/eww/scripts/notifications.sh --toggle-dnd" {notif_dnd ? "󰂛" : "󰂚"})
+            (button :timeout "5s" :class "bento-orb ${nightlight_on ? 'active' : ''}" :tooltip "Night Light"
+              :onclick "~/.config/eww/scripts/brightness.sh --toggle-nightlight" "󰖔")))
 
-        ;; Top-Right Now Playing Media Bento Tile
-        (box :class "bento-card bento-media" :orientation "v" :space-evenly false :spacing 6
+        (box :class "m-well" :orientation "v" :space-evenly false :spacing 6
           (box :orientation "h" :space-evenly false :spacing 8
             (box :class "pill-art" :style "background-image: url('${media_art}');")
             (box :orientation "v" :hexpand true :valign "center" :space-evenly false
-              (label :class "qs-label" :halign "start" :limit-width 13 :text {media_active ? media_title : "No Media"})
-              (label :class "muted-text" :halign "start" :limit-width 14 :text {media_active ? media_artist : "Idle"})))
+              (label :class "qs-label" :halign "start" :limit-width 14 :text {media_active ? media_title : "Idle"})
+              (label :class "muted-text" :halign "start" :limit-width 15 :text {media_active ? media_artist : "No Player"})))
           (box :orientation "h" :space-evenly true :spacing 4
             (button :timeout "5s" :class "ctrl-btn" :onclick "~/.config/eww/scripts/media.sh --prev" "󰒮")
             (button :timeout "5s" :class "ctrl-play" :onclick "~/.config/eww/scripts/media.sh --play-pause"
               {media_status == "Playing" ? "󰏤" : "󰐊"})
             (button :timeout "5s" :class "ctrl-btn" :onclick "~/.config/eww/scripts/media.sh --next" "󰒭"))))
 
-      ;; Audio & Display Pill Sliders
-      (box :class "bento-card" :orientation "v" :space-evenly false :spacing 8
+      (box :class "m-plate" :orientation "v" :space-evenly false :spacing 7
         (box :orientation "h" :space-evenly false :spacing 8
-          (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/audio.sh --toggle-mute"
+          (button :timeout "5s" :class "orb-btn ${audio_muted ? '' : 'active'}" :onclick "~/.config/eww/scripts/audio.sh --toggle-mute"
             {audio_muted ? "󰝟" : "󰕾"})
           (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 121 :value audio_vol
             :onchange "~/.config/eww/scripts/audio.sh --set {}")
-          (label :class "muted-text" :width 34 :halign "end" :text "${audio_vol}%"))
+          (label :class "m-tag" :width 40 :halign "end" :text "${audio_vol}%"))
         (box :orientation "h" :space-evenly false :spacing 8
-          (label :class "row-icon" :width 28 :text "󰃠")
+          (label :class "row-icon" :width 30 :text "󰃠")
           (scale :timeout "5s" :class "popup-slider" :hexpand true :min 1 :max 101 :value bright_pct
             :onchange "~/.config/eww/scripts/brightness.sh --set {}")
-          (label :class "muted-text" :width 34 :halign "end" :text "${bright_pct}%")))
+          (label :class "m-tag" :width 40 :halign "end" :text "${bright_pct}%")))
 
-      ;; Bottom Circular Utility Row
       (box :orientation "h" :space-evenly true :spacing 5
-        (button :timeout "5s" :class "qs-tile ${qs_caffeine ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-caffeine"
-          (box :orientation "v" :spacing 2
-            (label :class "qs-icon" :text "󰅶")
-            (label :class "qs-tile-label" :text "Awake")))
-        (button :timeout "5s" :class "qs-tile"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --color-picker"
-          (box :orientation "v" :spacing 2
-            (label :class "qs-icon" :text "󰈊")
-            (label :class "qs-tile-label" :text "Pick")))
-        (button :timeout "5s" :class "qs-tile"
-          :onclick "~/.config/eww/scripts/popup-toggle.sh capture"
-          (box :orientation "v" :spacing 2
-            (label :class "qs-icon" :text "󰄀")
-            (label :class "qs-tile-label" :text "Capture")))
-        (button :timeout "5s" :class "qs-tile ${qs_recording ? 'danger' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-record"
-          (box :orientation "v" :spacing 2
-            (label :class "qs-icon" :text "󰑊")
-            (label :class "qs-tile-label" :text {qs_recording ? "Stop" : "Rec"})))
-        (button :timeout "5s" :class "qs-tile"
-          :onclick "~/.config/eww/scripts/productivity.sh --clipboard"
-          (box :orientation "v" :spacing 2
-            (label :class "qs-icon" :text "󰅍")
-            (label :class "qs-tile-label" :text "Clip")))
-        (button :timeout "5s" :class "qs-tile"
-          :onclick "setsid -f ~/.config/eww/scripts/standby.sh --toggle >/dev/null 2>&1"
-          (box :orientation "v" :spacing 2
-            (label :class "qs-icon" :text "󰐥")
-            (label :class "qs-tile-label" :text "StandBy"))))
+        (button :timeout "5s" :class "qs-tile ${qs_caffeine ? 'active' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-caffeine"
+          (box :orientation "v" :spacing 3 (label :class "qs-icon" :text "󰅶") (label :class "qs-tile-label" :text "Awake")))
+        (button :timeout "5s" :class "qs-tile" :onclick "~/.config/eww/scripts/quicksettings.sh --color-picker"
+          (box :orientation "v" :spacing 3 (label :class "qs-icon" :text "󰈊") (label :class "qs-tile-label" :text "Color")))
+        (button :timeout "5s" :class "qs-tile" :onclick "~/.config/eww/scripts/popup-toggle.sh capture"
+          (box :orientation "v" :spacing 3 (label :class "qs-icon" :text "󰄀") (label :class "qs-tile-label" :text "Shot")))
+        (button :timeout "5s" :class "qs-tile ${qs_recording ? 'danger' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --toggle-record"
+          (box :orientation "v" :spacing 3 (label :class "qs-icon" :text "󰑊") (label :class "qs-tile-label" :text {qs_recording ? "Stop" : "Rec"})))
+        (button :timeout "5s" :class "qs-tile" :onclick "~/.config/eww/scripts/productivity.sh --clipboard"
+          (box :orientation "v" :spacing 3 (label :class "qs-icon" :text "󰅍") (label :class "qs-tile-label" :text "Clips")))
+        (button :timeout "5s" :class "qs-tile" :onclick "setsid -f ~/.config/eww/scripts/standby.sh --toggle >/dev/null 2>&1"
+          (box :orientation "v" :spacing 3 (label :class "qs-icon" :text "󰐥") (label :class "qs-tile-label" :text "Desk"))))
 
       (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "list-row ${priv_meeting_mode ? 'active' : ''}"
-          :tooltip "Auto DND + suppress toasts + shield clipboard/notification previews"
-          :onclick "~/.config/eww/scripts/privacy.sh --toggle-meeting"
+        (button :timeout "5s" :class "m-cell" :onclick "~/.config/eww/scripts/privacy.sh --toggle-meeting"
           (box :orientation "h" :space-evenly false :spacing 6
             (label :class "row-icon" :text "󰒙")
             (label :class "row-label" :hexpand true :halign "start" :text "Meet Privacy")
             (label :class "${priv_meeting_mode ? 'green-text' : 'muted-text'}" :text {priv_meeting_mode ? "On" : "Off"})))
-        (button :timeout "5s" :class "list-row ${priv_redact_active ? 'active' : ''}"
-          :tooltip "Toggle Hyprland no_screen_share redaction on the focused window"
-          :onclick "~/.config/eww/scripts/privacy.sh --redact-active"
+        (button :timeout "5s" :class "m-cell" :onclick "~/.config/eww/scripts/privacy.sh --redact-active"
           (box :orientation "h" :space-evenly false :spacing 6
             (label :class "row-icon" :text {priv_redact_active ? "󰈉" : "󰈈"})
             (label :class "row-label" :hexpand true :halign "start" :text "Hide Win")
-            (label :class "${priv_redact_active ? 'accent-text' : 'muted-text'}" :text {priv_redact_active ? "Hidden" : "Visible"}))))
+            (label :class "${priv_redact_active ? 'accent-text' : 'muted-text'}" :text {priv_redact_active ? "Hidden" : "Vis"}))))
 
       (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/battery.sh --cycle-profile"
+        (button :timeout "5s" :class "m-cell" :onclick "~/.config/eww/scripts/battery.sh --cycle-profile"
           (box :orientation "h" :space-evenly false :spacing 6
             (label :class "row-icon" :text "󰾅")
             (label :class "row-label" :hexpand true :halign "start" :text "Profile")
             (label :class "accent-text" :text bat_profile)))
-        (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/popup-toggle.sh overview"
+        (button :timeout "5s" :class "m-cell" :onclick "~/.config/eww/scripts/popup-toggle.sh overview"
           (box :orientation "h" :space-evenly false :spacing 6
             (label :class "row-icon" :text "󱂬")
             (label :class "row-label" :hexpand true :halign "start" :text "Windows")
             (label :class "muted-text" :text "All")))))
 
-    ;; Focus Profiles & Quick Tasks tab
     (box :visible {qs_tab == "focus"} :orientation "v" :space-evenly false :spacing 8
-      (label :class "section-label" :halign "start" :text "Focus Profiles")
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${prod_focus_profile == 'work' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/productivity.sh --focus-profile work" "󰃖 Work")
-        (button :timeout "5s" :class "pill-btn ${prod_focus_profile == 'deep' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/productivity.sh --focus-profile deep" "󰚀 Deep")
-        (button :timeout "5s" :class "pill-btn ${prod_focus_profile == 'gaming' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/productivity.sh --focus-profile gaming" "󰊗 Gaming")
-        (button :timeout "5s" :class "pill-btn ${prod_focus_profile == 'off' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/productivity.sh --focus-profile off" "Off"))
+      (box :class "m-plate" :orientation "v" :space-evenly false :spacing 6
+        (label :class "m-kicker" :halign "start" :text "FOCUS PROFILES")
+        (box :orientation "h" :space-evenly true :spacing 5
+          (button :timeout "5s" :class "pill-btn ${prod_focus_profile == 'work' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/productivity.sh --focus-profile work" "Work")
+          (button :timeout "5s" :class "pill-btn ${prod_focus_profile == 'deep' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/productivity.sh --focus-profile deep" "Deep")
+          (button :timeout "5s" :class "pill-btn ${prod_focus_profile == 'gaming' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/productivity.sh --focus-profile gaming" "Game")
+          (button :timeout "5s" :class "pill-btn ${prod_focus_profile == 'off' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/productivity.sh --focus-profile off" "Off")))
 
-      (box :class "popup-divider")
-      (box :orientation "h" :space-evenly false
-        (label :class "section-label" :hexpand true :halign "start" :text "Quick Tasks")
-        (button :timeout "5s" :class "pill-btn"
-          :onclick "~/.config/eww/scripts/productivity.sh --task-clear-done" "Clear Done"))
+      (box :class "m-plate" :orientation "v" :space-evenly false :spacing 6
+        (box :orientation "h" :space-evenly false
+          (label :class "m-kicker" :hexpand true :halign "start" :text "TASKS")
+          (button :timeout "5s" :class "mini-chip" :onclick "~/.config/eww/scripts/productivity.sh --task-clear-done" "Clear Done"))
+        (box :orientation "h" :space-evenly false :spacing 6
+          (input :timeout "5s" :class "popup-input" :hexpand true :value prod_task_input
+            :onchange "~/.config/eww/scripts/productivity.sh --task-draft '{}'"
+            :onaccept "~/.config/eww/scripts/productivity.sh --task-add '{}'")
+          (button :timeout "5s" :class "pill-btn primary" :onclick "~/.config/eww/scripts/productivity.sh --task-add-draft" "+"))
+        (scroll :vscroll true :hscroll false :height 145
+          (box :orientation "v" :spacing 4
+            (for t in prod_tasks_json
+              (box :class "list-row ${t.done ? '' : 'active'}" :orientation "h" :space-evenly false :spacing 6
+                (button :timeout "5s" :hexpand true :onclick "~/.config/eww/scripts/productivity.sh --task-toggle '${t.id}'"
+                  (box :orientation "h" :space-evenly false :spacing 8
+                    (label :class "${t.done ? 'green-text' : 'accent-text'}" :text {t.done ? "󰄲" : "󰄱"})
+                    (label :class "row-label ${t.done ? 'muted-text' : ''}" :hexpand true :halign "start" :limit-width 26 :text {t.text})))
+                (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/productivity.sh --task-delete '${t.id}'" "󰅖")))))))
 
-      (box :orientation "h" :space-evenly false :spacing 6
-        (input
-          :timeout "5s"
-          :class "popup-input"
-          :hexpand true
-          :value prod_task_input
-          :onchange "~/.config/eww/scripts/productivity.sh --task-draft '{}'"
-          :onaccept "~/.config/eww/scripts/productivity.sh --task-add '{}'")
-        (button :timeout "5s" :class "pill-btn primary"
-          :onclick "~/.config/eww/scripts/productivity.sh --task-add-draft" "+"))
-
-      (scroll :vscroll true :hscroll false :height 145
-        (box :orientation "v" :spacing 4
-          (for t in prod_tasks_json
-            (box :class "list-row ${t.done ? '' : 'active'}" :orientation "h" :space-evenly false :spacing 6
-              (button :timeout "5s" :hexpand true
-                :onclick "~/.config/eww/scripts/productivity.sh --task-toggle '${t.id}'"
-                (box :orientation "h" :space-evenly false :spacing 8
-                  (label :class "${t.done ? 'green-text' : 'accent-text'}" :text {t.done ? "󰄲" : "󰄱"})
-                  (label :class "row-label ${t.done ? 'muted-text' : ''}" :hexpand true :halign "start" :limit-width 26 :text {t.text})))
-              (button :timeout "5s" :class "icon-btn" :tooltip "Delete task"
-                :onclick "~/.config/eww/scripts/productivity.sh --task-delete '${t.id}'" "󰅖"))))))
-
-    ;; Styles & Palettes tab (streamlined to active minimal style + 12 palettes)
     (box :visible {qs_tab == "themes"} :orientation "v" :space-evenly false :spacing 8
-      (box :class "status-banner" :orientation "h" :space-evenly false :spacing 8
-        (label :class "accent-text" :text "󰏘 Active Style:")
-        (label :class "qs-label" :hexpand true :halign "start" :text "Minimal Flat · Normal Minimal")
+      (box :class "m-well" :orientation "h" :space-evenly false :spacing 8
+        (label :class "m-kicker" :text "THEME")
+        (label :class "qs-label" :hexpand true :halign "start" :text "Meridian · Carbon / Light")
         (button :timeout "5s" :class "pill-btn primary" :onclick "setsid -f ~/.config/settings/open-settings.sh appearance >/dev/null 2>&1" "Customize"))
 
-      (label :class "section-label" :halign "start" :text "Color Palette (12 Presets)")
+      (label :class "m-kicker" :halign "start" :text "12 COLOR PALETTES")
       (box :orientation "h" :space-evenly true :spacing 5
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'style-default' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette style-default" "Default")
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'minimal-dark' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette minimal-dark" "Graphite")
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'catppuccin' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette catppuccin" "Mocha")
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'rose-pine' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette rose-pine" "Rosé"))
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'style-default' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette style-default" "Default")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'minimal-dark' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette minimal-dark" "Carbon")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'catppuccin' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette catppuccin" "Mocha")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'rose-pine' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette rose-pine" "Rosé"))
       (box :orientation "h" :space-evenly true :spacing 5
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'tokyo-night' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette tokyo-night" "Tokyo")
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'dracula' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette dracula" "Dracula")
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'everforest' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette everforest" "Forest")
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'kanagawa' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette kanagawa" "Kanagawa"))
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'tokyo-night' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette tokyo-night" "Tokyo")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'dracula' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette dracula" "Dracula")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'everforest' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette everforest" "Forest")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'kanagawa' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette kanagawa" "Kanagawa"))
       (box :orientation "h" :space-evenly true :spacing 5
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'nord' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette nord" "Nord")
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'gruvbox' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette gruvbox" "Gruvbox")
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'obsidian' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette obsidian" "Obsidian")
-        (button :timeout "5s" :class "pill-btn ${active_palette == 'synthwave' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/quicksettings.sh --palette synthwave" "Synth"))
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'nord' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette nord" "Nord")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'gruvbox' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette gruvbox" "Gruvbox")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'obsidian' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette obsidian" "Obsidian")
+        (button :timeout "5s" :class "pill-btn ${active_palette == 'synthwave' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/quicksettings.sh --palette synthwave" "Synth"))
 
       (box :orientation "h" :space-evenly true :spacing 8
         (button :timeout "5s" :class "pill-btn primary" :onclick "setsid -f ~/.config/settings/open-settings.sh appearance >/dev/null 2>&1" "󰏘 Open Settings")

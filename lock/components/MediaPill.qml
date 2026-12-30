@@ -30,8 +30,8 @@ Item {
     property int appVolume: 100
     property bool appMuted: false
     property bool drawerOpen: false
-    property color accentPrimary: Qt.color("#38bdf8")
-    property color accentSecondary: Qt.color("#a855f7")
+    property color accentPrimary: Qt.color("#2dd4bf")
+    property color accentSecondary: Qt.color("#e5a95c")
     property real scrubHoldUntil: 0
     property real volHoldUntil: 0
     property real hoverFrac: 0.0
@@ -205,12 +205,12 @@ Item {
         id: pillBg
         width: mainCol.implicitWidth + Math.round(root.basePillH * 0.48)
         height: root.pillH
-        radius: root.expanded ? Math.round(Math.min(height, 64) * 0.34) : height / 2
-        color: Qt.rgba(0.04, 0.047, 0.078, 0.80)
+        radius: Math.max(8, Math.round(root.theme.px(10, root.screenH)))
+        color: root.theme.panelBg
         border.width: 1
         border.color: root.playing
-            ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.45)
-            : Qt.rgba(1.0, 1.0, 1.0, 0.12)
+            ? Qt.rgba(root.accentPrimary.r, root.accentPrimary.g, root.accentPrimary.b, 0.55)
+            : root.theme.border
         clip: true
         Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         Behavior on height { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }

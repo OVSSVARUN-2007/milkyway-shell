@@ -1,36 +1,42 @@
-;; Battery Health, Cycle/Watt Telemetry & Power Profile popup
+;; Meridian Power Cell Analyzer — Linear Gauge, Cell Specs & Power Profile Switch
 
 (defwindow battery_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "310px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "356px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 310
-    (box :class "popup-header" :orientation "h" :space-evenly false
-      (label :class "popup-title" :hexpand true :halign "start" :text "Battery")
-      (label :class "${bat_charging ? 'green-text' : 'accent-text'}" :text "${bat_pct}%"))
-
-    (box :orientation "v" :space-evenly false :spacing 6
-      (progress :class "popup-progress ${bat_charging ? 'charging' : ''}" :value bat_pct)
+  (popup_frame :width 356
+    (box :class "m-well" :orientation "v" :space-evenly false :spacing 8
       (box :orientation "h" :space-evenly false
-        (label :class "muted-text" :hexpand true :halign "start" :text bat_state)
-        (label :class "muted-text" :text bat_time)))
+        (label :class "m-kicker" :hexpand true :halign "start" :text "POWER & CELL TELEMETRY")
+        (label :class "m-tag" :text bat_state))
+      (box :orientation "h" :space-evenly false :spacing 10
+        (label :class "m-val" :style "font-size: 28px;" :text "${bat_pct}%")
+        (label :class "row-meta" :hexpand true :halign "end" :valign "center" :text bat_time))
+      (progress :class "popup-progress ${bat_charging ? 'charging' : ''}" :value bat_pct))
 
-    (box :class "status-banner" :orientation "h" :space-evenly true :spacing 6 :style "margin-top: 6px;"
-      (label :class "muted-text" :text "󱈑 Health ${bat_health}")
-      (label :class "muted-text" :text "󰑙 ${bat_cycles} cyc")
-      (label :class "accent-text" :text "󱐋 ${bat_power}"))
-    (box :visible {bat_limit != "--"} :class "status-banner" :orientation "h" :space-evenly false :style "margin-top: 4px;"
-      (label :class "muted-text" :hexpand true :halign "start" :text "Charge Guard")
+    (box :orientation "h" :space-evenly true :spacing 6 :style "margin-top: 8px;"
+      (box :class "m-cell" :orientation "v" :spacing 2
+        (label :class "metric-lbl" :halign "start" :text "HEALTH")
+        (label :class "row-title" :halign "start" :text bat_health))
+      (box :class "m-cell" :orientation "v" :spacing 2
+        (label :class "metric-lbl" :halign "start" :text "CYCLES")
+        (label :class "row-title" :halign "start" :text bat_cycles))
+      (box :class "m-cell" :orientation "v" :spacing 2
+        (label :class "metric-lbl" :halign "start" :text "DRAW")
+        (label :class "accent-text" :halign "start" :text bat_power)))
+
+    (box :visible {bat_limit != "--"} :class "m-plate" :orientation "h" :space-evenly false :style "margin-top: 6px;"
+      (label :class "muted-text" :hexpand true :halign "start" :text "Charge Guard Threshold")
       (label :class "accent-text" :text bat_limit))
 
-    (box :class "popup-divider")
-    (label :class "section-label" :halign "start" :text "Power Profile")
-    (box :orientation "h" :space-evenly true :spacing 6
-      (button :timeout "5s" :class "pill-btn ${bat_profile == 'power-saver' ? 'primary' : ''}"
-        :onclick "~/.config/eww/scripts/battery.sh --set-profile power-saver" "󰾆 Saver")
-      (button :timeout "5s" :class "pill-btn ${bat_profile == 'balanced' ? 'primary' : ''}"
-        :onclick "~/.config/eww/scripts/battery.sh --set-profile balanced" "󰾅 Balanced")
-      (button :timeout "5s" :class "pill-btn ${bat_profile == 'performance' ? 'primary' : ''}"
-        :onclick "~/.config/eww/scripts/battery.sh --set-profile performance" "󰓅 Perf"))))
+    (box :class "m-plate" :orientation "v" :space-evenly false :spacing 6 :style "margin-top: 8px;"
+      (label :class "m-kicker" :halign "start" :text "POWER PROFILE")
+      (box :orientation "h" :space-evenly true :spacing 6
+        (button :timeout "5s" :class "pill-btn ${bat_profile == 'power-saver' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/battery.sh --set-profile power-saver" "󰾆 Saver")
+        (button :timeout "5s" :class "pill-btn ${bat_profile == 'balanced' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/battery.sh --set-profile balanced" "󰾅 Balanced")
+        (button :timeout "5s" :class "pill-btn ${bat_profile == 'performance' ? 'primary' : ''}"
+          :onclick "~/.config/eww/scripts/battery.sh --set-profile performance" "󰓅 Perf")))))

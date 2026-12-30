@@ -1,0 +1,445 @@
+/* Milkyway Meridian (v8.0.1) — Built from scratch for GTK3 Layer Shell */
+@import "colors.css";
+@import "island-state.css";
+
+* {
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+  font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Flush full-bleed Instrumentation Rail */
+window#waybar {
+  background: @ui_surface;
+  color: @ui_text;
+  border-bottom: 1px solid @ui_border;
+}
+
+tooltip {
+  background: @ui_bg;
+  border: 1px solid @ui_border_active;
+  border-radius: 6px;
+}
+
+tooltip label {
+  color: @ui_text;
+  padding: 4px 6px;
+}
+
+/* =====================================================
+   1. LEFT: Brand Notch · Segmented Workspaces · App Focus
+   ===================================================== */
+
+#custom-launcher {
+  background: @ui_accent_soft;
+  color: @ui_accent;
+  border: 1px solid @ui_border_active;
+  border-radius: 4px;
+  margin: 4px 4px 4px 8px;
+  padding: 0 11px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: all 120ms ease;
+}
+
+#custom-launcher:hover {
+  background: @ui_accent;
+  color: @ui_on_accent;
+}
+
+/* Precision Segmented Track (replaces round/gradient workspace blobs) */
+#workspaces {
+  background: @ui_surface_sunken;
+  border: 1px solid @ui_border;
+  border-radius: 4px;
+  margin: 4px 4px 4px 2px;
+  padding: 2px;
+}
+
+#workspaces button {
+  min-width: 24px;
+  padding: 0 7px;
+  margin: 0 1px;
+  border-radius: 3px;
+  background: transparent;
+  color: @ui_text_muted;
+  border-bottom: 2px solid transparent;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: all 110ms ease;
+}
+
+#workspaces button:not(.empty):not(.active) {
+  color: @ui_text_secondary;
+}
+
+#workspaces button:hover {
+  background: @ui_surface_hover;
+  color: @ui_text;
+}
+
+#workspaces button.active,
+#workspaces button.focused {
+  background: @ui_surface_alt;
+  color: @ui_text;
+  border-bottom: 2px solid @ui_accent;
+  font-weight: 700;
+}
+
+#workspaces button.urgent {
+  background: @ui_danger_soft;
+  color: @ui_danger;
+  border-bottom: 2px solid @ui_danger;
+}
+
+#custom-submap {
+  background: @ui_danger_soft;
+  color: @ui_warning;
+  border: 1px solid @ui_warning;
+  border-radius: 4px;
+  margin: 5px 4px;
+  padding: 0 8px;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* Unboxed Editorial Window Title directly on rail canvas */
+#window {
+  background: transparent;
+  border: none;
+  border-left: 1px solid @ui_border;
+  margin: 7px 6px 7px 4px;
+  padding: 0 10px;
+  color: @ui_text_secondary;
+  font-weight: 600;
+  transition: color 120ms ease;
+}
+
+#window:hover {
+  color: @ui_text;
+}
+
+window#waybar.empty #window {
+  min-width: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: transparent;
+}
+
+/* =====================================================
+   2. CENTER: Typographic Chrono + Docked Audio Cassette
+   ===================================================== */
+
+#chrono-block {
+  background: transparent;
+  padding: 0 4px;
+}
+
+#custom-clock {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: @ui_text;
+  padding: 0 7px;
+  border-bottom: 2px solid transparent;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+#custom-clock:hover {
+  color: @ui_accent;
+  border-bottom: 2px solid @ui_accent;
+}
+
+#custom-div.chrono {
+  color: @ui_border;
+  padding: 0 2px;
+  font-weight: 300;
+}
+
+#custom-date {
+  font-size: 12px;
+  font-weight: 500;
+  color: @ui_text_secondary;
+  padding: 0 7px;
+  border-bottom: 2px solid transparent;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+#custom-date:hover {
+  color: @ui_text;
+  border-bottom: 2px solid @ui_accent;
+}
+
+#custom-live-activity {
+  background: @ui_accent_soft;
+  color: @ui_accent;
+  border: 1px solid @ui_border_active;
+  border-radius: 4px;
+  margin: 5px 0 5px 6px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#custom-live-activity.recording,
+#custom-live-activity.privacy-camera,
+#custom-live-activity.privacy-mic {
+  background: @ui_danger_soft;
+  color: @ui_danger;
+  border-color: @ui_danger;
+}
+
+/* Docked Media Cassette (styled dynamically via island-state.css when active) */
+#flat-media {
+  transition: all 140ms ease;
+}
+
+#flat-art {
+  border-radius: 3px;
+  margin: 2px 6px 2px 2px;
+}
+
+#custom-flat-media-title {
+  color: @ui_text;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 0 6px 0 0;
+}
+
+#custom-flat-media-bars {
+  color: @ui_accent;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 11px;
+  padding: 0 4px;
+}
+
+#custom-flat-prev,
+#custom-flat-play,
+#custom-flat-next {
+  min-width: 20px;
+  margin: 2px 1px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: @ui_surface_sunken;
+  color: @ui_text_secondary;
+  font-size: 11px;
+  transition: all 110ms ease;
+}
+
+#custom-flat-play {
+  background: @ui_accent;
+  color: @ui_on_accent;
+}
+
+#custom-flat-prev:hover,
+#custom-flat-next:hover {
+  background: @ui_surface_hover;
+  color: @ui_text;
+}
+
+#custom-flat-media-title.hidden,
+#custom-flat-media-bars.hidden,
+#custom-flat-prev.hidden,
+#custom-flat-play.hidden,
+#custom-flat-next.hidden {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+}
+
+/* =====================================================
+   3. RIGHT: Weather · Joined Meter · HW Rail · Console
+   ===================================================== */
+
+#custom-weather {
+  background: transparent;
+  color: @ui_text_secondary;
+  padding: 0 9px;
+  margin: 4px 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 4px;
+  transition: background 110ms ease, color 110ms ease;
+}
+
+#custom-weather:hover {
+  background: @ui_surface_hover;
+  color: @ui_text;
+}
+
+/* Single Joined Hairline Hardware Meter (internal 1px dividers) */
+#hw-meter {
+  background: @ui_surface_sunken;
+  border: 1px solid @ui_border;
+  border-radius: 4px;
+  margin: 4px 6px 4px 4px;
+}
+
+#cpu,
+#memory,
+#battery,
+#custom-updates {
+  background: transparent;
+  padding: 0 9px;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: @ui_text_secondary;
+  border-right: 1px solid @ui_border;
+  transition: background 110ms ease, color 110ms ease;
+}
+
+#battery {
+  border-right: none;
+  color: @ui_text;
+}
+
+#cpu:hover,
+#memory:hover,
+#battery:hover,
+#custom-updates:hover {
+  background: @ui_surface_hover;
+  color: @ui_text;
+}
+
+#custom-updates {
+  color: @ui_accent;
+}
+
+#battery.charging,
+#battery.plugged {
+  color: @ui_green;
+}
+
+#battery.warning:not(.charging) {
+  color: @ui_warning;
+}
+
+#battery.critical:not(.charging) {
+  background: @ui_danger_soft;
+  color: @ui_danger;
+}
+
+/* Inline Iconic Status Strip + Hover Tray Drawer */
+#hw-rail {
+  background: transparent;
+  margin: 4px 4px 4px 2px;
+}
+
+#pulseaudio,
+#backlight,
+#network,
+#bluetooth,
+#idle_inhibitor,
+#custom-tray-toggle {
+  padding: 0 7px;
+  margin: 0 1px;
+  border-radius: 4px;
+  background: transparent;
+  color: @ui_text_secondary;
+  font-size: 13px;
+  border-bottom: 2px solid transparent;
+  transition: all 110ms ease;
+}
+
+#pulseaudio:hover,
+#backlight:hover,
+#network:hover,
+#bluetooth:hover,
+#idle_inhibitor:hover,
+#custom-tray-toggle:hover {
+  background: @ui_surface_hover;
+  color: @ui_text;
+}
+
+#pulseaudio.muted,
+#network.disconnected,
+#bluetooth.off,
+#bluetooth.disabled {
+  color: @ui_text_muted;
+}
+
+#idle_inhibitor.activated {
+  color: @ui_warning;
+  border-bottom: 2px solid @ui_warning;
+}
+
+#tray-drawer {
+  margin-left: 2px;
+}
+
+#custom-tray-toggle {
+  min-width: 22px;
+  background: @ui_surface_sunken;
+  border: 1px solid @ui_border;
+}
+
+#custom-tray-toggle:hover {
+  border-color: @ui_border_active;
+  color: @ui_accent;
+}
+
+#tray {
+  padding: 0 6px;
+  border-left: 1px solid @ui_border;
+}
+
+/* Console Action Keys (Notifications, Quick Controls, Power) */
+#console-keys {
+  margin: 4px 8px 4px 4px;
+}
+
+#custom-notifications,
+#custom-quicksettings,
+#custom-power {
+  min-width: 26px;
+  padding: 0 8px;
+  margin: 0 2px;
+  border-radius: 4px;
+  background: @ui_surface_alt;
+  border: 1px solid @ui_border;
+  color: @ui_text_secondary;
+  font-size: 12.5px;
+  transition: all 110ms ease;
+}
+
+#custom-notifications:hover,
+#custom-quicksettings:hover {
+  background: @ui_surface_hover;
+  border-color: @ui_border_active;
+  color: @ui_text;
+}
+
+#custom-notifications.unread {
+  background: @ui_accent_soft;
+  border-color: @ui_border_active;
+  color: @ui_accent;
+  font-weight: 700;
+}
+
+#custom-notifications.unread.critical {
+  background: @ui_danger_soft;
+  border-color: @ui_danger;
+  color: @ui_danger;
+}
+
+#custom-notifications.dnd {
+  color: @ui_text_muted;
+}
+
+#custom-power {
+  color: @ui_danger;
+}
+
+#custom-power:hover {
+  background: @ui_danger_soft;
+  border-color: @ui_danger;
+}

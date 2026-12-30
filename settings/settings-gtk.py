@@ -28,16 +28,16 @@ def launch_gtk(initial_tab: str) -> bool:
         return False
 
     css = b"""
-    window, .mw-bg { background-color: #0d101c; color: #f3f4ff; }
-    .mw-sidebar { background-color: #121626; border-right: 1px solid rgba(243,244,255,0.10); }
-    .mw-card { background-color: #181d30; border: 1px solid rgba(243,244,255,0.10); border-radius: 10px; padding: 10px; }
-    .mw-active { border: 2px solid #8b7cff; background-color: rgba(139,124,255,0.16); }
-    button { background: #1c2238; color: #f3f4ff; border: 1px solid rgba(243,244,255,0.14); border-radius: 8px; padding: 6px 12px; }
-    button:hover { background: #262e4b; }
-    button.suggested-action { background: #8b7cff; color: #0d101c; font-weight: bold; }
-    label.mw-title { font-size: 16px; font-weight: bold; color: #f3f4ff; }
-    label.mw-sec { font-size: 11px; font-weight: bold; color: #9ba7c4; }
-    label.mw-muted { font-size: 11px; color: #9ba7c4; }
+    window, .mw-bg { background-color: #111317; color: #edf1f7; }
+    .mw-sidebar { background-color: #0b0d10; border-right: 1px solid rgba(255,255,255,0.10); }
+    .mw-card { background-color: #181b21; border: 1px solid rgba(255,255,255,0.10); border-radius: 8px; padding: 10px; }
+    .mw-active { border: 1px solid #2dd4bf; border-left: 3px solid #2dd4bf; background-color: rgba(45,212,191,0.14); }
+    button { background: #181b21; color: #edf1f7; border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 6px 12px; }
+    button:hover { background: #22262f; border-color: #2dd4bf; }
+    button.suggested-action { background: #2dd4bf; color: #091012; font-weight: bold; }
+    label.mw-title { font-size: 15px; font-weight: bold; color: #edf1f7; }
+    label.mw-sec { font-size: 10px; font-weight: bold; letter-spacing: 0.8px; color: #2dd4bf; }
+    label.mw-muted { font-size: 11px; color: #758096; }
     """
     prov = Gtk.CssProvider()
     prov.load_from_data(css)

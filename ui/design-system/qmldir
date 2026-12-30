@@ -1,2 +1,4 @@
 module Milkyway.DesignSystem
+singleton Tokens 1.0 Tokens.qml
+singleton Motion 1.0 Motion.qml
 DesignTokens 1.0 DesignTokens.qml

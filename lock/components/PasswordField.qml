@@ -172,18 +172,18 @@ FocusScope {
             NumberAnimation { target: fieldShakeWrap; property: "shakeOffset"; to: 0; duration: 48; easing.type: Easing.OutCubic }
         }
 
-        // Purple theme soft outer glow + 600ms checking pulse (Blue theme stays flat, no glow)
+        // Subtle elevation shadow + 600ms checking pulse
         MultiEffect {
             id: fieldGlow
             source: fieldBox
             anchors.fill: fieldBox
             visible: root.theme.isPurple
             shadowEnabled: true
-            shadowColor: root.errorText !== "" ? root.theme.error : root.theme.glow
-            shadowBlur: 0.92
+            shadowColor: root.errorText !== "" ? root.theme.error : Qt.rgba(0, 0, 0, 0.32)
+            shadowBlur: 0.45
             shadowHorizontalOffset: 0
-            shadowVerticalOffset: 0
-            opacity: root.checking ? 1.0 : 0.9
+            shadowVerticalOffset: 4
+            opacity: root.checking ? 0.95 : 0.78
 
             SequentialAnimation on opacity {
                 running: root.checking && root.theme.isPurple
@@ -196,9 +196,9 @@ FocusScope {
         Rectangle {
             id: fieldBox
             anchors.fill: parent
-            radius: root.theme.isBlue ? Math.max(8, root.theme.px(12, root.screenH)) : (height / 2)
+            radius: Math.max(6, root.theme.px(8, root.screenH))
             color: root.theme.inputBg
-            border.width: root.theme.isBlue ? 1 : (root.checking || hiddenInput.text.length > 0 ? 1.5 : 1)
+            border.width: 1
             border.color: {
                 if (root.errorText !== "") return root.theme.error;
                 if (root.checking) return root.theme.accentBright;
@@ -207,6 +207,18 @@ FocusScope {
             }
 
             Behavior on border.color { ColorAnimation { duration: 150 } }
+
+            Rectangle {
+                visible: hiddenInput.text.length > 0 || root.errorText !== "" || root.checking
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: 6
+                anchors.rightMargin: 6
+                height: 2
+                radius: 1
+                color: root.errorText !== "" ? root.theme.error : root.theme.accent
+            }
 
             SequentialAnimation on opacity {
                 running: root.checking && root.theme.isBlue

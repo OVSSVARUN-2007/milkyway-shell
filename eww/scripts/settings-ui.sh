@@ -132,7 +132,7 @@ print(json.dumps({
     "lock_backend": lock_cfg.get("backend", "quickshell"),
     "lock_theme": lock_cfg.get("theme", "waybar"),
     "lock_clock_style": lock_cfg.get("clock_style", "minimal"),
-    "lock_blur_level": lock_cfg.get("blur_level", "balanced"),
+    "lock_blur_level": lock_cfg.get("blur_level", "sharp"),
     "lock_avatar_set": (Path.home() / ".face").is_file(),
     "lock_privacy": lock_cfg.get("notif_privacy", "false") == "true",
     "lock_strict_privacy": lock_cfg.get("strict_privacy", "false") == "true",

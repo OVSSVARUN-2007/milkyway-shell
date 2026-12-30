@@ -332,19 +332,19 @@ def render_waybar_island_css(active: bool, theme: str) -> str:
         )
     flat_css = (
         "#flat-media {\n"
-        "  background: transparent;\n"
-        "  border: none;\n"
-        "  border-radius: 0;\n"
-        "  padding: 0 6px;\n"
-        "  margin: 0;\n"
+        "  background: @ui_surface_alt;\n"
+        "  border: 1px solid @ui_border;\n"
+        "  border-radius: 5px;\n"
+        "  padding: 1px 8px 1px 3px;\n"
+        "  margin: 4px 0 4px 10px;\n"
         "}\n"
-        if theme in ("minimal-flat", "flat-blue", "minimal-solid")
+        if theme in ("meridian", "minimal-flat", "flat-blue", "minimal-solid")
         else (
             "#flat-media {\n"
             "  background: @surface_alt;\n"
             "  border: 1px solid @border_active;\n"
-            "  border-radius: 999px;\n"
-            "  padding: 2px 10px 2px 4px;\n"
+            "  border-radius: 6px;\n"
+            "  padding: 1px 8px 1px 3px;\n"
             "  margin: 4px 4px;\n"
             "}\n"
         )

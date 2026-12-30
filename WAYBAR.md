@@ -1,20 +1,20 @@
-# Waybar in Milkyway Shell (`v8.0.0`)
+# Waybar in Milkyway Shell (`v8.0.1` — Milkyway Meridian)
 
-A complete technical and functional reference describing how Waybar looks, behaves, styles itself, responds to events, and integrates across **Milkyway Shell (`v8.0.0`)**.
+A complete technical and functional reference describing how Waybar looks, behaves, styles itself, responds to events, and integrates across **Milkyway Shell (`v8.0.1`)**.
 
 ---
 
 ## 1. Design Philosophy & Visual Nature
 
-Milkyway Shell's Waybar implementation is engineered as a **layered, decoupled Wayland status bar** running under GTK Layer Shell (`"layer": "top"`, `"exclusive": true`, `"gtk-layer-shell": true`):
+Milkyway Shell's Waybar implementation is engineered as a **layered, flush edge-anchored Wayland status rail** running under GTK Layer Shell (`"layer": "top"`, `"exclusive": true`, `"gtk-layer-shell": true`):
 
-- **Streamlined Single-Style Architecture:**
-  1. **Bar Layout (`minimal-flat`):** Active full-width flat edge bar layout ([`waybar/themes/minimal-flat/`](waybar/themes/minimal-flat/)) featuring crisp module spacing, `2px` underline active workspace indicator, `hyprland/window`, `custom/flat-datetime`, hover-reveal `group/flat-media`, and `group/tray-drawer`. *(Extra bar layouts removed to keep the shell clean; additional styles can be added later.)*
-  2. **Color Palette (12 Presets + Adaptive Wallpaper Mode):** Supplies semantic surface, text, border, shadow, glow, warning, danger, and accent tokens via [`colors.css`](waybar/colors.css).
-  3. **UI Surface Style (`minimal` — *Normal Minimal*):** Applies crisp matte surfaces, subtle `1px` borders, `12px` card radius, and zero distraction via [`style-tokens.css`](waybar/style-tokens.css) compiled from [`styles/registry.json`](styles/registry.json).
+- **Streamlined Single-Style Architecture ("Milkyway Meridian"):**
+  1. **Bar Layout (`meridian`, alias `minimal-flat`):** Active full-width flush console rail ([`waybar/themes/meridian/`](waybar/themes/meridian/)) featuring a `36px` edge-anchored strip, `[ M ]` accent notch launcher key, precision `2px` underline segmented workspace strip, unboxed active window readout, split typographic `Clock │ Date`, docked `group/flat-media` cassette deck, joined hairline `group/hw-meter`, `group/hw-rail` (`group/tray-drawer`), and `group/console-keys`.
+  2. **Color Palette (12 Presets + Adaptive Wallpaper Mode):** Defaulting to **Meridian Carbon** (`minimal-dark`: Carbon Ink `#111317` / Mineral Teal `#2dd4bf` / Copper `#e5a95c`), with all 12 color palettes and Porcelain Light / Carbon Dark support via [`colors.css`](waybar/colors.css).
+  3. **UI Surface Style (`minimal` — *Milkyway Meridian*):** Applies crisp matte/frosted surfaces, subtle `1px` borders, `10px` card radius, `4px` control radius, and zero web-CSS dependencies via [`style-tokens.css`](waybar/style-tokens.css) compiled from [`styles/registry.json`](styles/registry.json).
 - **Dynamic Collapse at Rest:** Conditional modules (`custom/submap`, `custom/recording`, `custom/live-activity`, `custom/updates`) collapse to `min-width: 0; padding: 0; margin: 0; border: none; background: transparent;` via `.hidden` / `.empty` classes when idle so unused indicators occupy zero pixels.
-- **Smooth Motion & Tactile Feedback:** Uses cubic-bezier hover/active curves (`220ms–280ms cubic-bezier(0.22, 1, 0.36, 1)`) scaled by `appearance.animation_scale`, zero-width pill collapse/expand transitions, and GTK drawers (`group/tray-drawer`, `group/flat-media-controls`) that expand smoothly on hover.
-- **Typography:** Combines clean UI sans-serif (`Inter`, `Rubik`, `11.5px`) with Nerd Font glyphs (`JetBrainsMono Nerd Font`, `AtkynsonMono Nerd Font`) and switches cleanly to monospace typography on technical/HUD/terminal UI styles (`cyberpunk`, `tui`, `crt-terminal`, `tactical-hud`, `pixel-art`).
+- **Smooth Motion & Tactile Feedback:** Uses cubic-bezier hover/active curves (`110ms–220ms cubic-bezier(0.22, 1, 0.36, 1)`) scaled by `appearance.animation_scale`, hover drawers (`group/tray-drawer`, `group/flat-media-controls`), and instant signal updates (`RTMIN+7/12/13/14`).
+- **Typography:** Combines clean UI sans-serif (`Inter`, `12px`) with Nerd Font glyphs and tabular monospace (`JetBrainsMono Nerd Font`) across meters, clocks, and telemetry readouts.
 
 ---
 
@@ -41,7 +41,7 @@ waybar/
 
 | Layout | Height | Margins (T/L/R/B) | Center Fixed | Visual Structure & Key Modules |
 | --- | --- | --- | --- | --- |
-| **`minimal-flat`** | `32px` | `0 / 0 / 0 / 0` | `true` | Full-width edge strip with flat text/icons, `2px` underline active workspace indicator, `hyprland/window`, `custom/flat-datetime`, `group/flat-media` hover transport drawer, and collapsible `group/tray-drawer`. |
+| **`minimal-flat`** | `36px` | `6 / 12 / 12 / 0` | `true` | **Milkyway Celestial Islands:** transparent floating strip uniting sculpted frosted glass islands — Distro Crest, Kinetic Morphing Workspaces pill, Active App pill, Center Clock·Date·Live Activity + Media Island, and right-aligned `group/island-sys`, `group/island-hw` (`group/tray-drawer`), & `group/island-ctrl`. |
 
 *All other preset bar layouts (`glassmorphism`, `liquid-glass`, `floating-islands`, `neumorphism`, `cyberpunk-neon`, `minimal-solid`, `dock-center`, `split-pills`, `floating-purple`, `flat-blue`) were removed in the Settings & Style streamlining update so only the active `minimal-flat` bar remains.*
 
@@ -74,7 +74,7 @@ Implemented inside [`waybar/switch-theme.sh`](waybar/switch-theme.sh):
 
 #### `custom/launcher` (Distro Logo)
 - **Source:** [`waybar/scripts/distro-logo.sh`](waybar/scripts/distro-logo.sh) `--bar` (`interval: 3600`).
-- **Look & Tooltip:** Scans `/etc/os-release`, `/etc/lsb-release`, and Omarchy version markers to display your Linux distribution's Nerd Font glyph (`distro-*` CSS class). Hover tooltip shows distro name/version, `Milkyway v8.0.0`, Linux kernel, uptime, and active bar layout + UI style.
+- **Look & Tooltip:** Scans `/etc/os-release`, `/etc/lsb-release`, and Omarchy version markers to display your Linux distribution's Nerd Font glyph (`distro-*` CSS class). Hover tooltip shows distro name/version, `Milkyway v9.0.0`, Linux kernel, uptime, and active bar layout + UI style.
 - **Actions:**
   - **Left Click:** Opens Quickshell / Rofi Launcher ([`waybar/scripts/launcher.sh`](waybar/scripts/launcher.sh)).
   - **Right Click:** Opens Eww Open Windows Overview (`overview_popup`).
@@ -161,7 +161,7 @@ Two synchronized MPRIS media pill implementations kept mutually hidden when stop
 
 - **Systemd User Unit ([`systemd/user/waybar-shell.service`](systemd/user/waybar-shell.service)):** Runs Waybar under `waybar-shell.target` only when `HYPRLAND_INSTANCE_SIGNATURE` is present, with automatic preflight theme/color generation and failure restarts.
 - **Session Bootstrap ([`waybar/scripts/start-shell.sh`](waybar/scripts/start-shell.sh)):** Starts Polkit agent fallback, resolves `swaync.service` duplicate-start errors, ensures active wallpaper is loaded, exports Wayland environment variables to systemd/D-Bus, and launches `waybar-shell.target` (with standalone fallback supervisor loops for non-systemd distros).
-- **Runtime Bridge (`v8.0.0` Quickshell Control Center):** Clicking **Notifications**, **Quick Settings**, **Media**, or **Audio/Network/Bluetooth** toggles (`quicksettings_popup`, `notifications_popup`, `media_popup`) routes cleanly through [`eww/scripts/popup-toggle.sh`](eww/scripts/popup-toggle.sh) to the GPU-accelerated Quickshell Control Center (`ui/quickshell/control-center/` when `ui.popup_backend == "quickshell"`), retaining full Eww widget fallback when switched to `"eww"`.
+- **Runtime Bridge (`v9.0.0` Quickshell Control Center & Hardware OSD):** Clicking **Notifications**, **Quick Settings**, **Media**, or **Audio/Network/Bluetooth** toggles (`quicksettings_popup`, `notifications_popup`, `media_popup`) routes cleanly through [`eww/scripts/popup-toggle.sh`](eww/scripts/popup-toggle.sh) to the Bento Quickshell Control Center (`ui/quickshell/control-center/` when `ui.popup_backend == "quickshell"`), while volume/brightness/notification transients route through [`eww/scripts/transient.sh`](eww/scripts/transient.sh) to `ui/quickshell/osd/` without skipping on `minimal-flat`, retaining full Eww fallback when switched to `"eww"`.
 - **IPC Event Bus (`milkywayd`):** Rust [`milkywayd`](core/crates/milkyway-daemon/src/main.rs) connects directly to Hyprland `.socket2.sock` alongside [`hypr-ipc-watcher.py`](waybar/scripts/hypr-ipc-watcher.py) for `RTMIN` signal propagation and `protocol: 2` pub/sub updates.
   - Listens to `.socket2.sock` for fullscreen transitions (hiding Waybar via `SIGUSR1` while tracking Waybar PID across restarts so toggle state never inverts), submaps (`RTMIN+12`), workspace changes (auto-closing unpinned popups), monitor connect/disconnect hotplug events (refreshing dock & moving `dynamic_island`), wallpaper changes (`wallpaper-hook.sh`), and automatic fullscreen/media idle inhibition (`systemd-inhibit --what=idle`).
 - **Real-Time Signal Map:**

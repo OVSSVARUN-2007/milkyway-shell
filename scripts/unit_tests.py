@@ -75,7 +75,7 @@ class TestShellConfigMigration(unittest.TestCase):
             )
 
             migrated = json.loads(v6_path.read_text(encoding="utf-8"))
-            self.assertEqual(migrated["schema_version"], 800)
+            self.assertEqual(migrated["schema_version"], 900)
             self.assertEqual(migrated["appearance"]["theme"], "minimal-flat")
             self.assertEqual(migrated["appearance"]["palette"], "nord")
             self.assertEqual(migrated["appearance"]["ui_style"], "minimal")
@@ -561,6 +561,53 @@ class TestExtensionsAndBenchmarks(unittest.TestCase):
         rep = json.loads(subprocess.check_output([sys.executable, str(bench)], text=True))
         self.assertEqual(rep["code_matched"], "dutch_national_flag")
         self.assertEqual(rep["math_answer"], "10")
+
+
+class TestV9DesignSystemAndStudio(unittest.TestCase):
+    def test_schema_v900_migration_and_sharp_lock_default(self):
+        sc = load_module("shell_config_v9", REPO_DIR / "eww" / "scripts" / "shell-config.py")
+        with tempfile.TemporaryDirectory() as td:
+            td_p = pathlib.Path(td)
+            cfg_h = td_p / "cfg"
+            (cfg_h / "waybar-shell").mkdir(parents=True)
+            (cfg_h / "lock").mkdir(parents=True)
+            old_cfg = {
+                "schema_version": 800,
+                "appearance": {"palette": "aurora-night", "popup_style": "glass"},
+                "weather": {"city": "Bengaluru"},
+            }
+            (cfg_h / "waybar-shell" / "config.json").write_text(json.dumps(old_cfg), encoding="utf-8")
+            env = dict(os.environ)
+            env["XDG_CONFIG_HOME"] = str(cfg_h)
+            env["XDG_CACHE_HOME"] = str(td_p / "cache")
+            subprocess.check_call([sys.executable, str(REPO_DIR / "eww" / "scripts" / "shell-config.py"), "--validate"], env=env, stdout=subprocess.DEVNULL)
+            migrated = json.loads((cfg_h / "waybar-shell" / "config.json").read_text(encoding="utf-8"))
+            self.assertEqual(migrated["schema_version"], 900)
+            self.assertEqual(migrated["appearance"]["palette"], "aurora-night")
+            self.assertEqual(migrated["weather"]["city"], "Bengaluru")
+            self.assertEqual(migrated["lock"]["blur_level"], "sharp")
+            self.assertIn("search_history", migrated["launcher"])
+            self.assertEqual(sc.SCHEMA_VERSION, 900)
+
+    def test_control_center_and_settings_studio_contracts(self):
+        cc_snap = json.loads(subprocess.check_output(
+            [sys.executable, str(REPO_DIR / "ui" / "quickshell" / "control-center" / "cc-backend.py"), "--snapshot"],
+            text=True,
+        ))
+        for k in ("audio", "connectivity", "display", "focus", "media", "notifications", "performance", "power", "ts"):
+            self.assertIn(k, cc_snap)
+        self.assertIn("groups", cc_snap["notifications"])
+
+        st_dump = json.loads(subprocess.check_output(
+            [sys.executable, str(REPO_DIR / "settings" / "settings-backend.py"), "--dump"],
+            text=True,
+        ))
+        for k in ("cfg", "daemon_health", "launcher_builtin_tabs", "media_summary", "notif_muted_apps", "preview_active", "system_meta"):
+            self.assertIn(k, st_dump)
+
+    def test_wlogout_uses_lock_suspend(self):
+        wlogout_txt = (REPO_DIR / "wlogout" / "layout").read_text(encoding="utf-8")
+        self.assertIn("--lock-suspend", wlogout_txt)
 
 
 if __name__ == "__main__":

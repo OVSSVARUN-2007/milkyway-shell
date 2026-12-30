@@ -47,8 +47,10 @@ case "${1:-}" in
     ;;
   --shot-region)
     setsid -f bash -c '
-      "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
-      sleep 0.30
+      if [[ "$(cat "'"$STATE_DIR"'/active-popup" 2>/dev/null || true)" == "capture_popup" ]]; then
+        "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+        sleep 0.22
+      fi
       DIR="$HOME/Pictures/Screenshots"
       mkdir -p "$DIR"
       OUT="$DIR/screenshot-$(date +%Y%m%d-%H%M%S).png"
@@ -57,16 +59,19 @@ case "${1:-}" in
         if [[ -n "$GEOM" ]]; then
           grim -g "$GEOM" "$OUT"
           echo "$OUT" > "'"$LAST_SHOT_FILE"'"
-          command -v wl-copy >/dev/null 2>&1 && wl-copy < "$OUT" || true
-          notify-send -u normal -i "$OUT" "Screenshot Saved" "$OUT" >/dev/null 2>&1 || true
+          command -v wl-copy >/dev/null 2>&1 && wl-copy --type image/png < "$OUT" || true
+          notify-send -u normal -i "$OUT" "Screenshot Saved & Copied" "$OUT" >/dev/null 2>&1 || true
+          "$HOME/.config/eww/scripts/transient.sh" notification "󰄀" "Screenshot Captured" "$(basename "$OUT") copied" -1 >/dev/null 2>&1 || true
         fi
       fi
     ' >/dev/null 2>&1
     ;;
   --shot-window)
     setsid -f bash -c '
-      "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
-      sleep 0.30
+      if [[ "$(cat "'"$STATE_DIR"'/active-popup" 2>/dev/null || true)" == "capture_popup" ]]; then
+        "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+        sleep 0.22
+      fi
       DIR="$HOME/Pictures/Screenshots"
       mkdir -p "$DIR"
       OUT="$DIR/window-$(date +%Y%m%d-%H%M%S).png"
@@ -74,23 +79,27 @@ case "${1:-}" in
       if [[ -n "$GEOM" && "$GEOM" != *"null"* ]] && command -v grim >/dev/null 2>&1; then
         grim -g "$GEOM" "$OUT"
         echo "$OUT" > "'"$LAST_SHOT_FILE"'"
-        command -v wl-copy >/dev/null 2>&1 && wl-copy < "$OUT" || true
-        notify-send -u normal -i "$OUT" "Window Screenshot Saved" "$OUT" >/dev/null 2>&1 || true
+        command -v wl-copy >/dev/null 2>&1 && wl-copy --type image/png < "$OUT" || true
+        notify-send -u normal -i "$OUT" "Window Screenshot Saved & Copied" "$OUT" >/dev/null 2>&1 || true
+        "$HOME/.config/eww/scripts/transient.sh" notification "󰄀" "Window Captured" "$(basename "$OUT") copied" -1 >/dev/null 2>&1 || true
       fi
     ' >/dev/null 2>&1
     ;;
   --shot-screen)
     setsid -f bash -c '
-      "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
-      sleep 0.30
+      if [[ "$(cat "'"$STATE_DIR"'/active-popup" 2>/dev/null || true)" == "capture_popup" ]]; then
+        "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
+        sleep 0.22
+      fi
       DIR="$HOME/Pictures/Screenshots"
       mkdir -p "$DIR"
       OUT="$DIR/screen-$(date +%Y%m%d-%H%M%S).png"
       if command -v grim >/dev/null 2>&1; then
         grim "$OUT"
         echo "$OUT" > "'"$LAST_SHOT_FILE"'"
-        command -v wl-copy >/dev/null 2>&1 && wl-copy < "$OUT" || true
-        notify-send -u normal -i "$OUT" "Fullscreen Screenshot Saved" "$OUT" >/dev/null 2>&1 || true
+        command -v wl-copy >/dev/null 2>&1 && wl-copy --type image/png < "$OUT" || true
+        notify-send -u normal -i "$OUT" "Fullscreen Screenshot Saved & Copied" "$OUT" >/dev/null 2>&1 || true
+        "$HOME/.config/eww/scripts/transient.sh" notification "󰄀" "Screenshot Captured" "$(basename "$OUT") copied" -1 >/dev/null 2>&1 || true
       fi
     ' >/dev/null 2>&1
     ;;

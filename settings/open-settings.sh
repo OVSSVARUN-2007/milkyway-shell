@@ -7,11 +7,16 @@ export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 SETTINGS_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 EWW_TOGGLE="${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/popup-toggle.sh"
 
-TAB="wallpapers"
+TAB="appearance"
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --tab) TAB="${2:-wallpapers}"; shift 2 ;;
-    wallpapers|appearance|general|launcher|intelligence|extensions|lock|privacy|keybinds|system) TAB="$1"; shift ;;
+    --tab) TAB="${2:-appearance}"; shift 2 ;;
+    wallpapers|appearance) TAB="appearance"; shift ;;
+    general|desktop|waybar|launcher|control_center|notifications|media|lockscreen|lock|hardware|network|privacy|intelligence|extensions|system|about)
+      [[ "$1" == "lock" ]] && TAB="lockscreen" || TAB="$1"
+      shift
+      ;;
+    keybinds) TAB="desktop"; shift ;;
     *) shift ;;
   esac
 done

@@ -1,0 +1,70 @@
+// Milkyway Meridian (v8.0.1) — Flush Instrumentation Console Rail
+{
+  "include": ["~/.config/waybar/config.jsonc"],
+  "layer": "top",
+  "position": "top",
+  "height": 36,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "margin-bottom": 0,
+  "spacing": 0,
+  "exclusive": true,
+  "gtk-layer-shell": true,
+  "fixed-center": true,
+
+  "group/chrono-block": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/clock",
+      "custom/div#chrono",
+      "custom/date",
+      "custom/live-activity"
+    ]
+  },
+
+  "group/hw-meter": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/updates",
+      "cpu",
+      "memory",
+      "battery"
+    ]
+  },
+
+  "group/hw-rail": {
+    "orientation": "horizontal",
+    "modules": [
+      "group/tray-drawer"
+    ]
+  },
+
+  "group/console-keys": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/notifications",
+      "custom/quicksettings",
+      "custom/power"
+    ]
+  },
+
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/workspaces",
+    "custom/submap",
+    "hyprland/window"
+  ],
+
+  "modules-center": [
+    "group/chrono-block",
+    "group/flat-media"
+  ],
+
+  "modules-right": [
+    "custom/weather",
+    "group/hw-meter",
+    "group/hw-rail",
+    "group/console-keys"
+  ]
+}

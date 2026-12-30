@@ -96,6 +96,7 @@ command -v eww >/dev/null 2>&1 && supervise "eww daemon --force-wayland --no-dae
 sleep 0.4
 command -v waybar >/dev/null 2>&1 && supervise "waybar -c $WAYBAR_DIR/active-config.jsonc -s $WAYBAR_DIR/active-style.css"
 command -v qs >/dev/null 2>&1 && [[ -f "$HOME/.config/launcher/shell.qml" ]] && supervise "qs -n -p $HOME/.config/launcher"
+command -v qs >/dev/null 2>&1 && [[ -f "$HOME/.config/dock/shell.qml" ]] && supervise "qs -n -p $HOME/.config/dock"
 supervise "python3 $REPO_DIR/scripts/milkywayd.py --serve"
 supervise "python3 $HOME/.config/eww/scripts/media-daemon.py"
 supervise "python3 $HOME/.config/eww/scripts/clock-daemon.py"

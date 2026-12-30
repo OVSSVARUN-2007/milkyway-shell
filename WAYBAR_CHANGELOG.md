@@ -1,6 +1,31 @@
 # Waybar Changelog — Milkyway Shell
 
-Complete chronological history of **Waybar** changes, layouts, modules, bugfixes, performance optimizations, and style-engine upgrades from the initial `v1` release through **`v8.0.0`**.
+Complete chronological history of **Waybar** changes, layouts, modules, bugfixes, performance optimizations, and style-engine upgrades from the initial `v1` release through **`v8.0.1`**.
+
+---
+
+## v8.0.1 — "Milkyway Meridian" Complete Blank-Page Console Rail Rebuild
+
+*Highlights:*
+
+- **New Flush Meridian Console Rail ([`waybar/themes/meridian/`](waybar/themes/meridian/), replacing `minimal-flat`):** Rebuilt Waybar from a blank page as a `36px` flush edge-anchored architectural rail (`margin: 0`, bottom `1px` hairline rule in top mode / top `1px` hairline rule in bottom mode) using four distinct functional component geometries instead of lookalike pills.
+- **Distinct Left / Center / Right Architecture:**
+  - **Left Zone:** Square-chamfered `[M]` accent notch key (`custom/launcher`), `4px`-radius segmented workspace strip with `2px` bottom active accent underline and occupied indicator dots, inline mode flag (`custom/submap`, `custom/recording`), and unboxed typographic `hyprland/window`.
+  - **Center Zone:** Typographic `custom/clock │ custom/date` readout with live activity pip + docked `group/flat-media` cassette deck (styled dynamically by [`media-daemon.py`](eww/scripts/media-daemon.py) at `5px` radius).
+  - **Right Zone:** Hairline-joined telemetry meter (`group/hw-meter`: `custom/weather`, `custom/updates`, `cpu#icon`, `memory`, `battery`), inline hardware icon rail with `group/tray-drawer` (`group/hw-rail`), and chamfered console action cluster (`group/console-keys`: notifications badge, settings, power).
+- **Porcelain Light & Carbon Dark + All 12 Palettes:** Rewrote [`generate-colors.sh`](waybar/scripts/generate-colors.sh) and [`style-engine.py`](scripts/style-engine.py) so Porcelain Light (`color_scheme = light`), Carbon Dark (`color_scheme = dark`, `minimal-dark`), and all 12 palettes propagate seamlessly to Waybar, Eww, SwayNC, and Quickshell (while skipping protected `rofi/`).
+- **Clean Helper & Config Alignment:** Updated [`switch-theme.sh`](waybar/switch-theme.sh) (mapping `minimal-flat` aliases transparently), [`sysperf.sh`](eww/scripts/sysperf.sh), [`quicksettings.sh`](eww/scripts/quicksettings.sh), [`settings-backend.py`](settings/settings-backend.py), [`milkyway`](scripts/milkyway), and [`install.sh`](install.sh) to default to `meridian` + `minimal-dark`.
+
+---
+
+## v9.0.0 — Design System v9 Refinement, Flat Restraint & Hardware OSD Bridge
+
+*Highlights:*
+
+- **Milkyway Celestial Islands Floating Redesign (`minimal-flat` Scratch Rebuild):** Completely rebuilt [`waybar/themes/minimal-flat/config.jsonc`](waybar/themes/minimal-flat/config.jsonc) and [`style.css`](waybar/themes/minimal-flat/style.css) from scratch as a `36px` floating island bar (`margin: 6px 12px 0 12px`, `spacing: 8`) fusing Omarchy/HyDE kinetic workspaces (`linear-gradient(135deg, #38BDF8, #818CF8)` active morphing pill), sculpted translucent Distro Crest, collapsible Active Window focus pill, unified `group/island-center` (`Clock · Date · Live Activity`) + `group/flat-media`, and purposeful right Bento islands (`group/island-sys`, `group/island-hw` with `group/tray-drawer`, and `group/island-ctrl`).
+- **Aurora Slate Vibrancy, Unified Popups & Pango Tooltip Fix:** Added `@define-color solid_bg/solid_alt/solid_hover` emission in [`generate-colors.sh`](waybar/scripts/generate-colors.sh), upgraded `minimal-dark` to Aurora Slate (`#38BDF8` -> `#818CF8`, `rgba(13, 16, 25, 0.76)`), escaped `&` in [`updates.sh`](eww/scripts/updates.sh) tooltips, aligned [`popup-toggle.sh`](eww/scripts/popup-toggle.sh) `popup_width()` dimensions, and unified every Eww pill popup (`.aurora-hero` / `.aurora-card` / `.metric-tile`) and companion overlay (`control-center`, `osd`, `dock`, `swaync`, `wlogout`, `rofi`) with the bar aesthetic.
+- **Hardware OSD & `minimal-flat` Fix:** Fixed `eww/scripts/transient.sh` early exit when `bar_layout == "minimal-flat"` so volume, brightness, charger, and low-battery OSDs always surface via Quickshell OSD (`ui/quickshell/osd/`) or Eww `transient_island`.
+- **v9.0.0 Distro Tooltips:** Updated central `VERSION` (`9.0.0`) surfaced in `custom/launcher` (`distro-logo.sh --bar`).
 
 ---
 

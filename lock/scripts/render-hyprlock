@@ -117,14 +117,14 @@ if is_strict_privacy || [[ ! -s "$AVATAR_PATH" ]]; then
   AVATAR_PATH="$LOCK_CACHE/avatar-placeholder.png"
   MAGICK_BIN="$(resolve_magick)"
   if [[ ! -f "$AVATAR_PATH" && -n "$MAGICK_BIN" ]]; then
-    "$MAGICK_BIN" -size 256x256 xc:'#1a1432' -fill '#8b5cf6' -draw 'circle 128,96 128,54' -fill '#8b5cf6' -draw 'ellipse 128,224 72,56 0,360' "$AVATAR_PATH" 2>/dev/null || true
+    "$MAGICK_BIN" -size 256x256 xc:'#111317' -fill '#2dd4bf' -draw 'circle 128,96 128,54' -fill '#2dd4bf' -draw 'ellipse 128,224 72,56 0,360' "$AVATAR_PATH" 2>/dev/null || true
   fi
 fi
 
 HAS_FPRINT="$("$LOCK_DIR/scripts/fprint-check" 2>/dev/null || echo false)"
 
 if [[ "$THEME" == "blue" ]]; then
-  INPUT_ROUND="12"
+  INPUT_ROUND="8"
   INPUT_SHADOW=0
   INPUT_OUTER="\$pill_border"
   MEDIA_W=456
@@ -133,9 +133,9 @@ else
   if [[ "$THEME" == "waybar" && "$_rad" =~ ^([0-9]+)px$ ]]; then
     INPUT_ROUND="${BASH_REMATCH[1]}"
   else
-    INPUT_ROUND="-1"
+    INPUT_ROUND="8"
   fi
-  INPUT_SHADOW=2
+  INPUT_SHADOW=0
   INPUT_OUTER="\$input_ring \$accent_bright 45deg"
   MEDIA_W=416
 fi

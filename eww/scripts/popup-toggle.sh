@@ -148,18 +148,18 @@ close_all_popups() {
 popup_width() {
   case "$1" in
     dynamic_island) echo 396 ;;
-    calendar_popup) echo 344 ;;
-    clock_popup) echo 332 ;;
-    volume_popup) echo 356 ;;
-    brightness_popup) echo 316 ;;
-    wifi_popup) echo 346 ;;
-    bluetooth_popup) echo 366 ;;
-    battery_popup) echo 316 ;;
-    notifications_popup) echo 408 ;;
-    quicksettings_popup) echo 396 ;;
-    weather_popup) echo 396 ;;
-    sysperf_popup) echo 376 ;;
-    media_popup) echo 366 ;;
+    calendar_popup) echo 404 ;;
+    clock_popup) echo 348 ;;
+    volume_popup) echo 386 ;;
+    brightness_popup) echo 324 ;;
+    wifi_popup) echo 372 ;;
+    bluetooth_popup) echo 374 ;;
+    battery_popup) echo 356 ;;
+    notifications_popup) echo 416 ;;
+    quicksettings_popup) echo 424 ;;
+    weather_popup) echo 404 ;;
+    sysperf_popup) echo 396 ;;
+    media_popup) echo 386 ;;
     player_switcher) echo 276 ;;
     clipboard_popup) echo 396 ;;
     overview_popup) echo 396 ;;
@@ -329,7 +329,8 @@ if [[ "$TARGET" == "quicksettings_popup" || "$TARGET" == "notifications_popup" |
   if [[ -x "$SCRIPTS_DIR/shell-config.py" ]] && command -v python3 >/dev/null 2>&1; then
     POPUP_BE="$(python3 "$SCRIPTS_DIR/shell-config.py" --get ui.popup_backend 2>/dev/null || echo quickshell)"
   fi
-  QS_SHELL="$(cd "$SCRIPTS_DIR/../.." && pwd)/ui/quickshell/control-center/shell.qml"
+  REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
+  QS_SHELL="$REPO_ROOT/ui/quickshell/control-center/shell.qml"
   if [[ "$POPUP_BE" == "quickshell" && -f "$QS_SHELL" ]] && { command -v quickshell >/dev/null 2>&1 || command -v qs >/dev/null 2>&1; }; then
     QS_CTL="$STATE_DIR/qs-popover.json"
     QS_TAB="control"
@@ -347,7 +348,8 @@ if [[ "$TARGET" == "quicksettings_popup" || "$TARGET" == "notifications_popup" |
     else
       if ! pgrep -f "ui/quickshell/control-center" >/dev/null 2>&1; then
         QS_BIN="$(command -v quickshell 2>/dev/null || command -v qs)"
-        setsid -f "$QS_BIN" -p "$QS_SHELL" 9>&- >/dev/null 2>&1 || true
+        setsid -f "$QS_BIN" -n -p "$QS_SHELL" 9>&- >/dev/null 2>&1 || true
+        sleep 0.14
       fi
       printf '{"open":true,"tab":"%s"}\n' "$QS_TAB" > "$QS_CTL"
     fi

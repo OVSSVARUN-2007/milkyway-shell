@@ -9,7 +9,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub const SCHEMA_VERSION: i64 = 800;
+pub const SCHEMA_VERSION: i64 = 900;
 
 #[derive(Debug, Clone)]
 pub struct ConfigPaths {
@@ -40,7 +40,7 @@ pub fn default_config() -> JsonValue {
             "appearance",
             obj(vec![
                 ("bar_layout", JsonValue::String("minimal-flat".into())),
-                ("palette", JsonValue::String("catppuccin".into())),
+                ("palette", JsonValue::String("minimal-dark".into())),
                 ("ui_style", JsonValue::String("minimal".into())),
                 ("color_scheme", JsonValue::String("dark".into())),
                 ("glass_variant", JsonValue::String("minimal".into())),
@@ -66,7 +66,7 @@ pub fn default_config() -> JsonValue {
                 ("accent_override", JsonValue::String(String::new())),
                 ("custom_gradient", JsonValue::String(String::new())),
                 ("surface_alpha", JsonValue::String(String::new())),
-                ("blur_level", JsonValue::String("balanced".into())),
+                ("blur_level", JsonValue::String("sharp".into())),
             ]),
         ),
         (
@@ -83,7 +83,7 @@ pub fn default_config() -> JsonValue {
                 ("backend", JsonValue::String("quickshell".into())),
                 ("theme", JsonValue::String("waybar".into())),
                 ("clock_style", JsonValue::String("minimal".into())),
-                ("blur_level", JsonValue::String("balanced".into())),
+                ("blur_level", JsonValue::String("sharp".into())),
                 ("background", JsonValue::String("wallpaper".into())),
                 ("dim_timeout", JsonValue::Int(150)),
                 ("lock_timeout", JsonValue::Int(300)),
@@ -104,9 +104,9 @@ pub fn default_config() -> JsonValue {
         (
             "dock",
             obj(vec![
-                ("enabled", JsonValue::Bool(false)),
+                ("enabled", JsonValue::Bool(true)),
                 ("position", JsonValue::String("bottom".into())),
-                ("icon_size", JsonValue::Int(36)),
+                ("icon_size", JsonValue::Int(40)),
                 ("auto_hide", JsonValue::Bool(false)),
                 ("pinned", JsonValue::Array(Vec::new())),
             ]),
@@ -297,8 +297,8 @@ pub fn validate_config(cfg: &JsonValue) -> Vec<String> {
             }
         }
         if let Some(blur) = app.get("blur_level").and_then(JsonValue::as_str) {
-            if !matches!(blur, "soft" | "balanced" | "deep") {
-                errors.push("appearance.blur_level must be soft|balanced|deep".into());
+            if !matches!(blur, "sharp" | "soft" | "balanced" | "deep") {
+                errors.push("appearance.blur_level must be sharp|soft|balanced|deep".into());
             }
         }
         if let Some(scheme) = app.get("color_scheme").and_then(JsonValue::as_str) {
@@ -512,7 +512,7 @@ mod tests {
             state_dir: base.join("cache"),
         };
         let mut mgr = ConfigManager::load(paths);
-        assert_eq!(mgr.active().get("schema_version").and_then(JsonValue::as_i64), Some(800));
+        assert_eq!(mgr.active().get("schema_version").and_then(JsonValue::as_i64), Some(900));
 
         // Invalid bar_position fails validation and never modifies active config
         let bad = obj(vec![("appearance", obj(vec![("bar_position", JsonValue::String("left".into()))]))]);

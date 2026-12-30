@@ -1,4 +1,4 @@
-;; Shared transparent click-outside backdrop for popups
+;; Transparent click-outside backdrop for popups
 
 (defwindow popup_backdrop
   :monitor 0

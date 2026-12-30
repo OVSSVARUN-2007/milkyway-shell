@@ -1,8 +1,8 @@
 ;; eww.yuck — Shared state variables, listeners, reusable popup frame, and window includes.
 
 ;; Theme & layout state
-(defvar active_theme "minimal-flat")
-(defvar active_palette "catppuccin")
+(defvar active_theme "meridian")
+(defvar active_palette "minimal-dark")
 (defvar popup_style "minimal")
 (defvar ui_styles_json "[]")
 (defvar dock_enabled false)
@@ -283,7 +283,7 @@
 (defvar cfg_priv_calendar_meet false)
 (defvar cfg_priv_redact_list_json "[]")
 (defvar cfg_priv_app_input "")
-(defvar cfg_shell_version "7.2.0")
+(defvar cfg_shell_version "9.0.0")
 (defvar cfg_card_radius "")
 (defvar cfg_idle_fs true)
 (defvar cfg_idle_media true)
@@ -291,7 +291,7 @@
 (defvar cfg_lock_backend "quickshell")
 (defvar cfg_lock_theme "waybar")
 (defvar cfg_lock_clock_style "minimal")
-(defvar cfg_lock_blur_level "balanced")
+(defvar cfg_lock_blur_level "sharp")
 (defvar cfg_lock_avatar_set true)
 (defvar cfg_lock_privacy false)
 (defvar cfg_lock_strict_privacy false)
@@ -370,6 +370,7 @@
         :onchange "~/.config/eww/scripts/audio.sh --player-set {}")
       (label :class "time-label" :width 34 :halign "end" :text "${app_volume}%"))))
 
+(include "./windows/popup-backdrop.yuck")
 (include "./windows/dynamic-island.yuck")
 (include "./windows/player-switcher.yuck")
 (include "./windows/calendar.yuck")

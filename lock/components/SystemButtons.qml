@@ -75,7 +75,7 @@ Item {
             visible: root.confirmAction !== ""
             height: root.btnSize
             width: confirmTxt.implicitWidth + root.theme.grid(3, root.screenH)
-            radius: height / 2
+            radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
             color: root.theme.surfaceHover
             border.width: 1
             border.color: root.theme.error
@@ -111,7 +111,7 @@ Item {
             Rectangle {
                 id: ctlPill
                 anchors.fill: parent
-                radius: width / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: (root.controlsOpen || ctlMa.containsMouse) ? root.theme.surfaceHover : root.theme.surface
                 border.width: 1
                 border.color: (root.controlsOpen || ctlMa.containsMouse) ? root.theme.borderTyping : root.theme.border
@@ -154,7 +154,7 @@ Item {
             Rectangle {
                 id: langPill
                 anchors.fill: parent
-                radius: height / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: langMa.containsMouse ? root.theme.surfaceHover : root.theme.surface
                 border.width: 1
                 border.color: langMa.containsMouse ? root.theme.borderTyping : root.theme.border
@@ -198,7 +198,7 @@ Item {
             Rectangle {
                 id: dpmsPill
                 anchors.fill: parent
-                radius: width / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: dpmsMa.containsMouse ? root.theme.surfaceHover : root.theme.surface
                 border.width: 1
                 border.color: dpmsMa.containsMouse ? root.theme.borderTyping : root.theme.border
@@ -241,7 +241,7 @@ Item {
             Rectangle {
                 id: sleepPill
                 anchors.fill: parent
-                radius: width / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: sleepMa.containsMouse ? root.theme.surfaceHover : root.theme.surface
                 border.width: 1
                 border.color: sleepMa.containsMouse ? root.theme.borderTyping : root.theme.border
@@ -284,7 +284,7 @@ Item {
             Rectangle {
                 id: rebootPill
                 anchors.fill: parent
-                radius: width / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: rebootMa.containsMouse ? root.theme.surfaceHover : root.theme.surface
                 border.width: root.confirmAction === "reboot" ? 2 : 1
                 border.color: root.confirmAction === "reboot" ? root.theme.error : (rebootMa.containsMouse ? root.theme.borderTyping : root.theme.border)
@@ -327,7 +327,7 @@ Item {
             Rectangle {
                 id: powerPill
                 anchors.fill: parent
-                radius: width / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: powerMa.containsMouse ? root.theme.surfaceHover : root.theme.surface
                 border.width: root.confirmAction === "poweroff" ? 2 : 1
                 border.color: root.confirmAction === "poweroff" ? root.theme.error : (powerMa.containsMouse ? root.theme.borderTyping : root.theme.border)

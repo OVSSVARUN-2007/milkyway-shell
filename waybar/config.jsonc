@@ -274,14 +274,14 @@
 
   "cpu": {
     "interval": 3,
-    "format": "󰍛  CPU {usage}%",
+    "format": "󰍛 {usage}%",
     "tooltip": true,
     "on-click": "~/.config/eww/scripts/popup-toggle.sh sysperf"
   },
 
   "memory": {
     "interval": 5,
-    "format": "󰘚  RAM {percentage}%",
+    "format": "󰘚 {percentage}%",
     "tooltip-format": "Memory: {used:0.1f} / {total:0.1f} GiB ({percentage}% · Avail {avail:0.1f} GiB)",
     "on-click": "~/.config/eww/scripts/popup-toggle.sh sysperf"
   },
@@ -395,18 +395,25 @@
 
   "custom/tray-toggle": {
     "format": "󰅁",
-    "tooltip-format": "Hover to expand System Tray"
+    "tooltip-format": "Click to show/hide System Tray (Volume, Brightness, Wi-Fi, Bluetooth, Awake)"
   },
 
   "group/tray-drawer": {
     "orientation": "horizontal",
     "drawer": {
-      "transition-duration": 200,
+      "transition-duration": 220,
       "children-class": "tray-drawer-item",
+      "click-to-reveal": true,
+      "start-expanded": false,
       "transition-left-to-right": false
     },
     "modules": [
       "custom/tray-toggle",
+      "pulseaudio",
+      "backlight",
+      "network",
+      "bluetooth",
+      "idle_inhibitor",
       "tray"
     ]
   },
@@ -432,8 +439,9 @@
     "on-click-middle": "setsid -f ~/.config/lock/scripts/set-avatar.sh >/dev/null 2>&1"
   },
 
-  "custom/div#1": { "format": "|", "tooltip": false },
-  "custom/div#2": { "format": "|", "tooltip": false },
-  "custom/div#3": { "format": "|", "tooltip": false },
-  "custom/div#center": { "format": "|", "tooltip": false }
+  "custom/div#1": { "format": "·", "tooltip": false },
+  "custom/div#2": { "format": "·", "tooltip": false },
+  "custom/div#3": { "format": "·", "tooltip": false },
+  "custom/div#center": { "format": "·", "tooltip": false },
+  "custom/div#chrono": { "format": "│", "tooltip": false }
 }

@@ -145,6 +145,7 @@ for pair in \
   "launcher:$CFG_DIR/launcher" \
   "rofi:$CFG_DIR/rofi" \
   "settings:$CFG_DIR/settings" \
+  "ui/quickshell/dock:$CFG_DIR/dock" \
   "wlogout:$CFG_DIR/wlogout" \
   "swaync:$CFG_DIR/swaync" \
   "hypr/waybar-eww.conf:$CFG_DIR/hypr/waybar-eww.conf"; do
@@ -198,7 +199,7 @@ fi
 
 # Apply default theme and lockscreen configuration if active files are missing
 if [[ ! -L "$CFG_DIR/waybar/active-config.jsonc" ]]; then
-  "$CFG_DIR/waybar/switch-theme.sh" minimal-flat --palette catppuccin --popup-style minimal --fixed >/dev/null 2>&1 || true
+  "$CFG_DIR/waybar/switch-theme.sh" meridian --palette minimal-dark --popup-style minimal --fixed >/dev/null 2>&1 || true
 else
   "$CFG_DIR/waybar/scripts/generate-colors.sh" >/dev/null 2>&1 || true
 fi
@@ -260,6 +261,9 @@ hl.bind("Escape", hl.dsp.exec_cmd("~/.config/eww/scripts/popup-toggle.sh --escap
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("~/.config/eww/scripts/popup-toggle.sh clipboard"))
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("~/.config/eww/scripts/popup-toggle.sh capture"))
 hl.bind("SUPER + ALT + K", hl.dsp.exec_cmd("~/.config/eww/scripts/popup-toggle.sh settings"))
+hl.bind("Print", hl.dsp.exec_cmd("~/.config/eww/scripts/capture.sh --shot-screen"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/eww/scripts/capture.sh --shot-region"))
+hl.bind("CTRL + Print", hl.dsp.exec_cmd("~/.config/eww/scripts/capture.sh --shot-window"))
 LUA_EOF
     echo "Added Milkyway Shell popup shortcuts to $HYPR_LUA"
   fi

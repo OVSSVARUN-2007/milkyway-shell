@@ -210,8 +210,8 @@ case "${1:-}" in
         + (if .aur > 0 then ", " + (.aur|tostring) + " AUR" else "" end)
         + (if (.shell // 0) > 0 then ", " + (.shell|tostring) + " Milkyway" else "" end)
         + "\n" + (.preview | join("\n"))
-        + "\nLeft: Update System & Milkyway Shell · Right: Refresh"
-      )' <<<"$DATA" 2>/dev/null || echo "Updates: $CNT")"
+        + "\nLeft: Update System &amp; Milkyway Shell · Right: Refresh"
+      )' <<<"$DATA" 2>/dev/null | sed 's/& /\&amp; /g' || echo "Updates: $CNT")"
       jq -cn --arg text "󰏗 $CNT" --arg tip "$TIP" '{text: $text, class: "pending", tooltip: $tip}' 2>/dev/null || true
     else
       echo '{"text":"","class":"hidden"}'

@@ -447,21 +447,22 @@ hist["cpu"] = (hist.get("cpu", []) + [cpu_pct])[-24:]
 hist["ram"] = (hist.get("ram", []) + [ram_pct])[-24:]
 hist_file.write_text(json.dumps(hist), encoding="utf-8")
 
-theme = "minimal-flat"
+theme = "meridian"
 if (state_dir / "theme").exists():
     theme = (state_dir / "theme").read_text(encoding="utf-8").strip()
 PALETTES = {
+    "meridian": ("#2dd4bf", "45, 212, 191"),
     "glassmorphism": ("#89b4fa", "137, 180, 250"),
     "liquid-glass": ("#ebbcba", "235, 188, 186"),
     "floating-islands": ("#a855f7", "168, 85, 247"),
     "floating-purple": ("#a855f7", "168, 85, 247"),
     "neumorphism": ("#88c0d0", "136, 192, 208"),
     "cyberpunk-neon": ("#00f0ff", "0, 240, 255"),
-    "minimal-flat": ("#83a598", "131, 165, 152"),
+    "minimal-flat": ("#2dd4bf", "45, 212, 191"),
     "flat-blue": ("#83a598", "131, 165, 152"),
     "dock-center": ("#cba6f7", "203, 166, 247"),
 }
-stroke, fill_rgb = PALETTES.get(theme, ("#a855f7", "168, 85, 247"))
+stroke, fill_rgb = PALETTES.get(theme, ("#2dd4bf", "45, 212, 191"))
 
 def write_spark(vals, out_path: Path):
     w, h = 144, 40

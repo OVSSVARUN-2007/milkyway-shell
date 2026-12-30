@@ -272,7 +272,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: height / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: root.theme.surface
                 border.width: 1
                 border.color: root.theme.warning
@@ -319,7 +319,7 @@ Item {
             Rectangle {
                 id: notifPill
                 anchors.fill: parent
-                radius: height / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: (root.notifOpen || notifMa.containsMouse) ? root.theme.surfaceHover : root.theme.surface
                 border.width: 1
                 border.color: (root.notifOpen || notifMa.containsMouse) ? root.theme.borderTyping : root.theme.border
@@ -375,7 +375,7 @@ Item {
             Rectangle {
                 id: nextEvPill
                 anchors.fill: parent
-                radius: height / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: root.theme.surface
                 border.width: 1
                 border.color: root.theme.border
@@ -421,7 +421,7 @@ Item {
             Rectangle {
                 id: clkBadgePill
                 anchors.fill: parent
-                radius: height / 2
+                radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
                 color: root.theme.surface
                 border.width: 1
                 border.color: root.theme.borderTyping
@@ -474,7 +474,7 @@ Item {
         Rectangle {
             id: weatherPill
             anchors.fill: parent
-            radius: height / 2
+            radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
             color: (root.weatherOpen || weatherMa.containsMouse) ? root.theme.surfaceHover : root.theme.surface
             border.width: 1
             border.color: (root.weatherOpen || weatherMa.containsMouse) ? root.theme.borderTyping : root.theme.border
@@ -536,7 +536,7 @@ Item {
         Rectangle {
             id: blPill
             anchors.fill: parent
-            radius: height / 2
+            radius: Math.max(5, Math.round(root.theme.px(6, root.screenH)))
             color: (root.wifiOpen || wifiMa.containsMouse) ? root.theme.surfaceHover : root.theme.surface
             border.width: 1
             border.color: (root.wifiOpen || wifiMa.containsMouse) ? root.theme.borderTyping : root.theme.border

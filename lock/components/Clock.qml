@@ -65,11 +65,11 @@ Item {
                     source: digitsText
                     anchors.fill: digitsText
                     shadowEnabled: true
-                    shadowColor: root.theme.isBlue ? root.theme.ringGlow : root.theme.glow
-                    shadowBlur: 0.9
+                    shadowColor: Qt.rgba(0, 0, 0, 0.35)
+                    shadowBlur: 0.45
                     shadowHorizontalOffset: 0
-                    shadowVerticalOffset: 0
-                    visible: root.theme.isPurple || root.theme.isBlue || root.theme.isWaybar
+                    shadowVerticalOffset: 3
+                    visible: root.theme.isWaybar
                 }
 
                 Text {
@@ -77,8 +77,8 @@ Item {
                     text: root.timeDigits
                     color: root.theme.text
                     font.family: root.theme.fontDisplay
-                    font.pixelSize: Math.round(root.screenH * (root.ambientMode ? 0.135 : 0.17))
-                    font.weight: Font.Thin
+                    font.pixelSize: Math.round(root.screenH * (root.ambientMode ? 0.135 : 0.165))
+                    font.weight: Font.Light
                     font.features: ({ "tnum": 1 })
                     renderType: Text.NativeRendering
                 }
@@ -87,14 +87,22 @@ Item {
                     visible: !root.use24h && root.ampmText !== ""
                     text: root.ampmText
                     color: root.theme.textDim
-                    font.family: root.theme.fontSans
-                    font.pixelSize: Math.max(14, Math.round(root.screenH * 0.026))
-                    font.weight: Font.Medium
+                    font.family: root.theme.fontMono
+                    font.pixelSize: Math.max(14, Math.round(root.screenH * 0.024))
+                    font.weight: Font.Bold
                     anchors.left: digitsText.right
                     anchors.leftMargin: root.theme.grid(1.5, root.screenH)
                     anchors.top: digitsText.top
-                    anchors.topMargin: Math.round(digitsText.font.pixelSize * 0.18)
+                    anchors.topMargin: Math.round(digitsText.font.pixelSize * 0.22)
                 }
+            }
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.max(40, Math.round(root.screenH * 0.045))
+                height: 2
+                radius: 1
+                color: root.theme.accent
             }
 
             Text {
@@ -102,8 +110,8 @@ Item {
                 text: root.dateText
                 color: root.theme.textDim
                 font.family: root.theme.fontSans
-                font.pixelSize: Math.max(14, Math.round(root.screenH * (root.ambientMode ? 0.022 : 0.028)))
-                font.weight: Font.Normal
+                font.pixelSize: Math.max(14, Math.round(root.screenH * (root.ambientMode ? 0.022 : 0.026)))
+                font.weight: Font.Medium
             }
         }
 

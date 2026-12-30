@@ -1,4 +1,4 @@
-@import "../waybar/colors.css";
+/* wlogout/style.css — Milkyway Meridian (v8.0.1) Precision Bento Session Grid */
 @import "style-tokens.css";
 
 * {
@@ -8,20 +8,41 @@
 }
 
 window {
-  background-color: rgba(5, 5, 10, 0.76);
+  background-color: @ui_bg;
 }
 
 button {
-  margin: 14px;
-  font-size: 15px;
-  font-weight: 600;
+  margin: 12px;
+  padding: 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: @ui_text;
+  background-color: @ui_surface_alt;
+  border: 1px solid @ui_border;
+  border-top: 3px solid @ui_border;
+  border-radius: 8px;
   background-repeat: no-repeat;
-  background-position: center 42%;
+  background-position: center 40%;
   background-size: 24%;
+  transition: all 130ms ease;
 }
 
-button:focus, button:active, button:hover {
+button:focus,
+button:active,
+button:hover {
   outline-style: none;
+  background-color: @ui_surface_hover;
+  border-color: @ui_border_active;
+  border-top: 3px solid @ui_accent;
+  color: @ui_text;
+}
+
+#shutdown:focus,
+#shutdown:hover {
+  background-color: @ui_danger_soft;
+  border-color: @ui_danger;
+  border-top: 3px solid @ui_danger;
+  color: @ui_danger;
 }
 
 #lock { background-image: image(url("/usr/share/wlogout/icons/lock.png")); }

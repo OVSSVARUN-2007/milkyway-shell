@@ -23,18 +23,18 @@ LOCK_DIR = REPO_DIR / "lock"
 WALLPAPER_DIR = REPO_DIR / "assets" / "wallpapers"
 
 LAYOUTS = [
-    {"id": "minimal-flat", "label": "Minimal Flat", "desc": "Current slim full-width bar (Normal Minimal)"},
+    {"id": "meridian", "label": "Meridian Console", "desc": "Flush Edge-Anchored Instrumentation Rail + Chamfered Cards"},
 ]
 
 PALETTES = [
-    {"id": "style-default", "label": "Milkyway", "accent": "#8B7CFF", "bg": "#080B16"},
+    {"id": "minimal-dark", "label": "Meridian Carbon", "accent": "#2DD4BF", "bg": "#111317"},
+    {"id": "style-default", "label": "Milkyway", "accent": "#2DD4BF", "bg": "#111317"},
     {"id": "catppuccin", "label": "Catppuccin", "accent": "#CBA6F7", "bg": "#1E1E2E"},
     {"id": "rose-pine", "label": "Rose Pine", "accent": "#C4A7E7", "bg": "#191724"},
     {"id": "tokyo-night", "label": "Tokyo Night", "accent": "#7AA2F7", "bg": "#1A1B26"},
     {"id": "nord", "label": "Nord", "accent": "#88C0D0", "bg": "#2E3440"},
     {"id": "gruvbox", "label": "Gruvbox", "accent": "#FABD2F", "bg": "#282828"},
     {"id": "obsidian", "label": "Obsidian", "accent": "#A78BFA", "bg": "#0F1016"},
-    {"id": "minimal-dark", "label": "Graphite", "accent": "#94A3B8", "bg": "#111216"},
     {"id": "dracula", "label": "Dracula", "accent": "#BD93F9", "bg": "#282A36"},
     {"id": "everforest", "label": "Everforest", "accent": "#A7C080", "bg": "#2D353B"},
     {"id": "kanagawa", "label": "Kanagawa", "accent": "#7E9CD8", "bg": "#1F1F28"},
@@ -138,7 +138,7 @@ def read_lock_config() -> dict:
         "backend": cfg.get("backend", "quickshell"),
         "theme": cfg.get("theme", "waybar"),
         "clock_style": cfg.get("clock_style", "minimal"),
-        "blur_level": cfg.get("blur_level", "balanced"),
+        "blur_level": cfg.get("blur_level", "sharp"),
         "background": "screenshot" if cfg.get("background", "wallpaper") == "screenshot" else "wallpaper",
         "show_greeting": cfg.get("show_greeting", "true") == "true",
         "show_media": cfg.get("show_media", "true") == "true",
@@ -327,23 +327,69 @@ def read_daemon_health() -> dict:
         import bus_client
         h = bus_client.health()
         p = bus_client.ping()
-        return {"ping": p or {"ok": False}, "adapters": h or {}}
+        t = bus_client.telemetry(history=False)
+        st = bus_client.get_state()
+        pwr = (st or {}).get("power", {}) if isinstance(st, dict) else {}
+        return {"ping": p or {"ok": False}, "adapters": h or {}, "telemetry": t or {}, "power": pwr if isinstance(pwr, dict) else {}}
     except Exception:
-        return {"ping": {"ok": False}, "adapters": {}}
+        return {"ping": {"ok": False}, "adapters": {}, "telemetry": {}, "power": {}}
+
+
+def read_muted_notif_apps() -> list[str]:
+    p = CACHE_DIR / "notif-muted-apps.json"
+    if not p.is_file():
+        return []
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return [str(x).strip() for x in data if str(x).strip()] if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def read_media_summary() -> dict:
+    for p in (Path("/tmp/media-pill-state.json"), Path("/tmp/waybar-shell-media.json")):
+        if p.is_file():
+            try:
+                st = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(st, dict):
+                    return {
+                        "active": bool(st.get("active", False)),
+                        "title": str(st.get("title") or "Nothing Playing"),
+                        "artist": str(st.get("artist") or ""),
+                        "player": str(st.get("player_name") or st.get("player") or "Media"),
+                        "status": str(st.get("status") or "Stopped"),
+                    }
+            except Exception:
+                pass
+    return {"active": False, "title": "Nothing Playing", "artist": "", "player": "Media", "status": "Stopped"}
+
+
+def read_system_meta() -> dict:
+    import platform
+    return {
+        "kernel": platform.release(),
+        "hostname": platform.node(),
+        "arch": platform.machine(),
+        "hyprland": bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")),
+        "cfg_file": str(CFG_DIR / "waybar-shell" / "config.json"),
+        "cache_dir": str(CACHE_DIR),
+    }
 
 
 def dump_state() -> dict:
     cfg = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
-    version = read_text_trimmed(REPO_DIR / "VERSION", "8.0.0")
-    theme = read_text_trimmed(CACHE_DIR / "theme", "minimal-flat")
-    palette = read_text_trimmed(CACHE_DIR / "palette", "catppuccin")
+    version = read_text_trimmed(REPO_DIR / "VERSION", "8.0.1")
+    theme = read_text_trimmed(CACHE_DIR / "theme", "meridian")
+    palette = read_text_trimmed(CACHE_DIR / "palette", "minimal-dark")
     popup_style = read_text_trimmed(CACHE_DIR / "popup-style", "minimal")
     wp_mode = read_text_trimmed(CACHE_DIR / "wallpaper-mode", "0") == "1"
     wp_path = read_text_trimmed(CACHE_DIR / "wallpaper-path", str(WALLPAPER_DIR / "milkyway-default.jpg"))
     favs = list((cfg.get("appearance") or {}).get("wallpaper_favorites") or [])
+    dh = read_daemon_health()
     return {
         "version": version,
         "distro": read_distro_info(),
+        "system_meta": read_system_meta(),
         "theme": theme,
         "palette": palette,
         "popup_style": popup_style,
@@ -360,10 +406,13 @@ def dump_state() -> dict:
         "lock_security": read_lock_security(),
         "privacy_active": read_privacy_active(),
         "privacy_status": read_privacy_status(),
+        "notif_muted_apps": read_muted_notif_apps(),
+        "media_summary": read_media_summary(),
         "services": read_services(),
         "snapshots": read_snapshots(),
         "extensions": read_extensions(),
-        "daemon_health": read_daemon_health(),
+        "daemon_health": dh,
+        "preview_active": (CACHE_DIR / "studio-preview-flag").is_file(),
         "launcher_builtin_tabs": BUILTIN_LAUNCHER_TABS,
         "keybinds": read_keybinds(),
         "repo_dir": str(REPO_DIR),
@@ -453,7 +502,7 @@ def main() -> None:
         run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", f"appearance.{field}", val])
         if field in ("bar_height", "bar_position", "bar_primary_only"):
             # Refresh active-config.jsonc and restart waybar cleanly
-            cur_theme = read_text_trimmed(CACHE_DIR / "theme", "minimal-flat")
+            cur_theme = read_text_trimmed(CACHE_DIR / "theme", "meridian")
             run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), cur_theme])
         else:
             sync_live_shell(restart_bar=False)
@@ -528,19 +577,37 @@ def main() -> None:
         valid_ids = [t["id"] for t in BUILTIN_LAUNCHER_TABS]
         run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", "launcher.tabs", json.dumps(valid_ids)])
     elif act == "--studio-preview-start":
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
         run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "create", "studio-preview"])
+        (CACHE_DIR / "studio-preview-flag").write_text("1", encoding="utf-8")
+    elif act == "--studio-apply":
+        (CACHE_DIR / "studio-preview-flag").unlink(missing_ok=True)
+        sync_live_shell(restart_bar=False)
     elif act == "--studio-cancel":
+        (CACHE_DIR / "studio-preview-flag").unlink(missing_ok=True)
         snaps = json.loads(subprocess.check_output([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "list", "--json"], text=True))
         target = next((s["name"] for s in snaps if s.get("label") == "studio-preview"), "")
         if target:
             run_cmd([sys.executable, str(REPO_DIR / "scripts" / "snapshot.py"), "restore", target])
             sync_live_shell(restart_bar=True)
+    elif act == "--studio-rollback":
+        (CACHE_DIR / "studio-preview-flag").unlink(missing_ok=True)
+        run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--rollback"])
+        sync_live_shell(restart_bar=True)
+    elif act == "--unmute-notif-app" and len(args) > 1:
+        run_cmd([str(EWW_SCRIPTS / "notifications.sh"), "--unmute-app", args[1]])
+    elif act == "--run-ext" and len(args) > 1:
+        run_cmd([sys.executable, str(REPO_DIR / "scripts" / "extensions.py"), "--run", args[1], "--status"])
+    elif act == "--cc-action" and len(args) > 1:
+        cc_py = REPO_DIR / "ui" / "quickshell" / "control-center" / "cc-backend.py"
+        if cc_py.is_file():
+            run_cmd([sys.executable, str(cc_py), "--action", *args[1:]])
     elif act == "--studio-reset":
         for k, v in (
             ("surface_alpha", '""'), ("card_radius", '""'), ("border_width", "1"),
-            ("font_scale", "1.0"), ("bar_height", "32"), ("bar_position", '"top"'),
+            ("font_scale", "1.0"), ("bar_height", "36"), ("bar_position", '"top"'),
             ("bar_hidden_modules", "[]"), ("bar_primary_only", "false"),
-            ("animation_scale", "1.0"), ("shadow_intensity", "1.0"), ("blur_level", '"balanced"'),
+            ("animation_scale", "1.0"), ("shadow_intensity", "1.0"), ("blur_level", '"sharp"'),
             ("accent_override", '""'), ("custom_gradient", '""'),
         ):
             run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", f"appearance.{k}", v])
@@ -583,9 +650,17 @@ def main() -> None:
         run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--card-radius", args[1]])
     elif act == "--toggle" and len(args) > 1:
         run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--toggle", args[1]])
+        if args[1].startswith("dock."):
+            run_cmd([str(EWW_SCRIPTS / "dock.sh"), "--refresh"], background=True)
+        elif args[1].startswith("appearance."):
+            sync_live_shell(restart_bar=False)
     elif act == "--set" and len(args) > 2:
         run_cmd([sys.executable, str(EWW_SCRIPTS / "shell-config.py"), "--set-json", args[1], args[2]])
         run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--refresh"])
+        if args[1].startswith("dock."):
+            run_cmd([str(EWW_SCRIPTS / "dock.sh"), "--refresh"], background=True)
+        elif args[1].startswith("appearance."):
+            sync_live_shell(restart_bar=False)
     elif act == "--step-pomo" and len(args) > 2:
         run_cmd([str(EWW_SCRIPTS / "settings-ui.sh"), "--step-pomo", args[1], args[2]])
     elif act == "--toggle-weather-unit":

@@ -18,15 +18,15 @@ WALLPAPER_FLAG=""
 WALLPAPER_PATH=""
 
 ALL_THEMES=(
-  minimal-flat
+  meridian
 )
 
 normalize_theme() {
   case "$1" in
-    minimal-flat|flat-blue|floating-purple|floating-islands|glassmorphism|liquid-glass|neumorphism|cyberpunk-neon|dock-center|minimal-solid|split-pills)
-      echo "minimal-flat"
+    meridian|minimal-flat|flat-blue|floating-purple|floating-islands|glassmorphism|liquid-glass|neumorphism|cyberpunk-neon|dock-center|minimal-solid|split-pills)
+      echo "meridian"
       ;;
-    *) echo "minimal-flat" ;;
+    *) echo "meridian" ;;
   esac
 }
 
@@ -48,12 +48,12 @@ validate_ui_style() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    glassmorphism|liquid-glass|floating-islands|neumorphism|cyberpunk-neon|minimal-flat|dock-center|minimal-solid|split-pills|floating-purple|flat-blue)
+    meridian|glassmorphism|liquid-glass|floating-islands|neumorphism|cyberpunk-neon|minimal-flat|dock-center|minimal-solid|split-pills|floating-purple|flat-blue)
       THEME="$(normalize_theme "$1")"
       shift
       ;;
     --palette)
-      PALETTE="${2:-catppuccin}"
+      PALETTE="${2:-minimal-dark}"
       echo "0" > "$STATE_DIR/wallpaper-mode"
       shift 2
       ;;
@@ -71,7 +71,7 @@ while [[ $# -gt 0 ]]; do
       fi
       ;;
     --next)
-      THEME="minimal-flat"
+      THEME="meridian"
       shift
       ;;
     --toggle-wallpaper)
@@ -113,14 +113,14 @@ PREV_THEME=""
 [[ -f "$STATE_DIR/theme" ]] && PREV_THEME="$(normalize_theme "$(<"$STATE_DIR/theme")")"
 
 if [[ -z "$THEME" ]]; then
-  THEME="minimal-flat"
+  THEME="meridian"
 fi
 
 if [[ -z "$PALETTE" ]]; then
   if [[ -f "$STATE_DIR/palette" ]]; then
     PALETTE="$(<"$STATE_DIR/palette")"
   else
-    PALETTE="catppuccin"
+    PALETTE="minimal-dark"
   fi
 fi
 
@@ -210,8 +210,6 @@ try:
     hidden = set(json.loads(hidden_raw) or [])
 except Exception:
     hidden = set()
-if "tray" in hidden:
-    hidden.add("group/tray-drawer")
 if hidden:
     for key in list(data.keys()):
         if key in ("modules-left", "modules-center", "modules-right") and isinstance(data[key], list):

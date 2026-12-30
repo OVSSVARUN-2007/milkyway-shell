@@ -24,9 +24,9 @@ ensure_placeholder() {
     return 0
   fi
   if [[ -n "$MAGICK_BIN" ]]; then
-    "$MAGICK_BIN" -size 256x256 xc:'#1e1838' \
-      -fill '#8b5cf6' -draw 'circle 128,128 128,60' \
-      -fill '#f3f0ff' -pointsize 72 -gravity center -annotate +0+0 '♪' \
+    "$MAGICK_BIN" -size 256x256 xc:'#14171c' \
+      -fill '#1d222b' -stroke '#2dd4bf' -strokewidth 3 -draw 'roundrectangle 28,28 228,228 24,24' \
+      -fill '#2dd4bf' -stroke none -pointsize 88 -gravity center -annotate +0+0 '♪' \
       "$PLACEHOLDER" 2>/dev/null || true
   fi
 }

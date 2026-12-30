@@ -47,29 +47,29 @@ Item {
             width: root.avatarSize
             height: root.avatarSize
 
-            // Soft outer glow in accent color (24-32px blur radius)
+            // Subtle depth shadow (macOS restraint)
             MultiEffect {
                 source: ringFrame
                 anchors.fill: ringFrame
                 shadowEnabled: true
-                shadowColor: root.theme.ringGlow
-                shadowBlur: 0.92
+                shadowColor: Qt.rgba(0, 0, 0, 0.34)
+                shadowBlur: 0.45
                 shadowHorizontalOffset: 0
-                shadowVerticalOffset: 0
+                shadowVerticalOffset: 4
             }
 
             Rectangle {
                 id: ringFrame
                 anchors.fill: parent
-                radius: width / 2
+                radius: Math.max(8, Math.round(width * 0.14))
                 color: root.theme.surface
-                border.width: 3
+                border.width: 1
                 border.color: root.theme.accent
 
                 ClippingRectangle {
                     anchors.fill: parent
                     anchors.margins: 3
-                    radius: width / 2
+                    radius: Math.max(6, Math.round(width * 0.12))
                     color: root.theme.surface
 
                     Image {

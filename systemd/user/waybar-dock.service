@@ -1,0 +1,19 @@
+[Unit]
+Description=Milkyway Shell — macOS Floating Dock (Quickshell)
+After=graphical-session.target
+PartOf=graphical-session.target waybar-shell.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONOPTIMIZE=1
+ExecCondition=/usr/bin/env sh -c 'command -v qs >/dev/null 2>&1'
+ExecStart=/usr/bin/env qs -n -p %h/.config/dock
+TimeoutStopSec=3
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=waybar-shell.target

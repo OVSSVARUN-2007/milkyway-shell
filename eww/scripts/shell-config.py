@@ -14,13 +14,13 @@ BACKUP_DIR = CONFIG_DIR / "backups"
 LOCK_CFG_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "lock" / "config"
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "waybar-shell"
 REPO_VERSION_FILE = Path(__file__).resolve().parents[2] / "VERSION"
-SCHEMA_VERSION = 800
+SCHEMA_VERSION = 900
 
 DEFAULTS = {
     "schema_version": SCHEMA_VERSION,
     "appearance": {
         "bar_layout": "minimal-flat",
-        "palette": "catppuccin",
+        "palette": "minimal-dark",
         "ui_style": "minimal",
         "color_scheme": "dark",
         "glass_variant": "minimal",
@@ -57,13 +57,15 @@ DEFAULTS = {
         "backend": "quickshell",
         "theme": "waybar",
         "clock_style": "minimal",
-        "blur_level": "balanced",
+        "blur_level": "sharp",
         "background": "wallpaper",
         "dim_timeout": 150,
         "lock_timeout": 300,
         "dpms_timeout": 330,
         "suspend_timeout": 900,
+        "grace_warning_seconds": 12,
         "fingerprint": False,
+        "fido2": True,
         "show_greeting": True,
         "show_media": True,
         "show_weather": True,
@@ -72,10 +74,17 @@ DEFAULTS = {
         "strict_privacy": False,
         "mute_mic_on_lock": False,
     },
+    "desktop": {
+        "widgets_enabled": True,
+        "standby_clock_24h": False,
+        "standby_show_agenda": True,
+        "standby_show_weather": True,
+        "standby_show_media": True,
+    },
     "dock": {
-        "enabled": False,
+        "enabled": True,
         "position": "bottom",
-        "icon_size": 36,
+        "icon_size": 40,
         "auto_hide": False,
         "pinned": [],
     },
@@ -110,6 +119,8 @@ DEFAULTS = {
     "launcher": {
         "tabs": ["all", "ai", "code", "apps", "files", "clip", "emoji", "windows", "notes"],
         "custom_tabs": [],
+        "search_history": [],
+        "show_hints": True,
     },
     "audio": {
         "pinned_apps": {},
@@ -301,8 +312,8 @@ def validate_config(cfg: dict) -> tuple[bool, list[str]]:
     app = cfg.get("appearance", {})
     if app.get("bar_position") not in ("top", "bottom"):
         errors.append("appearance.bar_position must be 'top' or 'bottom'")
-    if app.get("blur_level") not in ("soft", "balanced", "deep"):
-        errors.append("appearance.blur_level must be soft|balanced|deep")
+    if app.get("blur_level") not in ("sharp", "soft", "balanced", "deep"):
+        errors.append("appearance.blur_level must be sharp|soft|balanced|deep")
     if app.get("color_scheme", "dark") not in ("auto", "light", "dark"):
         errors.append("appearance.color_scheme must be auto|light|dark")
     if app.get("glass_variant", "minimal") not in ("minimal", "clear", "tinted"):
@@ -341,19 +352,21 @@ def sync_lock_ini(cfg: dict) -> None:
         return
     lck = cfg.get("lock", {})
     lines = [
-        "# ~/.config/lock/config — Synced from unified config.json (schema v700)",
+        "# ~/.config/lock/config — Synced from unified config.json (schema v900)",
         f"backend = {lck.get('backend', 'quickshell')}",
         f"theme = {lck.get('theme', 'waybar')}",
         f"clock_style = {lck.get('clock_style', 'minimal')}",
-        f"blur_level = {lck.get('blur_level', 'balanced')}",
+        f"blur_level = {lck.get('blur_level', 'sharp')}",
         f"background = {lck.get('background', 'wallpaper')}",
         f"dim_timeout = {int(lck.get('dim_timeout', 150))}",
         f"lock_timeout = {int(lck.get('lock_timeout', 300))}",
         f"dpms_timeout = {int(lck.get('dpms_timeout', 330))}",
         f"suspend_timeout = {int(lck.get('suspend_timeout', 900))}",
+        f"grace_warning_seconds = {int(lck.get('grace_warning_seconds', 12))}",
     ]
     for bkey in (
         "fingerprint",
+        "fido2",
         "show_greeting",
         "show_media",
         "show_weather",

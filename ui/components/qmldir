@@ -1,0 +1,11 @@
+module Milkyway.Components
+MWSurface 1.0 MWSurface.qml
+MWCard 1.0 MWCard.qml
+MWButton 1.0 MWButton.qml
+MWSwitch 1.0 MWSwitch.qml
+MWSlider 1.0 MWSlider.qml
+MWSegmentedControl 1.0 MWSegmentedControl.qml
+MWBadge 1.0 MWBadge.qml
+MWSectionHeader 1.0 MWSectionHeader.qml
+MWSettingRow 1.0 MWSettingRow.qml
+MWTextField 1.0 MWTextField.qml

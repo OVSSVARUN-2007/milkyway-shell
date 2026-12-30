@@ -33,12 +33,20 @@ class EventBusServer:
             "meta": {"version": self._read_version(), "started_at": self.start_ts},
             "clock": {},
             "media": {},
+            "audio": {},
+            "connectivity": {},
+            "power": {},
+            "telemetry": {},
             "notifications": {},
             "hypr": {},
             "privacy": {},
             "weather": {},
             "style": {},
+            "appearance": {},
             "config": {},
+            "dock": {},
+            "osd": {},
+            "health": {"daemon": {"status": "ok", "detail": "python fallback bus"}},
         }
         self._seed_initial_state()
         self.subscribers: list[tuple[asyncio.StreamWriter, set[str]]] = []
@@ -128,12 +136,33 @@ class EventBusServer:
                 if op == "ping":
                     resp = {
                         "ok": True,
+                        "protocol": 2,
+                        "runtime": "python",
                         "version": self.state["meta"]["version"],
                         "uptime": round(time.time() - self.start_ts, 2),
                         "subscribers": len(self.subscribers),
                         "topics": list(self.state.keys()),
                     }
                     writer.write((json.dumps(resp) + "\n").encode("utf-8"))
+                    await writer.drain()
+
+                elif op == "health":
+                    writer.write((json.dumps({"ok": True, "protocol": 2, "health": self.state.get("health", {})}) + "\n").encode("utf-8"))
+                    await writer.drain()
+
+                elif op == "config_get":
+                    path = req.get("path")
+                    cfg_obj = {}
+                    if CFG_FILE.exists():
+                        try:
+                            cfg_obj = json.loads(CFG_FILE.read_text(encoding="utf-8"))
+                        except Exception:
+                            cfg_obj = {}
+                    val = cfg_obj
+                    if path:
+                        for part in str(path).split("."):
+                            val = val.get(part) if isinstance(val, dict) else None
+                    writer.write((json.dumps({"ok": True, "config": val}, ensure_ascii=False) + "\n").encode("utf-8"))
                     await writer.drain()
 
                 elif op == "get":

@@ -365,13 +365,13 @@ FocusScope {
             }
         }
 
-        // Center Clock + Date anchored vertically around 0.285H
+        // Upper-center macOS Sonoma-style Clock + Date anchored cleanly at ~0.21H
         Clock {
             id: clockItem
             theme: root.theme
             screenH: foregroundUi.effH
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.max(Math.round(foregroundUi.effH * 0.08), Math.round(root.height * 0.285 - height / 2))
+            y: Math.max(Math.round(foregroundUi.effH * 0.08), Math.round(root.height * 0.215 - height / 2))
         }
 
         // Circular Avatar + Greeting + Username/Uptime
@@ -385,7 +385,7 @@ FocusScope {
             uptimeStr: root.uptimeStr
             strictPrivacy: root.strictPrivacy
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.max(clockItem.y + clockItem.height + root.theme.grid(2, foregroundUi.effH), Math.round(root.height * 0.505 - height / 2))
+            y: Math.max(clockItem.y + clockItem.height + root.theme.grid(3, foregroundUi.effH), Math.round(root.height * 0.515 - height / 2))
         }
 
         // Password Field directly in FocusScope chain (zero async Loader focus delay)

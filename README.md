@@ -11,7 +11,7 @@
 [![Quickshell](https://img.shields.io/badge/Quickshell-Lock_Screen-F5C2E7?style=for-the-badge)](https://quickshell.outfoxxed.me/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-A6E3A1?style=for-the-badge)](LICENSE)
 
-*Event-driven **Waybar + Eww + Quickshell + Rofi** desktop environment built for speed, tiny idle RAM footprint, decoupled theming, synced calendars & tasks, and zero-effort portability across laptops and desktops.*
+*Event-drivei an **Waybar + Eww + Quickshell + Rofi** desktop environment built for speed, tiny idle RAM footprint, decoupled theming, synced calendars & tasks, and zero-effort portability across laptops and desktops.*
 
 [Quick Start](#installation) · [Theme & Palettes](#themes--customization) · [Interactive Widgets](#popups--widgets-overview) · [Lock Screen](#unified-lock-screen) · [Architecture](#architecture--low-ram-design) · [Changelog](CHANGELOG.md)
 
@@ -23,9 +23,9 @@
 
 ## Highlights
 
-- **Streamlined Minimal Aesthetic (`minimal-flat` × `minimal`) + 12 Color Palettes:** Built around the signature full-width **`minimal-flat`** bar layout and crisp **`minimal` (*Normal Minimal*)** UI surface style compiled from [`styles/registry.json`](styles/registry.json) via [`scripts/style-engine.py`](scripts/style-engine.py), paired with **12 color palettes**, live **`--wallpaper` accent extraction**, **Top / Bottom bar positioning**, **hover-collapsible `group/tray-drawer`**, **per-module Waybar visibility & primary-monitor toggles**, and the redesigned **Milkyway Settings** app synced across Waybar, Eww, SwayNC, Rofi, Wlogout, Launcher, Optional Dock, Hardware OSD, and Lock Screen. *(Extra bar layouts & styles removed to keep the shell ultra-clean; additional styles can be added later.)*
-- **Unified `milkywayd` Rust Core, Schema `v800` & Snapshots (`core/`):** Modular zero-dependency Cargo workspace (`milkyway-ipc` protocol v2, `milkyway-config` `schema_version: 800` with transactional stage/apply/rollback, `milkyway-state` authoritative subsystem owners, `milkyway-telemetry` native Linux `/proc`+`/sys`+`hwmon` collector, and `milkywayd` daemon seamlessly prioritized by `milkyway daemon|health|telemetry` with Python fallback), paired with atomic tarball snapshots (`milkyway snapshot create|list|restore`).
-- **Unified Design System (`Auto | Light | Dark` × `Minimal | Clear | Tinted` Glass) & Quickshell Popovers:** [`ui/design-system/DesignTokens.qml`](ui/design-system/DesignTokens.qml) and [`scripts/style-engine.py`](scripts/style-engine.py) cascade consistent palette, mode, spacing, typography, and reduced-motion tokens across Waybar (`minimal-flat`), the unified **Quickshell Control Center / Notification Center / Media Pill** (`ui/quickshell/control-center/`, with optional `eww` fallback), **Milkyway Settings Studio** ([`settings/`](settings/)), SwayNC, Rofi, Wlogout, Launcher, and Lock Screen.
+- **"Milkyway Meridian" Architecture (`meridian` × `minimal`) + 12 Color Palettes (`v8.0.1`):** Complete blank-page UI reconstruction ([`docs/design-v10.md`](docs/design-v10.md), [`docs/redesign-inventory.md`](docs/redesign-inventory.md)) built around the flush `36px` **`meridian`** Console Rail (legacy `minimal-flat` normalized automatically) and sharp chamfered **`minimal` (*Milkyway Meridian*)** design tokens (`#111317` Carbon Dark / `#f3f4f6` Porcelain Light × Mineral Teal `#2dd4bf` & Copper `#e5a95c`), paired with **12 color palettes**, live **`--wallpaper` accent extraction**, **Top / Bottom bar positioning**, **hover-collapsible `group/tray-drawer`**, and per-module visibility toggles across Waybar, Eww, Quickshell Control Center / OSD / Dock, Settings Studio, Lock Screen visual components, SwayNC, and Wlogout (leaving Hyprland, Quickshell Launcher, and Rofi untouched).
+- **Unified `milkywayd` Rust Core, Schema `v900` & Snapshots (`core/`):** Modular zero-dependency Cargo workspace (`milkyway-ipc` protocol v2, `milkyway-config` `schema_version: 900` with transactional stage/apply/rollback and automatic `v601`/`v700`/`v800` → `v900` migration, `milkyway-state` authoritative subsystem owners, `milkyway-telemetry` native Linux `/proc`+`/sys`+`hwmon` collector, and `milkywayd` daemon prioritized by `milkyway daemon|health|telemetry` with Python fallback), paired with atomic tarball snapshots (`milkyway snapshot create|list|restore`).
+- **Milkyway Design System v9 (`ui/design-system/` + `ui/components/`) & 15-Section Settings Studio:** Single-`FileView` [`Tokens.qml`](ui/design-system/Tokens.qml) + [`Motion.qml`](ui/design-system/Motion.qml) and 10 shared `MW*` QML components cascade neutral graphite/porcelain **`Auto | Light | Dark` × `Minimal | Clear | Tinted`** tokens across Waybar (`minimal-flat`), the Bento **Quickshell Control Center / Notification Center / Media Pill** (`ui/quickshell/control-center/`), **Quickshell Hardware OSD** (`ui/quickshell/osd/`), **Universal Launcher** (`launcher/`, with search history excluding exam-isolated `code`), **Settings Studio v9** ([`settings/`](settings/), 15 searchable sections + live Preview/Apply/Cancel/Rollback), **Lock Screen** (`lock/`, sharp full-bleed wallpaper default + macOS restraint with intact PAM/nonce/`Alt+P` security), SwayNC, Rofi, Eww, StandBy, and Wlogout.
 - **Milkyway Intelligence Engine (`code_engine`, `math_engine`, `ai-assist`) & Customizable Launcher Tabs:** Added offline compiler-verified **33-algorithm × 4-language (`C`, `C++`, `Python`, `Java`) DSA Code Engine** ([`scripts/code_engine.py`](scripts/code_engine.py)) with sample I/O and interactive language-switcher copy tabs—**strictly isolated to the dedicated `Code` tab** (exam-safe: never surfaces in `All` or other tabs)—plus `plot <expr>` 2D coordinate plotting in [`scripts/math_engine.py`](scripts/math_engine.py), risk-classified AI execution ([`scripts/ai-assist.py`](scripts/ai-assist.py)), and live **Customize Launcher Tabs** in **Milkyway Settings → `Launcher Tabs`** (hide/show built-in tabs including 1-click **Hide Code Tab**, or create custom `Apps`, `Files`, `Web & Cmd`, and `Windows` tabs).
 - **Scoped Extensions Sandbox (`extensions/`):** Manifest-validated out-of-process extensions ([`scripts/extensions.py`](scripts/extensions.py)) with strict permission allowlists (`state.read:*`, `notify`, `launcher.items`).
 - **Separated Date & Clock Controls:** Clicking the **Date** pill opens **Calendar & Tasks** (`Month` | `Agenda & Sync` | `Tasks`); clicking the **Time** pill opens **Clock Tools** (`Timer`, `Alarm`, `Stopwatch` with laps, `Pomodoro`, `12h/24h` toggle).
@@ -63,6 +63,7 @@ chmod +x ./install.sh ./install-deps.sh
 ```
 
 `install.sh` automatically handles:
+
 - Detecting your Linux distro (`/etc/os-release` + Omarchy) and installing packages via `pacman`+AUR, `dnf` (with `solopasha/hyprland` COPR), `rpm-ostree`, `apt`, `zypper`, `xbps`, `apk`, or `emerge`, plus **JetBrainsMono Nerd Font**, a wallpaper daemon (`swww`/`hyprpaper`/`swaybg`), Wayland `eww` Cargo fallback, and `ImageMagick` (`magick`/`convert`) / `fd` (`fd`/`fdfind`) compatibility.
 - Backing up existing unlinked directories & Hyprland configs in `~/.config/` with a timestamp (`*.bak-YYYYMMDD-HHMMSS`).
 - Symlinking `waybar`, `eww`, `lock`, `launcher`, `rofi`, `settings`, `wlogout`, `swaync`, `hypr/waybar-eww.conf`, `systemd/user/*`, the `Milkyway Settings` `.desktop` entry, and the `git pull` `post-merge` security check hook.
@@ -78,6 +79,7 @@ chmod +x ./install.sh ./install-deps.sh
   - **Fedora / Fedora Atomic / Debian / Ubuntu / openSUSE / Void / Alpine / Gentoo / NixOS:** `./install-deps.sh --dry-run` previews exact distro packages, COPR/overlay setup, `JetBrainsMono Nerd Font`, `cliphist`, and Wayland `eww` build fallback before installing.
 
 Manual linking (if you prefer not to run `install.sh`):
+
 ```bash
 REPO="$HOME/Desktop/Projects/waybar-arch"
 mkdir -p ~/.config/hypr ~/.config/systemd/user
@@ -99,9 +101,11 @@ Make sure there is no duplicate `exec-once = waybar` or competing notification d
 
 - **Standard config (`~/.config/hypr/hyprland.conf`):**
   `install.sh` appends this line automatically if `waybar-eww.conf` isn't already sourced:
+
   ```ini
   source = ~/.config/hypr/waybar-eww.conf
   ```
+
 - **Lua config (`~/.config/hypr/hyprland.lua`):**
   Start `swaync` and `~/.config/waybar/scripts/start-shell.sh` on startup, keep blur/popin rules for `^(waybar|eww-popup|eww-island)$`, and bind `Escape` (non-consuming) to `~/.config/eww/scripts/popup-toggle.sh --escape`.
 
@@ -195,6 +199,7 @@ Bundled under [`lock/`](lock/) with Quickshell (`WlSessionLock`, default) and `h
 - **Clock Styles, User Image & Multi-Monitor:** Switch between **`Minimal`**, **`Split`**, and **`Compact`** clock styles and update/reset your circular **`~/.face`** user avatar directly from **Waybar (`󰒓` / `⏻` Middle-Click)** or **Settings → `Lock`** ([`set-avatar.sh`](lock/scripts/set-avatar.sh)); secondary monitors render a quiet ambient clock.
 - **Interactive Lock HUD & Hardened Security:** Isolated `lock.sh` process supervisor (`flock` single-instance guard, zero IPC unlock, cryptographic unlock nonce, automatic `hyprlock` crash-recovery fallback, lock-before-suspend verification), concurrent PAM support (**Password** + `fprintd` + optional FIDO2/U2F templates in `lock/pam/`), **pre-lock dim grace warning**, immediate **`Alt + P` Strict Privacy** enforced inside data providers (requires PAM auth to disable), local sanitized **intrusion monitor** (`"N unsuccessful unlock attempts"` pill + post-unlock dashboard / `milkyway lock --audit`), live Timer/Pomodoro & Next Event pills, Volume/Brightness/Wi-Fi/Bluetooth popovers, `cava` `MediaPill`, auto-clear input, and `Esc` display sleep.
 - **Safe Preview Mode (no session lock):**
+
   ```bash
   ~/.config/lock/lock.sh --preview
   ```
@@ -231,6 +236,7 @@ flowchart LR
 Runtime personal data and secrets are **never stored inside the repository**. Everything stays local to your XDG directories:
 
 - **`~/.config/waybar-shell/config.json`** *(auto-generated by [`shell-config.py`](eww/scripts/shell-config.py) on first launch; see [`config.example.json`](config.example.json) for a full template):*
+
   ```json
   {
     "weather": { "lat": null, "lon": null, "city": "", "unit": "celsius", "provider": "auto" },
@@ -246,6 +252,7 @@ Runtime personal data and secrets are **never stored inside the repository**. Ev
     "transients": { "volume": true, "brightness": true, "charger": true, "low_battery": true, "notification": true }
   }
   ```
+
 - **`~/.cache/waybar-shell/`:** Cached calendar events, private local events & tasks (`tasks.json`, `local-events.json`), clipboard history, and current theme/surface state.
 - **Connecting External Calendars:** Open **Date → `Agenda & Sync`**, toggle built-in countries/Telugu holidays, or paste any private `.ics` / `webcal://` URL or local `.ics` file path (or a 2-letter ISO country code like `FR`, `SG`, `AE`).
 
@@ -326,12 +333,13 @@ milkyway-shell/
 │   ├── icons/                    # Custom scalable cosmic SVG icon (`milkyway-settings.svg`)
 │   └── wallpapers/               # 9 cosmic & night wallpapers bundled for desktop & lockscreen
 ├── core/                         # Zero-dependency Cargo workspace (`milkywayd`, `milkyway-ipc`, `milkyway-config`, `milkyway-state`, `milkyway-telemetry`)
-├── config/schema/                # JSON Schema (`v800.schema.json`)
-├── docs/                         # Architecture ADRs, IPC v2 protocol spec & v7 -> v8 migration guide
+├── config/schema/                # JSON Schema (`v800.schema.json`, `v900.schema.json`)
+├── docs/                         # Architecture ADRs (ADR-001, ADR-002), IPC v2 protocol spec & v7->v8/v8->v9 migration guides
 ├── extensions/                   # Scoped out-of-process extension SDK & official extensions
 ├── ui/
-│   ├── design-system/            # Unified QML DesignTokens (`Auto/Light/Dark`, `Minimal/Clear/Tinted`, `reduced_motion`)
-│   └── quickshell/control-center/# Quickshell Control Center, Notification Center & Media Pill + `cc-backend.py`
+│   ├── components/               # Reusable macOS-inspired QML UI primitives (`MWSurface`, `MWCard`, `MWButton`, `MWSwitch`, `MWSlider`, etc.)
+│   ├── design-system/            # Unified macOS vibrancy Tokens & Motion singletons (`Auto/Light/Dark`, `Clear/Tinted/Minimal`)
+│   └── quickshell/               # Bento Control Center (`control-center/`), 16-segment macOS Hardware OSD (`osd/`) & Floating Dock (`dock/`)
 ├── tests/performance/            # Automated startup, lookup & daemon RSS benchmark harness
 ├── scripts/
 │   ├── code_engine.py / code_library.json  # 33-algorithm x 4-language compiler-verified DSA Code Engine

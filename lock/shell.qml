@@ -263,6 +263,7 @@ ShellRoot {
         user: root.username
 
         onCompleted: result => {
+            if (root.unlocking) return;
             if (result === PamResult.Success) {
                 root.fprintStatus = "Fingerprint matched";
                 root.beginUnlock("fingerprint");

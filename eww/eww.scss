@@ -1,5 +1,5 @@
-// eww.scss — Shared styling for Dynamic Island and all glass popups.
-// All colors are strictly referenced via variables from colors.scss and colors-art.scss.
+// eww.scss — Milkyway Meridian (v8.0.1) GTK3-Strict Architectural Stylesheet
+// Zero web-only properties. Driven exclusively by style-tokens.scss & colors.scss.
 
 @import "colors";
 @import "colors-art";
@@ -17,68 +17,51 @@ window {
 
 .backdrop-hitbox,
 .popup-spacer {
-  background: $hitbox-bg;
+  background: rgba(0, 0, 0, 0.004);
 }
 
-.popup-row-outer {
-  background: transparent;
-}
-
-// =====================================
-// Shared Floating Popup Glass Frame
-// =====================================
 .popup-wrapper {
   background: transparent;
-  padding: 2px 10px 14px 10px;
+  padding: 4px 8px 12px 8px;
 }
 
-.popup-card {
+// Primary Floating Architectural Frame
+.popup-card,
+.m-frame {
   background: $ui-card-bg;
-  border: $ui-border-width $ui-border-style $ui-border-color;
+  border: 1px solid $ui-border-color;
   border-radius: $ui-radius;
   padding: 14px;
   box-shadow: $ui-shadow-combined;
-  transition: all $ui-anim-ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-// Normal Minimal solid dropdown override (zero background bleed-through, flat clean finish)
-.popup-wrapper.minimal {
-  .popup-card {
-    background: $solid-bg;
-    border: 1px solid $border-subtle;
-    border-radius: 12px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
-  }
-  .status-banner,
-  .tool-drawer,
-  .bento-card,
-  .theme-card,
-  .qs-tile,
-  .tab-strip,
-  .pill-btn,
-  .icon-btn {
-    background: $solid-alt;
-    border-color: $border-subtle;
-    box-shadow: none;
-  }
-  .theme-card:hover,
-  .qs-tile:hover,
-  .pill-btn:hover,
-  .list-row:hover {
-    background: $solid-hover;
-  }
-  .popup-input {
-    background: $solid-alt;
-  }
-  .pill-btn.primary,
-  .tab-btn.active,
-  .cal-day.today,
-  .bento-orb.active {
-    background: $accent;
-    border-color: $accent;
-    color: $on-accent;
-    box-shadow: none;
-    label { color: $on-accent; }
+// Secondary Plate (raised surface inside frame) & Sunken Well (recessed instrument track)
+.m-plate,
+.status-banner,
+.tool-drawer,
+.bento-card {
+  background: $ui-surface-alt;
+  border: 1px solid $ui-border-color;
+  border-radius: $ui-subcard-radius;
+  padding: 10px;
+}
+
+.m-well {
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
+  border-radius: $ui-subcard-radius;
+  padding: 8px;
+}
+
+.m-cell {
+  background: $ui-surface-alt;
+  border: 1px solid $ui-border-color;
+  border-radius: $ui-pill-radius;
+  padding: 7px 9px;
+  transition: all $ui-anim-ms ease;
+  &:hover {
+    background: $ui-surface-hover;
+    border-color: $ui-border-active;
   }
 }
 
@@ -88,73 +71,93 @@ window {
 
 .popup-title {
   font-size: $ui-title-size;
-  font-weight: $ui-font-weight;
+  font-weight: 700;
   color: $ui-text-primary;
-  letter-spacing: 0.2px;
+}
+
+.m-kicker,
+.section-label,
+.metric-lbl {
+  font-family: $ui-mono-font;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.75px;
+  color: $ui-accent;
 }
 
 .section-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.55px;
   color: $ui-text-muted;
-  margin: 5px 0 3px 0;
+  margin: 4px 0 2px 0;
 }
 
+.m-val {
+  font-family: $ui-mono-font;
+  font-size: 16px;
+  font-weight: 700;
+  color: $ui-text-primary;
+}
+
+.m-tag,
+.stack-badge {
+  font-family: $ui-mono-font;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: $ui-pill-radius;
+  background: $ui-accent-soft;
+  border: 1px solid $ui-border-active;
+  color: $ui-accent;
+}
+
+.m-hr,
 .popup-divider {
   min-height: 1px;
-  background: linear-gradient(90deg, transparent 0%, $ui-border-color 18%, $ui-border-color 82%, transparent 100%);
-  margin: 10px 0;
+  background: $ui-border-color;
+  margin: 8px 0;
 }
 
-.accent-text {
-  color: $accent-bright;
-  font-weight: 600;
-  font-size: 12px;
-}
+.accent-text { color: $ui-accent; font-weight: 600; font-size: 12px; }
+.green-text  { color: $ui-green;  font-weight: 600; font-size: 12px; }
+.danger-text { color: $ui-danger; font-weight: 600; font-size: 12px; }
+.muted-text  { color: $ui-text-muted; font-size: 11.5px; }
+.row-title   { font-size: 12.5px; font-weight: 600; color: $ui-text-primary; }
+.row-meta    { font-family: $ui-mono-font; font-size: 10.5px; color: $ui-text-muted; }
+.row-icon    { font-size: 15px; color: $ui-text-secondary; }
+.row-label   { font-size: 12.5px; font-weight: 500; color: $ui-text-primary; }
+.row-arrow   { font-size: 12px; color: $ui-text-muted; }
 
-.green-text {
-  color: $green;
-  font-weight: 600;
-  font-size: 12px;
-}
-
-.danger-text {
-  color: $danger;
-  font-weight: 600;
-  font-size: 12px;
-}
-
-.muted-text {
-  color: $text-muted;
-  font-size: 12px;
-}
-
-.icon-btn {
+// Tactile Square Keys & Action Buttons
+.icon-btn,
+.orb-btn {
   min-width: 28px;
   min-height: 28px;
   border-radius: $ui-pill-radius;
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  box-shadow: $ui-shadow-control;
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
   color: $ui-text-secondary;
-  font-size: 14px;
+  font-size: 13.5px;
   transition: all $ui-anim-ms ease;
   &:hover {
-    background: $ui-accent-soft;
+    background: $ui-surface-hover;
     border-color: $ui-border-active;
     color: $ui-text-primary;
   }
+  &.active {
+    background: $ui-accent;
+    border-color: $ui-accent;
+    color: $ui-on-accent;
+    label { color: $ui-on-accent; }
+  }
 }
 
-.pill-btn {
+.pill-btn,
+.m-key {
   padding: 5px 10px;
   border-radius: $ui-pill-radius;
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  box-shadow: $ui-shadow-control;
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
   font-size: 11.5px;
-  font-weight: $ui-font-weight;
+  font-weight: 600;
   color: $ui-text-secondary;
   transition: all $ui-anim-ms ease;
   &:hover {
@@ -163,958 +166,453 @@ window {
     color: $ui-text-primary;
   }
   &.primary {
-    background: linear-gradient(135deg, $ui-accent-bright, $ui-accent);
-    border-color: $ui-border-active;
-    box-shadow: $ui-shadow-active;
+    background: $ui-accent;
+    border-color: $ui-accent;
     color: $ui-on-accent;
     label { color: $ui-on-accent; }
   }
 }
 
+.mini-chip {
+  padding: 2px 7px;
+  border-radius: $ui-pill-radius;
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
+  font-family: $ui-mono-font;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: $ui-text-secondary;
+  &:hover { background: $ui-surface-hover; border-color: $ui-border-active; color: $ui-text-primary; }
+  &.active { background: $ui-accent-soft; border-color: $ui-border-active; color: $ui-accent; }
+}
+
+// Recessed Segmented Navigation Bar (with crisp 2px bottom accent bar on active)
+.tab-strip,
+.tab-bar {
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
+  border-radius: $ui-pill-radius + 2px;
+  padding: 3px;
+  margin-bottom: 8px;
+}
+
+.tab-btn {
+  padding: 5px 9px;
+  border-radius: $ui-pill-radius;
+  border-bottom: 2px solid transparent;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: $ui-text-muted;
+  transition: all $ui-anim-ms ease;
+  &:hover { color: $ui-text-primary; background: $ui-surface-hover; }
+  &.active {
+    background: $ui-surface-alt;
+    border-bottom: 2px solid $ui-accent;
+    color: $ui-text-primary;
+  }
+}
+
+// Lists & Inputs
 .list-row {
-  padding: 7px 10px;
-  border-radius: $ui-subcard-radius;
+  padding: 7px 9px;
+  border-radius: $ui-pill-radius;
   background: transparent;
-  transition: background $ui-anim-ms ease;
+  border: 1px solid transparent;
+  color: $ui-text-primary;
+  label { color: $ui-text-primary; }
+  .row-icon { color: $ui-text-secondary; }
+  .row-meta { color: $ui-text-muted; }
+  transition: all $ui-anim-ms ease;
   &:hover {
     background: $ui-surface-hover;
+    border-color: $ui-border-color;
   }
   &.active {
     background: $ui-accent-soft;
-    border: $ui-sub-border-rule;
+    border-color: $ui-border-active;
+    border-left: 3px solid $ui-accent;
+    .row-icon,
+    .accent-text { color: $ui-accent; }
+    .row-label { color: $ui-text-primary; font-weight: 600; }
   }
 }
 
-.row-icon {
-  font-size: 15px;
-  color: $text-secondary;
-}
-
-.row-label {
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
-.row-arrow {
+.popup-input,
+.task-input {
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
+  border-radius: $ui-pill-radius;
+  color: $ui-text-primary;
+  padding: 6px 10px;
   font-size: 12px;
-  color: $text-muted;
+  &:focus {
+    border-color: $ui-border-active;
+    border-bottom: 2px solid $ui-accent;
+  }
 }
 
-.status-banner {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  border-radius: $ui-subcard-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 6px 10px;
-  margin-bottom: 6px;
-}
-
-.tool-drawer {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  border-radius: $ui-subcard-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 10px;
-  margin: 4px 0;
-}
-
-.tool-readout {
-  font-size: 22px;
-  font-weight: 700;
-  color: $ui-text-primary;
-}
-
-.popup-input {
-  background: $ui-surface-bg;
-  border: $ui-ctrl-border-width $ui-border-style $ui-border-active;
-  border-radius: $ui-subcard-radius;
-  padding: 6px 10px;
-  font-size: $ui-font-size;
-  color: $ui-text-primary;
-}
-
-// Sliders & progress bars
-.slider-row {
-  margin: 6px 0;
-}
+// Studio Precision Faders & Linear Gauges
+.slider-row { margin: 4px 0; }
 
 .popup-slider trough,
 .media-slider trough {
-  min-height: 8px;
-  border-radius: $ui-pill-radius;
-  background: $ui-surface-alt;
+  min-height: 6px;
+  border-radius: 3px;
+  background: $ui-surface-sunken;
   border: 1px solid $ui-border-color;
 }
 
-.popup-slider highlight,
-.media-slider highlight {
-  border-radius: $ui-pill-radius;
-  background: linear-gradient(90deg, $ui-accent, $ui-accent-bright);
+.popup-slider highlight {
+  border-radius: 3px;
+  background: $ui-accent;
 }
 
 .media-slider highlight {
-  background: linear-gradient(90deg, $art-accent, $art-accent-secondary);
+  border-radius: 3px;
+  background: $art-accent;
 }
 
 .popup-slider slider,
 .media-slider slider {
-  min-width: 15px;
-  min-height: 15px;
-  border-radius: $ui-pill-radius;
+  min-width: 8px;
+  min-height: 14px;
+  border-radius: 2px;
   background: $ui-text-primary;
-  border: 1.5px solid $ui-accent;
-  box-shadow: 0 0 10px $ui-accent-glow;
+  border: 1px solid $ui-accent;
   margin: -4px 0;
-  transition: all $ui-anim-ms ease;
-}
-
-.popup-slider slider:hover,
-.media-slider slider:hover {
-  background: $ui-accent-bright;
-  box-shadow: 0 0 14px $ui-accent-glow;
-}
-
-.seek-step-btn {
-  min-width: 22px;
-  min-height: 22px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: transparent;
-  color: $text-muted;
-  font-size: 13px;
-  transition: all 140ms ease;
-}
-
-.seek-step-btn:hover {
-  background: $surface-alt;
-  color: $text-primary;
-}
-
-.time-toggle-btn {
-  padding: 1px 4px;
-  border-radius: 6px;
-  background: transparent;
-  color: $text-muted;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.time-toggle-btn:hover {
-  background: $surface-alt;
-  color: $text-primary;
-}
-
-.live-badge {
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: $danger-soft;
-  color: $danger;
-  font-size: 10px;
-  font-weight: 700;
 }
 
 .popup-progress trough,
 .transient-bar trough {
-  min-height: 7px;
-  border-radius: 999px;
-  background: $surface-alt;
+  min-height: 5px;
+  border-radius: 2px;
+  background: $ui-surface-sunken;
 }
 
 .popup-progress progress,
 .transient-bar progress {
-  border-radius: 999px;
-  background: linear-gradient(90deg, $accent, $accent-alt);
+  border-radius: 2px;
+  background: $ui-accent;
 }
 
 .popup-progress.charging progress {
-  background: $green;
+  background: $ui-green;
 }
 
-// =====================================
-// Calendar & Clock Popups
-// =====================================
-.cal-header {
-  margin-bottom: 10px;
+// Chrono Clock Widget
+.clock-big {
+  font-family: $ui-mono-font;
+  font-size: 32px;
+  font-weight: 800;
+  color: $ui-text-primary;
 }
 
+.clock-sub {
+  font-size: 12px;
+  color: $ui-text-secondary;
+}
+
+.tool-readout {
+  font-family: $ui-mono-font;
+  font-size: 24px;
+  font-weight: 700;
+  color: $ui-accent;
+}
+
+// Calendar Ledger Matrix
 .cal-weekdays label {
-  font-size: 11px;
-  font-weight: 600;
-  color: $text-muted;
-  margin-bottom: 4px;
+  font-family: $ui-mono-font;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: $ui-text-muted;
+  padding-bottom: 4px;
 }
 
 .cal-day-btn {
-  min-width: 30px;
-  min-height: 28px;
-  border-radius: 8px;
-  padding: 2px 0;
+  min-width: 36px;
+  min-height: 30px;
+  border-radius: $ui-pill-radius;
   border: 1px solid transparent;
-  transition: all 140ms ease;
+  padding: 2px 0;
+  transition: all $ui-anim-ms ease;
   &:hover {
-    background: $surface-hover;
+    background: $ui-surface-hover;
+    border-color: $ui-border-color;
   }
   &.selected {
-    background: $accent-soft;
-    border-color: $border-active;
+    background: $ui-accent-soft;
+    border-color: $ui-border-active;
   }
 }
 
 .cal-day {
-  min-width: 28px;
-  min-height: 22px;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 500;
-  color: $text-primary;
-  &.dim {
-    color: $text-muted;
-    opacity: 0.45;
-  }
-  &.holiday {
-    color: $warning;
-    font-weight: 600;
-  }
+  min-width: 26px;
+  min-height: 20px;
+  border-radius: 3px;
+  font-family: $ui-mono-font;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: $ui-text-primary;
+  &.dim { color: $ui-text-muted; opacity: 0.45; }
+  &.holiday { color: $ui-warning; font-weight: 700; }
   &.today {
-    background: linear-gradient(135deg, $accent-alt, $accent);
-    color: $on-accent;
-    font-weight: 700;
-    box-shadow: 0 0 10px $accent-glow;
+    background: $ui-accent;
+    color: $ui-on-accent;
+    font-weight: 800;
   }
 }
 
 .cal-event-dot {
-  min-width: 4px;
-  min-height: 4px;
-  border-radius: 999px;
-  background: $accent-bright;
-  margin-top: 1px;
-  &.holiday {
-    background: $warning;
-  }
+  min-width: 8px;
+  min-height: 2px;
+  border-radius: 1px;
+  background: $ui-accent;
+  margin-top: 2px;
+  &.holiday { background: $ui-warning; }
 }
 
-.event-item {
-  font-size: 11.5px;
-  color: $text-secondary;
-  padding: 2px 4px;
-}
+.event-item { font-size: 11.5px; color: $ui-text-secondary; }
 
-.clock-hero {
-  padding: 6px 0 4px 0;
-}
+// Weather Telemetry Table
+.weather-icon-lg { font-size: 34px; color: $ui-accent; }
+.weather-temp-lg { font-family: $ui-mono-font; font-size: 28px; font-weight: 800; }
+.forecast-icon   { font-size: 17px; color: $ui-accent; }
+.forecast-hi     { font-family: $ui-mono-font; font-size: 12px; font-weight: 700; }
+.weather-rain-lbl { font-family: $ui-mono-font; font-size: 10px; font-weight: 700; color: $ui-accent; }
 
-.clock-big {
-  font-size: 28px;
-  font-weight: 700;
-}
-
-.clock-sub {
-  font-size: 12.5px;
-  color: $text-secondary;
-}
-
-// =====================================
-// Quick Settings, Notifications, Weather, SysPerf
-// =====================================
-.qs-tile {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  border-radius: $ui-subcard-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 12px 6px;
-  transition: all $ui-anim-ms ease;
-  &:hover {
-    background: $ui-surface-hover;
-    border-color: $ui-border-active;
-  }
-  &.active {
-    background: $ui-accent-soft;
-    border-color: $ui-border-active;
-    box-shadow: $ui-shadow-active;
-  }
-  &.danger {
-    background: $danger-soft;
-    border-color: $danger;
-  }
-}
-
-.qs-icon {
-  font-size: 18px;
-}
-
-.qs-label {
-  font-size: 11.5px;
-  font-weight: $ui-font-weight;
-}
-
-.mini-chip {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
+.weather-badge {
   border-radius: $ui-pill-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 2px 8px;
-  font-size: 10.5px;
-  font-weight: $ui-font-weight;
-  color: $ui-text-secondary;
-  transition: all $ui-anim-ms ease;
-}
-
-.mini-chip:hover {
-  background: $ui-surface-hover;
-  border-color: $ui-border-active;
-  color: $ui-text-primary;
-}
-
-.mini-chip.active {
+  padding: 2px 7px;
+  font-family: $ui-mono-font;
+  font-size: 10px;
+  font-weight: 700;
   background: $ui-accent-soft;
-  border-color: $ui-accent;
-  color: $ui-accent-bright;
-  box-shadow: $ui-shadow-active;
+  border: 1px solid $ui-border-active;
+  color: $ui-accent;
+  &.good { color: $ui-green; border-color: $ui-green; }
+  &.moderate { color: $ui-warning; border-color: $ui-warning; }
+  &.warn, &.bad { background: $ui-danger-soft; border-color: $ui-danger; color: $ui-danger; }
+  &.subtle { background: $ui-surface-sunken; border-color: $ui-border-color; color: $ui-text-secondary; }
 }
 
-.notif-muted-bar {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 10px;
-  padding: 7px 9px;
-}
+// SysPerf Telemetry
+.perf-lbl { font-family: $ui-mono-font; font-size: 11px; font-weight: 700; color: $ui-text-secondary; }
+.perf-val { font-family: $ui-mono-font; font-size: 11px; font-weight: 600; color: $ui-text-primary; }
 
+// Notifications Ledger
 .notif-item {
   background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
+  border: 1px solid $ui-border-color;
   border-left: 3px solid $ui-accent;
   border-radius: $ui-subcard-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 8px 10px;
-  transition: all $ui-anim-ms ease;
+  padding: 9px 10px;
+  &:hover { background: $ui-surface-hover; border-color: $ui-border-active; }
+  &.low { border-left-color: $ui-text-muted; }
+  &.critical { border-color: $ui-danger; border-left: 3px solid $ui-danger; background: $ui-danger-soft; }
 }
 
-.notif-item:hover {
-  border-color: $border-active;
-  background: $surface-hover;
-}
-
-.notif-item.low {
-  border-left-color: $text-muted;
-}
-
-.notif-item.critical {
-  border-color: $danger;
-  border-left: 3px solid $danger;
-  background: linear-gradient(135deg, $danger-soft 0%, $surface-alt 55%);
-}
-
-.notif-glyph {
-  font-size: 13px;
-  color: $accent-bright;
-  margin-right: 2px;
-}
-
-.notif-glyph.critical {
-  color: $danger;
-}
-
-.notif-glyph.low {
-  color: $text-muted;
-}
-
-.notif-summary {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: $text-primary;
-}
-
-.notif-body {
-  font-size: 11.5px;
-  color: $text-secondary;
-}
-
-.notif-actions-row {
-  margin-top: 2px;
-}
+.notif-glyph { font-size: 13px; color: $ui-accent; margin-right: 2px; }
+.notif-glyph.critical { color: $ui-danger; }
+.notif-glyph.low { color: $ui-text-muted; }
+.notif-summary { font-size: 12.5px; font-weight: 600; color: $ui-text-primary; }
+.notif-body { font-size: 11.5px; color: $ui-text-secondary; }
 
 .notif-action-chip {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid $border-subtle;
-  border-radius: 999px;
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
+  border-radius: $ui-pill-radius;
   padding: 2px 8px;
   font-size: 10.5px;
   font-weight: 600;
-  color: $text-secondary;
-  transition: all 140ms ease;
-}
-
-.notif-action-chip:hover {
-  background: $surface-hover;
-  border-color: $border-active;
-  color: $text-primary;
-}
-
-.notif-action-chip.otp {
-  background: $accent-soft;
-  border-color: $accent;
-  color: $accent-bright;
-}
-
-.notif-action-chip.subtle {
-  opacity: 0.78;
-}
-
-.notif-action-chip.subtle:hover {
-  opacity: 1;
-}
-
-.notif-action-chip.active {
-  background: $accent-soft;
-  border-color: $accent;
-  color: $accent-bright;
+  color: $ui-text-secondary;
+  &:hover { background: $ui-surface-hover; border-color: $ui-border-active; color: $ui-text-primary; }
+  &.otp { background: $ui-accent-soft; border-color: $ui-border-active; color: $ui-accent; }
+  &.active { background: $ui-accent; border-color: $ui-accent; color: $ui-on-accent; }
 }
 
 .notif-stack-children {
-  border-left: 2px solid $border-subtle;
+  border-left: 2px solid $ui-border-color;
   padding-left: 8px;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 .notif-child-item {
-  background: rgba(0, 0, 0, 0.16);
-  border: 1px solid $border-subtle;
-  border-radius: 8px;
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
+  border-radius: $ui-pill-radius;
   padding: 5px 7px;
 }
 
-.weather-hero {
+// Capture / Quick Tiles & Thumbnails
+.theme-card,
+.qs-tile {
   background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  border-radius: $ui-subcard-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 10px 12px;
-  margin: 4px 0 6px 0;
-}
-
-.weather-icon-lg {
-  font-size: 36px;
-  color: $accent-bright;
-}
-
-.weather-temp-lg {
-  font-size: 26px;
-  font-weight: 700;
-}
-
-.weather-badge {
-  border-radius: 999px;
-  padding: 2px 7px;
-  font-size: 10.5px;
-  font-weight: 600;
-  background: $accent-soft;
-  border: 1px solid $border-subtle;
-  color: $accent-bright;
-}
-
-.weather-badge.good {
-  background: rgba(166, 227, 161, 0.16);
-  border-color: rgba(166, 227, 161, 0.45);
-  color: $green;
-}
-
-.weather-badge.moderate {
-  background: rgba(249, 226, 175, 0.16);
-  border-color: rgba(249, 226, 175, 0.45);
-  color: $warning;
-}
-
-.weather-badge.warn,
-.weather-badge.bad {
-  background: $danger-soft;
-  border-color: $danger;
-  color: $danger;
-}
-
-.weather-badge.subtle {
-  background: rgba(255, 255, 255, 0.06);
-  color: $text-secondary;
-}
-
-.weather-metrics-grid {
-  background: rgba(0, 0, 0, 0.14);
-  border: 1px solid $border-subtle;
-  border-radius: 10px;
-  padding: 6px 8px;
-  margin-bottom: 4px;
-}
-
-.weather-metric-item {
-  font-size: 11px;
-  color: $text-secondary;
-}
-
-.weather-hour-card {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 10px;
-  padding: 6px 3px;
-}
-
-.weather-rain-lbl {
-  font-size: 10px;
-  font-weight: 600;
-  color: $accent-bright;
-}
-
-.weather-search-list {
-  background: $surface-alt;
-  border: 1px solid $border-subtle;
-  border-radius: 10px;
-  padding: 5px;
-}
-
-.weather-search-item {
-  background: transparent;
-  border-radius: 7px;
-  padding: 5px 8px;
-  transition: background 120ms ease;
-}
-
-.weather-search-item:hover {
-  background: $surface-hover;
-}
-
-.forecast-card {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  border-radius: $ui-subcard-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 8px 4px;
-}
-
-.forecast-icon {
-  font-size: 18px;
-  color: $accent-bright;
-}
-
-.forecast-hi {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.perf-lbl {
-  font-size: 12px;
-  color: $text-secondary;
-}
-
-.perf-val {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: $text-primary;
-}
-
-.spark-row {
-  margin-top: 12px;
-}
-
-.spark-card {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  border-radius: $ui-subcard-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 8px 10px;
-}
-
-.tab-strip {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
+  border: 1px solid $ui-border-color;
   border-radius: $ui-pill-radius;
-  padding: 3px;
-  margin-bottom: 10px;
-}
-
-.tab-btn {
-  padding: 5px 10px;
-  border-radius: $ui-pill-radius;
-  font-size: 11.5px;
-  font-weight: $ui-font-weight;
-  color: $ui-text-muted;
+  padding: 10px 6px;
   transition: all $ui-anim-ms ease;
-  &:hover {
-    color: $ui-text-primary;
-  }
+  &:hover { background: $ui-surface-hover; border-color: $ui-border-active; }
+  &.active { background: $ui-accent-soft; border-color: $ui-border-active; border-bottom: 2px solid $ui-accent; }
+  &.danger { background: $ui-danger-soft; border-color: $ui-danger; }
+}
+
+.qs-icon { font-size: 17px; }
+.qs-label { font-size: 12px; font-weight: 600; }
+.qs-tile-label { font-size: 10px; color: $ui-text-secondary; }
+
+.bento-orb {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: $ui-pill-radius;
+  border: 1px solid $ui-border-color;
+  background: $ui-surface-sunken;
+  color: $ui-text-secondary;
+  font-size: 15px;
+  &:hover { background: $ui-surface-hover; border-color: $ui-border-active; color: $ui-text-primary; }
   &.active {
-    background: linear-gradient(135deg, $ui-accent-bright, $ui-accent);
+    background: $ui-accent;
+    border-color: $ui-accent;
     color: $ui-on-accent;
-    box-shadow: $ui-shadow-active;
     label { color: $ui-on-accent; }
   }
 }
 
-.theme-card {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  border-radius: $ui-subcard-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 10px 12px;
-  transition: all $ui-anim-ms ease;
-  &:hover {
-    background: $ui-surface-hover;
-  }
-  &.active {
-    background: $ui-accent-soft;
-    border-color: $ui-border-active;
-    box-shadow: $ui-shadow-active;
-  }
-}
-
-.swatch {
-  min-width: 12px;
-  min-height: 12px;
-  border-radius: 999px;
-  &.sw-glass { background: $swatch-glass; }
-  &.sw-liquid { background: $swatch-liquid; }
-  &.sw-islands { background: $swatch-islands; }
-  &.sw-neu { background: $swatch-neu; }
-  &.sw-cyber { background: $swatch-cyber; }
-  &.sw-minimal { background: $swatch-minimal; }
-  &.sw-dock { background: $swatch-dock; }
-  &.sw-minimal-solid { background: $swatch-minimal-solid; }
-  &.sw-split-pills { background: $swatch-split-pills; }
-  &.pal-default { background: $pal-default; }
-  &.pal-catppuccin { background: $pal-catppuccin; }
-  &.pal-rose { background: $pal-rose; }
-  &.pal-tokyo { background: $pal-tokyo; }
-  &.pal-nord { background: $pal-nord; }
-  &.pal-gruvbox { background: $pal-gruvbox; }
-  &.pal-obsidian { background: $pal-obsidian; }
-  &.pal-minimal-dark { background: $pal-minimal-dark; }
-  &.pal-dracula { background: $pal-dracula; }
-  &.pal-everforest { background: $pal-everforest; }
-  &.pal-kanagawa { background: $pal-kanagawa; }
-  &.pal-synthwave { background: $pal-synthwave; }
-}
-
 .thumb-card {
-  border-radius: 10px;
-  border: 1px solid $border-subtle;
-  background: $surface-alt;
+  border-radius: $ui-pill-radius;
+  border: 1px solid $ui-border-color;
+  background: $ui-surface-sunken;
   padding: 2px;
-  transition: border-color 180ms ease;
-  &:hover {
-    border-color: $border-active;
-  }
+  &:hover { border-color: $ui-border-active; }
 }
 
 .thumb-img {
   min-width: 72px;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: $ui-pill-radius;
   background-size: cover;
   background-position: center;
 }
 
-.qs-tile-label {
-  font-size: 10px;
-  color: $text-secondary;
-}
-
-// iOS Control Center Bento & Notification Stacks & StandBy
-.bento-card {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  border-radius: $ui-subcard-radius;
-  box-shadow: $ui-shadow-control;
-  padding: 10px;
-}
-
-.bento-orb {
-  min-width: 38px;
-  min-height: 38px;
-  border-radius: $ui-pill-radius;
-  border: $ui-sub-border-rule;
-  background: $ui-surface-hover;
-  box-shadow: $ui-shadow-control;
-  color: $ui-text-secondary;
-  font-size: 16px;
-  transition: all $ui-anim-ms cubic-bezier(0.22, 1, 0.36, 1);
-  &:hover {
-    background: $ui-accent-soft;
-    border-color: $ui-border-active;
-    color: $ui-text-primary;
-  }
-  &.active {
-    background: linear-gradient(135deg, $ui-accent-bright, $ui-accent);
-    border-color: $ui-border-active;
-    color: $ui-on-accent;
-    box-shadow: $ui-shadow-active;
-    label { color: $ui-on-accent; }
-  }
-}
-
-.stack-badge {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: $accent-soft;
-  color: $accent-bright;
-  font-size: 10.5px;
-  font-weight: 700;
-}
-
-.standby-backdrop {
-  background: $water-depth;
-}
-
-.standby-card {
-  background: linear-gradient(145deg, $water-sheen 0%, $surface 40%, $water-depth 100%);
-  border: 1px solid $water-rim;
-  border-radius: 22px;
-  padding: 18px;
-  box-shadow: inset 0 1px 0 $glass-highlight, 0 18px 42px $bar-glow;
-}
-
-.standby-time {
-  font-size: 38px;
-  font-weight: 700;
-  color: $text-primary;
-}
-
-// =====================================
-// Dynamic Island (Theme A) & Media Popup (Theme B)
-// =====================================
-.island-liquid-card {
-  background: linear-gradient(155deg, $liquid-sheen 0%, $surface 38%, $water-depth 100%);
-  border-top: 1.5px solid $liquid-rim;
-  border-left: 1px solid $water-rim;
-  border-right: 1px solid $water-rim;
-  border-bottom: 1px solid $border-subtle;
-  border-radius: 26px;
-  box-shadow: inset 0 1px 0 $glass-highlight, inset 0 -1px 0 $water-sheen, 0 14px 36px $liquid-glow, 0 0 18px $art-accent-glow;
-}
-
-.island-shell {
-  background: linear-gradient(165deg, $liquid-sheen 0%, $bar-bg 38%, $bar-bg-alt 100%);
-  border-top: 1.5px solid $liquid-rim;
-  border-left: 1px solid $art-accent;
-  border-right: 1px solid $art-accent;
-  border-bottom: 1px solid $border-subtle;
-  border-radius: 24px;
-  box-shadow: inset 0 1px 0 $glass-highlight, inset 0 -1px 0 $water-sheen, 0 0 18px $art-accent-glow;
-  padding: 4px 10px;
-  min-width: 245px;
-  transition: all 300ms cubic-bezier(0.22, 1, 0.36, 1);
-
-  &.expanded {
-    border-radius: 24px;
-    padding: 14px;
-    min-width: 350px;
-    background: linear-gradient(155deg, $liquid-sheen 0%, $surface 40%, $bar-bg-alt 100%);
-  }
-
-  &.transient {
-    border-radius: $ui-radius;
-    padding: 9px 14px;
-    min-width: 296px;
-    background: $ui-card-bg;
-    border: $ui-border-width $ui-border-style $ui-border-color;
-    box-shadow: $ui-shadow-combined;
-  }
-
-  &.transient.critical {
-    border-color: $danger;
-    box-shadow: inset 0 1px 0 $glass-highlight, 0 10px 28px $danger-soft;
-  }
+// Media Deck, Dynamic Island & Transient Banner
+.expanded-art {
+  min-width: 72px;
+  min-height: 72px;
+  border-radius: $ui-pill-radius + 2px;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid $ui-border-color;
+  &.playing { border-color: $ui-accent; }
+  &.dimmed { opacity: 0.6; }
 }
 
 .pill-art {
-  min-width: 30px;
-  min-height: 30px;
-  border-radius: 9px;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: $ui-pill-radius;
   background-size: cover;
   background-position: center;
-  transition: opacity 250ms ease;
-  &.dimmed {
-    opacity: 0.48;
-  }
+  border: 1px solid $ui-border-color;
 }
 
-.pill-title {
-  font-size: 12px;
-  font-weight: 600;
-}
+.expanded-title { font-size: 13.5px; font-weight: 700; color: $ui-text-primary; }
+.expanded-artist { font-size: 12px; color: $ui-text-secondary; }
+.expanded-player { font-family: $ui-mono-font; font-size: 10px; color: $ui-text-muted; }
+.time-label { font-family: $ui-mono-font; font-size: 10.5px; color: $ui-text-muted; }
+.time-toggle-btn { font-family: $ui-mono-font; font-size: 10.5px; font-weight: 600; color: $ui-text-muted; padding: 1px 4px; border-radius: 3px; }
+.time-toggle-btn:hover { background: $ui-surface-hover; color: $ui-text-primary; }
+.seek-step-btn { min-width: 22px; min-height: 22px; border-radius: 3px; color: $ui-text-muted; font-size: 13px; }
+.seek-step-btn:hover { background: $ui-surface-hover; color: $ui-text-primary; }
 
-.ctrl-btn {
-  font-size: 14px;
-  color: $text-secondary;
-  padding: 2px 4px;
-  border-radius: 999px;
-  transition: color 180ms ease;
-  &:hover {
-    color: $text-primary;
-  }
-}
-
-.ctrl-play {
-  min-width: 24px;
-  min-height: 24px;
-  border-radius: 999px;
-  background: $art-accent;
-  color: $text-primary;
-  font-size: 12px;
-  box-shadow: 0 0 10px $art-accent-glow;
-  transition: background 300ms ease, transform 160ms ease;
-}
-
-.cava-wrap {
-  min-height: 24px;
-  padding-left: 4px;
-}
-
-.cava-bar {
-  min-width: 3px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, $art-accent, $art-accent-secondary);
-  transition: min-height 95ms cubic-bezier(0.22, 1, 0.36, 1), background 350ms ease;
-}
-
-.cava-bar.green-bars {
-  background: linear-gradient(180deg, $green, $art-accent);
-}
-
-.expanded-art {
-  min-width: 66px;
-  min-height: 66px;
-  border-radius: 14px;
-  background-size: cover;
-  background-position: center;
-  border: 1px solid $border-subtle;
-  transition: all 350ms cubic-bezier(0.22, 1, 0.36, 1);
-  &.playing {
-    border: 1.5px solid $art-accent;
-    box-shadow: 0 0 20px $art-accent-glow, 0 0 12px $accent-glow;
-  }
-  &.dimmed {
-    opacity: 0.55;
-  }
-}
-
-.expanded-title {
-  font-size: 14px;
+.live-badge {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: $ui-danger-soft;
+  color: $ui-danger;
+  font-family: $ui-mono-font;
+  font-size: 10px;
   font-weight: 700;
 }
 
-.expanded-artist {
-  font-size: 12px;
-  color: $text-secondary;
-}
-
-.expanded-player {
-  font-size: 10.5px;
-  color: $text-muted;
-}
-
-.time-label {
-  font-size: 11px;
-  color: $text-muted;
-}
-
+.ctrl-btn,
 .ctrl-btn-lg {
-  min-width: 30px;
-  min-height: 30px;
-  font-size: 16px;
-  color: $text-secondary;
-  padding: 5px;
-  border-radius: 999px;
-  transition: all 180ms ease;
-  &:hover {
-    background: $surface-hover;
-    color: $text-primary;
-  }
-  &.liked {
-    color: $danger;
-    background: $danger-soft;
-  }
-  &.active-mode {
-    color: $art-accent;
-    background: $art-accent-soft;
-    border-bottom: 2px solid $art-accent;
-  }
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: $ui-pill-radius;
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
+  color: $ui-text-secondary;
+  font-size: 14px;
+  &:hover { background: $ui-surface-hover; border-color: $ui-border-active; color: $ui-text-primary; }
+  &.liked { color: $ui-danger; border-color: $ui-danger; background: $ui-danger-soft; }
+  &.active-mode { color: $ui-accent; border-color: $ui-border-active; background: $ui-accent-soft; }
 }
 
+.ctrl-play,
 .ctrl-play-lg {
-  min-width: 40px;
-  min-height: 40px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, $art-accent, $art-accent-secondary);
-  color: $on-accent;
-  font-size: 18px;
-  box-shadow: 0 0 16px $art-accent-glow, 0 0 12px $accent-glow;
-  transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
-  label { color: $on-accent; }
-  &:hover {
-    box-shadow: 0 0 22px $accent-bright;
-  }
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: $ui-pill-radius + 2px;
+  background: $ui-accent;
+  color: $ui-on-accent;
+  font-size: 16px;
+  label { color: $ui-on-accent; }
+  &:hover { background: $ui-accent-bright; }
 }
 
 .vol-strip {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
-  border-radius: $ui-subcard-radius;
-  padding: 4px 10px;
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
+  border-radius: $ui-pill-radius;
+  padding: 4px 8px;
 }
+
+.cava-wrap { min-height: 24px; padding-left: 4px; }
+.cava-bar { min-width: 3px; border-radius: 1px; background: $ui-accent; }
+.cava-bar.green-bars { background: $ui-green; }
 
 .lyrics-box {
-  background: $ui-surface-alt;
-  border: $ui-sub-border-rule;
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
   border-radius: $ui-subcard-radius;
-  padding: 10px 12px;
-  margin-top: 4px;
+  padding: 9px 11px;
 }
 
-.lyric-far {
-  font-size: 11px;
-  color: $text-muted;
-  opacity: 0.55;
-}
+.lyric-far { font-size: 11px; color: $ui-text-muted; opacity: 0.55; }
+.lyric-near { font-size: 12px; color: $ui-text-secondary; opacity: 0.80; }
+.lyric-active { font-size: 13px; font-weight: 700; color: $ui-text-primary; }
 
-.lyric-near {
-  font-size: 12px;
-  color: $text-secondary;
-  opacity: 0.78;
-}
-
-.lyric-active {
-  font-size: 13px;
-  font-weight: 700;
-  color: $text-primary;
+.island-shell.transient {
+  background: $ui-card-bg;
+  border: 1px solid $ui-border-color;
+  border-left: 3px solid $ui-accent;
+  border-radius: $ui-subcard-radius;
+  padding: 8px 12px;
+  min-width: 300px;
+  box-shadow: $ui-shadow-combined;
+  &.critical { border-color: $ui-danger; border-left: 3px solid $ui-danger; }
 }
 
 .transient-icon-badge {
-  min-width: 34px;
-  min-height: 34px;
-  border-radius: 11px;
-  background: $accent-soft;
-  border: 1px solid $border-subtle;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: $ui-pill-radius;
+  background: $ui-surface-sunken;
+  border: 1px solid $ui-border-color;
+  &.critical { background: $ui-danger-soft; border-color: $ui-danger; }
 }
 
-.transient-icon-badge.critical {
-  background: $danger-soft;
-  border-color: $danger;
-}
+.transient-icon { font-size: 15px; color: $ui-accent; }
+.transient-icon-badge.critical .transient-icon { color: $ui-danger; }
+.transient-title { font-size: 12px; font-weight: 700; color: $ui-text-primary; }
+.transient-body { font-size: 11px; color: $ui-text-secondary; }
 
-.transient-icon {
-  font-size: 17px;
-  color: $accent-bright;
+// StandBy Fullscreen Desk Console
+.standby-backdrop { background: rgba(11, 13, 16, 0.94); }
+.standby-card {
+  background: $ui-surface-alt;
+  border: 1px solid $ui-border-color;
+  border-radius: $ui-radius;
+  padding: 18px;
 }
-
-.transient-icon-badge.critical .transient-icon {
-  color: $danger;
-}
-
-.transient-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: $text-primary;
-}
-
-.transient-body {
-  font-size: 11.5px;
-  color: $text-secondary;
-}
+.standby-time { font-family: $ui-mono-font; font-size: 40px; font-weight: 800; color: $ui-text-primary; }
+.empty-state { font-size: 12px; color: $ui-text-muted; padding: 12px 6px; }

@@ -133,7 +133,7 @@ case "$cmd" in
     ;;
   theme)
     if [[ "${1:-}" == "--list" || "${1:-}" == "list" ]]; then
-      echo "Layout (1):    minimal-flat"
+      echo "Layout (1):    meridian"
       echo "Palettes (12): style-default, catppuccin, rose-pine, tokyo-night, nord, gruvbox, obsidian, minimal-dark, dracula, everforest, kanagawa, synthwave"
       echo "UI Style (1):"
       python3 "$REPO_DIR/scripts/style-engine.py" --list

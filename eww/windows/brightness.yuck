@@ -1,34 +1,33 @@
-;; Brightness (built-in backlight + optional external DDC/CI display) & Night Light popup
+;; Meridian Display Calibration Deck — Built-in Backlight, DDC/CI & Night Light
 
 (defwindow brightness_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "300px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "324px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 300
-    (box :class "popup-header" :orientation "h" :space-evenly false
-      (label :class "popup-title" :hexpand true :halign "start" :text "Display")
-      (label :class "accent-text" :text "${bright_pct}%"))
-
-    (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
-      (label :class "row-icon" :text "󰃠")
-      (scale :timeout "5s" :class "popup-slider" :hexpand true :min 1 :max 101 :value bright_pct
-        :onchange "~/.config/eww/scripts/brightness.sh --set {}"))
-
-    (box :visible {bright_ext_pct >= 0} :orientation "v" :space-evenly false :spacing 4 :style "margin-top: 4px;"
+  (popup_frame :width 324
+    (box :class "m-plate" :orientation "v" :space-evenly false :spacing 8
       (box :orientation "h" :space-evenly false
-        (label :class "section-label" :hexpand true :halign "start" :text {bright_ext_name != "" ? bright_ext_name : "External Monitor"})
-        (label :class "accent-text" :text "${bright_ext_pct}%"))
+        (label :class "m-kicker" :hexpand true :halign "start" :text "BUILT-IN PANEL")
+        (label :class "m-tag" :text "${bright_pct}%"))
+      (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
+        (label :class "row-icon" :text "󰃠")
+        (scale :timeout "5s" :class "popup-slider" :hexpand true :min 1 :max 101 :value bright_pct
+          :onchange "~/.config/eww/scripts/brightness.sh --set {}")))
+
+    (box :visible {bright_ext_pct >= 0} :class "m-plate" :orientation "v" :space-evenly false :spacing 6 :style "margin-top: 8px;"
+      (box :orientation "h" :space-evenly false
+        (label :class "m-kicker" :hexpand true :halign "start" :text {bright_ext_name != "" ? bright_ext_name : "EXTERNAL DISPLAY"})
+        (label :class "m-tag" :text "${bright_ext_pct}%"))
       (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
         (label :class "row-icon" :text "󰍹")
         (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 101 :value {bright_ext_pct >= 0 ? bright_ext_pct : 50}
           :onchange "~/.config/eww/scripts/brightness.sh --ddc-set {}")))
 
-    (box :class "popup-divider")
-    (button :timeout "5s" :class "list-row ${nightlight_on ? 'active' : ''}"
+    (button :timeout "5s" :class "m-cell" :style "margin-top: 8px;"
       :onclick "~/.config/eww/scripts/brightness.sh --toggle-nightlight"
       (box :orientation "h" :space-evenly false :spacing 10
-        (label :class "row-icon" :text "󰖔")
+        (box :class "orb-btn ${nightlight_on ? 'active' : ''}" (label :text "󰖔"))
         (label :class "row-label" :hexpand true :halign "start" :text "Night Light")
-        (label :class "${nightlight_on ? 'accent-text' : 'muted-text'}" :text {nightlight_on ? "On" : "Off"})))))
+        (label :class "${nightlight_on ? 'm-tag' : 'muted-text'}" :text {nightlight_on ? "Active" : "Off"})))))

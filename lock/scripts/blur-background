@@ -16,11 +16,12 @@ FORCE=0
 
 THEME="${LOCK_PREVIEW_THEME:-$(lock_cfg_get theme waybar)}"
 BG_SETTING="${LOCK_PREVIEW_BG:-$(lock_cfg_get background wallpaper)}"
-BLUR_LEVEL="${LOCK_PREVIEW_BLUR:-$(lock_cfg_get blur_level balanced)}"
+BLUR_LEVEL="${LOCK_PREVIEW_BLUR:-$(lock_cfg_get blur_level sharp)}"
 case "${BLUR_LEVEL,,}" in
-  soft) SIGMA=10; MOD_BRIGHT=72 ;;
-  deep) SIGMA=40; MOD_BRIGHT=56 ;;
-  *)    SIGMA=24; MOD_BRIGHT=64 ;;
+  sharp) SIGMA=0;  MOD_BRIGHT=86 ;;
+  soft)  SIGMA=10; MOD_BRIGHT=74 ;;
+  deep)  SIGMA=40; MOD_BRIGHT=56 ;;
+  *)     SIGMA=24; MOD_BRIGHT=66 ;;
 esac
 
 WAYBAR_COLORS_INI="$LOCK_DIR/colors-waybar"
@@ -137,6 +138,15 @@ fi
 TMP_BG="$LOCK_CACHE/bg-${THEME}.tmp.png"
 if [[ -z "$MAGICK_BIN" ]]; then
   cp -f "$SRC_IMG" "$TMP_BG"
+elif [[ "$SIGMA" -eq 0 ]]; then
+  "$MAGICK_BIN" "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
+    -modulate "${MOD_BRIGHT},102,100" \
+    \( -size "$RES" radial-gradient:'rgba(0,0,0,0.06)-rgba(0,0,0,0.42)' \) \
+    -compose Over -composite \
+    "$TMP_BG" 2>/dev/null \
+  || "$MAGICK_BIN" "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
+    -modulate "${MOD_BRIGHT},102,100" "$TMP_BG" 2>/dev/null \
+  || cp -f "$SRC_IMG" "$TMP_BG"
 elif [[ "$THEME" == "blue" ]]; then
   "$MAGICK_BIN" "$SRC_IMG" -resize "${RES}^" -gravity center -extent "$RES" \
     -blur "0x${SIGMA}" -modulate "${MOD_BRIGHT},110,100" \

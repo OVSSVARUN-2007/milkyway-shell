@@ -1,4 +1,4 @@
-;; In-Shell Settings & Hyprland Keybinds Cheatsheet popup
+;; Meridian In-Shell Settings & Keybinds Fallback popup
 
 (defwindow settings_popup
   :monitor 0
@@ -7,26 +7,20 @@
   :focusable true
   :namespace "eww-popup"
   (popup_frame :width 400
-    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
+    (box :class "m-well" :orientation "h" :space-evenly false :spacing 6
       (label :class "row-icon" :text "󰒓")
       (label :class "popup-title" :hexpand true :halign "start" :text "Settings · v${cfg_shell_version}")
-      (button :timeout "5s" :class "pill-btn" :tooltip "Open full Milkyway Settings window & Wallpaper Gallery"
-        :onclick "setsid -f ~/.config/settings/open-settings.sh >/dev/null 2>&1" "󰍹 App")
-      (button :timeout "5s" :class "pill-btn" :tooltip "Export config, theme, tasks, notes & avatar snapshot"
-        :onclick "~/.config/eww/scripts/settings-ui.sh --export-snapshot" "󰆓 Backup")
-      (button :timeout "5s" :class "icon-btn"
-        :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1" "󰅖"))
+      (button :timeout "5s" :class "pill-btn" :onclick "setsid -f ~/.config/settings/open-settings.sh >/dev/null 2>&1" "󰍹 App")
+      (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --export-snapshot" "󰆓 Backup")
+      (button :timeout "5s" :class "orb-btn" :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1" "󰅖"))
 
-    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 6
-      (button :timeout "5s" :class "tab-btn ${cfg_tab == 'general' ? 'active' : ''}"
-        :onclick "~/.config/eww/scripts/settings-ui.sh --tab general" "General")
-      (button :timeout "5s" :class "tab-btn ${cfg_tab == 'lock' ? 'active' : ''}"
-        :onclick "~/.config/eww/scripts/settings-ui.sh --tab lock" "Lock")
-      (button :timeout "5s" :class "tab-btn ${cfg_tab == 'keybinds' ? 'active' : ''}"
-        :onclick "~/.config/eww/scripts/settings-ui.sh --tab keybinds" "Keybinds"))
+    (box :class "tab-strip" :orientation "h" :space-evenly true :spacing 4 :style "margin-top: 8px;"
+      (button :timeout "5s" :class "tab-btn ${cfg_tab == 'general' ? 'active' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --tab general" "General")
+      (button :timeout "5s" :class "tab-btn ${cfg_tab == 'lock' ? 'active' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --tab lock" "Lock")
+      (button :timeout "5s" :class "tab-btn ${cfg_tab == 'keybinds' ? 'active' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --tab keybinds" "Keybinds"))
 
     (box :visible {cfg_tab == "general"} :orientation "v" :space-evenly false :spacing 6
-      (label :class "section-label" :halign "start" :text "Clock & Weather")
+      (label :class "m-kicker" :halign "start" :text "CLOCK & WEATHER")
       (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/settings-ui.sh --toggle clock.format_24h"
         (box :orientation "h" :space-evenly false :spacing 8
           (label :class "row-label" :hexpand true :halign "start" :text "24-Hour Clock")
@@ -34,190 +28,56 @@
       (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/weather.sh --toggle-unit; ~/.config/eww/scripts/settings-ui.sh --refresh"
         (box :orientation "h" :space-evenly false :spacing 8
           (label :class "row-label" :hexpand true :halign "start" :text "Temperature Unit")
-          (label :class "accent-text" :text {cfg_weather_unit == "fahrenheit" ? "°F (Imperial)" : "°C (Metric)"})))
+          (label :class "accent-text" :text {cfg_weather_unit == "fahrenheit" ? "°F" : "°C"})))
       (button :timeout "5s" :class "list-row" :onclick "~/.config/eww/scripts/popup-toggle.sh weather"
         (box :orientation "h" :space-evenly false :spacing 8
           (label :class "row-label" :hexpand true :halign "start" :text "Weather Location")
           (label :class "accent-text" :limit-width 18 :text "${cfg_weather_city} 󰏌")))
 
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Pomodoro Durations")
-      (box :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+      (label :class "m-kicker" :halign "start" :text "POMODORO")
+      (box :class "m-cell" :orientation "h" :space-evenly false :spacing 8
         (label :class "row-label" :hexpand true :halign "start" :text "Focus (min)")
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo focus -5" "-")
         (label :class "accent-text" :width 28 :text cfg_pomo_focus)
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo focus 5" "+"))
-      (box :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+      (box :class "m-cell" :orientation "h" :space-evenly false :spacing 8
         (label :class "row-label" :hexpand true :halign "start" :text "Short Break (min)")
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo short -1" "-")
         (label :class "accent-text" :width 28 :text cfg_pomo_short)
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo short 1" "+"))
-      (box :class "status-banner" :orientation "h" :space-evenly false :spacing 8
+      (box :class "m-cell" :orientation "h" :space-evenly false :spacing 8
         (label :class "row-label" :hexpand true :halign "start" :text "Long Break (min)")
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo long -5" "-")
         (label :class "accent-text" :width 28 :text cfg_pomo_long)
         (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --step-pomo long 5" "+"))
 
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Dynamic Island Toasts")
+      (label :class "m-kicker" :halign "start" :text "TOASTS & PRIVACY")
       (box :orientation "h" :space-evenly true :spacing 5
-        (button :timeout "5s" :class "pill-btn ${cfg_trans_vol ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.volume" "Vol")
-        (button :timeout "5s" :class "pill-btn ${cfg_trans_bright ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.brightness" "Bright")
-        (button :timeout "5s" :class "pill-btn ${cfg_trans_chg ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.charger" "Power")
-        (button :timeout "5s" :class "pill-btn ${cfg_trans_lowbat ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.low_battery" "LowBat")
-        (button :timeout "5s" :class "pill-btn ${cfg_trans_notif ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.notification" "Alerts"))
+        (button :timeout "5s" :class "pill-btn ${cfg_trans_vol ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.volume" "Vol")
+        (button :timeout "5s" :class "pill-btn ${cfg_trans_bright ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.brightness" "Bright")
+        (button :timeout "5s" :class "pill-btn ${cfg_trans_chg ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.charger" "Power")
+        (button :timeout "5s" :class "pill-btn ${cfg_trans_lowbat ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.low_battery" "LowBat")
+        (button :timeout "5s" :class "pill-btn ${cfg_trans_notif ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --toggle transients.notification" "Alerts"))
 
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Meetings & Screen-Share Privacy")
       (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_priv_auto_share ? 'primary' : ''}"
-          :tooltip "Automatically enable DND and privacy shield while screen sharing"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.auto_meeting_on_share"
+        (button :timeout "5s" :class "pill-btn ${cfg_priv_auto_share ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.auto_meeting_on_share"
           {cfg_priv_auto_share ? "Auto-DND: On" : "Auto-DND: Off"})
-        (button :timeout "5s" :class "pill-btn ${cfg_priv_auto_close ? 'primary' : ''}"
-          :tooltip "Close open popups automatically when screen sharing starts"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.auto_close_popups"
-          {cfg_priv_auto_close ? "Close Popups: On" : "Close Popups: Off"}))
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_priv_shield_previews ? 'primary' : ''}"
-          :tooltip "Mask notification and clipboard previews during Meeting Privacy"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.shield_previews"
-          {cfg_priv_shield_previews ? "Shield Previews: On" : "Shield Previews: Off"})
-        (button :timeout "5s" :class "pill-btn ${cfg_priv_redact_apps ? 'primary' : ''}"
-          :tooltip "Apply no_screen_share to password managers & listed secret apps"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.redact_sensitive_apps"
-          {cfg_priv_redact_apps ? "Hide Secrets: On" : "Hide Secrets: Off"}))
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_priv_calendar_meet ? 'primary' : ''}"
-          :tooltip "Automatically engage Meeting Privacy Shield when a calendar call starts"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.auto_on_calendar_meet"
-          {cfg_priv_calendar_meet ? "Cal Auto-Privacy: On" : "Cal Auto-Privacy: Off"})
-        (button :timeout "5s" :class "pill-btn"
-          :tooltip "Add currently focused window class to auto no_screen_share list"
-          :onclick "~/.config/eww/scripts/privacy.sh --add-active-app" "+ Hide Current App"))
-      (scroll :visible {arraylength(cfg_priv_redact_list_json) > 0} :vscroll true :hscroll false :height 56
-        (box :orientation "v" :space-evenly false :spacing 3
-          (for rapp in cfg_priv_redact_list_json
-            (box :class "status-banner" :orientation "h" :space-evenly false :spacing 6
-              (label :class "muted-text" :hexpand true :halign "start" :limit-width 28 :text rapp)
-              (button :timeout "5s" :class "icon-btn" :tooltip "Remove from redact list"
-                :onclick "~/.config/eww/scripts/privacy.sh --del-redact-app '${rapp}'" "󰅖")))))
-
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Idle & Focus Automation")
-      (box :orientation "h" :space-evenly true :spacing 5
-        (button :timeout "5s" :class "pill-btn ${cfg_idle_fs ? 'primary' : ''}"
-          :tooltip "Automatically inhibit idle/lock when a fullscreen window is active"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle idle.inhibit_on_fullscreen"
-          {cfg_idle_fs ? "FS Inhibit: On" : "FS Inhibit: Off"})
-        (button :timeout "5s" :class "pill-btn ${cfg_idle_media ? 'primary' : ''}"
-          :tooltip "Automatically inhibit idle/lock while media is playing"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle idle.inhibit_on_media"
-          {cfg_idle_media ? "Media Inhibit: On" : "Media Inhibit: Off"})
-        (button :timeout "5s" :class "pill-btn ${cfg_pomo_auto_dnd ? 'primary' : ''}"
-          :tooltip "Enable Do Not Disturb during active Pomodoro focus sessions"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --toggle pomodoro.auto_dnd"
-          {cfg_pomo_auto_dnd ? "Pomo DND: On" : "Pomo DND: Off"}))
-
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Card Radius Override")
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_card_radius == '10px' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --card-radius 10px" "Compact (10px)")
-        (button :timeout "5s" :class "pill-btn ${cfg_card_radius == '' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --card-radius ''" "Theme Default")
-        (button :timeout "5s" :class "pill-btn ${cfg_card_radius == '24px' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --card-radius 24px" "Round (24px)")))
+        (button :timeout "5s" :class "pill-btn ${cfg_priv_redact_apps ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --toggle privacy.redact_sensitive_apps"
+          {cfg_priv_redact_apps ? "Hide Secrets: On" : "Hide Secrets: Off"})))
 
     (box :visible {cfg_tab == "lock"} :orientation "v" :space-evenly false :spacing 6
-      (label :class "section-label" :halign "start" :text "Lock Screen Backend & Theme")
+      (label :class "m-kicker" :halign "start" :text "LOCK BACKEND & APPEARANCE")
       (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_backend == 'quickshell' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set backend quickshell" "Quickshell")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_backend == 'hyprlock' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set backend hyprlock" "Hyprlock"))
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_backend == 'quickshell' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set backend quickshell" "Quickshell")
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_backend == 'hyprlock' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set backend hyprlock" "Hyprlock"))
       (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_theme == 'waybar' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set theme waybar" "Synced")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_theme == 'purple' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set theme purple" "Purple")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_theme == 'blue' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set theme blue" "Blue"))
-      (label :class "section-label" :halign "start" :text "Clock Style")
-      (box :orientation "h" :space-evenly true :spacing 5
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_clock_style == 'minimal' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set clock_style minimal" "Minimal")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_clock_style == 'split' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set clock_style split" "Split")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_clock_style == 'compact' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set clock_style compact" "Compact")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_clock_style == 'ring' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set clock_style ring" "Ring"))
-      (label :class "section-label" :halign "start" :text "Wallpaper Blur & User Avatar")
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_blur_level == 'soft' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set blur_level soft" "Soft Blur")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_blur_level == 'balanced' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set blur_level balanced" "Balanced")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_blur_level == 'deep' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set blur_level deep" "Deep Blur"))
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_blur_level == 'sharp' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set blur_level sharp" "Sharp")
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_blur_level == 'balanced' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set blur_level balanced" "Balanced")
+        (button :timeout "5s" :class "pill-btn ${cfg_lock_blur_level == 'deep' ? 'primary' : ''}" :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set blur_level deep" "Deep"))
       (box :orientation "h" :space-evenly false :spacing 6
-        (button :timeout "5s" :class "pill-btn primary" :hexpand true
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-avatar"
+        (button :timeout "5s" :class "pill-btn primary" :hexpand true :onclick "~/.config/eww/scripts/settings-ui.sh --lock-avatar"
           {cfg_lock_avatar_set ? "󰀄  Change User Image (~/.face)" : "󰀄  Set User Image (~/.face)"})
-        (button :timeout "5s" :class "pill-btn"
-          :tooltip "Restore previous avatar or reset to initials"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-avatar-reset" "↺ Reset"))
-
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Privacy & Widgets")
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_privacy ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle notif_privacy"
-          {cfg_lock_privacy ? "󰌾 Hide Bodies" : "󰌿 Show Bodies"})
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_strict_privacy ? 'primary' : ''}"
-          :tooltip "Hide exact notification count and next-event chip while locked"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle strict_privacy"
-          {cfg_lock_strict_privacy ? "Strict Priv: On" : "Strict Priv: Off"}))
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_mute_mic ? 'primary' : ''}"
-          :tooltip "Automatically mute microphone when locking the screen"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle mute_mic_on_lock"
-          {cfg_lock_mute_mic ? "󰍭 Mic Mute: On" : "󰍬 Mic Mute: Off"})
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_fprint ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle fingerprint"
-          {cfg_lock_fprint ? "Fingerprint: On" : "Fingerprint: Off"}))
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_media ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle show_media" "Media")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_weather ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle show_weather" "Weather")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_notifs ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle show_notifications" "Notifs")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_greeting ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-toggle show_greeting" "Greeting"))
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_bg == 'wallpaper' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set background wallpaper" "BG: Wallpaper")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_bg == 'screenshot' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-set background screenshot" "BG: Blurred Shot"))
-
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Idle & Suspend Timers")
-      (box :orientation "h" :space-evenly true :spacing 6
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_preset == 'short' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-idle short" "Short (3m)")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_preset == 'balanced' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-idle balanced" "Balanced (5m)")
-        (button :timeout "5s" :class "pill-btn ${cfg_lock_preset == 'relaxed' ? 'primary' : ''}"
-          :onclick "~/.config/eww/scripts/settings-ui.sh --lock-idle relaxed" "Relaxed (10m)"))
-
-      (box :class "popup-divider")
+        (button :timeout "5s" :class "pill-btn" :onclick "~/.config/eww/scripts/settings-ui.sh --lock-avatar-reset" "↺"))
       (button :timeout "5s" :class "pill-btn primary"
         :onclick "~/.config/eww/scripts/popup-toggle.sh --close-all; setsid -f ~/.config/lock/lock.sh --preview >/dev/null 2>&1"
         "󰌾  Preview Lock Screen"))
@@ -225,6 +85,6 @@
     (scroll :visible {cfg_tab == "keybinds"} :vscroll true :hscroll false :height 280
       (box :orientation "v" :space-evenly false :spacing 4
         (for kb in cfg_keybinds_json
-          (box :class "status-banner" :orientation "h" :space-evenly false :spacing 8
-            (label :class "stack-badge" :width 115 :halign "start" :limit-width 18 :text {kb.keys})
+          (box :class "m-cell" :orientation "h" :space-evenly false :spacing 8
+            (label :class "m-tag" :width 115 :halign "start" :limit-width 18 :text {kb.keys})
             (label :class "row-label" :hexpand true :halign "start" :limit-width 32 :text {kb.action})))))))

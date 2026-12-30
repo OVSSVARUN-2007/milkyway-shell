@@ -24,7 +24,7 @@
 }
 {
     "label" : "suspend",
-    "action" : "systemctl suspend",
+    "action" : "sh -c '\"$HOME/.config/lock/lock.sh\" --lock-suspend'",
     "text" : "Suspend",
     "keybind" : "u"
 }

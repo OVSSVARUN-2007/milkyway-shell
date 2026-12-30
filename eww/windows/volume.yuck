@@ -1,107 +1,87 @@
-;; Volume, Call Mic Mixer, Echo/Noise Cancel, Input/Output Devices, BT Call Mode & Call Audio Repair popup
+;; Meridian Broadcast Audio Mixer — Master/Mic Faders, Clean Mic, Call Streams & Device Routing
 
 (defwindow volume_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "12px" :width "360px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "12px" :width "386px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 360
+  (popup_frame :width 386
     (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
-      (label :class "popup-title" :hexpand true :halign "start" :text "Audio & Calls")
+      (label :class "popup-title" :hexpand true :halign "start" :text "Audio Mixer")
       (button :timeout "5s" :class "pill-btn ${audio_noise_cancel ? 'primary' : ''}"
-        :tooltip "Toggle PipeWire WebRTC Noise Suppression & Echo Cancellation mic"
+        :tooltip "Toggle PipeWire WebRTC Noise Suppression & Echo Cancel"
         :onclick "~/.config/eww/scripts/audio.sh --toggle-noise-cancel"
-        {audio_noise_cancel ? "󰵅 Clean Mic: On" : "󰵅 Clean Mic"})
+        {audio_noise_cancel ? "󰵅 Clean: On" : "󰵅 Clean Mic"})
       (button :timeout "5s" :class "pill-btn primary"
-        :tooltip "Fix call audio: fix monitor mic loopback, switch BT headset to Call Mic, align streams"
-        :onclick "~/.config/eww/scripts/audio.sh --fix-call-audio" "󰁪 Fix Call")
-      (label :class "accent-text" :text "${audio_vol}%"))
+        :tooltip "Fix call audio & mic loopback"
+        :onclick "~/.config/eww/scripts/audio.sh --fix-call-audio" "󰁪 Fix Call"))
 
-    ;; Loopback warning if default source is accidentally a speaker monitor
-    (box :visible audio_loopback_warn :class "status-banner" :orientation "h" :space-evenly false :spacing 6 :style "margin-bottom: 6px;"
+    (box :visible audio_loopback_warn :class "m-plate" :orientation "h" :space-evenly false :spacing 6 :style "margin-bottom: 8px;"
       (label :class "danger-text" :hexpand true :halign "start" :wrap true :text "⚠ Mic is set to Speaker Monitor (echo). Click Fix Call.")
       (button :timeout "5s" :class "pill-btn primary" :onclick "~/.config/eww/scripts/audio.sh --fix-call-audio" "Fix"))
 
-    ;; Output Volume
-    (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
-      (button :timeout "5s" :class "icon-btn" :tooltip "Toggle output mute" :onclick "~/.config/eww/scripts/audio.sh --toggle-mute"
-        {audio_muted ? "󰝟" : "󰕾"})
-      (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 121 :value audio_vol
-        :onchange "~/.config/eww/scripts/audio.sh --set {}")
-      (label :class "muted-text" :width 34 :halign "end" :text "${audio_vol}%"))
+    (box :class "m-well" :orientation "v" :space-evenly false :spacing 8
+      (box :orientation "h" :space-evenly false :spacing 8
+        (button :timeout "5s" :class "orb-btn ${audio_muted ? '' : 'active'}" :onclick "~/.config/eww/scripts/audio.sh --toggle-mute"
+          {audio_muted ? "󰝟" : "󰕾"})
+        (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 121 :value audio_vol
+          :onchange "~/.config/eww/scripts/audio.sh --set {}")
+        (label :class "m-tag" :width 42 :halign "end" :text "${audio_vol}%"))
 
-    ;; Microphone Volume & Mute
-    (box :class "slider-row" :orientation "h" :space-evenly false :spacing 10
-      (button :timeout "5s" :class "icon-btn ${audio_mic_muted ? 'active' : ''}" :tooltip "Toggle mic mute"
-        :onclick "~/.config/eww/scripts/audio.sh --mic-mute"
-        {audio_mic_muted ? "󰍭" : "󰍬"})
-      (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 101 :value audio_mic_vol
-        :onchange "~/.config/eww/scripts/audio.sh --mic-set {}")
-      (label :class "${audio_mic_muted ? 'danger-text' : 'muted-text'}" :width 44 :halign "end"
-        :text {audio_mic_muted ? "Muted" : "${audio_mic_vol}%" }))
+      (box :orientation "h" :space-evenly false :spacing 8
+        (button :timeout "5s" :class "orb-btn ${audio_mic_muted ? '' : 'active'}" :onclick "~/.config/eww/scripts/audio.sh --mic-mute"
+          {audio_mic_muted ? "󰍭" : "󰍬"})
+        (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 101 :value audio_mic_vol
+          :onchange "~/.config/eww/scripts/audio.sh --mic-set {}")
+        (label :class "${audio_mic_muted ? 'danger-text' : 'm-tag'}" :width 48 :halign "end"
+          :text {audio_mic_muted ? "Muted" : "${audio_mic_vol}%"})))
 
-    ;; Bluetooth Call Profile Switch (A2DP HiFi <-> HFP Mic) when applicable
-    (box :visible audio_bt_can_switch :orientation "h" :space-evenly false :spacing 6 :style "margin-top: 4px;"
+    (box :visible audio_bt_can_switch :class "m-plate" :orientation "h" :space-evenly false :spacing 6 :style "margin-top: 8px;"
       (label :class "row-icon" :text "󰂰")
-      (label :class "row-label" :hexpand true :halign "start" :text "BT Headset Mode: ${audio_bt_mode}")
+      (label :class "row-label" :hexpand true :halign "start" :text "BT Profile: ${audio_bt_mode}")
       (button :timeout "5s" :class "pill-btn ${audio_bt_mode == 'Mic' ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/bluetooth.sh --toggle-profile '${audio_bt_mac}'"
-        {audio_bt_mode == "Mic" ? "Switch to HiFi" : "Use Call Mic"}))
+        {audio_bt_mode == "Mic" ? "Switch HiFi" : "Call Mic"}))
 
-    ;; Active Call / Mic Recording App Streams
-    (box :visible {arraylength(audio_call_apps_json) > 0} :orientation "v" :space-evenly false :spacing 6
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Call / Mic Streams")
+    (box :visible {arraylength(audio_call_apps_json) > 0} :class "m-plate" :orientation "v" :space-evenly false :spacing 6 :style "margin-top: 8px;"
+      (label :class "m-kicker" :halign "start" :text "CALL / CAPTURE STREAMS")
       (for capp in audio_call_apps_json
         (box :class "slider-row" :orientation "h" :space-evenly false :spacing 6
-          (button :timeout "5s" :class "icon-btn" :tooltip "Mute app mic capture"
-            :onclick "~/.config/eww/scripts/audio.sh --mic-app-mute ${capp.index}"
+          (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/audio.sh --mic-app-mute ${capp.index}"
             {capp.muted ? "󰍭" : capp.icon})
-          (label :class "row-label" :width 72 :halign "start" :limit-width 10 :text {capp.name})
+          (label :class "row-label" :width 76 :halign "start" :limit-width 11 :text {capp.name})
           (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 101 :value {capp.vol}
             :onchange "~/.config/eww/scripts/audio.sh --mic-app-vol ${capp.index} {}")
-          (label :class "muted-text" :width 32 :halign "end" :text "${capp.vol}%")
-          (button :timeout "5s" :class "icon-btn ${capp.pinned ? 'active' : ''}" :tooltip "Pin app to current default mic"
-            :onclick "~/.config/eww/scripts/audio.sh --toggle-pin-call '${capp.name}'" "󰐃"))))
+          (label :class "row-meta" :width 34 :halign "end" :text "${capp.vol}%")
+          (button :timeout "5s" :class "icon-btn ${capp.pinned ? 'active' : ''}" :onclick "~/.config/eww/scripts/audio.sh --toggle-pin-call '${capp.name}'" "󰐃"))))
 
-    ;; Playback App Mixer
-    (box :visible {arraylength(audio_apps_json) > 0} :orientation "v" :space-evenly false :spacing 6
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Playback Mixer")
+    (box :visible {arraylength(audio_apps_json) > 0} :class "m-plate" :orientation "v" :space-evenly false :spacing 6 :style "margin-top: 8px;"
+      (label :class "m-kicker" :halign "start" :text "PLAYBACK MIXER")
       (for app in audio_apps_json
         (box :class "slider-row" :orientation "h" :space-evenly false :spacing 6
-          (button :timeout "5s" :class "icon-btn"
-            :onclick "~/.config/eww/scripts/audio.sh --app-mute ${app.index}"
+          (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/audio.sh --app-mute ${app.index}"
             {app.muted ? "󰝟" : app.icon})
-          (label :class "row-label" :width 72 :halign "start" :limit-width 10 :text {app.name})
+          (label :class "row-label" :width 76 :halign "start" :limit-width 11 :text {app.name})
           (scale :timeout "5s" :class "popup-slider" :hexpand true :min 0 :max 121 :value {app.vol}
             :onchange "~/.config/eww/scripts/audio.sh --app-vol ${app.index} {}")
-          (label :class "muted-text" :width 32 :halign "end" :text "${app.vol}%")
-          (button :timeout "5s" :class "icon-btn ${app.pinned ? 'active' : ''}" :tooltip "Pin app to current default output"
-            :onclick "~/.config/eww/scripts/audio.sh --toggle-pin-app '${app.name}'" "󰐃"))))
+          (label :class "row-meta" :width 34 :halign "end" :text "${app.vol}%")
+          (button :timeout "5s" :class "icon-btn ${app.pinned ? 'active' : ''}" :onclick "~/.config/eww/scripts/audio.sh --toggle-pin-app '${app.name}'" "󰐃"))))
 
-    ;; Microphones / Input Devices
-    (box :visible {arraylength(audio_sources_json) > 0} :orientation "v" :space-evenly false :spacing 4
-      (box :class "popup-divider")
-      (label :class "section-label" :halign "start" :text "Input Devices (Mic)")
+    (box :class "m-plate" :orientation "v" :space-evenly false :spacing 4 :style "margin-top: 8px;"
+      (label :class "m-kicker" :halign "start" :text "INPUTS (MICROPHONE)")
+      (label :visible {arraylength(audio_sources_json) == 0} :class "muted-text" :halign "start" :text "No input devices found")
       (for src in audio_sources_json
-        (button :timeout "5s"
-          :class "list-row ${src.active ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/audio.sh --set-source '${src.name}'"
+        (button :timeout "5s" :class "list-row ${src.active ? 'active' : ''}" :onclick "~/.config/eww/scripts/audio.sh --set-source '${src.name}'"
           (box :orientation "h" :space-evenly false :spacing 10
             (label :class "row-icon" :text {src.icon})
             (label :class "row-label" :hexpand true :halign "start" :limit-width 28 :text {src.desc})
             (label :visible {src.active} :class "accent-text" :text "󰄬")))))
 
-    ;; Output Devices
-    (box :class "popup-divider")
-    (label :class "section-label" :halign "start" :text "Output Devices")
-    (box :orientation "v" :spacing 4
+    (box :class "m-plate" :orientation "v" :space-evenly false :spacing 4 :style "margin-top: 8px;"
+      (label :class "m-kicker" :halign "start" :text "OUTPUTS (SPEAKERS / HEADPHONES)")
       (for s in audio_sinks_json
-        (button :timeout "5s"
-          :class "list-row ${s.active ? 'active' : ''}"
-          :onclick "~/.config/eww/scripts/audio.sh --set-sink '${s.name}'"
+        (button :timeout "5s" :class "list-row ${s.active ? 'active' : ''}" :onclick "~/.config/eww/scripts/audio.sh --set-sink '${s.name}'"
           (box :orientation "h" :space-evenly false :spacing 10
             (label :class "row-icon" :text {s.icon})
             (label :class "row-label" :hexpand true :halign "start" :limit-width 28 :text {s.desc})

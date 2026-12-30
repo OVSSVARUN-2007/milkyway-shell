@@ -1,18 +1,18 @@
-;; MPRIS Player Switcher popup (shown on right-click when > 1 player exists)
+;; Meridian MPRIS Player Selector
 
 (defwindow player_switcher
   :monitor 0
-  :geometry (geometry :x "0px" :y "6px" :width "260px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "6px" :width "276px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 260
-    (label :class "popup-title" :halign "start" :text "Select Media Player")
-    (box :class "popup-divider")
-    (box :orientation "v" :spacing 4
+  (popup_frame :width 276
+    (box :class "m-well" :orientation "h" :space-evenly false :spacing 8
+      (label :class "row-icon" :text "󰎈")
+      (label :class "popup-title" :hexpand true :halign "start" :text "Players"))
+    (box :class "m-plate" :orientation "v" :spacing 4 :style "margin-top: 8px;"
       (for p in media_players_json
-        (button :timeout "5s"
-          :class "list-row ${p.active ? 'active' : ''}"
+        (button :timeout "5s" :class "list-row ${p.active ? 'active' : ''}"
           :onclick "~/.config/eww/scripts/media.sh --follow '${p.name}'"
           (box :orientation "h" :space-evenly false :spacing 10
             (label :class "row-icon" :text {p.icon})

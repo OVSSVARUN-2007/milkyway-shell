@@ -177,8 +177,8 @@ QtObject {
     }
     readonly property int borderWidthPx: (isWaybar && styleTok.border_width_px !== undefined) ? Math.max(0, parseInt(styleTok.border_width_px, 10)) : 1
     readonly property string blurLevel: {
-        const b = (cfgMap["blur_level"] || "balanced").toLowerCase();
-        return (b === "soft" || b === "deep") ? b : "balanced";
+        const b = (cfgMap["blur_level"] || "sharp").toLowerCase();
+        return (b === "soft" || b === "balanced" || b === "deep") ? b : "sharp";
     }
 
     readonly property string bgPath: cacheDir + "/bg-" + themeName + ".png"

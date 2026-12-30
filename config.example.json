@@ -1,8 +1,8 @@
 {
-  "schema_version": 800,
+  "schema_version": 900,
   "appearance": {
     "bar_layout": "minimal-flat",
-    "palette": "catppuccin",
+    "palette": "minimal-dark",
     "ui_style": "minimal",
     "color_scheme": "dark",
     "glass_variant": "minimal",
@@ -11,6 +11,7 @@
     "card_radius": "",
     "border_width": 1,
     "font_scale": 1.0,
+    "icon_scale": 1.0,
     "bar_height": 32,
     "bar_position": "top",
     "bar_hidden_modules": [],
@@ -24,6 +25,13 @@
     "bar_backend": "waybar",
     "notif_backend": "swaync"
   },
+  "desktop": {
+    "widgets_enabled": true,
+    "standby_clock_24h": false,
+    "standby_show_agenda": true,
+    "standby_show_weather": true,
+    "standby_show_media": true
+  },
   "intelligence": {
     "code_engine_enabled": true,
     "math_plotting": true,
@@ -32,23 +40,37 @@
   },
   "launcher": {
     "tabs": ["all", "ai", "code", "apps", "files", "clip", "emoji", "windows", "notes"],
-    "custom_tabs": []
+    "custom_tabs": [],
+    "search_history": [],
+    "show_hints": true
   },
   "lock": {
     "backend": "quickshell",
     "theme": "waybar",
     "clock_style": "minimal",
-    "blur_level": "balanced",
-    "background": "wallpaper"
+    "blur_level": "sharp",
+    "background": "wallpaper",
+    "grace_warning_seconds": 12,
+    "fingerprint": false,
+    "fido2": true,
+    "show_greeting": true,
+    "show_media": true,
+    "show_weather": true,
+    "show_notifications": true,
+    "notif_privacy": true,
+    "strict_privacy": false,
+    "mute_mic_on_lock": false
   },
   "dock": {
-    "enabled": false,
+    "enabled": true,
     "position": "bottom",
-    "icon_size": 36
+    "icon_size": 40
   },
   "osd": {
     "enabled": true,
-    "timeout_ms": 2200
+    "timeout_ms": 2200,
+    "show_codec": true,
+    "show_device": true
   },
   "weather": {
     "lat": null,

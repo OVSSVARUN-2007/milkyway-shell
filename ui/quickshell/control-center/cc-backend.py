@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified system-owner adapter for Milkyway v8 Quickshell Control Center, Notifications & Media."""
+"""Unified system-owner adapter for Milkyway v9 Quickshell Control Center, Notifications & Media."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ OTP_RE = re.compile(r"\b(?:OTP|code|pin|verification)\D{0,12}(\d{4,8})\b|\b(\d{6
 URL_RE = re.compile(r"https?://[^\s<>\"')]+", re.I)
 
 
-def run_out(cmd: list[str], timeout: float = 1.5) -> str:
+def run_out(cmd: list[str], timeout: float = 1.4) -> str:
     try:
         return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True, timeout=timeout).strip()
     except Exception:
@@ -42,23 +42,77 @@ def run_out(cmd: list[str], timeout: float = 1.5) -> str:
 def get_connectivity() -> dict:
     wifi_on = False
     ssid = ""
+    vpn_active = False
+    vpn_name = ""
+    wifi_list: list[dict] = []
     if shutil.which("nmcli"):
         wifi_on = run_out(["nmcli", "radio", "wifi"]).lower() == "enabled"
         active = run_out(["nmcli", "-t", "-f", "TYPE,NAME", "connection", "show", "--active"])
         for line in active.splitlines():
-            if line.startswith("802-11-wireless:"):
-                ssid = line.split(":", 1)[1].strip()
-                break
+            parts = line.split(":", 1)
+            if len(parts) < 2:
+                continue
+            ctype, cname = parts[0].strip(), parts[1].strip()
+            if ctype == "802-11-wireless" and not ssid:
+                ssid = cname
+            elif ctype in ("vpn", "wireguard", "tun"):
+                vpn_active = True
+                vpn_name = cname
+        if wifi_on:
+            raw_nets = run_out(["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL", "dev", "wifi", "list", "--rescan", "no"], timeout=1.0)
+            seen_s: set[str] = set()
+            for line in raw_nets.splitlines():
+                ps = line.split(":", 2)
+                if len(ps) < 3:
+                    continue
+                in_use, n_ssid, sig = ps[0].strip() == "*", ps[1].strip(), ps[2].strip()
+                if not n_ssid or n_ssid in seen_s:
+                    continue
+                seen_s.add(n_ssid)
+                wifi_list.append({"ssid": n_ssid, "signal": int(sig) if sig.isdigit() else 0, "active": in_use})
+                if len(wifi_list) >= 6:
+                    break
+    if not vpn_active and shutil.which("tailscale"):
+        ts = run_out(["tailscale", "status", "--json"], timeout=0.6)
+        if ts:
+            try:
+                tso = json.loads(ts)
+                if tso.get("BackendState") == "Running":
+                    vpn_active = True
+                    vpn_name = "Tailscale"
+            except Exception:
+                pass
+
     bt_on = False
     bt_dev = ""
+    bt_devices: list[dict] = []
     if shutil.which("bluetoothctl"):
         info = run_out(["bluetoothctl", "show"])
         bt_on = "Powered: yes" in info
-        devs = run_out(["bluetoothctl", "devices", "Connected"])
-        if devs:
-            parts = devs.splitlines()[0].split(None, 2)
-            bt_dev = parts[2] if len(parts) > 2 else parts[-1]
-    return {"wifiEnabled": wifi_on, "ssid": ssid, "btEnabled": bt_on, "btDevice": bt_dev}
+        conn_raw = run_out(["bluetoothctl", "devices", "Connected"])
+        conn_macs = set()
+        for line in conn_raw.splitlines():
+            parts = line.split(None, 2)
+            if len(parts) >= 3:
+                conn_macs.add(parts[1])
+                if not bt_dev:
+                    bt_dev = parts[2]
+        if bt_on:
+            paired = run_out(["bluetoothctl", "devices", "Paired"]) or conn_raw
+            for line in paired.splitlines()[:6]:
+                parts = line.split(None, 2)
+                if len(parts) >= 3:
+                    bt_devices.append({"mac": parts[1], "name": parts[2], "connected": parts[1] in conn_macs})
+    return {
+        "wifiEnabled": wifi_on,
+        "ssid": ssid,
+        "vpnActive": vpn_active,
+        "vpnName": vpn_name,
+        "wifiNetworks": wifi_list,
+        "btEnabled": bt_on,
+        "btDevice": bt_dev,
+        "btDevices": bt_devices,
+    }
 
 
 def get_audio() -> dict:
@@ -66,6 +120,11 @@ def get_audio() -> dict:
     muted = False
     mic_muted = False
     sink_desc = "Default Output"
+    codec = ""
+    sinks: list[dict] = []
+    sources: list[dict] = []
+    apps: list[dict] = []
+
     if shutil.which("wpctl"):
         raw = run_out(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"])
         m = re.search(r"Volume:\s*([0-9.]+)", raw)
@@ -82,18 +141,32 @@ def get_audio() -> dict:
 
     if shutil.which("pactl"):
         def_sink = run_out(["pactl", "get-default-sink"])
-        if def_sink:
-            sinks_raw = run_out(["pactl", "-f", "json", "list", "sinks"])
-            try:
-                for s in json.loads(sinks_raw):
-                    if s.get("name") == def_sink:
-                        sink_desc = s.get("description") or def_sink
-                        break
-            except Exception:
+        def_src = run_out(["pactl", "get-default-source"])
+        sinks_raw = run_out(["pactl", "-f", "json", "list", "sinks"])
+        try:
+            for s in json.loads(sinks_raw):
+                nm = str(s.get("name", ""))
+                desc = str(s.get("description") or nm)
+                active = (nm == def_sink)
+                if active:
+                    sink_desc = desc
+                    props = s.get("properties") or {}
+                    codec = str(props.get("api.bluez5.codec") or "").upper()
+                sinks.append({"name": nm, "desc": desc, "active": active})
+        except Exception:
+            if def_sink:
                 sink_desc = def_sink
 
-    apps = []
-    if shutil.which("pactl"):
+        srcs_raw = run_out(["pactl", "-f", "json", "list", "sources"])
+        try:
+            for s in json.loads(srcs_raw):
+                nm = str(s.get("name", ""))
+                if ".monitor" in nm:
+                    continue
+                sources.append({"name": nm, "desc": str(s.get("description") or nm), "active": (nm == def_src)})
+        except Exception:
+            pass
+
         raw_si = run_out(["pactl", "-f", "json", "list", "sink-inputs"])
         try:
             for item in json.loads(raw_si)[:6]:
@@ -109,7 +182,17 @@ def get_audio() -> dict:
                 apps.append({"index": int(item.get("index", 0)), "name": str(app_name), "volume": pct, "muted": bool(item.get("mute", False))})
         except Exception:
             pass
-    return {"volume": vol, "muted": muted, "micMuted": mic_muted, "sinkDesc": sink_desc, "apps": apps}
+
+    return {
+        "volume": vol,
+        "muted": muted,
+        "micMuted": mic_muted,
+        "sinkDesc": sink_desc,
+        "codec": codec,
+        "sinks": sinks[:6],
+        "sources": sources[:6],
+        "apps": apps,
+    }
 
 
 def get_display() -> dict:
@@ -120,23 +203,34 @@ def get_display() -> dict:
         if cur.isdigit() and mx.isdigit() and int(mx) > 0:
             bright = max(1, min(100, int(round(int(cur) * 100.0 / int(mx)))))
     mon_label = "Display"
+    monitors: list[dict] = []
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl"):
         try:
             mons = json.loads(run_out(["hyprctl", "monitors", "-j"]) or "[]")
-            foc = next((m for m in mons if m.get("focused")), mons[0] if mons else None)
+            for m in mons:
+                nm = str(m.get("name", "DP"))
+                rr = f"{m.get('width', 0)}x{m.get('height', 0)}@{int(round(m.get('refreshRate', 60)))}Hz"
+                monitors.append({
+                    "name": nm,
+                    "desc": str(m.get("description") or nm),
+                    "resRate": rr,
+                    "scale": round(float(m.get("scale", 1.0)), 2),
+                    "focused": bool(m.get("focused")),
+                })
+            foc = next((m for m in monitors if m["focused"]), monitors[0] if monitors else None)
             if foc:
-                mon_label = f"{foc.get('name', 'DP')} · {foc.get('width', 0)}x{foc.get('height', 0)}@{int(round(foc.get('refreshRate', 60)))}Hz"
+                mon_label = f"{foc['name']} · {foc['resRate']}"
         except Exception:
             pass
     night = bool(run_out(["pgrep", "-x", "hyprsunset"]))
-    return {"brightness": bright, "monitorLabel": mon_label, "nightLight": night}
+    return {"brightness": bright, "monitorLabel": mon_label, "nightLight": night, "monitors": monitors}
 
 
 def get_performance_and_power() -> tuple[dict, dict]:
-    telem = _bus.telemetry(history=False) if _bus else None
     state = _bus.get_state() if _bus else None
+    telem = (state or {}).get("telemetry", {}) if isinstance(state, dict) else {}
     if not isinstance(telem, dict) or not telem:
-        telem = (state or {}).get("telemetry", {}) if isinstance(state, dict) else {}
+        telem = (_bus.telemetry(history=False) if _bus else None) or {}
     pwr = (state or {}).get("power", {}) if isinstance(state, dict) else {}
     if not isinstance(pwr, dict) or "present" not in pwr:
         rust_bin = REPO_DIR / "core" / "target" / "release" / "milkywayd"
@@ -158,6 +252,16 @@ def get_focus() -> dict:
     dnd = False
     if os.environ.get("DBUS_SESSION_BUS_ADDRESS") and shutil.which("swaync-client"):
         dnd = run_out(["swaync-client", "-D"], timeout=0.4) == "true"
+    snooze_label = ""
+    dnd_until_p = CACHE_DIR / "dnd-until"
+    if dnd and dnd_until_p.is_file():
+        try:
+            rem = int(float(dnd_until_p.read_text().strip()) - time.time())
+            if rem > 0:
+                snooze_label = f"{max(1, (rem + 59) // 60)}m"
+        except Exception:
+            pass
+
     caffeine_pid = Path("/tmp/waybar-shell-caffeine.pid")
     caffeine = False
     if caffeine_pid.exists():
@@ -169,45 +273,136 @@ def get_focus() -> dict:
     rec = bool(run_out(["pgrep", "-x", "wf-recorder"]) or run_out(["pgrep", "-x", "wl-screenrec"]))
     priv_file = CACHE_DIR / "meeting-privacy"
     privacy = priv_file.exists() and priv_file.read_text(encoding="utf-8", errors="ignore").strip() in ("1", "true", "on", "manual")
-    return {"dnd": dnd, "caffeine": caffeine, "recording": rec, "privacy": privacy}
+
+    cam_active = False
+    if shutil.which("fuser"):
+        devs = list(Path("/dev").glob("video*"))
+        if devs:
+            cam_active = subprocess.run(["fuser", "-s", *(str(d) for d in devs)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    return {
+        "dnd": dnd,
+        "dndSnooze": snooze_label,
+        "caffeine": caffeine,
+        "recording": rec,
+        "privacy": privacy,
+        "cameraActive": cam_active,
+    }
 
 
-def get_notifications() -> dict:
-    dnd = get_focus()["dnd"]
+def get_notifications(focus: dict | None = None) -> dict:
+    fstate = focus or get_focus()
+    dnd = bool(fstate.get("dnd", False))
+    shielded = bool(fstate.get("privacy", False))
     hist_p = CACHE_DIR / "notifications.json"
-    items = []
+    muted_p = CACHE_DIR / "notif-muted-apps.json"
+    muted_apps: list[str] = []
+    try:
+        if muted_p.is_file():
+            muted_apps = [str(x).strip() for x in json.loads(muted_p.read_text(encoding="utf-8")) if str(x).strip()]
+    except Exception:
+        pass
+    muted_set = {m.lower() for m in muted_apps}
+
+    items: list[dict] = []
+    groups_map: dict[str, dict] = {}
     try:
         raw = json.loads(hist_p.read_text(encoding="utf-8")) if hist_p.exists() else []
         if isinstance(raw, list):
-            for it in raw[:30]:
+            for it in raw[:40]:
                 if not isinstance(it, dict):
                     continue
-                body = str(it.get("body", ""))
-                summary = str(it.get("summary", ""))
-                txt = f"{summary} {body}"
-                otp_m = OTP_RE.search(txt)
-                url_m = URL_RE.search(txt)
-                items.append({
+                app = str(it.get("app") or "System")
+                is_muted = bool(it.get("muted")) or (app.lower() in muted_set and it.get("urgency") != "critical")
+                raw_sum = str(it.get("summary", ""))
+                raw_body = str(it.get("body", ""))
+                if shielded:
+                    summary = "Notification hidden (Privacy Active)"
+                    body = ""
+                    otp_val = ""
+                    url_val = ""
+                else:
+                    summary = raw_sum
+                    body = raw_body
+                    txt = f"{raw_sum} {raw_body}"
+                    otp_m = OTP_RE.search(txt)
+                    url_m = URL_RE.search(txt)
+                    otp_val = (otp_m.group(1) or otp_m.group(2)) if otp_m else ""
+                    url_val = url_m.group(0) if url_m else ""
+                entry = {
                     "id": str(it.get("id", "")),
-                    "app": str(it.get("app", "System")),
+                    "app": app,
                     "summary": summary,
                     "body": body,
                     "urgency": str(it.get("urgency", "normal")),
                     "time": str(it.get("time", "")),
-                    "otp": (otp_m.group(1) or otp_m.group(2)) if otp_m else "",
-                    "url": url_m.group(0) if url_m else "",
+                    "muted": is_muted,
+                    "otp": otp_val,
+                    "url": url_val,
+                }
+                items.append(entry)
+                grp = groups_map.setdefault(app, {
+                    "app": app,
+                    "count": 0,
+                    "muted": app.lower() in muted_set,
+                    "latestTime": entry["time"],
+                    "urgency": entry["urgency"],
+                    "items": [],
                 })
+                grp["count"] += 1
+                if entry["urgency"] == "critical":
+                    grp["urgency"] = "critical"
+                grp["items"].append(entry)
     except Exception:
         pass
-    return {"count": len(items), "dnd": dnd, "items": items}
+    return {
+        "count": len(items),
+        "dnd": dnd,
+        "dndSnooze": fstate.get("dndSnooze", ""),
+        "shielded": shielded,
+        "mutedApps": muted_apps,
+        "groups": list(groups_map.values()),
+        "items": items,
+    }
 
 
 def get_media() -> dict:
+    for p in (Path("/tmp/media-pill-state.json"), Path("/tmp/waybar-shell-media.json")):
+        if p.is_file():
+            try:
+                st = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(st, dict) and (st.get("title") or st.get("status")):
+                    pos = int(float(st.get("position", 0) or 0))
+                    dur = max(1, int(float(st.get("duration", 1) or 1)))
+                    status = str(st.get("status", "Stopped"))
+                    title = str(st.get("title") or "Nothing Playing")
+                    return {
+                        "active": bool(st.get("active", status in ("Playing", "Paused") and title != "Nothing Playing")),
+                        "title": title,
+                        "artist": str(st.get("artist") or ""),
+                        "album": str(st.get("album") or ""),
+                        "playerName": str(st.get("player_name") or st.get("player") or "Media"),
+                        "status": status,
+                        "playing": status == "Playing",
+                        "position": pos,
+                        "duration": dur,
+                        "positionStr": str(st.get("position_str") or f"{pos // 60}:{pos % 60:02d}"),
+                        "durationStr": str(st.get("duration_str") or f"{dur // 60}:{dur % 60:02d}"),
+                        "artUrl": str(st.get("artUrl") or st.get("art_url") or st.get("art") or ""),
+                        "shuffle": bool(st.get("shuffle", False)),
+                        "loop": str(st.get("loop") or "None"),
+                        "liked": bool(st.get("liked", False)),
+                        "lyricsLine": str(st.get("lyric_line") or st.get("lyrics_current") or ""),
+                        "appVolume": int(st.get("app_volume", 100) or 100),
+                    }
+            except Exception:
+                pass
+
     if not shutil.which("playerctl"):
-        return {"active": False, "title": "Nothing Playing", "artist": "", "status": "Stopped", "position": 0, "duration": 1, "artUrl": ""}
+        return {"active": False, "title": "Nothing Playing", "artist": "", "album": "", "playerName": "Media", "status": "Stopped", "playing": False, "position": 0, "duration": 1, "positionStr": "0:00", "durationStr": "0:00", "artUrl": "", "shuffle": False, "loop": "None", "liked": False, "lyricsLine": "", "appVolume": 100}
     status = run_out(["playerctl", "status"]) or "Stopped"
     title = run_out(["playerctl", "metadata", "xesam:title"]) or "Nothing Playing"
     artist = run_out(["playerctl", "metadata", "xesam:artist"]) or ""
+    album = run_out(["playerctl", "metadata", "xesam:album"]) or ""
     art = run_out(["playerctl", "metadata", "mpris:artUrl"]) or ""
     pos_s = run_out(["playerctl", "position"])
     len_us = run_out(["playerctl", "metadata", "mpris:length"])
@@ -223,11 +418,20 @@ def get_media() -> dict:
         "active": status in ("Playing", "Paused") and title != "Nothing Playing",
         "title": title,
         "artist": artist,
+        "album": album,
+        "playerName": "Media",
         "status": status,
         "playing": status == "Playing",
         "position": pos,
         "duration": dur,
+        "positionStr": f"{pos // 60}:{pos % 60:02d}",
+        "durationStr": f"{dur // 60}:{dur % 60:02d}",
         "artUrl": art,
+        "shuffle": False,
+        "loop": "None",
+        "liked": False,
+        "lyricsLine": "",
+        "appVolume": 100,
     }
 
 
@@ -248,6 +452,10 @@ def handle_action(args: list[str]) -> dict:
     elif act == "toggle-mic-mute":
         if shutil.which("wpctl"):
             subprocess.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"], check=False)
+    elif act == "set-sink" and val and shutil.which("pactl"):
+        subprocess.run(["pactl", "set-default-sink", val], check=False)
+    elif act == "set-source" and val and shutil.which("pactl"):
+        subprocess.run(["pactl", "set-default-source", val], check=False)
     elif act == "set-app-volume" and val and extra:
         subprocess.run(["pactl", "set-sink-input-volume", str(int(val)), f"{max(0, min(150, int(float(extra))))}%"], check=False)
     elif act == "set-brightness" and val and shutil.which("brightnessctl"):
@@ -255,35 +463,59 @@ def handle_action(args: list[str]) -> dict:
     elif act == "toggle-wifi" and shutil.which("nmcli"):
         cur = run_out(["nmcli", "radio", "wifi"]).lower() == "enabled"
         subprocess.run(["nmcli", "radio", "wifi", "off" if cur else "on"], check=False)
+    elif act == "connect-wifi" and val and shutil.which("nmcli"):
+        subprocess.Popen(["nmcli", "dev", "wifi", "connect", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif act == "toggle-bt" and shutil.which("bluetoothctl"):
         cur = "Powered: yes" in run_out(["bluetoothctl", "show"])
         subprocess.run(["bluetoothctl", "power", "off" if cur else "on"], check=False)
+    elif act == "toggle-bt-device" and val and shutil.which("bluetoothctl"):
+        conn = val in run_out(["bluetoothctl", "devices", "Connected"])
+        subprocess.Popen(["bluetoothctl", "disconnect" if conn else "connect", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif act == "set-power-profile" and val in ("power-saver", "balanced", "performance") and shutil.which("powerprofilesctl"):
         subprocess.run(["powerprofilesctl", "set", val], check=False)
     elif act == "toggle-dnd":
         subprocess.run([str(EWW_SCRIPTS / "notifications.sh"), "--toggle-dnd"], check=False)
+    elif act == "snooze-dnd":
+        mins = val if val.isdigit() else "15"
+        subprocess.run([str(EWW_SCRIPTS / "notifications.sh"), "--dnd-snooze", mins], check=False)
     elif act == "toggle-caffeine":
         subprocess.run([str(EWW_SCRIPTS / "quicksettings.sh"), "--toggle-caffeine"], check=False)
     elif act == "toggle-privacy":
         subprocess.run([str(EWW_SCRIPTS / "privacy.sh"), "--toggle-meeting"], check=False)
     elif act == "toggle-night-light":
-        subprocess.run([str(EWW_SCRIPTS / "quicksettings.sh"), "--toggle-night-light"], check=False)
+        subprocess.run([str(EWW_SCRIPTS / "brightness.sh"), "--toggle-nightlight"], check=False)
     elif act == "toggle-record":
         subprocess.run([str(EWW_SCRIPTS / "quicksettings.sh"), "--toggle-record"], check=False)
     elif act == "clear-notifs":
-        subprocess.run([str(EWW_SCRIPTS / "notifications.sh"), "--clear"], check=False)
+        subprocess.run([str(EWW_SCRIPTS / "notifications.sh"), "--clear-all"], check=False)
     elif act == "dismiss-notif" and val:
         subprocess.run([str(EWW_SCRIPTS / "notifications.sh"), "--dismiss", val], check=False)
+    elif act == "dismiss-app" and val:
+        subprocess.run([str(EWW_SCRIPTS / "notifications.sh"), "--dismiss-app", val], check=False)
+    elif act == "mute-app" and val:
+        subprocess.run([str(EWW_SCRIPTS / "notifications.sh"), "--mute-app", val], check=False)
+    elif act == "unmute-app" and val:
+        subprocess.run([str(EWW_SCRIPTS / "notifications.sh"), "--unmute-app", val], check=False)
     elif act == "copy" and val and shutil.which("wl-copy"):
         subprocess.Popen(["wl-copy"], stdin=subprocess.PIPE).communicate(val.encode("utf-8"))
     elif act == "open-url" and val.startswith(("http://", "https://")) and shutil.which("xdg-open"):
         subprocess.Popen(["xdg-open", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    elif act == "media-play-pause" and shutil.which("playerctl"):
-        subprocess.run(["playerctl", "play-pause"], check=False)
-    elif act == "media-next" and shutil.which("playerctl"):
-        subprocess.run(["playerctl", "next"], check=False)
-    elif act == "media-prev" and shutil.which("playerctl"):
-        subprocess.run(["playerctl", "previous"], check=False)
+    elif act == "open-settings":
+        subprocess.Popen([str(REPO_DIR / "settings" / "open-settings.sh"), val or "appearance"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif act == "media-play-pause":
+        subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--play-pause"], check=False)
+    elif act == "media-next":
+        subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--next"], check=False)
+    elif act == "media-prev":
+        subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--prev"], check=False)
+    elif act == "media-shuffle":
+        subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--shuffle"], check=False)
+    elif act == "media-like":
+        subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--like"], check=False)
+    elif act == "media-loop" and shutil.which("playerctl"):
+        cur = run_out(["playerctl", "loop"]) or "None"
+        nxt = "Track" if cur == "None" else ("Playlist" if cur == "Track" else "None")
+        subprocess.run(["playerctl", "loop", nxt], check=False)
     elif act == "media-seek" and val and shutil.which("playerctl"):
         subprocess.run(["playerctl", "position", str(max(0, int(float(val))))], check=False)
     else:
@@ -293,6 +525,7 @@ def handle_action(args: list[str]) -> dict:
 
 def build_snapshot() -> dict:
     telem, power = get_performance_and_power()
+    focus = get_focus()
     return {
         "ts": time.time(),
         "connectivity": get_connectivity(),
@@ -300,8 +533,8 @@ def build_snapshot() -> dict:
         "display": get_display(),
         "performance": telem,
         "power": power,
-        "focus": get_focus(),
-        "notifications": get_notifications(),
+        "focus": focus,
+        "notifications": get_notifications(focus),
         "media": get_media(),
     }
 

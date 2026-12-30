@@ -1,34 +1,31 @@
-;; Hyprland Workspace & Window Overview Switcher popup
+;; Meridian Open Windows & Privacy Redaction Index
 
 (defwindow overview_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "12px" :width "380px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "12px" :width "396px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 380
-    (box :class "popup-header" :orientation "h" :space-evenly false :spacing 6
+  (popup_frame :width 396
+    (box :class "m-well" :orientation "h" :space-evenly false :spacing 8
       (label :class "row-icon" :text "󱂬")
       (label :class "popup-title" :hexpand true :halign "start" :text "Open Windows")
-      (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/overview.sh --refresh" "󰑐")
-      (button :timeout "5s" :class "icon-btn"
-        :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1" "󰅖"))
+      (button :timeout "5s" :class "orb-btn" :onclick "~/.config/eww/scripts/overview.sh --refresh" "󰑐")
+      (button :timeout "5s" :class "orb-btn" :onclick "setsid -f ~/.config/eww/scripts/popup-toggle.sh --close-all >/dev/null 2>&1" "󰅖"))
 
-    (box :class "popup-divider")
-    (label :visible {arraylength(overview_wins_json) == 0} :class "muted-text" :text "No open windows")
-    (scroll :visible {arraylength(overview_wins_json) > 0} :vscroll true :hscroll false :height 260
-      (box :orientation "v" :space-evenly false :spacing 5
-        (for w in overview_wins_json
-          (box :class "list-row ${w.focused ? 'active' : ''}" :orientation "h" :space-evenly false :spacing 8
-            (button :timeout "5s" :hexpand true
-              :onclick "~/.config/eww/scripts/overview.sh --focus '${w.addr}'"
-              (box :orientation "h" :space-evenly false :spacing 8
-                (label :class "stack-badge" :text "W${w.ws}")
-                (label :class "row-icon" :text {w.icon})
-                (label :class "row-label" :hexpand true :halign "start" :limit-width 22 :text {w.title})))
-            (button :timeout "5s" :class "icon-btn ${w.redacted ? 'active' : ''}"
-              :tooltip {w.redacted ? "Unhide from screen share" : "Hide window from screen share (no_screen_share)"}
-              :onclick "~/.config/eww/scripts/privacy.sh --redact-window '${w.addr}'"
-              {w.redacted ? "󰈉" : "󰈈"})
-            (button :timeout "5s" :class "icon-btn" :tooltip "Close Window"
-              :onclick "~/.config/eww/scripts/overview.sh --close '${w.addr}'" "󰅖")))))))
+    (box :class "m-plate" :orientation "v" :space-evenly false :spacing 6 :style "margin-top: 8px;"
+      (label :visible {arraylength(overview_wins_json) == 0} :class "muted-text" :text "No open windows")
+      (scroll :visible {arraylength(overview_wins_json) > 0} :vscroll true :hscroll false :height 268
+        (box :orientation "v" :space-evenly false :spacing 4
+          (for w in overview_wins_json
+            (box :class "list-row ${w.focused ? 'active' : ''}" :orientation "h" :space-evenly false :spacing 8
+              (button :timeout "5s" :hexpand true :onclick "~/.config/eww/scripts/overview.sh --focus '${w.addr}'"
+                (box :orientation "h" :space-evenly false :spacing 8
+                  (label :class "m-tag" :text "W${w.ws}")
+                  (label :class "row-icon" :text {w.icon})
+                  (label :class "row-label" :hexpand true :halign "start" :limit-width 23 :text {w.title})))
+              (button :timeout "5s" :class "icon-btn ${w.redacted ? 'active' : ''}"
+                :tooltip {w.redacted ? "Unhide from screen share" : "Hide from screen share"}
+                :onclick "~/.config/eww/scripts/privacy.sh --redact-window '${w.addr}'"
+                {w.redacted ? "󰈉" : "󰈈"})
+              (button :timeout "5s" :class "icon-btn" :onclick "~/.config/eww/scripts/overview.sh --close '${w.addr}'" "󰅖"))))))))
