@@ -365,6 +365,97 @@ def get_notifications(focus: dict | None = None) -> dict:
     }
 
 
+def _player_icon(name: str) -> str:
+    n = (name or "").lower()
+    if "spotify" in n:
+        return "󰓇"
+    if "firefox" in n:
+        return "󰈹"
+    if "chrom" in n or "brave" in n:
+        return "󰊯"
+    if "vlc" in n:
+        return "󰕼"
+    if "mpv" in n:
+        return "󰐌"
+    return "󰎈"
+
+
+def _active_mpris_player() -> str:
+    followed_p = CACHE_DIR / "followed-player"
+    avail = [p.strip() for p in run_out(["playerctl", "-l"]).splitlines() if p.strip()] if shutil.which("playerctl") else []
+    if followed_p.is_file():
+        f = followed_p.read_text(encoding="utf-8", errors="ignore").strip()
+        if f and f in avail:
+            return f
+    for p in (Path("/tmp/media-pill-state.json"), Path("/tmp/waybar-shell-media.json")):
+        if p.is_file():
+            try:
+                st = json.loads(p.read_text(encoding="utf-8"))
+                cand = str(st.get("player_instance") or st.get("player") or "").strip()
+                if cand and (not avail or cand in avail):
+                    return cand
+            except Exception:
+                pass
+    return avail[0] if avail else ""
+
+
+def _find_player_sink_input(player_inst: str) -> tuple[int | None, int, bool]:
+    """Match an active MPRIS player's PipeWire sink-input by PID or binary/app name."""
+    pid = ""
+    if player_inst and shutil.which("gdbus"):
+        raw = run_out([
+            "gdbus", "call", "--session",
+            "--dest", f"org.mpris.MediaPlayer2.{player_inst}",
+            "--object-path", "/org/freedesktop/DBus",
+            "--method", "org.freedesktop.DBus.GetConnectionUnixProcessID",
+            f"org.mpris.MediaPlayer2.{player_inst}",
+        ], timeout=0.4)
+        digits = "".join(c for c in raw if c.isdigit())
+        if digits:
+            pid = digits
+    matched = None
+    if shutil.which("pactl"):
+        try:
+            inputs = json.loads(run_out(["pactl", "-f", "json", "list", "sink-inputs"], timeout=0.6) or "[]")
+            base_tok = (player_inst or "").lower().split(".")[0]
+            for s in inputs:
+                props = s.get("properties") or {}
+                spid = str(props.get("application.process.id") or "")
+                s_app = (str(props.get("application.name") or "") + " " + str(props.get("application.process.binary") or "")).lower()
+                if pid and spid == pid:
+                    matched = s
+                    break
+                if base_tok and (base_tok in s_app or ("chrom" in base_tok and "chrom" in s_app)):
+                    matched = s
+        except Exception:
+            matched = None
+    if matched is not None:
+        idx = int(matched.get("index", 0))
+        vols = list((matched.get("volume") or {}).values())
+        vol = 100
+        if vols:
+            try:
+                vol = int(str(vols[0].get("value_percent", "100%")).rstrip("%").strip())
+            except Exception:
+                vol = 100
+        return idx, vol, bool(matched.get("mute"))
+    return None, 100, False
+
+
+def _sync_pill_state_fields(updates: dict) -> None:
+    for dst in (Path("/tmp/waybar-shell-media.json"), Path("/tmp/media-pill-state.json")):
+        if dst.is_file():
+            try:
+                obj = json.loads(dst.read_text(encoding="utf-8"))
+                if isinstance(obj, dict):
+                    obj.update(updates)
+                    tmp = dst.with_suffix(".json.tmp")
+                    tmp.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+                    tmp.replace(dst)
+            except Exception:
+                pass
+
+
 def get_media() -> dict:
     for p in (Path("/tmp/media-pill-state.json"), Path("/tmp/waybar-shell-media.json")):
         if p.is_file():
@@ -375,37 +466,72 @@ def get_media() -> dict:
                     dur = max(1, int(float(st.get("duration", 1) or 1)))
                     status = str(st.get("status", "Stopped"))
                     title = str(st.get("title") or "Nothing Playing")
+                    rem = max(0, dur - pos)
+                    players = st.get("players") or []
+                    p_inst = str(st.get("player_instance") or st.get("player") or "")
+                    app_idx, _, _ = _find_player_sink_input(p_inst) if p_inst else (None, 100, False)
+                    raw_art = str(st.get("art") or "")
+                    raw_url = str(st.get("artUrl") or st.get("art_url") or "")
+                    chosen_art = ""
+                    if raw_art and not raw_art.endswith("placeholder.png") and Path(raw_art).is_file():
+                        chosen_art = "file://" + raw_art
+                    elif raw_url:
+                        if raw_url.startswith("file://"):
+                            if Path(raw_url[7:]).is_file():
+                                chosen_art = raw_url
+                        else:
+                            chosen_art = raw_url
                     return {
                         "active": bool(st.get("active", status in ("Playing", "Paused") and title != "Nothing Playing")),
                         "title": title,
                         "artist": str(st.get("artist") or ""),
                         "album": str(st.get("album") or ""),
                         "playerName": str(st.get("player_name") or st.get("player") or "Media"),
+                        "playerInstance": p_inst,
+                        "players": players if isinstance(players, list) else [],
                         "status": status,
                         "playing": status == "Playing",
+                        "canSeek": bool(st.get("can_seek", dur > 1)),
                         "position": pos,
                         "duration": dur,
                         "positionStr": str(st.get("position_str") or f"{pos // 60}:{pos % 60:02d}"),
                         "durationStr": str(st.get("duration_str") or f"{dur // 60}:{dur % 60:02d}"),
-                        "artUrl": str(st.get("artUrl") or st.get("art_url") or st.get("art") or ""),
+                        "remainingStr": str(st.get("remaining_str") or f"-{rem // 60}:{rem % 60:02d}"),
+                        "artUrl": chosen_art,
                         "shuffle": bool(st.get("shuffle", False)),
                         "loop": str(st.get("loop") or "None"),
                         "liked": bool(st.get("liked", False)),
-                        "lyricsLine": str(st.get("lyric_line") or st.get("lyrics_current") or ""),
+                        "lyricsMode": str(st.get("lyrics_mode") or "none"),
+                        "lyricPrev1": str(st.get("lyric_prev1") or ""),
+                        "lyricsLine": str(st.get("lyric_curr") or st.get("lyric_line") or st.get("lyrics_current") or ""),
+                        "lyricNext1": str(st.get("lyric_next1") or ""),
+                        "accentColor": str(st.get("media_accent_primary") or ""),
                         "appVolume": int(st.get("app_volume", 100) or 100),
+                        "appMuted": bool(st.get("app_muted", False)),
+                        "appStreamMatched": app_idx is not None,
                     }
             except Exception:
                 pass
 
     if not shutil.which("playerctl"):
-        return {"active": False, "title": "Nothing Playing", "artist": "", "album": "", "playerName": "Media", "status": "Stopped", "playing": False, "position": 0, "duration": 1, "positionStr": "0:00", "durationStr": "0:00", "artUrl": "", "shuffle": False, "loop": "None", "liked": False, "lyricsLine": "", "appVolume": 100}
-    status = run_out(["playerctl", "status"]) or "Stopped"
-    title = run_out(["playerctl", "metadata", "xesam:title"]) or "Nothing Playing"
-    artist = run_out(["playerctl", "metadata", "xesam:artist"]) or ""
-    album = run_out(["playerctl", "metadata", "xesam:album"]) or ""
-    art = run_out(["playerctl", "metadata", "mpris:artUrl"]) or ""
-    pos_s = run_out(["playerctl", "position"])
-    len_us = run_out(["playerctl", "metadata", "mpris:length"])
+        return {
+            "active": False, "title": "Nothing Playing", "artist": "", "album": "",
+            "playerName": "Media", "playerInstance": "", "players": [], "status": "Stopped",
+            "playing": False, "canSeek": False, "position": 0, "duration": 1,
+            "positionStr": "0:00", "durationStr": "0:00", "remainingStr": "-0:00",
+            "artUrl": "", "shuffle": False, "loop": "None", "liked": False,
+            "lyricsMode": "none", "lyricPrev1": "", "lyricsLine": "", "lyricNext1": "",
+            "accentColor": "", "appVolume": 100, "appMuted": False, "appStreamMatched": False,
+        }
+    avail = [x.strip() for x in run_out(["playerctl", "-l"]).splitlines() if x.strip()]
+    p_active = _active_mpris_player()
+    status = run_out(["playerctl", *( ["-p", p_active] if p_active else [] ), "status"]) or "Stopped"
+    title = run_out(["playerctl", *( ["-p", p_active] if p_active else [] ), "metadata", "xesam:title"]) or "Nothing Playing"
+    artist = run_out(["playerctl", *( ["-p", p_active] if p_active else [] ), "metadata", "xesam:artist"]) or ""
+    album = run_out(["playerctl", *( ["-p", p_active] if p_active else [] ), "metadata", "xesam:album"]) or ""
+    art = run_out(["playerctl", *( ["-p", p_active] if p_active else [] ), "metadata", "mpris:artUrl"]) or ""
+    pos_s = run_out(["playerctl", *( ["-p", p_active] if p_active else [] ), "position"])
+    len_us = run_out(["playerctl", *( ["-p", p_active] if p_active else [] ), "metadata", "mpris:length"])
     try:
         pos = int(float(pos_s or 0))
     except Exception:
@@ -414,24 +540,37 @@ def get_media() -> dict:
         dur = max(1, int(float(len_us or 1_000_000) / 1_000_000))
     except Exception:
         dur = 1
+    rem = max(0, dur - pos)
+    players = [{"name": p, "icon": _player_icon(p), "active": (p == p_active)} for p in avail]
+    app_idx, app_vol, app_muted = _find_player_sink_input(p_active) if p_active else (None, 100, False)
     return {
         "active": status in ("Playing", "Paused") and title != "Nothing Playing",
         "title": title,
         "artist": artist,
         "album": album,
-        "playerName": "Media",
+        "playerName": p_active or "Media",
+        "playerInstance": p_active,
+        "players": players,
         "status": status,
         "playing": status == "Playing",
+        "canSeek": dur > 1,
         "position": pos,
         "duration": dur,
         "positionStr": f"{pos // 60}:{pos % 60:02d}",
         "durationStr": f"{dur // 60}:{dur % 60:02d}",
+        "remainingStr": f"-{rem // 60}:{rem % 60:02d}",
         "artUrl": art,
         "shuffle": False,
         "loop": "None",
         "liked": False,
+        "lyricsMode": "none",
+        "lyricPrev1": "",
         "lyricsLine": "",
-        "appVolume": 100,
+        "lyricNext1": "",
+        "accentColor": "",
+        "appVolume": app_vol,
+        "appMuted": app_muted,
+        "appStreamMatched": app_idx is not None,
     }
 
 
@@ -512,12 +651,50 @@ def handle_action(args: list[str]) -> dict:
         subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--shuffle"], check=False)
     elif act == "media-like":
         subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--like"], check=False)
-    elif act == "media-loop" and shutil.which("playerctl"):
-        cur = run_out(["playerctl", "loop"]) or "None"
-        nxt = "Track" if cur == "None" else ("Playlist" if cur == "Track" else "None")
-        subprocess.run(["playerctl", "loop", nxt], check=False)
-    elif act == "media-seek" and val and shutil.which("playerctl"):
-        subprocess.run(["playerctl", "position", str(max(0, int(float(val))))], check=False)
+    elif act == "media-loop":
+        subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--loop"], check=False)
+    elif act == "media-nudge" and val:
+        delta = int(float(val))
+        subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--nudge", str(delta)], check=False)
+    elif act == "media-follow" and val:
+        subprocess.Popen([str(EWW_SCRIPTS / "media.sh"), "--follow", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif act == "media-seek" and val:
+        sec = max(0.0, float(val))
+        m_st = get_media()
+        dur = max(1.0, float(m_st.get("duration") or 1.0))
+        pct = max(0.0, min(100.0, (sec / dur) * 100.0))
+        subprocess.run([str(EWW_SCRIPTS / "media.sh"), "--seek", f"{pct:.2f}"], check=False)
+    elif act == "media-set-app-volume" and val:
+        pct = max(0, min(120, int(float(val))))
+        p_inst = _active_mpris_player()
+        idx, _, cur_m = _find_player_sink_input(p_inst)
+        if idx is not None and shutil.which("pactl"):
+            subprocess.run(["pactl", "set-sink-input-volume", str(idx), f"{pct}%"], check=False)
+            _sync_pill_state_fields({"app_volume": pct, "app_muted": cur_m})
+        elif shutil.which("wpctl"):
+            subprocess.run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{pct}%"], check=False)
+            _sync_pill_state_fields({"app_volume": pct})
+    elif act == "media-toggle-app-mute":
+        p_inst = _active_mpris_player()
+        idx, cur_v, cur_m = _find_player_sink_input(p_inst)
+        if idx is not None and shutil.which("pactl"):
+            subprocess.run(["pactl", "set-sink-input-mute", str(idx), "toggle"], check=False)
+            _sync_pill_state_fields({"app_volume": cur_v, "app_muted": not cur_m})
+        elif shutil.which("wpctl"):
+            subprocess.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"], check=False)
+            _sync_pill_state_fields({"app_muted": not cur_m})
+    elif act == "media-launch" and val in ("spotify", "firefox", "vlc", "rhythmbox"):
+        cmd_map = {
+            "spotify": ["spotify"],
+            "firefox": ["firefox", "--new-tab", "https://music.youtube.com"],
+            "vlc": ["vlc"],
+            "rhythmbox": ["rhythmbox"],
+        }
+        exe = cmd_map[val][0]
+        if shutil.which(exe):
+            subprocess.Popen(cmd_map[val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            return {"ok": False, "error": f"{exe} not installed"}
     else:
         return {"ok": False, "error": f"unknown action {act}"}
     return {"ok": True, "action": act}

@@ -32,6 +32,7 @@ ART_COLORS_JSON = STATE_DIR / "art-colors.json"
 THEME_FILE = STATE_DIR / "theme"
 ISLAND_STATE_FILE = STATE_DIR / "island-state"
 ACTIVE_POPUP_FILE = STATE_DIR / "active-popup"
+QS_POPOVER_FILE = STATE_DIR / "qs-popover.json"
 SEEK_TS_FILE = STATE_DIR / "media-seek-ts"
 
 FMT = "{{playerName}}\x1f{{status}}\x1f{{title}}\x1f{{artist}}\x1f{{album}}\x1f{{mpris:artUrl}}\x1f{{mpris:length}}\x1f{{xesam:url}}"
@@ -53,9 +54,12 @@ current_state = {
     "pos_updated_at": 0.0,
     "app_volume": 100,
     "app_muted": False,
-    "media_accent_primary": "#38bdf8",
-    "media_accent_secondary": "#a855f7",
+    "media_accent_primary": "#2dd4bf",
+    "media_accent_secondary": "#e5a95c",
+    "lyrics_mode": "none",
+    "lyric_prev1": "",
     "lyric_curr": "",
+    "lyric_next1": "",
     "players": [],
     "liked": False,
 }
@@ -285,7 +289,16 @@ def any_active_player() -> bool:
 def is_position_needed() -> bool:
     st = read_text(ISLAND_STATE_FILE, "pill")
     pop = read_text(ACTIVE_POPUP_FILE, "")
-    return st == "expanded" or pop in ("media", "media_popup", "dynamic_island", "standby_overlay")
+    if st == "expanded" or pop in ("media", "media_popup", "dynamic_island", "standby_overlay"):
+        return True
+    if QS_POPOVER_FILE.is_file():
+        try:
+            q = json.loads(QS_POPOVER_FILE.read_text(encoding="utf-8"))
+            if isinstance(q, dict) and q.get("open") and q.get("tab") == "media":
+                return True
+        except Exception:
+            pass
+    return False
 
 
 def eww_update(pairs: dict):
@@ -482,20 +495,30 @@ def sync_lyrics_window(state: dict):
             )
             win = json.loads(out)
             curr_line = win.get("curr", "")
+            prev_line = win.get("prev1", "")
+            next_line = win.get("next1", "")
+            lmode = win.get("mode", "none")
+            state["lyrics_mode"] = lmode
+            state["lyric_prev1"] = prev_line
             state["lyric_curr"] = curr_line
+            state["lyric_next1"] = next_line
             eww_update(
                 {
-                    "lyrics_mode": win.get("mode", "none"),
+                    "lyrics_mode": lmode,
                     "lyric_prev2": win.get("prev2", ""),
-                    "lyric_prev1": win.get("prev1", ""),
+                    "lyric_prev1": prev_line,
                     "lyric_curr": curr_line,
-                    "lyric_next1": win.get("next1", ""),
+                    "lyric_next1": next_line,
                     "lyric_next2": win.get("next2", ""),
                 }
             )
         except Exception:
             pass
     else:
+        state["lyrics_mode"] = "none"
+        state["lyric_prev1"] = ""
+        state["lyric_curr"] = ""
+        state["lyric_next1"] = ""
         eww_update({"lyrics_mode": "none", "lyric_curr": ""})
 
 
