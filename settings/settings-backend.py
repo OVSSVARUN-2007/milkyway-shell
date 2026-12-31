@@ -27,18 +27,18 @@ LAYOUTS = [
 ]
 
 PALETTES = [
-    {"id": "minimal-dark", "label": "Meridian Carbon", "accent": "#2DD4BF", "bg": "#111317"},
-    {"id": "style-default", "label": "Milkyway", "accent": "#2DD4BF", "bg": "#111317"},
-    {"id": "catppuccin", "label": "Catppuccin", "accent": "#CBA6F7", "bg": "#1E1E2E"},
-    {"id": "rose-pine", "label": "Rose Pine", "accent": "#C4A7E7", "bg": "#191724"},
-    {"id": "tokyo-night", "label": "Tokyo Night", "accent": "#7AA2F7", "bg": "#1A1B26"},
-    {"id": "nord", "label": "Nord", "accent": "#88C0D0", "bg": "#2E3440"},
-    {"id": "gruvbox", "label": "Gruvbox", "accent": "#FABD2F", "bg": "#282828"},
-    {"id": "obsidian", "label": "Obsidian", "accent": "#A78BFA", "bg": "#0F1016"},
-    {"id": "dracula", "label": "Dracula", "accent": "#BD93F9", "bg": "#282A36"},
-    {"id": "everforest", "label": "Everforest", "accent": "#A7C080", "bg": "#2D353B"},
-    {"id": "kanagawa", "label": "Kanagawa", "accent": "#7E9CD8", "bg": "#1F1F28"},
-    {"id": "synthwave", "label": "Synthwave", "accent": "#FF7EDB", "bg": "#181024"},
+    {"id": "minimal-dark",  "label": "Meridian Carbon",  "mood": "Architectural", "accent": "#2DD4BF", "accent2": "#E5A95C", "bg": "#111317", "alt": "#181B21", "green": "#4ADE80"},
+    {"id": "style-default", "label": "Milkyway Azure",   "mood": "Cool Azure",    "accent": "#38BDF8", "accent2": "#818CF8", "bg": "#11151E", "alt": "#1A202D", "green": "#4ADE80"},
+    {"id": "catppuccin",    "label": "Catppuccin",       "mood": "Soft Pastel",   "accent": "#89B4FA", "accent2": "#94E2D5", "bg": "#181825", "alt": "#222334", "green": "#A6E3A1"},
+    {"id": "rose-pine",     "label": "Rose Pine",        "mood": "Velvet Dawn",   "accent": "#EBBCBA", "accent2": "#9CCFD8", "bg": "#191724", "alt": "#221F32", "green": "#9CCFD8"},
+    {"id": "tokyo-night",   "label": "Tokyo Night",      "mood": "Deep Indigo",   "accent": "#7AA2F7", "accent2": "#7DCFFF", "bg": "#1A1B26", "alt": "#222434", "green": "#9ECE6A"},
+    {"id": "nord",          "label": "Nord Frost",       "mood": "Arctic Matte",  "accent": "#88C0D0", "accent2": "#8FBCBB", "bg": "#2E3440", "alt": "#363D4C", "green": "#A3BE8C"},
+    {"id": "gruvbox",       "label": "Gruvbox",          "mood": "Retro Warm",    "accent": "#83A598", "accent2": "#FABD2F", "bg": "#282828", "alt": "#32302F", "green": "#B8BB26"},
+    {"id": "obsidian",      "label": "Obsidian",         "mood": "Pure Contrast", "accent": "#E4E4E7", "accent2": "#A1A1AA", "bg": "#0C0C0F", "alt": "#141419", "green": "#4ADE80"},
+    {"id": "dracula",       "label": "Dracula",          "mood": "Rich Violet",   "accent": "#BD93F9", "accent2": "#8BE9FD", "bg": "#282A36", "alt": "#323544", "green": "#50FA7B"},
+    {"id": "everforest",    "label": "Everforest",       "mood": "Moss & Sage",   "accent": "#A7C080", "accent2": "#83C092", "bg": "#272E33", "alt": "#313940", "green": "#A7C080"},
+    {"id": "kanagawa",      "label": "Kanagawa",         "mood": "Ink Wave",      "accent": "#7E9CD8", "accent2": "#DCA561", "bg": "#1F1F28", "alt": "#282834", "green": "#98BB6C"},
+    {"id": "synthwave",     "label": "Synthwave",        "mood": "Cyber Retro",   "accent": "#36F9F6", "accent2": "#FF7EDB", "bg": "#160F24", "alt": "#221738", "green": "#72F1B8"},
 ]
 
 BUILTIN_LAUNCHER_TABS = [
@@ -51,6 +51,7 @@ BUILTIN_LAUNCHER_TABS = [
     {"id": "emoji",   "label": "Emoji",      "sub": "Offline Unicode emoji picker",                  "icon": "󰞅", "locked": False},
     {"id": "windows", "label": "Windows",    "sub": "Open Hyprland windows across workspaces",       "icon": "󱂬", "locked": False},
     {"id": "notes",   "label": "Notes",      "sub": "Persistent quick notes",                        "icon": "󰠮", "locked": False},
+    {"id": "tasks",   "label": "Tasks",      "sub": "Interactive tasks with tick & delete",          "icon": "󰄲", "locked": False},
 ]
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
@@ -378,7 +379,7 @@ def read_system_meta() -> dict:
 
 def dump_state() -> dict:
     cfg = json.loads(subprocess.check_output([sys.executable, str(EWW_SCRIPTS / "shell-config.py")], text=True))
-    version = read_text_trimmed(REPO_DIR / "VERSION", "8.0.1")
+    version = read_text_trimmed(REPO_DIR / "VERSION", "8.0.5")
     theme = read_text_trimmed(CACHE_DIR / "theme", "meridian")
     palette = read_text_trimmed(CACHE_DIR / "palette", "minimal-dark")
     popup_style = read_text_trimmed(CACHE_DIR / "popup-style", "minimal")
@@ -490,7 +491,7 @@ def main() -> None:
     elif act == "--set-layout" and len(args) > 1:
         run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), args[1]])
     elif act == "--set-palette" and len(args) > 1:
-        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), "--palette", args[1]])
+        run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), "--palette", args[1], "--fixed"])
     elif act in ("--set-popup-style", "--ui-style") and len(args) > 1:
         run_cmd([str(WAYBAR_DIR / "switch-theme.sh"), "--ui-style", args[1]])
     elif act == "--toggle-auto-pair":

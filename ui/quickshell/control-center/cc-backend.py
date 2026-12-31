@@ -695,9 +695,67 @@ def handle_action(args: list[str]) -> dict:
             subprocess.Popen(cmd_map[val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         else:
             return {"ok": False, "error": f"{exe} not installed"}
+    elif act == "set-palette" and val:
+        sw = CFG_DIR / "waybar" / "switch-theme.sh"
+        if sw.is_file():
+            subprocess.Popen(["bash", str(sw), "--palette", val, "--fixed"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif act == "set-color-scheme" and val in ("auto", "light", "dark"):
+        sc = EWW_SCRIPTS / "shell-config.py"
+        if sc.is_file():
+            subprocess.run([sys.executable, str(sc), "--set-json", "appearance.color_scheme", json.dumps(val)], check=False)
+        sw = CFG_DIR / "waybar" / "switch-theme.sh"
+        if sw.is_file():
+            subprocess.Popen(["bash", str(sw), "meridian"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif act == "toggle-wallpaper-mode":
+        wp_f = CACHE_DIR / "wallpaper-mode"
+        cur = wp_f.is_file() and wp_f.read_text(encoding="utf-8", errors="ignore").strip() == "1"
+        sw = CFG_DIR / "waybar" / "switch-theme.sh"
+        if sw.is_file():
+            flag = "--fixed" if cur else "--wallpaper"
+            subprocess.Popen(["bash", str(sw), flag], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         return {"ok": False, "error": f"unknown action {act}"}
     return {"ok": True, "action": act}
+
+
+CC_PALETTES = [
+    {"id": "minimal-dark",  "label": "Carbon",      "accent": "#2DD4BF", "accent2": "#E5A95C", "bg": "#111317", "alt": "#181B21"},
+    {"id": "style-default", "label": "Azure",       "accent": "#38BDF8", "accent2": "#818CF8", "bg": "#11151E", "alt": "#1A202D"},
+    {"id": "catppuccin",    "label": "Catppuccin",  "accent": "#89B4FA", "accent2": "#94E2D5", "bg": "#181825", "alt": "#222334"},
+    {"id": "rose-pine",     "label": "Rose Pine",   "accent": "#EBBCBA", "accent2": "#9CCFD8", "bg": "#191724", "alt": "#221F32"},
+    {"id": "tokyo-night",   "label": "Tokyo Night", "accent": "#7AA2F7", "accent2": "#7DCFFF", "bg": "#1A1B26", "alt": "#222434"},
+    {"id": "nord",          "label": "Nord",        "accent": "#88C0D0", "accent2": "#8FBCBB", "bg": "#2E3440", "alt": "#363D4C"},
+    {"id": "gruvbox",       "label": "Gruvbox",     "accent": "#83A598", "accent2": "#FABD2F", "bg": "#282828", "alt": "#32302F"},
+    {"id": "obsidian",      "label": "Obsidian",    "accent": "#E4E4E7", "accent2": "#A1A1AA", "bg": "#0C0C0F", "alt": "#141419"},
+    {"id": "dracula",       "label": "Dracula",     "accent": "#BD93F9", "accent2": "#8BE9FD", "bg": "#282A36", "alt": "#323544"},
+    {"id": "everforest",    "label": "Everforest",  "accent": "#A7C080", "accent2": "#83C092", "bg": "#272E33", "alt": "#313940"},
+    {"id": "kanagawa",      "label": "Kanagawa",    "accent": "#7E9CD8", "accent2": "#DCA561", "bg": "#1F1F28", "alt": "#282834"},
+    {"id": "synthwave",     "label": "Synthwave",   "accent": "#36F9F6", "accent2": "#FF7EDB", "bg": "#160F24", "alt": "#221738"},
+]
+
+
+def get_appearance() -> dict:
+    pal = "minimal-dark"
+    p_f = CACHE_DIR / "palette"
+    if p_f.is_file():
+        pal = p_f.read_text(encoding="utf-8", errors="ignore").strip() or "minimal-dark"
+    wp_mode = (CACHE_DIR / "wallpaper-mode").is_file() and (CACHE_DIR / "wallpaper-mode").read_text(encoding="utf-8", errors="ignore").strip() == "1"
+    scheme = "dark"
+    cfg_f = CFG_DIR / "waybar-shell" / "config.json"
+    if cfg_f.is_file():
+        try:
+            app = json.loads(cfg_f.read_text(encoding="utf-8")).get("appearance") or {}
+            scheme = str(app.get("color_scheme") or "dark")
+        except Exception:
+            pass
+    cur_meta = next((p for p in CC_PALETTES if p["id"] == pal), CC_PALETTES[0])
+    return {
+        "palette": pal,
+        "paletteLabel": cur_meta["label"],
+        "colorScheme": scheme,
+        "wallpaperMode": wp_mode,
+        "palettes": CC_PALETTES,
+    }
 
 
 def build_snapshot() -> dict:
@@ -713,6 +771,7 @@ def build_snapshot() -> dict:
         "focus": focus,
         "notifications": get_notifications(focus),
         "media": get_media(),
+        "appearance": get_appearance(),
     }
 
 

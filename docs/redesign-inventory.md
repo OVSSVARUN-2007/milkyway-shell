@@ -48,6 +48,7 @@
 | Surface | Old Files Replaced | New Structure | Verification |
 | --- | --- | --- | --- |
 | Control Center & Notification Inbox & Media Console | `ui/quickshell/control-center/shell.qml` | Master-detail Meridian Console Sheet (`520px`, 3-col radio strip, split audio/telemetry deck, inline stacks inbox, widescreen media deck, Carbon Dark + Porcelain Light) | `verified` |
+| Calendar & Planner Popover *(added v8.0.5)* | `ui/quickshell/calendar/shell.qml` | Two-pane Meridian Planner (`728px`, Month/Year dropdowns `1900–2100`, 6×7 leap/future-year grid, `Planner` \| `Feeds` \| `Tasks`, `IpcHandler` toggle; `eww/windows/calendar.yuck` retained as fallback) | `verified` |
 | Hardware OSD | `ui/quickshell/osd/shell.qml` | `320x52` Horizontal Meter Toast with category accent bar & linear precision gauge | `verified` |
 | Application Dock | `ui/quickshell/dock/shell.qml` | Bottom-docked `52px` Meridian Shelf with `34x34` chamfered tiles & crisp active underline notches | `verified` |
 

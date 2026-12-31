@@ -114,10 +114,27 @@ has_any_popup_open() {
   return 1
 }
 
+close_quickshell_calendar() {
+  local cal_pid qs_bin cal_ctl="$STATE_DIR/qs-calendar.json"
+  qs_bin="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"
+  cal_pid="$(ps -eo pid,comm,args | awk '($2=="quickshell" || $2=="qs") && /ui\/quickshell\/calendar/ {print $1; exit}')"
+  if [[ -n "$cal_pid" && -n "$qs_bin" ]]; then
+    "$qs_bin" ipc --pid "$cal_pid" call calendar close >/dev/null 2>&1 || true
+  elif [[ -f "$cal_ctl" ]]; then
+    printf '{"open":false,"tab":"planner"}\n' > "$cal_ctl" 2>/dev/null || true
+  fi
+}
+
 close_all_popups() {
-  local active_wins="${1-}"
+  local active_wins="${1-}" skip_qs="${2-}"
   write_state "$ACTIVE_POPUP_FILE" ""
   write_state "$ISLAND_STATE_FILE" "pill"
+  if [[ "$skip_qs" != "qs-popover.json" && -f "$STATE_DIR/qs-popover.json" ]]; then
+    printf '{"open":false}\n' > "$STATE_DIR/qs-popover.json" 2>/dev/null || true
+  fi
+  if [[ "$skip_qs" != "qs-calendar.json" ]]; then
+    close_quickshell_calendar
+  fi
   has_eww || return 0
   [[ -n "$active_wins" ]] || active_wins="$(get_active_windows)"
   local to_close=() id name matched w seen=""
@@ -308,6 +325,7 @@ case "${1:-}" in
     if [[ -f "$STATE_DIR/qs-popover.json" ]]; then
       printf '{"open":false}\n' > "$STATE_DIR/qs-popover.json" 2>/dev/null || true
     fi
+    close_quickshell_calendar
     ACTIVE_WINS="$(get_active_windows)"
     if has_any_popup_open "$ACTIVE_WINS"; then
       close_all_popups "$ACTIVE_WINS"
@@ -323,7 +341,31 @@ esac
 
 TARGET="$(map_name "$1")"
 
-# v8 Quickshell popover bridge (progressive replacement for quicksettings/notifications/media while retaining Eww fallback)
+# v8 Quickshell popover bridge (progressive replacement for quicksettings/notifications/media/calendar while retaining Eww fallback)
+if [[ "$TARGET" == "calendar_popup" ]]; then
+  POPUP_BE="eww"
+  if [[ -x "$SCRIPTS_DIR/shell-config.py" ]] && command -v python3 >/dev/null 2>&1; then
+    POPUP_BE="$(python3 "$SCRIPTS_DIR/shell-config.py" --get ui.popup_backend 2>/dev/null || echo quickshell)"
+  fi
+  REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
+  QS_CAL_SHELL="$REPO_ROOT/ui/quickshell/calendar/shell.qml"
+  if [[ "$POPUP_BE" == "quickshell" && -f "$QS_CAL_SHELL" ]] && { command -v quickshell >/dev/null 2>&1 || command -v qs >/dev/null 2>&1; }; then
+    QS_CAL_CTL="$STATE_DIR/qs-calendar.json"
+    QS_BIN="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"
+    CAL_PID="$(ps -eo pid,comm,args | awk '($2=="quickshell" || $2=="qs") && /ui\/quickshell\/calendar/ {print $1; exit}')"
+    close_all_popups "" "qs-calendar.json"
+    if [[ -n "$CAL_PID" && -n "$QS_BIN" ]] && "$QS_BIN" ipc --pid "$CAL_PID" call calendar toggle >/dev/null 2>&1; then
+      exit 0
+    fi
+    [[ -s "$STATE_DIR/cal-state.json" ]] || "$SCRIPTS_DIR/calendar.sh" --refresh-local >/dev/null 2>&1 || true
+    printf '{"open":true,"tab":"planner"}\n' > "$QS_CAL_CTL"
+    if [[ -z "$CAL_PID" && -n "$QS_BIN" ]]; then
+      setsid -f "$QS_BIN" -n -p "$QS_CAL_SHELL" 9>&- >/dev/null 2>&1 || true
+    fi
+    exit 0
+  fi
+fi
+
 if [[ "$TARGET" == "quicksettings_popup" || "$TARGET" == "notifications_popup" || "$TARGET" == "media_popup" ]]; then
   POPUP_BE="eww"
   if [[ -x "$SCRIPTS_DIR/shell-config.py" ]] && command -v python3 >/dev/null 2>&1; then
@@ -336,7 +378,7 @@ if [[ "$TARGET" == "quicksettings_popup" || "$TARGET" == "notifications_popup" |
     QS_TAB="control"
     [[ "$TARGET" == "notifications_popup" ]] && QS_TAB="notifications"
     [[ "$TARGET" == "media_popup" ]] && QS_TAB="media"
-    close_all_popups
+    close_all_popups "" "qs-popover.json"
     CUR_OPEN="false"
     CUR_TAB=""
     if [[ -f "$QS_CTL" ]] && command -v jq >/dev/null 2>&1; then

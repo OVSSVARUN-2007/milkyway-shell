@@ -1,4 +1,4 @@
-// Milkyway Meridian v8.0.1 — Bottom-Docked Architectural Command Shelf
+// Milkyway Meridian v8.0.5 — Bottom-Docked Architectural Command Shelf
 import QtQuick
 import QtQuick.Layouts
 import Quickshell

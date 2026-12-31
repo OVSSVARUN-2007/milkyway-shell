@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""style-engine.py — Meridian v8.0.1 centralized design-token compiler for Waybar, Eww, SwayNC, Wlogout, Lockscreen & Quickshell."""
+"""style-engine.py — Meridian v8.0.5 centralized design-token compiler for Waybar, Eww, SwayNC, Wlogout, Lockscreen & Quickshell."""
 
 import json
 import os

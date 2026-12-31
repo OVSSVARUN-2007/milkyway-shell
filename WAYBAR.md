@@ -1,6 +1,6 @@
-# Waybar in Milkyway Shell (`v8.0.1` — Milkyway Meridian)
+# Waybar in Milkyway Shell (`v8.0.5` — Milkyway Meridian)
 
-A complete technical and functional reference describing how Waybar looks, behaves, styles itself, responds to events, and integrates across **Milkyway Shell (`v8.0.1`)**.
+A complete technical and functional reference describing how Waybar looks, behaves, styles itself, responds to events, and integrates across **Milkyway Shell (`v8.0.5`)**.
 
 ---
 
@@ -29,7 +29,7 @@ waybar/
 ├── style-tokens.css           # Generated design-token overrides (@ui_*, tooltips, pills)
 ├── island-state.css           # Runtime rule hiding #island-pill / #flat-media when idle
 ├── switch-theme.sh            # Layout/palette/UI-style/bar-position switcher
-├── themes/                    # Active minimal-flat layout directory (config.jsonc + style.css)
+├── themes/                    # Active meridian layout directory (config.jsonc + style.css)
 └── scripts/                   # Modular Waybar helper scripts
 ```
 
@@ -37,13 +37,13 @@ waybar/
 
 ---
 
-## 3. Active Bar Layout (`waybar/themes/minimal-flat/`)
+## 3. Active Bar Layout (`waybar/themes/meridian/`)
 
 | Layout | Height | Margins (T/L/R/B) | Center Fixed | Visual Structure & Key Modules |
 | --- | --- | --- | --- | --- |
-| **`minimal-flat`** | `36px` | `6 / 12 / 12 / 0` | `true` | **Milkyway Celestial Islands:** transparent floating strip uniting sculpted frosted glass islands — Distro Crest, Kinetic Morphing Workspaces pill, Active App pill, Center Clock·Date·Live Activity + Media Island, and right-aligned `group/island-sys`, `group/island-hw` (`group/tray-drawer`), & `group/island-ctrl`. |
+| **`meridian`** *(alias `minimal-flat`)* | `36px` | `0 / 0 / 0 / 0` | `true` | **Milkyway Meridian Console Rail:** flush edge-anchored full-width rail (`36px` dark/light bar with bottom hairline border) — optically centered `[ 󰣇 ]` Distro Crest key, precision segmented Workspaces strip, unboxed Active App label, split Clock │ Date + Live Activity + docked Media cassette deck, and right-aligned `custom/weather`, joined `group/hw-meter`, `group/hw-rail` (with click-to-toggle `group/tray-drawer`), & `group/console-keys`. |
 
-*All other preset bar layouts (`glassmorphism`, `liquid-glass`, `floating-islands`, `neumorphism`, `cyberpunk-neon`, `minimal-solid`, `dock-center`, `split-pills`, `floating-purple`, `flat-blue`) were removed in the Settings & Style streamlining update so only the active `minimal-flat` bar remains.*
+*Legacy `minimal-flat` and earlier bar layouts automatically resolve to `waybar/themes/meridian/`.*
 
 ---
 
@@ -74,7 +74,7 @@ Implemented inside [`waybar/switch-theme.sh`](waybar/switch-theme.sh):
 
 #### `custom/launcher` (Distro Logo)
 - **Source:** [`waybar/scripts/distro-logo.sh`](waybar/scripts/distro-logo.sh) `--bar` (`interval: 3600`).
-- **Look & Tooltip:** Scans `/etc/os-release`, `/etc/lsb-release`, and Omarchy version markers to display your Linux distribution's Nerd Font glyph (`distro-*` CSS class). Hover tooltip shows distro name/version, `Milkyway v9.0.0`, Linux kernel, uptime, and active bar layout + UI style.
+- **Look & Tooltip:** Scans `/etc/os-release`, `/etc/lsb-release`, and Omarchy version markers to display your Linux distribution's Nerd Font glyph (`distro-*` CSS class). Hover tooltip shows distro name/version, `Milkyway v8.0.5`, Linux kernel, uptime, and active bar layout + UI style.
 - **Actions:**
   - **Left Click:** Opens Quickshell / Rofi Launcher ([`waybar/scripts/launcher.sh`](waybar/scripts/launcher.sh)).
   - **Right Click:** Opens Eww Open Windows Overview (`overview_popup`).
@@ -91,7 +91,7 @@ Implemented inside [`waybar/switch-theme.sh`](waybar/switch-theme.sh):
 - **Source:** [`eww/scripts/submap.sh`](eww/scripts/submap.sh) (`interval: 8`, `signal: 12`).
 - **Look:** Shows `󰌌 <SUBMAP>` when a Hyprland submap is active, or `󰪛 CAPS` in warning color when Caps Lock LED is active; emits `.hidden` (zero-width) otherwise.
 
-#### `hyprland/window` *(used in `minimal-flat`, `minimal-solid`, `split-pills`)*
+#### `hyprland/window` *(used in `meridian`, alias `minimal-flat`)*
 - **Look:** Shows active application icon (`16px`) + window title (`max-length: 42`, `separate-outputs: true`), stripping redundant browser/IDE suffixes (Firefox, Chromium, Google Chrome, VS Code, Antigravity) and falling back to `"Desktop"`.
 - **Actions:**
   - **Left Click:** Opens Windows Overview ([`waybar/scripts/window-act.sh`](waybar/scripts/window-act.sh) `--overview`).
@@ -151,7 +151,7 @@ Two synchronized MPRIS media pill implementations kept mutually hidden when stop
 | `custom/updates` | `updates.sh --bar` (`10800s`, `signal: 11`): pending distro + shell update count | **Left:** Run updater · **Right:** Refresh check |
 | `custom/recording` | `quicksettings.sh --recording-bar` (`15s`, `signal: 13`): visible red `󰑊 REC` badge only while recording | **Left:** Stop recording |
 | `idle_inhibitor` | Keep-awake icon (`󰅶`), `.activated` warning amber tint when inhibiting sleep/DPMS | **Left:** Waybar idle inhibit · **Right:** Persistent Caffeine (`systemd-inhibit`) toggle |
-| `group/tray-drawer` | Hover `drawer` (`200ms`): `custom/tray-toggle` (`󰅁`) collapses `tray` (`15px` icons, `6px` spacing) cleanly until hovered | **Hover:** Expand system tray icons |
+| `group/tray-drawer` | Click-to-reveal `drawer`: `custom/tray-toggle` (`󰅁`) collapses hardware icons & `tray` (`15px` icons, `6px` spacing) cleanly until toggled | **Left Click `<`:** Expand / collapse hardware tray icons |
 | `custom/quicksettings` | Settings gear glyph (`󰒓`) | **Left:** Quick Settings Bento · **Right:** Eww Settings · **Middle:** Set lock `~/.face` avatar |
 | `custom/power` | Power glyph (`⏻`) | **Left:** [`power-menu.sh`](waybar/scripts/power-menu.sh) (`wlogout` / Rofi) · **Right:** Lock Screen · **Middle:** Set lock `~/.face` avatar |
 
@@ -161,7 +161,7 @@ Two synchronized MPRIS media pill implementations kept mutually hidden when stop
 
 - **Systemd User Unit ([`systemd/user/waybar-shell.service`](systemd/user/waybar-shell.service)):** Runs Waybar under `waybar-shell.target` only when `HYPRLAND_INSTANCE_SIGNATURE` is present, with automatic preflight theme/color generation and failure restarts.
 - **Session Bootstrap ([`waybar/scripts/start-shell.sh`](waybar/scripts/start-shell.sh)):** Starts Polkit agent fallback, resolves `swaync.service` duplicate-start errors, ensures active wallpaper is loaded, exports Wayland environment variables to systemd/D-Bus, and launches `waybar-shell.target` (with standalone fallback supervisor loops for non-systemd distros).
-- **Runtime Bridge (`v9.0.0` Quickshell Control Center & Hardware OSD):** Clicking **Notifications**, **Quick Settings**, **Media**, or **Audio/Network/Bluetooth** toggles (`quicksettings_popup`, `notifications_popup`, `media_popup`) routes cleanly through [`eww/scripts/popup-toggle.sh`](eww/scripts/popup-toggle.sh) to the Bento Quickshell Control Center (`ui/quickshell/control-center/` when `ui.popup_backend == "quickshell"`), while volume/brightness/notification transients route through [`eww/scripts/transient.sh`](eww/scripts/transient.sh) to `ui/quickshell/osd/` without skipping on `minimal-flat`, retaining full Eww fallback when switched to `"eww"`.
+- **Runtime Bridge (`v8.0.5` Quickshell Control Center, Calendar & Hardware OSD):** Clicking **Notifications**, **Quick Settings**, **Media**, **Calendar/Date**, or **Audio/Network/Bluetooth** toggles (`quicksettings_popup`, `notifications_popup`, `media_popup`, `calendar_popup`) routes cleanly through [`eww/scripts/popup-toggle.sh`](eww/scripts/popup-toggle.sh) to the Quickshell Control Center ([`ui/quickshell/control-center/`](ui/quickshell/control-center/)) and Two-Pane Meridian Calendar ([`ui/quickshell/calendar/`](ui/quickshell/calendar/) via Quickshell `IpcHandler` when `ui.popup_backend == "quickshell"`), while volume/brightness/notification transients route through [`eww/scripts/transient.sh`](eww/scripts/transient.sh) to `ui/quickshell/osd/`, retaining full Eww fallback when switched to `"eww"`.
 - **IPC Event Bus (`milkywayd`):** Rust [`milkywayd`](core/crates/milkyway-daemon/src/main.rs) connects directly to Hyprland `.socket2.sock` alongside [`hypr-ipc-watcher.py`](waybar/scripts/hypr-ipc-watcher.py) for `RTMIN` signal propagation and `protocol: 2` pub/sub updates.
   - Listens to `.socket2.sock` for fullscreen transitions (hiding Waybar via `SIGUSR1` while tracking Waybar PID across restarts so toggle state never inverts), submaps (`RTMIN+12`), workspace changes (auto-closing unpinned popups), monitor connect/disconnect hotplug events (refreshing dock & moving `dynamic_island`), wallpaper changes (`wallpaper-hook.sh`), and automatic fullscreen/media idle inhibition (`systemd-inhibit --what=idle`).
 - **Real-Time Signal Map:**

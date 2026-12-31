@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "milkyway-config"
-version = "8.0.0"
+version = "8.0.5"
 dependencies = [
  "milkyway-ipc",
 ]
 
 [[package]]
 name = "milkyway-daemon"
-version = "8.0.0"
+version = "8.0.5"
 dependencies = [
  "milkyway-config",
  "milkyway-ipc",
@@ -21,11 +21,11 @@ dependencies = [
 
 [[package]]
 name = "milkyway-ipc"
-version = "8.0.0"
+version = "8.0.5"
 
 [[package]]
 name = "milkyway-state"
-version = "8.0.0"
+version = "8.0.5"
 dependencies = [
  "milkyway-config",
  "milkyway-ipc",
@@ -33,7 +33,7 @@ dependencies = [
 
 [[package]]
 name = "milkyway-telemetry"
-version = "8.0.0"
+version = "8.0.5"
 dependencies = [
  "milkyway-ipc",
 ]

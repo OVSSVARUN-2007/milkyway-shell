@@ -30,7 +30,8 @@ ShellRoot {
         { id: "clip",    label: "Clip",    icon: "󰅍" },
         { id: "emoji",   label: "Emoji",   icon: "󰞅" },
         { id: "windows", label: "Windows", icon: "󱂬" },
-        { id: "notes",   label: "Notes",   icon: "󰠮" }
+        { id: "notes",   label: "Notes",   icon: "󰠮" },
+        { id: "tasks",   label: "Tasks",   icon: "󰄲" }
     ]
 
     Theme { id: theme }
@@ -145,6 +146,18 @@ ShellRoot {
             payload: pay
         });
         engineProc.write(payload + "\n");
+    }
+
+    function addTaskFromInput() {
+        const txt = searchInputRef ? searchInputRef.text.trim() : "";
+        if (!txt) {
+            root.activeTab = "tasks";
+            root.sendQuery();
+            if (searchInputRef) searchInputRef.forceActiveFocus();
+            return;
+        }
+        root.activateItem({ action: "add_task", payload: txt });
+        if (searchInputRef) searchInputRef.forceActiveFocus();
     }
 
     function submitWifiPassword(pw) {
@@ -357,14 +370,16 @@ ShellRoot {
                             }
 
                             Item {
-                                width: parent.width - 145
+                                width: root.activeTab === "tasks" ? (parent.width - 186) : (parent.width - 145)
                                 height: parent.height
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width
                                     elide: Text.ElideRight
-                                    text: "Milkyway Shell — Search apps, =math, :emoji, >cmd, or ask naturally..."
+                                    text: root.activeTab === "tasks"
+                                        ? "Type a new task and click + or press Enter..."
+                                        : "Milkyway Shell — Search apps, =math, :emoji, >cmd, or ask naturally..."
                                     font.family: "Inter"
                                     font.pixelSize: 14
                                     color: theme.textMuted
@@ -432,10 +447,19 @@ ShellRoot {
                                             }
                                             event.accepted = true;
                                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                            if (root.selectedItem) {
+                                            if (root.activeTab === "tasks" && searchInput.text.trim().length > 0 && root.results.length === 0) {
+                                                root.addTaskFromInput();
+                                            } else if (root.selectedItem) {
                                                 root.activateItem(root.selectedItem);
+                                            } else if (root.activeTab === "tasks" && searchInput.text.trim().length > 0) {
+                                                root.addTaskFromInput();
                                             }
                                             event.accepted = true;
+                                        } else if (event.key === Qt.Key_Delete) {
+                                            if (root.selectedItem && root.selectedItem.isTask) {
+                                                root.activateItem({ action: "del_task", payload: root.selectedItem.taskId });
+                                                event.accepted = true;
+                                            }
                                         } else if (event.key === Qt.Key_C && (event.modifiers & Qt.ControlModifier) && searchInput.selectedText.length === 0) {
                                             if (root.selectedItem) {
                                                 root.activateItem({ action: "copy", payload: root.activeItemPayload(root.selectedItem) });
@@ -473,6 +497,41 @@ ShellRoot {
                                         searchInput.text = "";
                                         searchInput.forceActiveFocus();
                                     }
+                                }
+                            }
+
+                            // + Add Task Button (Tasks tab only)
+                            Rectangle {
+                                id: addTaskBtn
+                                visible: root.activeTab === "tasks"
+                                anchors.verticalCenter: parent.verticalCenter
+                                readonly property bool readyToAdd: searchInput.text.trim().length > 0
+                                readonly property bool highlightPlus: readyToAdd || root.activeTab === "tasks"
+                                width: visible ? 28 : 0
+                                height: 28
+                                radius: 8
+                                color: plusMouse.containsMouse
+                                    ? theme.accent
+                                    : (highlightPlus ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.22) : theme.bgElevated)
+                                border.width: 1
+                                border.color: highlightPlus ? theme.accent : theme.borderSubtle
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "+"
+                                    font.family: "Inter"
+                                    font.pixelSize: 17
+                                    font.weight: Font.Bold
+                                    color: plusMouse.containsMouse ? theme.onAccent : (addTaskBtn.highlightPlus ? theme.accent : theme.textSecondary)
+                                }
+
+                                MouseArea {
+                                    id: plusMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.addTaskFromInput()
                                 }
                             }
 
@@ -746,7 +805,9 @@ ShellRoot {
                                 Text {
                                     anchors.centerIn: parent
                                     visible: listView.count === 0
-                                    text: searchInput.text.length === 0 ? "Type to search apps, files, =math, ? AI, or >cmd" : "No matching results for \"" + searchInput.text + "\""
+                                    text: root.activeTab === "tasks"
+                                        ? "No tasks yet — type above and click + (or press Enter) to add one"
+                                        : (searchInput.text.length === 0 ? "Type to search apps, files, =math, ? AI, or >cmd" : "No matching results for \"" + searchInput.text + "\"")
                                     font.family: theme.fontBody
                                     font.pixelSize: 13
                                     color: theme.textMuted
@@ -754,115 +815,268 @@ ShellRoot {
 
                                 delegate: Item {
                                     id: rowItem
+                                    readonly property bool isTaskRow: !!modelData.isTask
+                                    readonly property bool isTaskDone: !!modelData.taskDone
+                                    readonly property bool hasCompHdr: isTaskRow && !!modelData.firstCompleted
                                     width: listView.width
-                                    height: 48
+                                    height: hasCompHdr ? 76 : (isTaskRow ? 50 : 48)
                                     readonly property bool isSel: ListView.isCurrentItem
 
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 11
-                                        color: (!rowItem.isSel && rowHover.containsMouse) ? theme.bgHover : "transparent"
-                                        Behavior on color { ColorAnimation { duration: 100 } }
-                                    }
+                                    // Optional Completed section divider header above first completed task
+                                    Item {
+                                        visible: rowItem.hasCompHdr
+                                        anchors.top: parent.top
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        height: rowItem.hasCompHdr ? 24 : 0
 
-                                    Row {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
-                                        spacing: 11
-
-                                        // Icon / Color Swatch / Emoji Glyph
-                                        Rectangle {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 32
-                                            height: 32
-                                            radius: 9
-                                            color: modelData.colorHex ? Qt.color(modelData.colorHex) : Qt.rgba(1, 1, 1, 0.04)
-                                            border.width: modelData.colorHex ? 1 : 0
-                                            border.color: theme.borderAccent
-
-                                            IconImage {
-                                                visible: !modelData.colorHex && !!modelData.icon
-                                                anchors.centerIn: parent
-                                                width: 24
-                                                height: 24
-                                                implicitSize: 24
-                                                mipmap: true
-                                                asynchronous: true
-                                                source: modelData.icon ? Quickshell.iconPath(modelData.icon, "application-x-executable") : ""
-                                            }
+                                        Row {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 6
+                                            anchors.rightMargin: 6
+                                            spacing: 8
 
                                             Text {
-                                                visible: !modelData.colorHex && !modelData.icon
-                                                anchors.centerIn: parent
-                                                text: modelData.glyph || "󰍉"
-                                                font.family: modelData.badge === "Emoji" ? "Noto Color Emoji" : "JetBrainsMono Nerd Font"
-                                                font.pixelSize: modelData.badge === "Emoji" ? 18 : 15
-                                                color: rowItem.isSel ? theme.accent : theme.textSecondary
-                                            }
-                                        }
-
-                                        // Title & Subtitle
-                                        Column {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width - 122
-                                            spacing: 1
-
-                                            Text {
-                                                width: parent.width
-                                                elide: Text.ElideRight
-                                                text: modelData.title || ""
-                                                font.family: "Inter"
-                                                font.pixelSize: 13
-                                                font.weight: rowItem.isSel ? Font.DemiBold : Font.Medium
-                                                color: rowItem.isSel ? "#FFFFFF" : theme.textPrimary
-                                            }
-
-                                            Text {
-                                                width: parent.width
-                                                elide: Text.ElideRight
-                                                text: modelData.subtitle || ""
-                                                font.family: "Inter"
-                                                font.pixelSize: 11
-                                                color: theme.textSecondary
-                                            }
-                                        }
-
-                                        // Right Badge (shows Semantic / Badge cleanly)
-                                        Rectangle {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: badgeLbl.implicitWidth + 12
-                                            height: 20
-                                            radius: 6
-                                            color: modelData.matchType === "semantic"
-                                                ? Qt.rgba(theme.accentAlt.r, theme.accentAlt.g, theme.accentAlt.b, 0.22)
-                                                : theme.bgCard
-                                            border.width: 1
-                                            border.color: modelData.matchType === "semantic"
-                                                ? Qt.rgba(theme.accentAlt.r, theme.accentAlt.g, theme.accentAlt.b, 0.45)
-                                                : theme.borderSubtle
-
-                                            Text {
-                                                id: badgeLbl
-                                                anchors.centerIn: parent
-                                                text: modelData.matchType === "semantic" ? (modelData.badge + " · Semantic") : (modelData.badge || "")
-                                                font.family: "Inter"
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "COMPLETED (" + (modelData.completedCount || 0) + ")"
+                                                font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 10
-                                                font.weight: Font.Medium
-                                                color: modelData.matchType === "semantic" ? theme.accentAlt : theme.textMuted
+                                                font.weight: Font.Bold
+                                                color: theme.accent
+                                            }
+
+                                            Rectangle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: Math.max(20, parent.width - 170)
+                                                height: 1
+                                                color: theme.borderSubtle
+                                            }
+
+                                            Rectangle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: clrLbl.implicitWidth + 12
+                                                height: 18
+                                                radius: 6
+                                                color: clrDoneMouse.containsMouse ? Qt.rgba(0.97, 0.44, 0.44, 0.22) : theme.bgCard
+                                                border.width: 1
+                                                border.color: clrDoneMouse.containsMouse ? "#f87171" : theme.borderSubtle
+
+                                                Text {
+                                                    id: clrLbl
+                                                    anchors.centerIn: parent
+                                                    text: "Clear Done"
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 9
+                                                    font.weight: Font.Medium
+                                                    color: clrDoneMouse.containsMouse ? "#f87171" : theme.textMuted
+                                                }
+                                                MouseArea {
+                                                    id: clrDoneMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.activateItem({ action: "clear_done_tasks", payload: "" })
+                                                }
                                             }
                                         }
                                     }
 
-                                    MouseArea {
-                                        id: rowHover
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onEntered: root.currentIndex = index
-                                        onClicked: {
-                                            root.currentIndex = index;
-                                            root.activateItem(modelData);
+                                    Item {
+                                        id: rowBody
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        height: 48
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: 11
+                                            color: (!rowItem.isSel && rowHover.containsMouse) ? theme.bgHover : "transparent"
+                                            Behavior on color { ColorAnimation { duration: 100 } }
+                                        }
+
+                                        MouseArea {
+                                            id: rowHover
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onEntered: root.currentIndex = index
+                                            onClicked: {
+                                                root.currentIndex = index;
+                                                root.activateItem(modelData);
+                                            }
+                                        }
+
+                                        Row {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 11
+
+                                            // Radio / Tick Button for Tasks OR Icon Box for Normal Items
+                                            Item {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 32
+                                                height: 32
+
+                                                // Radio / Tick Checkbox (Tasks only)
+                                                Rectangle {
+                                                    visible: rowItem.isTaskRow
+                                                    anchors.centerIn: parent
+                                                    width: 22
+                                                    height: 22
+                                                    radius: 11
+                                                    color: rowItem.isTaskDone
+                                                        ? theme.accent
+                                                        : (tickMouse.containsMouse ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.16) : "transparent")
+                                                    border.width: 2
+                                                    border.color: (rowItem.isTaskDone || tickMouse.containsMouse || rowItem.isSel) ? theme.accent : theme.textMuted
+                                                    Behavior on color { ColorAnimation { duration: 110 } }
+                                                    Behavior on border.color { ColorAnimation { duration: 110 } }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "✓"
+                                                        font.family: "Inter"
+                                                        font.pixelSize: 12
+                                                        font.weight: Font.Bold
+                                                        color: rowItem.isTaskDone ? theme.onAccent : theme.accent
+                                                        visible: rowItem.isTaskDone || tickMouse.containsMouse
+                                                        opacity: rowItem.isTaskDone ? 1.0 : 0.65
+                                                    }
+
+                                                    MouseArea {
+                                                        id: tickMouse
+                                                        anchors.fill: parent
+                                                        anchors.margins: -4
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            root.currentIndex = index;
+                                                            root.activateItem({ action: "toggle_task", payload: modelData.taskId });
+                                                        }
+                                                    }
+                                                }
+
+                                                // Regular App / Swatch / Emoji Box (Non-task items)
+                                                Rectangle {
+                                                    visible: !rowItem.isTaskRow
+                                                    anchors.fill: parent
+                                                    radius: 9
+                                                    color: modelData.colorHex ? Qt.color(modelData.colorHex) : Qt.rgba(1, 1, 1, 0.04)
+                                                    border.width: modelData.colorHex ? 1 : 0
+                                                    border.color: theme.borderAccent
+
+                                                    IconImage {
+                                                        visible: !modelData.colorHex && !!modelData.icon
+                                                        anchors.centerIn: parent
+                                                        width: 24
+                                                        height: 24
+                                                        implicitSize: 24
+                                                        mipmap: true
+                                                        asynchronous: true
+                                                        source: modelData.icon ? Quickshell.iconPath(modelData.icon, "application-x-executable") : ""
+                                                    }
+
+                                                    Text {
+                                                        visible: !modelData.colorHex && !modelData.icon
+                                                        anchors.centerIn: parent
+                                                        text: modelData.glyph || "󰍉"
+                                                        font.family: modelData.badge === "Emoji" ? "Noto Color Emoji" : "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: modelData.badge === "Emoji" ? 18 : 15
+                                                        color: rowItem.isSel ? theme.accent : theme.textSecondary
+                                                    }
+                                                }
+                                            }
+
+                                            // Title & Subtitle
+                                            Column {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: rowItem.isTaskRow ? (parent.width - 158) : (parent.width - 122)
+                                                spacing: 1
+                                                opacity: rowItem.isTaskDone ? 0.62 : 1.0
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: modelData.title || ""
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 13
+                                                    font.weight: rowItem.isSel ? Font.DemiBold : Font.Medium
+                                                    font.strikeout: rowItem.isTaskDone
+                                                    color: rowItem.isTaskDone ? theme.textMuted : (rowItem.isSel ? "#FFFFFF" : theme.textPrimary)
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: modelData.subtitle || ""
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 11
+                                                    color: theme.textSecondary
+                                                }
+                                            }
+
+                                            // Right Badge (shows Completed / Task / Semantic Badge)
+                                            Rectangle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: badgeLbl.implicitWidth + 12
+                                                height: 20
+                                                radius: 6
+                                                color: rowItem.isTaskDone
+                                                    ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.16)
+                                                    : (modelData.matchType === "semantic"
+                                                        ? Qt.rgba(theme.accentAlt.r, theme.accentAlt.g, theme.accentAlt.b, 0.22)
+                                                        : theme.bgCard)
+                                                border.width: 1
+                                                border.color: rowItem.isTaskDone
+                                                    ? theme.borderAccent
+                                                    : (modelData.matchType === "semantic"
+                                                        ? Qt.rgba(theme.accentAlt.r, theme.accentAlt.g, theme.accentAlt.b, 0.45)
+                                                        : theme.borderSubtle)
+
+                                                Text {
+                                                    id: badgeLbl
+                                                    anchors.centerIn: parent
+                                                    text: modelData.matchType === "semantic" ? (modelData.badge + " · Semantic") : (modelData.badge || "")
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 10
+                                                    font.weight: Font.Medium
+                                                    color: rowItem.isTaskDone ? theme.accent : (modelData.matchType === "semantic" ? theme.accentAlt : theme.textMuted)
+                                                }
+                                            }
+
+                                            // Task Delete Button (Tasks only)
+                                            Rectangle {
+                                                visible: rowItem.isTaskRow
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 26
+                                                height: 26
+                                                radius: 7
+                                                color: delMouse.containsMouse ? Qt.rgba(0.97, 0.44, 0.44, 0.22) : theme.bgCard
+                                                border.width: 1
+                                                border.color: delMouse.containsMouse ? "#f87171" : theme.borderSubtle
+                                                Behavior on color { ColorAnimation { duration: 100 } }
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "󰆴"
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 13
+                                                    color: delMouse.containsMouse ? "#f87171" : theme.textMuted
+                                                }
+
+                                                MouseArea {
+                                                    id: delMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.currentIndex = index;
+                                                        root.activateItem({ action: "del_task", payload: modelData.taskId });
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1079,7 +1293,9 @@ ShellRoot {
                                         Text {
                                             id: enterHint
                                             anchors.centerIn: parent
-                                            text: (root.selectedItem && root.selectedItem.codeLangs) ? ("Enter · Copy " + root.selectedCodeLang.toUpperCase()) : "Enter · Activate"
+                                            text: (root.selectedItem && root.selectedItem.codeLangs)
+                                                ? ("Enter · Copy " + root.selectedCodeLang.toUpperCase())
+                                                : ((root.selectedItem && root.selectedItem.isTask) ? (root.selectedItem.taskDone ? "Enter · Reopen" : "Enter · Complete") : "Enter · Activate")
                                             font.family: "Inter"
                                             font.pixelSize: 10
                                             font.weight: Font.Medium

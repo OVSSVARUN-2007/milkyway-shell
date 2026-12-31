@@ -1,4 +1,4 @@
-// Milkyway Meridian v8.0.1 — Horizontal Precision Telemetry OSD Toast
+// Milkyway Meridian v8.0.5 — Horizontal Precision Telemetry OSD Toast
 import QtQuick
 import QtQuick.Layouts
 import Quickshell

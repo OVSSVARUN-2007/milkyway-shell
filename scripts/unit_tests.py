@@ -609,6 +609,42 @@ class TestV9DesignSystemAndStudio(unittest.TestCase):
         wlogout_txt = (REPO_DIR / "wlogout" / "layout").read_text(encoding="utf-8")
         self.assertIn("--lock-suspend", wlogout_txt)
 
+    def test_calendar_multiyear_accuracy_and_set_ym(self):
+        cal_sh = REPO_DIR / "eww" / "scripts" / "calendar.sh"
+        with tempfile.TemporaryDirectory() as td:
+            cfg_home = pathlib.Path(td) / "cfg"
+            cache_home = pathlib.Path(td) / "cache"
+            (cfg_home / "waybar-shell").mkdir(parents=True, exist_ok=True)
+            (cache_home / "waybar-shell").mkdir(parents=True, exist_ok=True)
+            (cfg_home / "waybar-shell" / "config.json").write_text(
+                json.dumps({"calendar": {"holiday_countries": ["IN"], "holidays_telugu": False, "ics_urls": []}}),
+                encoding="utf-8",
+            )
+            env = {**os.environ, "XDG_CONFIG_HOME": str(cfg_home), "XDG_CACHE_HOME": str(cache_home)}
+            (cache_home / "waybar-shell" / "calendar-selected").write_text("2026-12-31", encoding="utf-8")
+            (cache_home / "waybar-shell" / "calendar-ym").write_text("2026-12", encoding="utf-8")
+
+            cases = [
+                ("2028-02", "February 2028", "2028-02-29", 29),
+                ("2027-02", "February 2027", "2027-02-28", 28),
+                ("2100-02", "February 2100", "2100-02-28", 28),
+                ("2000-02", "February 2000", "2000-02-28", 29),
+            ]
+            for ym, exp_title, exp_sel, exp_days in cases:
+                out = subprocess.check_output([str(cal_sh), "--set-ym", ym], env=env, text=True)
+                snap = json.loads((cache_home / "waybar-shell" / "cal-state.json").read_text(encoding="utf-8"))
+                self.assertEqual(snap["title"], exp_title)
+                self.assertEqual(snap["selected_date"], exp_sel)
+                self.assertEqual(len(snap["weeks"]), 6)
+                in_month = [c for w in snap["weeks"] for c in w if c["in_month"]]
+                self.assertEqual(len(in_month), exp_days)
+
+            subprocess.check_call([str(cal_sh), "--select-day", "2035-08-15"], env=env)
+            snap_2035 = json.loads((cache_home / "waybar-shell" / "cal-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(snap_2035["title"], "August 2035")
+            titles = [it["title"] for it in snap_2035["day_items"]]
+            self.assertIn("Independence Day", titles)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

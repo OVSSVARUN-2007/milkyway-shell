@@ -1,5 +1,5 @@
 pragma Singleton
-// Tokens.qml — Meridian v8.0.1 centralized design token singleton.
+// Tokens.qml — Meridian v8.0.5 centralized design token singleton.
 import QtQuick
 import Quickshell
 import Quickshell.Io

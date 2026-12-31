@@ -1,4 +1,4 @@
-// Milkyway Meridian v8.0.1 — Master-Detail Console Control Center, Inbox & Media Deck
+// Milkyway Meridian v8.0.5 — Master-Detail Console Control Center, Inbox & Media Deck
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -27,6 +27,7 @@ ShellRoot {
     property bool connExpanded: false
     property bool mediaDrawerOpen: false
     property bool mediaSinksExpanded: false
+    property bool paletteExpanded: false
     property bool showRemainingTime: false
     property real liveMediaPos: 0
     property int vizPhase: 0
@@ -40,7 +41,8 @@ ShellRoot {
         power: { present: false, capacity_pct: 100, status: "AC", profile: "balanced", power_watts: null, health_pct: null },
         focus: { dnd: false, dndSnooze: "", caffeine: false, recording: false, privacy: false, cameraActive: false },
         notifications: { count: 0, dnd: false, dndSnooze: "", shielded: false, mutedApps: [], groups: [], items: [] },
-        media: { active: false, title: "Nothing Playing", artist: "", album: "", playerName: "Media", playerInstance: "", players: [], status: "Stopped", playing: false, canSeek: false, position: 0, duration: 1, positionStr: "0:00", durationStr: "0:00", remainingStr: "-0:00", artUrl: "", shuffle: false, loop: "None", liked: false, lyricsMode: "none", lyricPrev1: "", lyricsLine: "", lyricNext1: "", accentColor: "", appVolume: 100, appMuted: false, appStreamMatched: false }
+        media: { active: false, title: "Nothing Playing", artist: "", album: "", playerName: "Media", playerInstance: "", players: [], status: "Stopped", playing: false, canSeek: false, position: 0, duration: 1, positionStr: "0:00", durationStr: "0:00", remainingStr: "-0:00", artUrl: "", shuffle: false, loop: "None", liked: false, lyricsMode: "none", lyricPrev1: "", lyricsLine: "", lyricNext1: "", accentColor: "", appVolume: 100, appMuted: false, appStreamMatched: false },
+        appearance: { palette: "minimal-dark", paletteLabel: "Carbon", colorScheme: "dark", wallpaperMode: false, palettes: [] }
     })
 
     function fmtMediaTime(sec) {
@@ -685,6 +687,106 @@ ShellRoot {
                                         { id: "performance", label: "Performance" }
                                     ]
                                     onSelected: id => root.execAction("set-power-profile", id)
+                                }
+                            }
+                        }
+
+                        // Row 4: Palette & Scheme Quick Switcher Card
+                        MW.MWCard {
+                            Layout.fillWidth: true
+                            implicitHeight: palQuickCol.implicitHeight + 18
+                            ColumnLayout {
+                                id: palQuickCol
+                                anchors.fill: parent; anchors.margins: 9; spacing: 8
+
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 8
+                                    Row {
+                                        spacing: 3
+                                        Rectangle { width: 8; height: 14; radius: 2; color: DS.Tokens.bgCanvas; border.width: 1; border.color: DS.Tokens.borderHairline }
+                                        Rectangle { width: 8; height: 14; radius: 2; color: DS.Tokens.accent }
+                                        Rectangle { width: 8; height: 14; radius: 2; color: DS.Tokens.accentAlt }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true; spacing: 0
+                                        Text { text: "PALETTE"; font.family: DS.Tokens.fontMono; font.pixelSize: 10; font.weight: Font.Bold; color: DS.Tokens.textMuted }
+                                        Text {
+                                            text: (root.snap.appearance && root.snap.appearance.wallpaperMode) ? "Wallpaper Auto" : ((root.snap.appearance && root.snap.appearance.paletteLabel) || "Carbon")
+                                            font.family: DS.Tokens.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold; color: DS.Tokens.textPrimary; elide: Text.ElideRight; Layout.fillWidth: true
+                                        }
+                                    }
+                                    MW.MWSegmentedControl {
+                                        implicitWidth: 152; implicitHeight: 26
+                                        currentId: (root.snap.appearance && root.snap.appearance.colorScheme) || DS.Tokens.colorScheme
+                                        items: [
+                                            { id: "auto", label: "Auto" },
+                                            { id: "light", label: "Light" },
+                                            { id: "dark", label: "Dark" }
+                                        ]
+                                        onSelected: id => root.execAction("set-color-scheme", id)
+                                    }
+                                    MW.MWButton {
+                                        iconGlyph: root.paletteExpanded ? "󰅃" : "󰅀"
+                                        text: "Palettes"
+                                        heightPx: 26; horizontalPad: 8
+                                        selected: root.paletteExpanded
+                                        onClicked: root.paletteExpanded = !root.paletteExpanded
+                                    }
+                                }
+
+                                Flow {
+                                    visible: root.paletteExpanded
+                                    Layout.fillWidth: true
+                                    spacing: 6
+                                    readonly property int pCols: 3
+                                    readonly property int pCardW: Math.floor((palQuickCol.width - (pCols - 1) * 6) / pCols)
+
+                                    Repeater {
+                                        model: (root.snap.appearance && root.snap.appearance.palettes) || []
+                                        delegate: Rectangle {
+                                            id: ccPalTile; required property var modelData
+                                            readonly property bool isSel: root.snap.appearance && root.snap.appearance.palette === ccPalTile.modelData.id && !root.snap.appearance.wallpaperMode
+                                            width: parent.pCardW; height: 34; radius: DS.Tokens.radiusSub
+                                            color: isSel ? DS.Tokens.bgSelected : (ccPalMa.containsMouse ? DS.Tokens.bgHover : DS.Tokens.bgSunken)
+                                            border.width: isSel ? 2 : 1
+                                            border.color: isSel ? DS.Tokens.accent : DS.Tokens.borderHairline
+
+                                            RowLayout {
+                                                anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 6
+                                                Row {
+                                                    spacing: 2
+                                                    Rectangle { width: 8; height: 14; radius: 2; color: Qt.color(ccPalTile.modelData.bg) }
+                                                    Rectangle { width: 8; height: 14; radius: 2; color: Qt.color(ccPalTile.modelData.accent) }
+                                                    Rectangle { width: 5; height: 14; radius: 2; color: Qt.color(ccPalTile.modelData.accent2) }
+                                                }
+                                                Text {
+                                                    text: ccPalTile.modelData.label
+                                                    font.family: DS.Tokens.fontSans; font.pixelSize: 11; font.weight: ccPalTile.isSel ? Font.DemiBold : Font.Medium
+                                                    color: ccPalTile.isSel ? DS.Tokens.accent : DS.Tokens.textPrimary
+                                                    elide: Text.ElideRight; Layout.fillWidth: true
+                                                }
+                                            }
+                                            MouseArea {
+                                                id: ccPalMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.execAction("set-palette", ccPalTile.modelData.id)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    visible: root.paletteExpanded
+                                    Layout.fillWidth: true; spacing: 6
+                                    MW.MWButton {
+                                        Layout.fillWidth: true; heightPx: 26; iconGlyph: "󰸉"
+                                        text: (root.snap.appearance && root.snap.appearance.wallpaperMode) ? "Wallpaper Accents: On" : "Sync Accents from Wallpaper"
+                                        selected: !!(root.snap.appearance && root.snap.appearance.wallpaperMode)
+                                        onClicked: root.execAction("toggle-wallpaper-mode", "")
+                                    }
+                                    MW.MWButton {
+                                        heightPx: 26; horizontalPad: 10; iconGlyph: "󰒓"; text: "Studio"
+                                        onClicked: { root.execAction("open-settings", "appearance"); root.hidePopover(); }
+                                    }
                                 }
                             }
                         }

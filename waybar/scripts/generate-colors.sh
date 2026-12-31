@@ -111,8 +111,18 @@ set_meridian_defaults() {
 apply_palette_override() {
   local p="$1"
   case "$p" in
-    style-default|minimal-dark|"")
+    minimal-dark|"")
       return 0
+      ;;
+    style-default)
+      SOLID_BG="#11151e"; SOLID_ALT="#1a202d"; SOLID_HOVER="#242c3d"
+      BAR_BG="rgba(17, 21, 30, 0.94)"; BAR_BG_ALT="rgba(26, 32, 45, 0.96)"
+      SURFACE="rgba(17, 21, 30, 0.95)"; SURFACE_ALT="rgba(26, 32, 45, 0.88)"; SURFACE_HOVER="rgba(36, 44, 61, 0.92)"
+      BORDER_SUBTLE="rgba(226, 232, 240, 0.11)"; BORDER_ACTIVE="#38bdf8"
+      TEXT_PRIMARY="#edf2f7"; TEXT_SECONDARY="#b8c4d9"; TEXT_MUTED="#718096"
+      ACCENT="#38bdf8"; ACCENT_ALT="#818cf8"; ACCENT_BRIGHT="#7dd3fc"
+      ACCENT_SOFT="rgba(56, 189, 248, 0.16)"; ACCENT_GLOW="rgba(56, 189, 248, 0.26)"
+      GREEN="#4ade80"; WARNING="#f59e0b"; DANGER="#f87171"; DANGER_SOFT="rgba(248, 113, 113, 0.18)"
       ;;
     catppuccin)
       SOLID_BG="#181825"; SOLID_ALT="#222334"; SOLID_HOVER="#313244"

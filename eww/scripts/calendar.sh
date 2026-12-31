@@ -10,6 +10,7 @@ mkdir -p "$STATE_DIR"
 CAL_STATE="$STATE_DIR/calendar-ym"
 SEL_STATE="$STATE_DIR/calendar-selected"
 EVENTS_CACHE="$STATE_DIR/cal-events-cache.json"
+CAL_JSON_STATE="$STATE_DIR/cal-state.json"
 LOCAL_EVENTS="$STATE_DIR/local-events.json"
 TASKS_FILE="$STATE_DIR/tasks.json"
 REMINDED_FILE="$STATE_DIR/cal-reminded.json"
@@ -23,7 +24,7 @@ emit_bar_date() {
 }
 
 refresh_calendar() {
-  local ym sel skip_fetch="${1:-0}" force="${2:-0}"
+  local ym sel skip_fetch="${1:-0}" force="${2:-0}" dump_json="${3:-0}"
   if [[ -f "$CAL_STATE" ]]; then
     ym="$(<"$CAL_STATE")"
   else
@@ -37,21 +38,25 @@ refresh_calendar() {
     echo "$sel" > "$SEL_STATE"
   fi
 
-  python3 - "$ym" "$sel" "$EVENTS_CACHE" "$CONFIG_FILE" "$LOCAL_EVENTS" "$TASKS_FILE" "$skip_fetch" "$force" <<'PY'
-import calendar, datetime, json, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+  python3 - "$ym" "$sel" "$EVENTS_CACHE" "$CONFIG_FILE" "$LOCAL_EVENTS" "$TASKS_FILE" "$CAL_JSON_STATE" "$skip_fetch" "$force" "$dump_json" <<'PY'
+import calendar, datetime, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-(ym_str, sel_str, cache_path_str, cfg_path_str, local_path_str, tasks_path_str, skip_str, force_str) = sys.argv[1:9]
+(ym_str, sel_str, cache_path_str, cfg_path_str, local_path_str, tasks_path_str, json_state_str, skip_str, force_str, dump_str) = sys.argv[1:11]
 cache_path = Path(cache_path_str)
 cfg_path = Path(cfg_path_str)
 local_path = Path(local_path_str)
 tasks_path = Path(tasks_path_str)
+json_state_path = Path(json_state_str)
 skip_fetch = skip_str == "1"
 force_fetch = force_str == "1"
+dump_json = dump_str == "1"
 
 try:
     year, month = map(int, ym_str.split("-"))
+    if not (1 <= year <= 9999 and 1 <= month <= 12):
+        raise ValueError
 except Exception:
     now = datetime.date.today()
     year, month = now.year, now.month
@@ -64,12 +69,25 @@ except Exception:
 
 now_local = datetime.datetime.now().astimezone()
 start_win = now_local - datetime.timedelta(hours=2)
-# Cache events across ~20 months so month browsing shows holidays & recurring events immediately
 month_first = datetime.date(year, month, 1)
 month_last = datetime.date(year, month, calendar.monthrange(year, month)[1])
-grid_start_dt = datetime.datetime.combine(min(month_first - datetime.timedelta(days=7), today - datetime.timedelta(days=180)), datetime.time(0, 0), tzinfo=now_local.tzinfo)
-grid_end_dt = datetime.datetime.combine(max(month_last + datetime.timedelta(days=7), today + datetime.timedelta(days=420)), datetime.time(23, 59), tzinfo=now_local.tzinfo)
+month_win_start = datetime.datetime.combine(month_first - datetime.timedelta(days=14), datetime.time(0, 0), tzinfo=now_local.tzinfo)
+month_win_end = datetime.datetime.combine(month_last + datetime.timedelta(days=21), datetime.time(23, 59), tzinfo=now_local.tzinfo)
+today_win_start = datetime.datetime.combine(today - datetime.timedelta(days=14), datetime.time(0, 0), tzinfo=now_local.tzinfo)
+today_win_end = datetime.datetime.combine(today + datetime.timedelta(days=60), datetime.time(23, 59), tzinfo=now_local.tzinfo)
+grid_start_dt = min(month_win_start, today_win_start)
+grid_end_dt = max(month_win_end, today_win_end)
 end_dt = now_local + datetime.timedelta(days=7)
+
+def dt_in_scope(dt):
+    return (month_win_start <= dt <= month_win_end) or (today_win_start <= dt <= today_win_end)
+
+def scope_years():
+    ys = set()
+    for d0, d1 in ((month_win_start, month_win_end), (today_win_start, today_win_end)):
+        for y in range(d0.year, d1.year + 1):
+            ys.add(y)
+    return sorted(ys)
 
 COUNTRY_ICS_URLS = {
     "IN": ("India", "https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics"),
@@ -87,6 +105,11 @@ OFFLINE_COUNTRY_FIXED = {
     "IN": [(1, 1, "New Year's Day"), (1, 26, "Republic Day"), (8, 15, "Independence Day"), (10, 2, "Gandhi Jayanti"), (12, 25, "Christmas")],
     "US": [(1, 1, "New Year's Day"), (7, 4, "Independence Day"), (11, 11, "Veterans Day"), (12, 25, "Christmas Day")],
     "GB": [(1, 1, "New Year's Day"), (12, 25, "Christmas Day"), (12, 26, "Boxing Day")],
+    "CA": [(1, 1, "New Year's Day"), (7, 1, "Canada Day"), (9, 30, "Truth & Reconciliation Day"), (11, 11, "Remembrance Day"), (12, 25, "Christmas Day"), (12, 26, "Boxing Day")],
+    "AU": [(1, 1, "New Year's Day"), (1, 26, "Australia Day"), (4, 25, "ANZAC Day"), (12, 25, "Christmas Day"), (12, 26, "Boxing Day")],
+    "DE": [(1, 1, "Neujahr"), (5, 1, "Tag der Arbeit"), (10, 3, "Tag der Deutschen Einheit"), (12, 25, "1. Weihnachtstag"), (12, 26, "2. Weihnachtstag")],
+    "JP": [(1, 1, "New Year's Day"), (2, 11, "Foundation Day"), (4, 29, "Showa Day"), (5, 3, "Constitution Memorial Day"), (5, 4, "Greenery Day"), (5, 5, "Children's Day"), (8, 11, "Mountain Day"), (11, 3, "Culture Day"), (11, 23, "Labour Thanksgiving Day")],
+    "SG": [(1, 1, "New Year's Day"), (5, 1, "Labour Day"), (8, 9, "National Day"), (12, 25, "Christmas Day")],
 }
 TELUGU_FESTIVALS = [
     # 2026 Telugu & AP/Telangana Regional Holidays
@@ -278,16 +301,16 @@ def expand_rrule_dates(dt, rrule: str, exdates: set):
         key = dt.date() if (dt.hour == 0 and dt.minute == 0) else dt.replace(second=0, microsecond=0)
         if key in exdates or dt.date() in exdates:
             return []
-        return [dt] if grid_start_dt <= dt <= grid_end_dt else []
+        return [dt] if dt_in_scope(dt) else []
 
     freq_m = re.search(r"FREQ=([A-Z]+)", rrule)
     if not freq_m:
-        return [dt] if grid_start_dt <= dt <= grid_end_dt else []
+        return [dt] if dt_in_scope(dt) else []
     freq = freq_m.group(1)
     int_m = re.search(r"INTERVAL=(\d+)", rrule)
     interval = max(1, int(int_m.group(1))) if int_m else 1
     count_m = re.search(r"COUNT=(\d+)", rrule)
-    max_count = int(count_m.group(1)) if count_m else 1000
+    max_count = int(count_m.group(1)) if count_m else 50000
     until_m = re.search(r"UNTIL=([0-9TZ]+)", rrule)
     until_dt = None
     if until_m:
@@ -301,7 +324,7 @@ def expand_rrule_dates(dt, rrule: str, exdates: set):
     if freq == "WEEKLY" and bydays:
         cur_week = dt - datetime.timedelta(days=dt.weekday())
         steps = 0
-        while cur_week <= grid_end_dt and steps < 600:
+        while cur_week <= grid_end_dt and steps < 8000:
             steps += 1
             for offset, code in enumerate(DAY_CODES):
                 if code not in bydays:
@@ -315,20 +338,21 @@ def expand_rrule_dates(dt, rrule: str, exdates: set):
                 if seen > max_count:
                     return hits
                 if cand.date() not in exdates and cand.replace(second=0, microsecond=0) not in exdates:
-                    if grid_start_dt <= cand <= grid_end_dt:
+                    if dt_in_scope(cand):
                         hits.append(cand)
             cur_week += datetime.timedelta(weeks=interval)
         return hits
 
     cur = dt
     steps = 0
-    while cur <= grid_end_dt and steps < 900 and seen < max_count:
+    max_steps = 4000 if freq in ("YEARLY", "MONTHLY") else 8000
+    while cur <= grid_end_dt and steps < max_steps and seen < max_count:
         steps += 1
         if until_dt and cur > until_dt:
             break
         seen += 1
         if cur.date() not in exdates and cur.replace(second=0, microsecond=0) not in exdates:
-            if grid_start_dt <= cur <= grid_end_dt:
+            if dt_in_scope(cur):
                 hits.append(cur)
         if freq == "DAILY":
             cur += datetime.timedelta(days=interval)
@@ -341,6 +365,8 @@ def expand_rrule_dates(dt, rrule: str, exdates: set):
             cur = cur.replace(year=y, month=m, day=d)
         elif freq == "YEARLY":
             y = cur.year + interval
+            if y > 9999:
+                break
             d = min(cur.day, calendar.monthrange(y, cur.month)[1])
             cur = cur.replace(year=y, month=cur.month, day=d)
         else:
@@ -395,26 +421,136 @@ def add_telugu_holidays(found, seen_ev, te_dates):
         except Exception:
             continue
         occ = datetime.datetime.combine(d_obj, datetime.time(0, 0), tzinfo=now_local.tzinfo)
-        if not (grid_start_dt <= occ <= grid_end_dt):
+        if not dt_in_scope(occ):
             continue
         append_holiday_item(found, seen_ev, te_dates, occ, title, "Telugu", "AP / Telangana", is_te=True)
         cnt += 1
     return cnt
 
+def easter_sunday(y: int):
+    # Anonymous Gregorian Computus algorithm (valid 1583..4099)
+    a = y % 19
+    b = y // 100
+    c = y % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return datetime.date(y, month, day)
+
+def nth_weekday(y: int, m: int, weekday: int, n: int):
+    # weekday: Mon=0..Sun=6, n>=1 or n==-1 for last
+    last_d = calendar.monthrange(y, m)[1]
+    if n < 0:
+        d = datetime.date(y, m, last_d)
+        while d.weekday() != weekday:
+            d -= datetime.timedelta(days=1)
+        return d
+    d = datetime.date(y, m, 1)
+    diff = (weekday - d.weekday()) % 7
+    day = 1 + diff + (n - 1) * 7
+    if day > last_d:
+        return None
+    return datetime.date(y, m, day)
+
 def add_offline_country_holidays(found, seen_ev, te_dates, cc: str):
     added = 0
-    for mm, dd, title in OFFLINE_COUNTRY_FIXED.get(cc, []):
-        for y in range(grid_start_dt.year, grid_end_dt.year + 1):
-            d_obj = datetime.date(y, mm, dd)
-            occ = datetime.datetime.combine(d_obj, datetime.time(0, 0), tzinfo=now_local.tzinfo)
-            if grid_start_dt <= occ <= grid_end_dt:
-                append_holiday_item(found, seen_ev, te_dates, occ, title, cc, COUNTRY_ICS_URLS.get(cc, (cc,))[0])
-                added += 1
+    years = scope_years()
+    loc_name = COUNTRY_ICS_URLS.get(cc, (cc,))[0]
+    for y in years:
+        for mm, dd, title in OFFLINE_COUNTRY_FIXED.get(cc, []):
+            try:
+                d_obj = datetime.date(y, mm, dd)
+                occ = datetime.datetime.combine(d_obj, datetime.time(0, 0), tzinfo=now_local.tzinfo)
+                if dt_in_scope(occ):
+                    append_holiday_item(found, seen_ev, te_dates, occ, title, cc, loc_name)
+                    added += 1
+            except Exception:
+                continue
+        movable = []
+        if cc == "US":
+            movable = [
+                (nth_weekday(y, 1, 0, 3), "Martin Luther King Jr. Day"),
+                (nth_weekday(y, 2, 0, 3), "Presidents' Day"),
+                (nth_weekday(y, 5, 0, -1), "Memorial Day"),
+                (nth_weekday(y, 9, 0, 1), "Labor Day"),
+                (nth_weekday(y, 10, 0, 2), "Columbus Day"),
+                (nth_weekday(y, 11, 3, 4), "Thanksgiving Day"),
+            ]
+            if y >= 2021:
+                movable.append((datetime.date(y, 6, 19), "Juneteenth National Independence Day"))
+        elif cc == "GB":
+            es = easter_sunday(y)
+            movable = [
+                (es - datetime.timedelta(days=2), "Good Friday"),
+                (es + datetime.timedelta(days=1), "Easter Monday"),
+                (nth_weekday(y, 5, 0, 1), "Early May Bank Holiday"),
+                (nth_weekday(y, 5, 0, -1), "Spring Bank Holiday"),
+                (nth_weekday(y, 8, 0, -1), "Summer Bank Holiday"),
+            ]
+        elif cc == "CA":
+            es = easter_sunday(y)
+            d_may25 = datetime.date(y, 5, 25)
+            vic = d_may25 - datetime.timedelta(days=((d_may25.weekday() + 1) % 7))
+            if vic == d_may25:
+                vic -= datetime.timedelta(days=7)
+            movable = [
+                (es - datetime.timedelta(days=2), "Good Friday"),
+                (vic, "Victoria Day"),
+                (nth_weekday(y, 8, 0, 1), "Civic Holiday"),
+                (nth_weekday(y, 9, 0, 1), "Labour Day"),
+                (nth_weekday(y, 10, 0, 2), "Thanksgiving Day"),
+            ]
+        elif cc == "AU":
+            es = easter_sunday(y)
+            movable = [
+                (es - datetime.timedelta(days=2), "Good Friday"),
+                (es + datetime.timedelta(days=1), "Easter Monday"),
+                (nth_weekday(y, 6, 0, 2), "King's Birthday"),
+            ]
+        elif cc == "DE":
+            es = easter_sunday(y)
+            movable = [
+                (es - datetime.timedelta(days=2), "Karfreitag"),
+                (es + datetime.timedelta(days=1), "Ostermontag"),
+                (es + datetime.timedelta(days=39), "Christi Himmelfahrt"),
+                (es + datetime.timedelta(days=50), "Pfingstmontag"),
+            ]
+        elif cc == "IN":
+            es = easter_sunday(y)
+            movable = [
+                (es - datetime.timedelta(days=2), "Good Friday"),
+            ]
+        elif cc == "JP":
+            movable = [
+                (nth_weekday(y, 1, 0, 2), "Coming of Age Day"),
+                (nth_weekday(y, 7, 0, 3), "Marine Day"),
+                (nth_weekday(y, 9, 0, 3), "Respect for the Aged Day"),
+                (nth_weekday(y, 10, 0, 2), "Sports Day"),
+            ]
+            if y >= 2020:
+                movable.append((datetime.date(y, 2, 23), "The Emperor's Birthday"))
+        elif cc == "SG":
+            es = easter_sunday(y)
+            movable = [(es - datetime.timedelta(days=2), "Good Friday")]
+        for d_obj, ttl in movable:
+            if d_obj:
+                occ = datetime.datetime.combine(d_obj, datetime.time(0, 0), tzinfo=now_local.tzinfo)
+                if dt_in_scope(occ):
+                    append_holiday_item(found, seen_ev, te_dates, occ, ttl, cc, loc_name)
+                    added += 1
     return added
 
 def fetch_nager_holidays(found, seen_ev, te_dates, cc: str):
     ok = False
-    for y in range(grid_start_dt.year, grid_end_dt.year + 1):
+    for y in scope_years():
         try:
             req = urllib.request.Request(f"https://date.nager.at/api/v3/PublicHolidays/{y}/{cc}", headers={"User-Agent": "milkyway-shell/1.0"})
             with urllib.request.urlopen(req, timeout=5) as resp:
@@ -427,7 +563,7 @@ def fetch_nager_holidays(found, seen_ev, te_dates, cc: str):
                     if not (d_s and ttl):
                         continue
                     occ = datetime.datetime.combine(datetime.date.fromisoformat(d_s), datetime.time(0, 0), tzinfo=now_local.tzinfo)
-                    if grid_start_dt <= occ <= grid_end_dt:
+                    if dt_in_scope(occ):
                         append_holiday_item(found, seen_ev, te_dates, occ, ttl, cc, cc)
         except Exception:
             continue
@@ -444,6 +580,15 @@ def fetch_ics_events(urls, countries, holidays_telugu: bool):
         if add_telugu_holidays(found, seen_ev, te_dates) > 0:
             ok_sources += 1
 
+    raw_cache_path = cache_path.with_name("cal-ics-raw.json")
+    try:
+        raw_cache = json.loads(raw_cache_path.read_text(encoding="utf-8"))
+        if not isinstance(raw_cache, dict):
+            raw_cache = {}
+    except Exception:
+        raw_cache = {}
+    raw_cache_dirty = False
+
     sources = []
     for u in urls:
         sources.append((u, "ics", "", ""))
@@ -453,8 +598,10 @@ def fetch_ics_events(urls, countries, holidays_telugu: bool):
             if curl not in urls:
                 sources.append((curl, "holiday", cc, cname))
         else:
-            if fetch_nager_holidays(found, seen_ev, te_dates, cc):
+            if not skip_fetch and fetch_nager_holidays(found, seen_ev, te_dates, cc):
                 ok_sources += 1
+            elif skip_fetch:
+                add_offline_country_holidays(found, seen_ev, te_dates, cc)
             else:
                 errors.append(f"No holiday feed found for {cc}")
 
@@ -462,9 +609,19 @@ def fetch_ics_events(urls, countries, holidays_telugu: bool):
         raw = ""
         try:
             if url.startswith(("http://", "https://")):
-                req = urllib.request.Request(url, headers={"User-Agent": "milkyway-shell/1.0"})
-                with urllib.request.urlopen(req, timeout=6) as resp:
-                    raw = resp.read().decode("utf-8", errors="ignore")
+                entry = raw_cache.get(url) if isinstance(raw_cache.get(url), dict) else None
+                now_t = time.time()
+                if entry and not force_fetch and (skip_fetch or now_t - float(entry.get("ts", 0)) < 21600):
+                    raw = str(entry.get("raw", ""))
+                elif skip_fetch and entry:
+                    raw = str(entry.get("raw", ""))
+                elif not skip_fetch or force_fetch:
+                    req = urllib.request.Request(url, headers={"User-Agent": "milkyway-shell/1.0"})
+                    with urllib.request.urlopen(req, timeout=6) as resp:
+                        raw = resp.read().decode("utf-8", errors="ignore")
+                    if "BEGIN:VCALENDAR" in raw:
+                        raw_cache[url] = {"ts": now_t, "raw": raw}
+                        raw_cache_dirty = True
             else:
                 fp = Path(url[7:] if url.startswith("file://") else url).expanduser()
                 raw = fp.read_text(encoding="utf-8", errors="ignore")
@@ -472,7 +629,7 @@ def fetch_ics_events(urls, countries, holidays_telugu: bool):
                 if src_kind == "holiday":
                     if add_offline_country_holidays(found, seen_ev, te_dates, tag) > 0:
                         ok_sources += 1
-                else:
+                elif not skip_fetch:
                     errors.append(f"{label_for_source(url)}: Invalid .ics data")
                 continue
             ok_sources += 1
@@ -544,6 +701,16 @@ def fetch_ics_events(urls, countries, holidays_telugu: bool):
                     ok_sources += 1
             else:
                 errors.append(f"Sync failed: {str(e)[:60]}")
+    # Always supplement configured preset countries with exact fixed/computus holidays so all past & future years stay complete
+    for cc in countries:
+        if cc in COUNTRY_ICS_URLS:
+            if add_offline_country_holidays(found, seen_ev, te_dates, cc) > 0 and ok_sources == 0:
+                ok_sources += 1
+    if raw_cache_dirty:
+        try:
+            raw_cache_path.write_text(json.dumps(raw_cache), encoding="utf-8")
+        except Exception:
+            pass
     found.sort(key=lambda x: x["ts"])
     return found, errors, ok_sources
 
@@ -777,8 +944,8 @@ try:
         "urls": ics_urls,
         "holiday_countries": holiday_countries,
         "holidays_telugu": holidays_telugu,
-        "window_start": grid_start_dt.strftime("%Y-%m-%d"),
-        "window_end": grid_end_dt.strftime("%Y-%m-%d"),
+        "window_start": month_win_start.strftime("%Y-%m-%d"),
+        "window_end": month_win_end.strftime("%Y-%m-%d"),
         "has_source": has_source or bool(local_items),
         "sync_status": sync_status,
         "all_items": remote_events,
@@ -795,8 +962,40 @@ except Exception:
     pass
 
 cal = calendar.Calendar(firstweekday=6)
+ev_counts = {}
+hol_counts = {}
+task_dates = set()
+month_prefix = f"{year:04d}-{month:02d}-"
+month_ev_count = 0
+month_hol_count = 0
+for e in all_events:
+    d_k = str(e.get("date", ""))
+    k_kind = e.get("kind", "")
+    if k_kind == "holiday":
+        hol_counts[d_k] = hol_counts.get(d_k, 0) + 1
+        if d_k.startswith(month_prefix):
+            month_hol_count += 1
+    else:
+        ev_counts[d_k] = ev_counts.get(d_k, 0) + 1
+        if d_k.startswith(month_prefix):
+            month_ev_count += 1
+    if k_kind == "task":
+        task_dates.add(d_k)
+
+try:
+    tasks_raw_list = json.loads(tasks_path.read_text(encoding="utf-8"))
+    if not isinstance(tasks_raw_list, list):
+        tasks_raw_list = []
+except Exception:
+    tasks_raw_list = []
+
+month_grid = cal.monthdatescalendar(year, month)
+while len(month_grid) < 6:
+    last_day = month_grid[-1][-1]
+    month_grid.append([last_day + datetime.timedelta(days=i) for i in range(1, 8)])
+
 weeks = []
-for week in cal.monthdatescalendar(year, month):
+for week in month_grid:
     row = []
     for d in week:
         d_iso = d.strftime("%Y-%m-%d")
@@ -808,6 +1007,9 @@ for week in cal.monthdatescalendar(year, month):
             "is_selected": (d == sel_date),
             "has_event": (d_iso in event_dates),
             "is_holiday": (d_iso in holiday_dates),
+            "event_count": ev_counts.get(d_iso, 0),
+            "holiday_count": hol_counts.get(d_iso, 0),
+            "has_task": (d_iso in task_dates),
         })
     weeks.append(row)
 
@@ -815,6 +1017,43 @@ title = f"{calendar.month_name[month]} {year}"
 lines_only = [e.get("line", "") for e in upcoming_7d[:4]]
 extra_countries = [{"code": c} for c in holiday_countries if c not in PRESET_COUNTRIES]
 cset = set(holiday_countries)
+
+snapshot = {
+    "ym": f"{year:04d}-{month:02d}",
+    "year": year,
+    "month": month,
+    "month_name": calendar.month_name[month],
+    "title": title,
+    "today": today.strftime("%Y-%m-%d"),
+    "selected_date": sel_iso,
+    "selected_label": sel_label,
+    "weeks": weeks,
+    "day_items": day_items,
+    "agenda": upcoming_7d,
+    "next_label": next_label,
+    "next_url": next_ev.get("url", "") if next_ev else "",
+    "next_ts": next_ts,
+    "next_in_min": next_in_min,
+    "sync_status": sync_status,
+    "sources": sources_ui,
+    "holiday_countries": holiday_countries,
+    "holidays_telugu": holidays_telugu,
+    "extra_countries": [c for c in holiday_countries if c not in PRESET_COUNTRIES],
+    "tasks": tasks_raw_list,
+    "stats": {
+        "month_events": month_ev_count,
+        "month_holidays": month_hol_count,
+        "open_tasks": sum(1 for t in tasks_raw_list if not t.get("done")),
+        "done_tasks": sum(1 for t in tasks_raw_list if t.get("done")),
+    },
+}
+try:
+    json_state_path.parent.mkdir(parents=True, exist_ok=True)
+    json_state_path.write_text(json.dumps(snapshot, ensure_ascii=False), encoding="utf-8")
+except Exception:
+    pass
+if dump_json:
+    print(json.dumps(snapshot, ensure_ascii=False))
 
 if shutil.which("eww"):
     subprocess.Popen([
@@ -997,7 +1236,33 @@ while m < 1:
 while m > 12:
     m -= 12
     y += 1
+y = max(1, min(9999, y))
 Path(sys.argv[3]).write_text(f"{y:04d}-{m:02d}", encoding="utf-8")
+PY
+  refresh_calendar 1 0
+}
+
+set_ym() {
+  local target_ym="${1:-}"
+  local cur_sel
+  [[ -f "$SEL_STATE" ]] && cur_sel="$(<"$SEL_STATE")" || cur_sel="$(date '+%Y-%m-%d')"
+  python3 - "$target_ym" "$cur_sel" "$CAL_STATE" "$SEL_STATE" <<'PY'
+import calendar, datetime, re, sys
+from pathlib import Path
+
+raw_ym, cur_sel, cal_p, sel_p = sys.argv[1:5]
+m_obj = re.fullmatch(r"(\d{1,4})-(\d{1,2})", raw_ym.strip())
+if not m_obj:
+    raise SystemExit
+y = max(1, min(9999, int(m_obj.group(1))))
+m = max(1, min(12, int(m_obj.group(2))))
+try:
+    old_day = datetime.date.fromisoformat(cur_sel.strip()).day
+except Exception:
+    old_day = 1
+clamped_day = min(old_day, calendar.monthrange(y, m)[1])
+Path(cal_p).write_text(f"{y:04d}-{m:02d}", encoding="utf-8")
+Path(sel_p).write_text(f"{y:04d}-{m:02d}-{clamped_day:02d}", encoding="utf-8")
 PY
   refresh_calendar 1 0
 }
@@ -1076,6 +1341,9 @@ case "${1:-}" in
   --bar-date)
     emit_bar_date
     ;;
+  --dump-json)
+    refresh_calendar "${2:-1}" 0 1
+    ;;
   --tab)
     eww update cal_tab="${2:-month}" >/dev/null 2>&1 || true
     ;;
@@ -1097,6 +1365,9 @@ case "${1:-}" in
     echo "$TARGET_D" > "$SEL_STATE"
     echo "${TARGET_D:0:7}" > "$CAL_STATE"
     refresh_calendar 1 0
+    ;;
+  --set-ym)
+    set_ym "${2:-}"
     ;;
   --event-draft)
     printf '%s' "${2:-}" > "$EVENT_DRAFT_FILE"

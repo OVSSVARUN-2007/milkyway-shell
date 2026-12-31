@@ -1,4 +1,4 @@
-// Milkyway Meridian (v8.0.1) — Flush Instrumentation Console Rail
+// Milkyway Meridian (v8.0.5) — Flush Instrumentation Console Rail
 {
   "include": ["~/.config/waybar/config.jsonc"],
   "layer": "top",

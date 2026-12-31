@@ -71,7 +71,7 @@ ShellRoot {
         { id: "intelligence",   label: "Milkyway Intelligence", sub: "DSA Code Engine, 2D plotting, AI providers & Ollama",         icon: "󰚩", tint: "#2DD4BF", keywords: "intelligence ai gemini claude openai ollama code c++ python java math plot ocr contextual" },
         { id: "extensions",     label: "Extensions",         sub: "Manifest-validated plugins & scoped IPC sandbox",                icon: "󰏖", tint: "#E5A95C", keywords: "extension plugin manifest permissions sandbox" },
         { id: "system",         label: "System & Snapshots", sub: "Preview/Apply/Rollback, snapshots, milkywayd & services",        icon: "󰣖", tint: "#94A3B8", keywords: "system snapshot backup restore preview apply cancel rollback service daemon doctor update general" },
-        { id: "about",          label: "About Meridian",     sub: "Version v8.0.1, schema & diagnostics paths",                     icon: "󰋼", tint: "#2DD4BF", keywords: "about milkyway version schema kernel hostname repo config diagnostics" }
+        { id: "about",          label: "About Meridian",     sub: "Version v8.0.5, schema & diagnostics paths",                     icon: "󰋼", tint: "#2DD4BF", keywords: "about milkyway version schema kernel hostname repo config diagnostics" }
     ]
 
     Theme { id: theme }
@@ -264,7 +264,7 @@ ShellRoot {
                                 font.letterSpacing: 1.0
                                 Layout.fillWidth: true
                             }
-                            MW.MWBadge { text: "v" + (root.st.version || "8.0.1"); monospace: true; tone: "accent" }
+                            MW.MWBadge { text: "v" + (root.st.version || "8.0.5"); monospace: true; tone: "accent" }
                         }
 
                         // Filter Settings Categories
@@ -572,22 +572,113 @@ ShellRoot {
                                     }
                                 }
 
-                                SectionHeader { text: "COLOR PALETTES" }
-                                Flow {
+                                RowLayout {
                                     Layout.fillWidth: true; spacing: 8
+                                    SectionHeader { text: "COLOR PALETTES"; Layout.fillWidth: true }
+                                    PillButton {
+                                        label: root.st.wallpaper_mode ? "Wallpaper Sync: On" : "Wallpaper Sync"
+                                        active: Boolean(root.st.wallpaper_mode)
+                                        onClicked: root.runAction(["--toggle-wallpaper-mode"], "Toggled wallpaper palette sync")
+                                    }
+                                    PillButton {
+                                        label: "Next Palette"
+                                        onClicked: {
+                                            const plist = root.st.palettes || [];
+                                            if (plist.length === 0) return;
+                                            let curIdx = plist.findIndex(p => p.id === root.st.palette);
+                                            const nxt = plist[(curIdx + 1) % plist.length];
+                                            if (nxt) root.runAction(["--set-palette", nxt.id], "Palette -> " + nxt.label);
+                                        }
+                                    }
+                                }
+
+                                Flow {
+                                    Layout.fillWidth: true; spacing: 10
                                     Repeater {
                                         model: root.st.palettes || []
                                         delegate: Rectangle {
                                             id: palCard; required property var modelData
-                                            readonly property bool isSel: root.st.palette === modelData.id && !root.st.wallpaper_mode
-                                            readonly property int cols: Math.max(3, Math.floor((pageHost.width + 8) / 172))
-                                            width: Math.floor((pageHost.width - (cols - 1) * 8) / cols); height: 42; radius: DS.Tokens.radiusSub
+                                            readonly property bool isSel: root.st.palette === palCard.modelData.id && !root.st.wallpaper_mode
+                                            readonly property int cols: pageHost.width < 580 ? 2 : Math.max(3, Math.floor((pageHost.width + 10) / 206))
+                                            width: Math.floor((pageHost.width - (cols - 1) * 10) / cols)
+                                            height: 86
+                                            radius: DS.Tokens.radiusSub
                                             color: isSel ? DS.Tokens.bgSelected : (palMa.containsMouse ? DS.Tokens.bgHover : DS.Tokens.bgElevated)
-                                            border.width: 1; border.color: isSel ? DS.Tokens.borderActive : DS.Tokens.borderHairline
-                                            RowLayout {
-                                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                                                Rectangle { width: 16; height: 16; radius: 8; color: Qt.color(palCard.modelData.accent); border.width: 2; border.color: Qt.color(palCard.modelData.bg) }
-                                                Text { text: palCard.modelData.label; color: palCard.isSel ? DS.Tokens.accent : DS.Tokens.textPrimary; font.family: DS.Tokens.fontSans; font.pixelSize: 12; font.weight: palCard.isSel ? Font.DemiBold : Font.Medium; Layout.fillWidth: true; elide: Text.ElideRight }
+                                            border.width: isSel ? 2 : 1
+                                            border.color: isSel ? DS.Tokens.borderActive : DS.Tokens.borderHairline
+                                            clip: true
+
+                                            ColumnLayout {
+                                                anchors.fill: parent; spacing: 0
+
+                                                // Live Mini Preview Strip rendered in this palette's exact tokens
+                                                Rectangle {
+                                                    Layout.fillWidth: true; Layout.preferredHeight: 32
+                                                    color: Qt.color(palCard.modelData.bg || "#111317")
+
+                                                    Rectangle {
+                                                        anchors.fill: parent; anchors.margins: 6; radius: 3
+                                                        color: Qt.color(palCard.modelData.alt || "#181B21")
+                                                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10)
+
+                                                        // Top accent bar inside mini-bar preview
+                                                        Rectangle {
+                                                            anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.margins: 3
+                                                            width: 24; height: 3; radius: 1
+                                                            color: Qt.color(palCard.modelData.accent || "#2DD4BF")
+                                                        }
+
+                                                        Row {
+                                                            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; anchors.rightMargin: 6; spacing: 4
+                                                            Rectangle { width: 8; height: 8; radius: 2; color: Qt.color(palCard.modelData.accent || "#2DD4BF") }
+                                                            Rectangle { width: 8; height: 8; radius: 2; color: Qt.color(palCard.modelData.accent2 || palCard.modelData.accent || "#E5A95C") }
+                                                            Rectangle { width: 8; height: 8; radius: 2; color: Qt.color(palCard.modelData.green || "#4ADE80") }
+                                                        }
+                                                    }
+
+                                                    Rectangle {
+                                                        anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
+                                                        height: 1; color: DS.Tokens.borderHairline
+                                                    }
+                                                }
+
+                                                // Palette Title, Mood Tag, Swatch Dots & Active Status
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true; Layout.fillHeight: true
+                                                    Layout.leftMargin: 10; Layout.rightMargin: 10; Layout.topMargin: 6; Layout.bottomMargin: 7
+                                                    spacing: 3
+
+                                                    RowLayout {
+                                                        Layout.fillWidth: true; spacing: 6
+                                                        Text {
+                                                            text: palCard.modelData.label
+                                                            color: palCard.isSel ? DS.Tokens.accent : DS.Tokens.textPrimary
+                                                            font.family: DS.Tokens.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold
+                                                            Layout.fillWidth: true; elide: Text.ElideRight
+                                                        }
+                                                        Rectangle {
+                                                            visible: palCard.isSel
+                                                            width: activeTxt.implicitWidth + 10; height: 16; radius: 4
+                                                            color: DS.Tokens.accent
+                                                            Text { id: activeTxt; anchors.centerIn: parent; text: "✓"; color: DS.Tokens.onAccent; font.family: DS.Tokens.fontMono; font.pixelSize: 10; font.weight: Font.Bold }
+                                                        }
+                                                    }
+
+                                                    RowLayout {
+                                                        Layout.fillWidth: true; spacing: 6
+                                                        Text {
+                                                            text: palCard.modelData.mood || "Curated"
+                                                            color: DS.Tokens.textMuted
+                                                            font.family: DS.Tokens.fontSans; font.pixelSize: 10
+                                                            Layout.fillWidth: true; elide: Text.ElideRight
+                                                        }
+                                                        Text {
+                                                            text: palCard.modelData.accent || ""
+                                                            color: palCard.isSel ? DS.Tokens.accent : DS.Tokens.textSecondary
+                                                            font.family: DS.Tokens.fontMono; font.pixelSize: 10
+                                                        }
+                                                    }
+                                                }
                                             }
                                             MouseArea { id: palMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.runAction(["--set-palette", palCard.modelData.id], "Palette -> " + palCard.modelData.label) }
                                         }

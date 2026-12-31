@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import ast
 import colorsys
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import math
 import operator
@@ -54,6 +54,7 @@ APPS_CACHE = CACHE_DIR / "launcher-apps-v3.json"
 FRECENCY_FILE = CACHE_DIR / "rofi-frecency.json"
 CALC_HIST_FILE = CACHE_DIR / "rofi-calc-history.json"
 NOTES_FILE = DATA_DIR / "notes.json"
+TASKS_FILE = CACHE_DIR / "tasks.json"
 BOOKMARKS_FILE = DATA_DIR / "bookmarks.json"
 LOCK_SCRIPT = CFG_DIR / "lock" / "lock.sh"
 WAYBAR_DIR = CFG_DIR / "waybar"
@@ -1040,6 +1041,122 @@ def note_items(q: str = "") -> list[dict]:
     return out
 
 
+def load_tasks() -> list[dict]:
+    items = load_json_obj(TASKS_FILE, [])
+    return [x for x in items if isinstance(x, dict)] if isinstance(items, list) else []
+
+
+def save_tasks(items: list[dict]) -> None:
+    TASKS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = TASKS_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(items[:40], ensure_ascii=False), encoding="utf-8")
+    tmp.replace(TASKS_FILE)
+    prod = EWW_SCRIPTS / "productivity.sh"
+    if prod.exists():
+        spawn_detached(["bash", str(prod), "--refresh"])
+
+
+def add_task_entry(raw: str) -> tuple[list[dict], bool]:
+    txt_raw = (raw or "").strip()
+    if not txt_raw:
+        return load_tasks(), False
+    due_date = ""
+    due_time = ""
+    today = datetime.now().date()
+    m = re.match(r"^@(today|tomorrow|\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}))?\s+(.+)$", txt_raw, flags=re.I)
+    if m:
+        tag = m.group(1).lower()
+        if tag == "today":
+            due_date = today.strftime("%Y-%m-%d")
+        elif tag == "tomorrow":
+            due_date = (today + timedelta(days=1)).strftime("%Y-%m-%d")
+        else:
+            due_date = tag
+        due_time = m.group(2) or ""
+        txt = m.group(3).strip()
+    else:
+        txt = txt_raw
+    if not txt:
+        return load_tasks(), False
+    items = load_tasks()
+    tid = str(int(datetime.now().timestamp() * 1000))
+    items.insert(0, {
+        "id": tid,
+        "text": txt,
+        "done": False,
+        "due_date": due_date,
+        "due_time": due_time,
+        "badge": (f"{due_date[5:]} {due_time}".strip() if due_date else ""),
+    })
+    save_tasks(items)
+    return items, True
+
+
+def toggle_task_entry(tid: str) -> list[dict]:
+    items = load_tasks()
+    for it in items:
+        if str(it.get("id", "")) == str(tid):
+            it["done"] = not bool(it.get("done", False))
+            break
+    save_tasks(items)
+    return items
+
+
+def delete_task_entry(tid: str) -> list[dict]:
+    items = [x for x in load_tasks() if str(x.get("id", "")) != str(tid)]
+    save_tasks(items)
+    return items
+
+
+def clear_done_tasks() -> list[dict]:
+    items = [x for x in load_tasks() if not bool(x.get("done", False))]
+    save_tasks(items)
+    return items
+
+
+def task_items(q: str = "", raw_tasks: list[dict] | None = None) -> list[dict]:
+    tasks = list(raw_tasks) if raw_tasks is not None else load_tasks()
+    q_s = (q or "").strip()
+    if q_s.lower() in ("task", "tasks", "todo"):
+        q_s = ""
+
+    pending: list[dict] = []
+    completed: list[dict] = []
+    for t in tasks:
+        txt = str(t.get("text") or "").strip()
+        if not txt:
+            continue
+        if q_s and fuzzy_score(q_s, txt) <= 0:
+            continue
+        if bool(t.get("done", False)):
+            completed.append(t)
+        else:
+            pending.append(t)
+
+    out: list[dict] = []
+    for t in pending:
+        tid = str(t.get("id") or "")
+        txt = str(t.get("text") or "")
+        due_badge = str(t.get("badge") or "").strip()
+        sub = f"Due {due_badge} · Click tick to complete" if due_badge else "Pending · Click tick to complete"
+        out.append(make_item(
+            f"task:{tid}", txt, sub, due_badge or "Task",
+            "toggle_task", tid, glyph="󰄱",
+            preview=f"Task: {txt}\nStatus: Pending" + (f"\nDue: {due_badge}" if due_badge else "") + "\n\nClick radio/tick button or press Enter to complete.\nClick delete icon to remove.",
+            extra={"isTask": True, "taskId": tid, "taskDone": False, "firstCompleted": False, "completedCount": len(completed)},
+        ))
+    for idx, t in enumerate(completed):
+        tid = str(t.get("id") or "")
+        txt = str(t.get("text") or "")
+        out.append(make_item(
+            f"task:{tid}", txt, "Completed · Click tick to reopen", "Completed",
+            "toggle_task", tid, glyph="󰄲",
+            preview=f"Task: {txt}\nStatus: Completed\n\nClick tick to reopen, or Delete to remove.",
+            extra={"isTask": True, "taskId": tid, "taskDone": True, "firstCompleted": (idx == 0), "completedCount": len(completed)},
+        ))
+    return out
+
+
 def bookmark_items(q: str = "") -> list[dict]:
     bms = load_json_obj(BOOKMARKS_FILE, DEFAULT_BOOKMARKS)
     if not isinstance(bms, list):
@@ -1280,7 +1397,8 @@ BUILTIN_TOOLS = [
     ("tool:emoji", "Emoji Search", "Search 1,736 Unicode emojis by keyword or emotion", "emoji emoticon smiley reaction face heart fire", "switch_tab", "emoji", "󰞅"),
     ("tool:win", "Window Switcher", "Focus any open Hyprland window across workspaces", "win window switch focus workspace", "switch_tab", "windows", "󱂬"),
     ("tool:files", "File Finder", "Search files and directories across Home via fd", "find fd files folder directory search storage", "switch_tab", "files", "󰈞"),
-    ("tool:note", "Quick Notes", "Create, copy, and manage persistent quick notes", "note notes todo memo remember task write", "switch_tab", "notes", "󰠮"),
+    ("tool:note", "Quick Notes", "Create, copy, and manage persistent quick notes", "note notes memo remember write", "switch_tab", "notes", "󰠮"),
+    ("tool:tasks", "Tasks & Checklist", "Add, complete with tick, and delete tasks", "task tasks todo checklist reminder add complete", "switch_tab", "tasks", "󰄲"),
     ("tool:bm", "Bookmarks", "Open saved websites and developer links", "bm bookmark bookmarks saved favorite links", "open_view", "bm:", "󰃀"),
     ("tool:time", "World Clock", "Check live local time across cities & IANA timezones", "time clock timezone world city", "open_view", "time:", "󰥔"),
     ("tool:theme", "Theme & Palette Switcher", "Switch bar layout, color palette & Frosted Glass/Minimal surface", "theme palette wallpaper dark glass minimal layout customize appearance", "open_view", "theme:", "󰏘"),
@@ -1304,6 +1422,7 @@ BUILTIN_TABS = [
     {"id": "emoji",   "label": "Emoji",   "icon": "󰞅", "builtin": True},
     {"id": "windows", "label": "Windows", "icon": "󱂬", "builtin": True},
     {"id": "notes",   "label": "Notes",   "icon": "󰠮", "builtin": True},
+    {"id": "tasks",   "label": "Tasks",   "icon": "󰄲", "builtin": True},
 ]
 
 
@@ -1489,6 +1608,13 @@ def query_search(tab: str, text: str) -> dict:
         items = note_items(q)
         return finalize({"tab": tab, "hero": None, "items": items, "hint": "Quick Notes"})
 
+    if tab == "tasks":
+        all_t = load_tasks()
+        items = task_items(q, all_t)
+        p_cnt = sum(1 for t in all_t if not t.get("done"))
+        c_cnt = sum(1 for t in all_t if t.get("done"))
+        return finalize({"tab": tab, "hero": None, "items": items, "hint": f"{p_cnt} pending · {c_cnt} completed · Type & click + to add"})
+
     if tab == "code":
         if not code_enabled:
             return finalize({"tab": "all", "hero": None, "items": [], "hint": "Code tab is disabled in Milkyway Settings"})
@@ -1535,6 +1661,10 @@ def query_search(tab: str, text: str) -> dict:
     if q_low.startswith(("note ", "notes ")) or q_low in ("note", "notes"):
         arg = q.split(None, 1)[1] if " " in q else ""
         return finalize({"tab": "all", "hero": None, "items": note_items(arg), "hint": "Quick Notes"})
+    if q_low.startswith(("task ", "tasks ", "todo ")) or q_low in ("task", "tasks", "todo"):
+        arg = q.split(None, 1)[1] if " " in q else ""
+        all_t = load_tasks()
+        return finalize({"tab": "tasks", "hero": None, "items": task_items(arg, all_t), "hint": "Type a task and click + to add"})
 
     # Unified "all" Live Search: Instant Calculators, Conversions, Colors, Clocks, Web Triggers + Fuzzy/Semantic Items!
     instant_items = []
@@ -1792,6 +1922,29 @@ def exec_action(action: str, payload: str, tab: str, query: str) -> dict:
             notes.pop(idx)
             save_json_obj(NOTES_FILE, notes)
         return {"close": False, "items": note_items(), "hint": "Note deleted"}
+    if action == "add_task":
+        all_t, added = add_task_entry(payload)
+        items = task_items("", all_t)
+        p_cnt = sum(1 for t in all_t if not t.get("done"))
+        c_cnt = sum(1 for t in all_t if t.get("done"))
+        return {"close": False, "tab": "tasks", "setQuery": "", "items": items, "hint": ("Task added · " if added else "") + f"{p_cnt} pending · {c_cnt} completed"}
+    if action == "toggle_task":
+        all_t = toggle_task_entry(payload)
+        items = task_items(query if tab == "tasks" else "", all_t)
+        p_cnt = sum(1 for t in all_t if not t.get("done"))
+        c_cnt = sum(1 for t in all_t if t.get("done"))
+        return {"close": False, "items": items, "hint": f"{p_cnt} pending · {c_cnt} completed"}
+    if action == "del_task":
+        all_t = delete_task_entry(payload)
+        items = task_items(query if tab == "tasks" else "", all_t)
+        p_cnt = sum(1 for t in all_t if not t.get("done"))
+        c_cnt = sum(1 for t in all_t if t.get("done"))
+        return {"close": False, "items": items, "hint": f"Task deleted · {p_cnt} pending · {c_cnt} completed"}
+    if action == "clear_done_tasks":
+        all_t = clear_done_tasks()
+        items = task_items("", all_t)
+        p_cnt = sum(1 for t in all_t if not t.get("done"))
+        return {"close": False, "items": items, "hint": f"Completed cleared · {p_cnt} pending"}
     if action == "set_theme":
         sw = WAYBAR_DIR / "switch-theme.sh"
         if payload == "--next":

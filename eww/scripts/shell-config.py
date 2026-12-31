@@ -117,7 +117,7 @@ DEFAULTS = {
         "ocr_context": False,
     },
     "launcher": {
-        "tabs": ["all", "ai", "code", "apps", "files", "clip", "emoji", "windows", "notes"],
+        "tabs": ["all", "ai", "code", "apps", "files", "clip", "emoji", "windows", "notes", "tasks"],
         "custom_tabs": [],
         "search_history": [],
         "show_hints": True,

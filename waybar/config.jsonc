@@ -5,6 +5,7 @@
     "exec": "~/.config/waybar/scripts/distro-logo.sh --bar",
     "interval": 3600,
     "return-type": "json",
+    "align": 0.5,
     "tooltip": true,
     "on-click": "setsid -f ~/.config/waybar/scripts/launcher.sh >/dev/null 2>&1",
     "on-click-right": "~/.config/eww/scripts/popup-toggle.sh overview",

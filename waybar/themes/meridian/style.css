@@ -1,4 +1,4 @@
-/* Milkyway Meridian (v8.0.1) — Built from scratch for GTK3 Layer Shell */
+/* Milkyway Meridian (v8.0.5) — Built from scratch for GTK3 Layer Shell */
 @import "colors.css";
 @import "island-state.css";
 
@@ -39,9 +39,10 @@ tooltip label {
   border: 1px solid @ui_border_active;
   border-radius: 4px;
   margin: 4px 4px 4px 8px;
-  padding: 0 11px;
+  padding: 0px 13px 2px 9px;
+  font-family: "JetBrainsMono Nerd Font", monospace;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   transition: all 120ms ease;
 }
 
