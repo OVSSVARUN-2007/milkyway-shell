@@ -17,11 +17,11 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "wa
 CHAT_FILE = CACHE_DIR / "ai-chat.json"
 
 DESTRUCTIVE_RE = re.compile(
-    r"\b(rm\s+-[a-zA-Z]*[rf]|mkfs|dd\s+|wipefs|fdisk|parted|shred|shutdown|reboot|poweroff|chmod\s+-R|chown\s+-R)\b|>\s*/dev/|:\(\)\s*\{",
+    r"\b(rm\s+-[a-zA-Z]*[rf]|mkfs|dd\s+|wipefs|fdisk|parted|shred|shutdown|reboot|poweroff|chmod\s+(?:-R|777\s+/)|chown\s+-R)\b|>\s*/dev/|>\s*/etc/|:\(\)\s*\{|(?:curl|wget|base64)[^|\n]*\|\s*(?:sudo\s+)?(?:bash|sh|zsh|python\d*)",
     re.IGNORECASE,
 )
 MEDIUM_RE = re.compile(
-    r"\b(sudo|pacman\s+-[SRU]|dnf|apt|systemctl\s+(?:restart|stop|disable|mask)|nmcli|kill|pkill)\b",
+    r"\b(sudo|pacman\s+-[SRU]|dnf|apt|systemctl\s+(?:restart|stop|disable|mask)|nmcli|kill|pkill|env\s+rm)\b|\$\(|`",
     re.IGNORECASE,
 )
 
@@ -161,21 +161,26 @@ def ask(question: str, use_clip: bool = False, use_ocr: bool = False, stream: bo
                     print(f"Ollama error: {exc}", file=sys.stderr)
                     return 1
 
-    # Fallback cloud APIs if keys are configured
+    # Fallback cloud APIs if keys are configured (send key via header, never in URL)
     gemini_key = os.environ.get("GEMINI_API_KEY", "") or (api_key if provider == "gemini" or api_key.startswith("AIza") else "")
     if provider in ("auto", "gemini") and gemini_key:
-        gm = model or "gemini-2.5-flash"
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{gm}:generateContent?key={urllib.parse.quote(gemini_key)}"
+        gm = re.sub(r"[^a-zA-Z0-9._-]", "", model or "gemini-2.5-flash") or "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{gm}:generateContent"
         payload = json.dumps({"contents": [{"parts": [{"text": user_msg}]}]}).encode("utf-8")
         try:
-            req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
+            )
             with urllib.request.urlopen(req, timeout=15) as r:
                 txt = json.loads(r.read().decode("utf-8"))["candidates"][0]["content"]["parts"][0]["text"].strip()
             print(txt)
             save_chat(history + [{"role": "user", "content": question}, {"role": "assistant", "content": txt}])
             return 0
         except Exception as exc:
-            print(f"Gemini error: {exc}", file=sys.stderr)
+            err_s = re.sub(r"key=[^&\s]+", "key=[REDACTED]", str(exc))
+            print(f"Gemini error: {err_s}", file=sys.stderr)
             return 1
 
     print("No local Ollama server running and no cloud API key configured.", file=sys.stderr)

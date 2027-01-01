@@ -150,6 +150,34 @@ else
   log_warn "Check lockscreen scripts for plain credential exposure"
 fi
 
+# 5. Jan 2027 Hardening checks (no unguarded eval, no API keys in URLs, restricted config perms, sandboxed extensions)
+if ! grep -rnE --include='*.py' '\beval\(' "$REPO_DIR/scripts" "$REPO_DIR/launcher" "$REPO_DIR/settings" 2>/dev/null | grep -q .; then
+  log_ok "Zero unguarded Python eval() calls in scripts/launcher/settings"
+else
+  log_fail "Unguarded eval() call detected"
+fi
+
+if ! grep -rnE '\?key=' "$REPO_DIR/scripts" "$REPO_DIR/launcher" "$REPO_DIR/rofi" 2>/dev/null | grep -qv 'security-check.sh'; then
+  log_ok "API credentials transmitted via headers (no ?key= query params)"
+else
+  log_fail "API key query parameter (?key=) detected"
+fi
+
+if grep -q 'is_relative_to' "$REPO_DIR/scripts/extensions.py" 2>/dev/null; then
+  log_ok "Extension runner enforces entrypoint path confinement"
+else
+  log_fail "Extension runner missing entrypoint path confinement"
+fi
+
+if [[ -f "$CFG_DIR/waybar-shell/config.json" ]]; then
+  cfg_mode="$(stat -c '%a' "$CFG_DIR/waybar-shell/config.json" 2>/dev/null || echo 600)"
+  if [[ "$cfg_mode" == "600" ]]; then
+    log_ok "waybar-shell/config.json uses strict 0600 permissions"
+  else
+    log_warn "waybar-shell/config.json mode is $cfg_mode (chmod 600 recommended)"
+  fi
+fi
+
 echo "Security Summary: $PASS passed, $WARN warnings, $FAIL failed"
 if [[ "$FAIL" -gt 0 ]] || { [[ "$STRICT" -eq 1 && "$WARN" -gt 0 ]]; }; then
   exit 1

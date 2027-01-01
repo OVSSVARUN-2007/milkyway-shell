@@ -939,16 +939,16 @@ def query_ai(question: str) -> tuple[str, str]:
     sys_prompt = "Answer concisely in 2-4 short plain-text sentences suitable for a quick launcher popup."
 
     if provider in ("auto", "gemini") and gemini_key:
-        m = model or "gemini-2.5-flash"
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={urllib.parse.quote(gemini_key)}"
+        m = re.sub(r"[^a-zA-Z0-9._-]", "", model or "gemini-2.5-flash") or "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
         payload = json.dumps({"contents": [{"parts": [{"text": f"{sys_prompt}\n\nQuestion: {question}"}]}]}).encode("utf-8")
         try:
-            req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+            req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key})
             with urllib.request.urlopen(req, timeout=12) as r:
                 d = json.loads(r.read().decode("utf-8"))
             return (f"Gemini ({m})", d["candidates"][0]["content"]["parts"][0]["text"].strip())
         except Exception as exc:
-            return ("Gemini Error", str(exc))
+            return ("Gemini Error", re.sub(r"key=[^&\s]+", "key=[REDACTED]", str(exc)))
 
     if provider in ("auto", "openai") and openai_key:
         m = model or "gpt-4o-mini"

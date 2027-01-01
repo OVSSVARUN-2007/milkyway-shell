@@ -39,6 +39,13 @@ def discover_extensions() -> list[dict]:
                 data = json.loads(mf.read_text(encoding="utf-8"))
                 perms = [str(p) for p in data.get("permissions", [])]
                 unknown = [p for p in perms if p not in ALLOWED_PERMS]
+                ext_root_res = child.resolve()
+                ep_raw = child / str(data.get("entrypoint", "run.py"))
+                try:
+                    ep_res = ep_raw.resolve()
+                    confined = ep_res.is_relative_to(ext_root_res) and not ep_raw.is_symlink()
+                except Exception:
+                    confined = False
                 found.append({
                     "id": str(data.get("id") or child.name),
                     "name": str(data.get("name") or child.name),
@@ -46,10 +53,11 @@ def discover_extensions() -> list[dict]:
                     "tier": tier,
                     "description": str(data.get("description") or ""),
                     "permissions": perms,
-                    "valid": bool(data.get("id")) and len(unknown) == 0,
+                    "valid": bool(data.get("id")) and len(unknown) == 0 and confined,
                     "unknown_permissions": unknown,
-                    "path": str(child),
-                    "entrypoint": str(child / str(data.get("entrypoint", "run.py"))),
+                    "confined": confined,
+                    "path": str(ext_root_res),
+                    "entrypoint": str(ep_raw),
                 })
             except Exception as exc:
                 found.append({
@@ -71,9 +79,13 @@ def run_sandboxed(ext_id: str, action: str = "--status") -> dict:
     if not ext:
         return {"ok": False, "error": f"Extension '{ext_id}' not found"}
     if not ext.get("valid"):
-        return {"ok": False, "error": "Invalid manifest or disallowed permissions"}
+        return {"ok": False, "error": "Invalid manifest, disallowed permissions, or path escapes sandbox"}
+    ext_root = Path(ext["path"]).resolve()
     ep = Path(ext["entrypoint"])
-    if not ep.is_file():
+    ep_res = ep.resolve()
+    if not ep_res.is_relative_to(ext_root) or ep.is_symlink():
+        return {"ok": False, "error": "Entrypoint escapes extension sandbox"}
+    if not ep_res.is_file():
         return {"ok": False, "error": f"Missing entrypoint {ep.name}"}
     clean_env = {
         "PATH": "/usr/bin:/bin",

@@ -8,6 +8,8 @@ EWW_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 
 reload_once() {
+  local priv_dir="${XDG_RUNTIME_DIR:-$STATE_DIR}/waybar-shell"
+  mkdir -p "$priv_dir" && chmod 700 "$priv_dir" 2>/dev/null || true
   (
     flock -w 2 9 || return 0
     if pgrep -x waybar >/dev/null 2>&1; then
@@ -16,7 +18,7 @@ reload_once() {
     if command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
       eww reload >/dev/null 2>&1 || true
     fi
-  ) 9>/tmp/waybar-shell-reload.lock
+  ) 9>"$priv_dir/reload.lock"
 }
 
 if [[ "${1:-}" == "--watch" ]]; then

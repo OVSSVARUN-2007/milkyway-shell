@@ -241,11 +241,13 @@ python3 "${XDG_CONFIG_HOME:-$HOME/.config}/eww/scripts/media-daemon.py" --sync-c
 if command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1; then
   WP_BOOL="false"
   [[ "$WP_MODE" == "1" ]] && WP_BOOL="true"
+  PRIV_LOCK_DIR="${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}}/waybar-shell"
+  mkdir -p "$PRIV_LOCK_DIR" && chmod 700 "$PRIV_LOCK_DIR" 2>/dev/null || true
   (
     flock -w 2 9 || exit 0
     eww update active_theme="$THEME" active_palette="$PALETTE" popup_style="$UI_STYLE" wallpaper_mode="$WP_BOOL" >/dev/null 2>&1 || true
     eww reload >/dev/null 2>&1 || true
-  ) 9>/tmp/waybar-shell-reload.lock
+  ) 9>"$PRIV_LOCK_DIR/reload.lock"
 fi
 
 if [[ "$THEME" != "$PREV_THEME" ]] || ! pgrep -x waybar >/dev/null 2>&1; then

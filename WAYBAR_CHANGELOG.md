@@ -4,13 +4,13 @@ Complete chronological history of **Waybar** changes, layouts, modules, bugfixes
 
 ---
 
-## v8.0.5 — Quickshell Calendar Popover Bridge, Meridian Arch Crest Centering & Swatch Parity
+## v8.0.5 — Quickshell Calendar & Bluetooth Bridges, Meridian Arch Crest Centering & Jan 2027 Security Patch
 
 *Highlights:*
 
-- **Quickshell Meridian Calendar Bridge ([`popup-toggle.sh`](eww/scripts/popup-toggle.sh) & [`ui/quickshell/calendar/shell.qml`](ui/quickshell/calendar/shell.qml)):** Clicking `custom/date` (or right-clicking `custom/clock`) on Waybar now opens the two-pane Quickshell Meridian Calendar & Planner Popover via synchronous Quickshell `IpcHandler` (`target: "calendar"`) + `--set-ym` Month/Year dropdowns, while keeping [`eww/windows/calendar.yuck`](eww/windows/calendar.yuck) as the Eww fallback.
+- **Quickshell Meridian Calendar & Bluetooth Bridges ([`popup-toggle.sh`](eww/scripts/popup-toggle.sh), [`ui/quickshell/calendar/`](ui/quickshell/calendar/), [`ui/quickshell/bluetooth/`](ui/quickshell/bluetooth/)):** Clicking `custom/date` (or right-clicking `custom/clock`) opens the two-pane Quickshell Meridian Calendar (`IpcHandler` + `--set-ym` Month/Year dropdowns), and clicking `bluetooth` opens the rebuilt Quickshell Meridian Bluetooth Popover (with Middle-Click power toggle, Right-Click quick scan, `#bluetooth.connected` teal underline, and `eww/windows/bluetooth.yuck` fallback).
 - **Optically Centered Launcher Crest ([`waybar/themes/meridian/style.css`](waybar/themes/meridian/style.css) & [`waybar/config.jsonc`](waybar/config.jsonc)):** Tuned padding/alignment inside `#custom-launcher` so the Arch Linux glyph sits dead-center inside the `[ 󰣇 ]` console key.
-- **Power Keybind (`Super + F4`) & Palette Polish:** Added `Super + F4` (`wlogout`) global shortcut parity and updated palette swatch token generation across [`generate-colors.sh`](waybar/scripts/generate-colors.sh) and Control Center.
+- **Power Keybind (`Super + F4`), Palette Polish & Jan 2027 Security Hardening:** Added `Super + F4` (`wlogout`) global shortcut parity, upgraded palette swatch tokens across [`generate-colors.sh`](waybar/scripts/generate-colors.sh), and moved shared Waybar reload lockfiles from `/tmp/` into `0700` private runtime storage (`XDG_RUNTIME_DIR`).
 
 ---
 

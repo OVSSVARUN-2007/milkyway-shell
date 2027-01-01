@@ -262,8 +262,12 @@ def spawn_detached(cmd: list[str]) -> None:
 
 def open_url(url: str) -> None:
     u = url.strip()
+    if not u:
+        return
     if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", u):
         u = "https://" + u.lstrip("/")
+    if not re.match(r"^https?://[^\s<>\"']+$", u, flags=re.I):
+        return
     spawn_detached(["xdg-open", u])
 
 
@@ -1273,15 +1277,15 @@ def query_ai(question: str) -> tuple[str, str]:
     sys_prompt = "Answer concisely in 2-4 crisp plain sentences suitable for a desktop launcher preview."
 
     if provider in ("auto", "gemini") and gemini_key:
-        m = model or "gemini-2.5-flash"
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={urllib.parse.quote(gemini_key)}"
+        m = re.sub(r"[^a-zA-Z0-9._-]", "", model or "gemini-2.5-flash") or "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
         payload = json.dumps({"contents": [{"parts": [{"text": f"{sys_prompt}\n\n{question}"}]}]}).encode("utf-8")
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}), timeout=12) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key}), timeout=12) as r:
                 d = json.loads(r.read().decode("utf-8"))
             return (f"Gemini ({m})", d["candidates"][0]["content"]["parts"][0]["text"].strip())
         except Exception as exc:
-            return ("Gemini Error", str(exc))
+            return ("Gemini Error", re.sub(r"key=[^&\s]+", "key=[REDACTED]", str(exc)))
 
     if provider in ("auto", "openai") and openai_key:
         m = model or "gpt-4o-mini"
@@ -1831,14 +1835,16 @@ def exec_action(action: str, payload: str, tab: str, query: str) -> dict:
         spawn_detached(["sh", "-lc", payload])
         return {"close": True}
     if action == "man":
-        spawn_detached([detect_terminal(), "-e", "man", payload])
+        spawn_detached([detect_terminal(), "-e", "man", "--", payload])
         return {"close": True}
     if action == "focus_win":
         if shutil.which("hyprctl"):
             spawn_detached(["hyprctl", "dispatch", "focuswindow", f"address:{payload}"])
         return {"close": True}
     if action == "open_file":
-        spawn_detached(["xdg-open", payload])
+        fp = Path(payload).expanduser()
+        if fp.exists():
+            spawn_detached(["xdg-open", str(fp)])
         return {"close": True}
     if action == "clip_copy":
         try:

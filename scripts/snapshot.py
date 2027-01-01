@@ -42,6 +42,7 @@ def _safe_label(raw: str) -> str:
 
 def create_snapshot(label: str = "") -> Path:
     SNAP_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(SNAP_DIR, 0o700)
     ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     tag = _safe_label(label)
     fname = f"snap-{ts}-{tag}.tar.gz" if tag else f"snap-{ts}.tar.gz"
@@ -139,14 +140,22 @@ def restore_snapshot(target: str) -> tuple[bool, str]:
     safety = create_snapshot("pre-restore")
 
     with tempfile.TemporaryDirectory() as td:
-        td_p = Path(td)
+        td_p = Path(td).resolve()
         with tarfile.open(snap, "r:gz") as tf:
+            safe_members = []
             for member in tf.getmembers():
                 if not member.isfile():
                     continue
                 if member.name.startswith("/") or ".." in Path(member.name).parts:
                     return False, f"Unsafe path in snapshot: {member.name}"
-            tf.extractall(td_p)
+                dest_res = (td_p / member.name).resolve()
+                if not dest_res.is_relative_to(td_p):
+                    return False, f"Path escape in snapshot: {member.name}"
+                safe_members.append(member)
+            try:
+                tf.extractall(td_p, members=safe_members, filter="data")
+            except TypeError:
+                tf.extractall(td_p, members=safe_members)
 
         man_p = td_p / "MANIFEST.json"
         if man_p.exists():

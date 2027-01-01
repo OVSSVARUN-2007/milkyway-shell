@@ -250,7 +250,9 @@ push_eww() {
 }
 
 watch_speed_loop() {
-  local lockfile="/tmp/waybar-shell-netwatch.lock"
+  local priv_dir="${XDG_RUNTIME_DIR:-$STATE_DIR}/waybar-shell"
+  mkdir -p "$priv_dir" && chmod 700 "$priv_dir" 2>/dev/null || true
+  local lockfile="$priv_dir/netwatch.lock"
   exec 9>"$lockfile"
   flock -n 9 || exit 0
   python3 - <<'PY'
@@ -443,14 +445,25 @@ case "${1:-}" in
     SSID="${2:-}"
     [[ -n "$SSID" ]] || exit 1
     if command -v qrencode >/dev/null 2>&1; then
+      PRIV_DIR="${XDG_RUNTIME_DIR:-$STATE_DIR}/waybar-shell"
+      mkdir -p "$PRIV_DIR" && chmod 700 "$PRIV_DIR" 2>/dev/null || true
+      QR_OUT="$PRIV_DIR/wifi-qr.svg"
       PASS="$(nmcli -s -g 802-11-wireless-security.psk connection show id "$SSID" 2>/dev/null || true)"
-      if [[ -n "$PASS" ]]; then
-        qrencode -t SVG -o /tmp/waybar-shell-wifi-qr.svg "WIFI:T:WPA;S:${SSID};P:${PASS};;" 2>/dev/null || true
-      else
-        qrencode -t SVG -o /tmp/waybar-shell-wifi-qr.svg "WIFI:T:nopass;S:${SSID};;" 2>/dev/null || true
-      fi
-      [[ -f /tmp/waybar-shell-wifi-qr.svg ]] && chmod 600 /tmp/waybar-shell-wifi-qr.svg 2>/dev/null || true
-      echo '{"ok":true,"svg":"/tmp/waybar-shell-wifi-qr.svg"}'
+      QR_PAYLOAD="$(python3 - "$SSID" "$PASS" <<'PY'
+import sys
+def esc(s: str) -> str:
+    for ch in ("\\", ";", ",", ":", '"'):
+        s = s.replace(ch, "\\" + ch)
+    return s
+ssid, pwd = sys.argv[1], sys.argv[2]
+if pwd:
+    print(f"WIFI:T:WPA;S:{esc(ssid)};P:{esc(pwd)};;")
+else:
+    print(f"WIFI:T:nopass;S:{esc(ssid)};;")
+PY
+)"
+      (umask 077 && rm -f "$QR_OUT" && qrencode -t SVG -o "$QR_OUT" "$QR_PAYLOAD" 2>/dev/null || true)
+      jq -cn --arg svg "$QR_OUT" '{ok: true, svg: $svg}'
     else
       echo '{"ok":false,"error":"qrencode not installed"}'
     fi

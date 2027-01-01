@@ -3793,6 +3793,71 @@ def eval_math_str(raw_query: str) -> str | None:
     return None
 
 
+def _safe_eval_plot_expr(py_expr: str, env_base: dict[str, Any]):
+    """Compile a strictly whitelisted math AST evaluator (no attributes, subscripts, or arbitrary builtins)."""
+    import ast
+    import operator
+
+    bin_ops = {
+        ast.Add: operator.add,
+        ast.Sub: operator.sub,
+        ast.Mult: operator.mul,
+        ast.Div: operator.truediv,
+        ast.FloorDiv: operator.floordiv,
+        ast.Mod: operator.mod,
+        ast.Pow: operator.pow,
+    }
+    un_ops = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
+    tree = ast.parse(py_expr, mode="eval")
+
+    def _check(node: ast.AST) -> None:
+        if isinstance(node, ast.Expression):
+            _check(node.body)
+        elif isinstance(node, ast.Constant):
+            if not isinstance(node.value, (int, float)) or isinstance(node.value, bool):
+                raise ValueError("Unsupported literal")
+        elif isinstance(node, ast.Name):
+            if node.id != "x" and node.id not in env_base:
+                raise ValueError(f"Unknown symbol: {node.id}")
+        elif isinstance(node, ast.UnaryOp) and type(node.op) in un_ops:
+            _check(node.operand)
+        elif isinstance(node, ast.BinOp) and type(node.op) in bin_ops:
+            _check(node.left)
+            _check(node.right)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in env_base and not node.keywords:
+            if not callable(env_base[node.func.id]):
+                raise ValueError("Non-callable target")
+            for a in node.args:
+                _check(a)
+        else:
+            raise ValueError(f"Disallowed AST node: {type(node).__name__}")
+
+    def _eval(node: ast.AST, x_val: float) -> float:
+        if isinstance(node, ast.Expression):
+            return _eval(node.body, x_val)
+        if isinstance(node, ast.Constant):
+            return float(node.value)
+        if isinstance(node, ast.Name):
+            return float(x_val) if node.id == "x" else float(env_base[node.id])
+        if isinstance(node, ast.UnaryOp):
+            return float(un_ops[type(node.op)](_eval(node.operand, x_val)))
+        if isinstance(node, ast.BinOp):
+            lv = _eval(node.left, x_val)
+            rv = _eval(node.right, x_val)
+            if isinstance(node.op, ast.Pow) and abs(rv) > 1000:
+                raise ValueError("Exponent out of bounds")
+            return float(bin_ops[type(node.op)](lv, rv))
+        if isinstance(node, ast.Call):
+            fn = env_base[node.func.id]
+            args = [_eval(a, x_val) for a in node.args]
+            return float(fn(*args))
+        raise ValueError("Invalid AST")
+
+    _check(tree)
+    return lambda x_val: _eval(tree, x_val)
+
+
 def render_plot_png(raw_expr: str, out_path: str | None = None, x_min: float = -10.0, x_max: float = 10.0) -> dict[str, Any] | None:
     """Render a crisp 2D coordinate plot PNG using Pillow (zero extra deps)."""
     try:
@@ -3801,7 +3866,7 @@ def render_plot_png(raw_expr: str, out_path: str | None = None, x_min: float = -
         return None
     expr_s = re.sub(r"^(?:plot|graph)\s+", "", raw_expr.strip(), flags=re.I).strip()
     expr_s = re.sub(r"^\s*y\s*=\s*", "", expr_s, flags=re.I)
-    if not expr_s:
+    if not expr_s or len(expr_s) > 256:
         return None
     env_base = {
         "sin": math.sin, "cos": math.cos, "tan": math.tan, "asin": math.asin,
@@ -3812,12 +3877,16 @@ def render_plot_png(raw_expr: str, out_path: str | None = None, x_min: float = -
     }
     py_expr = expr_s.replace("^", "**")
     py_expr = re.sub(r"(\d)([a-zA-Z(])", r"\1*\2", py_expr)
+    try:
+        fn = _safe_eval_plot_expr(py_expr, env_base)
+    except Exception:
+        return None
     w, h = 440, 220
     xs = [x_min + (x_max - x_min) * i / (w - 1) for i in range(w)]
     ys: list[float | None] = []
     for x in xs:
         try:
-            v = float(eval(py_expr, {"__builtins__": {}}, {**env_base, "x": x}))
+            v = fn(x)
             ys.append(v if math.isfinite(v) and abs(v) < 1e6 else None)
         except Exception:
             ys.append(None)

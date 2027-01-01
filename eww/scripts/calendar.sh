@@ -1459,7 +1459,7 @@ PY
     ;;
   --open-url)
     URL="${2:-}"
-    if [[ -n "$URL" ]]; then
+    if [[ "$URL" =~ ^https?://[^[:space:]\"\'\<\>]+$ ]]; then
       setsid -f bash -c '
         "$HOME/.config/eww/scripts/popup-toggle.sh" --close-all >/dev/null 2>&1 || true
         xdg-open "$1" >/dev/null 2>&1
