@@ -329,11 +329,14 @@
     "format-disabled": "󰂲",
     "format-connected": "󰂱",
     "format-no-controller": "",
-    "tooltip-format": "Bluetooth: {status}",
-    "tooltip-format-off": "Bluetooth: Off",
-    "tooltip-format-connected": "{device_enumerate}",
-    "tooltip-format-enumerate-connected": "{device_alias} ({device_battery_percentage}%)",
-    "on-click": "~/.config/eww/scripts/popup-toggle.sh bluetooth"
+    "tooltip-format": "Bluetooth: {status}\nLeft: Bluetooth Manager · Right: Quick Scan · Middle: Power Off",
+    "tooltip-format-off": "Bluetooth: Off\nLeft: Bluetooth Manager · Middle: Turn On",
+    "tooltip-format-connected": "{device_enumerate}\n\nLeft: Bluetooth Manager · Right: Quick Scan · Middle: Power Off",
+    "tooltip-format-enumerate-connected": "󰂱 {device_alias}",
+    "tooltip-format-enumerate-connected-battery": "󰂱 {device_alias} ({device_battery_percentage}%)",
+    "on-click": "~/.config/eww/scripts/popup-toggle.sh bluetooth",
+    "on-click-right": "setsid -f ~/.config/eww/scripts/bluetooth.sh --scan >/dev/null 2>&1",
+    "on-click-middle": "~/.config/eww/scripts/bluetooth.sh --toggle"
   },
 
   "network": {

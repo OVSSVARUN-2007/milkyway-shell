@@ -1,18 +1,22 @@
-;; Meridian Bluetooth Radio Inspector — Device Pairing, Codec & Battery Telemetry
+;; Meridian Bluetooth Radio Inspector (Eww fallback) — Pairing, Codec, Profile, Battery & Forget
 
 (defwindow bluetooth_popup
   :monitor 0
-  :geometry (geometry :x "0px" :y "12px" :width "374px" :anchor "top left")
+  :geometry (geometry :x "0px" :y "12px" :width "392px" :anchor "top left")
   :stacking "overlay"
   :focusable false
   :namespace "eww-popup"
-  (popup_frame :width 374
-    (box :class "m-well" :orientation "h" :space-evenly false :spacing 8
+  (popup_frame :width 392
+    (box :class "m-well" :orientation "h" :space-evenly false :spacing 6
       (box :class "orb-btn ${bt_powered ? 'active' : ''}" (label :text {bt_powered ? "󰂯" : "󰂲"}))
       (label :class "popup-title" :hexpand true :halign "start" :text "Bluetooth")
+      (button :timeout "5s" :class "pill-btn ${bt_discoverable ? 'primary' : ''}" :visible bt_powered
+        :tooltip "Toggle visibility to nearby devices"
+        :onclick "~/.config/eww/scripts/bluetooth.sh --discoverable"
+        {bt_discoverable ? "Visible" : "Hide"})
       (button :timeout "5s" :class "pill-btn ${bt_scanning ? 'primary' : ''}" :visible bt_powered
         :onclick "~/.config/eww/scripts/bluetooth.sh --scan"
-        {bt_scanning ? "Scanning…" : "Scan"})
+        {bt_scanning ? "Stop" : "Scan"})
       (button :timeout "5s" :class "pill-btn ${bt_powered ? 'primary' : ''}"
         :onclick "~/.config/eww/scripts/bluetooth.sh --toggle"
         {bt_powered ? "On" : "Off"}))
@@ -21,19 +25,23 @@
       (label :class "muted-text" :text "Bluetooth radio powered off"))
 
     (box :visible bt_powered :class "m-plate" :orientation "v" :space-evenly false :spacing 5 :style "margin-top: 8px;"
-      (label :class "m-kicker" :halign "start" :text "PAIRED & NEARBY")
+      (label :class "m-kicker" :halign "start" :text "CONNECTED, PAIRED & NEARBY")
       (scroll :vscroll true :hscroll false :height bt_list_h
         (box :orientation "v" :space-evenly false :spacing 4
           (for dev in bt_devices_json
-            (box :class "list-row ${dev.connected ? 'active' : ''}" :orientation "h" :space-evenly false :spacing 6
+            (box :class "list-row ${dev.connected ? 'active' : ''}" :orientation "h" :space-evenly false :spacing 5
               (button :timeout "5s" :hexpand true :onclick "~/.config/eww/scripts/bluetooth.sh --toggle-device '${dev.mac}'"
-                (box :orientation "h" :space-evenly false :spacing 8
-                  (label :class "row-icon" :text {dev.connected ? "󰂱" : "󰂯"})
-                  (label :class "row-label" :hexpand true :halign "start" :limit-width 19 :text {dev.name})
+                (box :orientation "h" :space-evenly false :spacing 7
+                  (label :class "row-icon" :text {dev.icon != "" ? dev.icon : (dev.connected ? "󰂱" : "󰂯")})
+                  (label :class "row-label" :hexpand true :halign "start" :limit-width 18 :text {dev.name})
                   (label :visible {dev.battery != ""} :class "green-text" :text {dev.battery})
                   (label :visible {dev.codec != ""} :class "m-tag" :text {dev.codec})
                   (label :visible {!dev.can_switch} :class "row-meta" :text {dev.connected ? "Conn" : (dev.paired ? "Paired" : "Pair")})))
               (button :timeout "5s" :visible {dev.can_switch} :class "pill-btn"
                 :tooltip "Switch A2DP HiFi / Mic profile"
                 :onclick "~/.config/eww/scripts/bluetooth.sh --toggle-profile '${dev.mac}'"
-                {dev.mode != "" ? dev.mode : "Profile"}))))))))
+                {dev.mode != "" ? dev.mode : "Profile"})
+              (button :timeout "5s" :visible {dev.paired && !dev.connected} :class "pill-btn"
+                :tooltip "Remove / Forget paired device"
+                :onclick "~/.config/eww/scripts/bluetooth.sh --forget '${dev.mac}'"
+                "󰆴"))))))))

@@ -125,6 +125,17 @@ close_quickshell_calendar() {
   fi
 }
 
+close_quickshell_bluetooth() {
+  local bt_pid qs_bin bt_ctl="$STATE_DIR/qs-bluetooth.json"
+  qs_bin="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"
+  bt_pid="$(ps -eo pid,comm,args | awk '($2=="quickshell" || $2=="qs") && /ui\/quickshell\/bluetooth/ {print $1; exit}')"
+  if [[ -n "$bt_pid" && -n "$qs_bin" ]]; then
+    "$qs_bin" ipc --pid "$bt_pid" call bluetooth close >/dev/null 2>&1 || true
+  elif [[ -f "$bt_ctl" ]]; then
+    printf '{"open":false}\n' > "$bt_ctl" 2>/dev/null || true
+  fi
+}
+
 close_all_popups() {
   local active_wins="${1-}" skip_qs="${2-}"
   write_state "$ACTIVE_POPUP_FILE" ""
@@ -134,6 +145,9 @@ close_all_popups() {
   fi
   if [[ "$skip_qs" != "qs-calendar.json" ]]; then
     close_quickshell_calendar
+  fi
+  if [[ "$skip_qs" != "qs-bluetooth.json" ]]; then
+    close_quickshell_bluetooth
   fi
   has_eww || return 0
   [[ -n "$active_wins" ]] || active_wins="$(get_active_windows)"
@@ -326,6 +340,7 @@ case "${1:-}" in
       printf '{"open":false}\n' > "$STATE_DIR/qs-popover.json" 2>/dev/null || true
     fi
     close_quickshell_calendar
+    close_quickshell_bluetooth
     ACTIVE_WINS="$(get_active_windows)"
     if has_any_popup_open "$ACTIVE_WINS"; then
       close_all_popups "$ACTIVE_WINS"
@@ -342,6 +357,30 @@ esac
 TARGET="$(map_name "$1")"
 
 # v8 Quickshell popover bridge (progressive replacement for quicksettings/notifications/media/calendar while retaining Eww fallback)
+if [[ "$TARGET" == "bluetooth_popup" ]]; then
+  POPUP_BE="eww"
+  if [[ -x "$SCRIPTS_DIR/shell-config.py" ]] && command -v python3 >/dev/null 2>&1; then
+    POPUP_BE="$(python3 "$SCRIPTS_DIR/shell-config.py" --get ui.popup_backend 2>/dev/null || echo quickshell)"
+  fi
+  REPO_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
+  QS_BT_SHELL="$REPO_ROOT/ui/quickshell/bluetooth/shell.qml"
+  if [[ "$POPUP_BE" == "quickshell" && -f "$QS_BT_SHELL" ]] && { command -v quickshell >/dev/null 2>&1 || command -v qs >/dev/null 2>&1; }; then
+    QS_BT_CTL="$STATE_DIR/qs-bluetooth.json"
+    QS_BIN="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"
+    BT_PID="$(ps -eo pid,comm,args | awk '($2=="quickshell" || $2=="qs") && /ui\/quickshell\/bluetooth/ {print $1; exit}')"
+    close_all_popups "" "qs-bluetooth.json"
+    if [[ -n "$BT_PID" && -n "$QS_BIN" ]] && "$QS_BIN" ipc --pid "$BT_PID" call bluetooth toggle >/dev/null 2>&1; then
+      exit 0
+    fi
+    [[ -s "$STATE_DIR/bt-state.json" ]] || "$SCRIPTS_DIR/bluetooth.sh" --refresh >/dev/null 2>&1 || true
+    printf '{"open":true}\n' > "$QS_BT_CTL"
+    if [[ -z "$BT_PID" && -n "$QS_BIN" ]]; then
+      setsid -f "$QS_BIN" -n -p "$QS_BT_SHELL" 9>&- >/dev/null 2>&1 || true
+    fi
+    exit 0
+  fi
+fi
+
 if [[ "$TARGET" == "calendar_popup" ]]; then
   POPUP_BE="eww"
   if [[ -x "$SCRIPTS_DIR/shell-config.py" ]] && command -v python3 >/dev/null 2>&1; then

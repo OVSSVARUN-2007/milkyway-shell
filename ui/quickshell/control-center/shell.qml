@@ -466,20 +466,52 @@ ShellRoot {
                                         onClicked: root.execAction("connect-wifi", modelData.ssid)
                                     }
                                 }
-                                Text {
-                                    visible: (root.snap.connectivity.btDevices || []).length > 0
-                                    text: "BLUETOOTH DEVICES"
-                                    font.family: DS.Tokens.fontMono; font.pixelSize: 10; font.weight: Font.Bold; color: DS.Tokens.accent
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 6
+                                    visible: !!root.snap.connectivity.btEnabled || (root.snap.connectivity.btDevices || []).length > 0
+                                    Text {
+                                        text: "BLUETOOTH DEVICES"
+                                        font.family: DS.Tokens.fontMono; font.pixelSize: 10; font.weight: Font.Bold; color: DS.Tokens.accent
+                                        Layout.fillWidth: true
+                                    }
+                                    MW.MWButton {
+                                        visible: !!root.snap.connectivity.btEnabled
+                                        text: root.snap.connectivity.btScanning ? "Scanning…" : "Scan"
+                                        iconGlyph: "󰑐"
+                                        selected: !!root.snap.connectivity.btScanning
+                                        heightPx: 22; horizontalPad: 8
+                                        onClicked: root.execAction("scan-bt", "")
+                                    }
+                                    MW.MWButton {
+                                        text: "Manager"
+                                        iconGlyph: "󰂯"
+                                        heightPx: 22; horizontalPad: 8
+                                        onClicked: root.execAction("open-bt-manager", "")
+                                    }
                                 }
                                 Repeater {
                                     model: root.snap.connectivity.btDevices || []
-                                    delegate: MW.MWButton {
+                                    delegate: RowLayout {
                                         required property var modelData
-                                        Layout.fillWidth: true; heightPx: 26
-                                        iconGlyph: modelData.connected ? "󰂱" : "󰂯"
-                                        text: modelData.name
-                                        selected: !!modelData.connected; variant: "ghost"
-                                        onClicked: root.execAction("toggle-bt-device", modelData.mac)
+                                        Layout.fillWidth: true; spacing: 4
+                                        MW.MWButton {
+                                            Layout.fillWidth: true; heightPx: 26
+                                            iconGlyph: String(modelData.icon || (modelData.connected ? "󰂱" : "󰂯"))
+                                            text: {
+                                                let lbl = String(modelData.name || "");
+                                                if (modelData.battery) lbl += " · " + modelData.battery;
+                                                if (modelData.codec) lbl += " [" + modelData.codec + "]";
+                                                return lbl;
+                                            }
+                                            selected: !!modelData.connected; variant: "ghost"
+                                            onClicked: root.execAction("toggle-bt-device", modelData.mac)
+                                        }
+                                        MW.MWButton {
+                                            visible: !!modelData.connected && !!modelData.canSwitch
+                                            text: String(modelData.mode || "HiFi")
+                                            heightPx: 24; horizontalPad: 7
+                                            onClicked: root.execAction("toggle-bt-profile", modelData.mac)
+                                        }
                                     }
                                 }
                             }

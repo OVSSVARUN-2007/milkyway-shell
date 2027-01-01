@@ -164,6 +164,7 @@
 ;; Bluetooth state
 (defvar bt_powered false)
 (defvar bt_scanning false)
+(defvar bt_discoverable false)
 (defvar bt_list_h 38)
 (defvar bt_devices_json "[]")
 

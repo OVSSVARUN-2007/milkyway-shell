@@ -85,8 +85,38 @@ def get_connectivity() -> dict:
 
     bt_on = False
     bt_dev = ""
+    bt_scanning = False
+    bt_discoverable = False
+    bt_connected_cnt = 0
     bt_devices: list[dict] = []
-    if shutil.which("bluetoothctl"):
+    bt_sh = EWW_SCRIPTS / "bluetooth.sh"
+    if bt_sh.is_file():
+        try:
+            bt_snap = json.loads(subprocess.check_output(["bash", str(bt_sh), "--dump-json"], text=True, stderr=subprocess.DEVNULL, timeout=2.5))
+            if isinstance(bt_snap, dict):
+                bt_on = bool(bt_snap.get("powered", False))
+                bt_scanning = bool(bt_snap.get("scanning", False))
+                bt_discoverable = bool(bt_snap.get("discoverable", False))
+                bt_connected_cnt = int(bt_snap.get("connected_count", 0) or 0)
+                for dv in (bt_snap.get("devices") or [])[:8]:
+                    if dv.get("connected") and not bt_dev:
+                        bat = str(dv.get("battery") or "")
+                        bt_dev = f"{dv.get('name', '')} ({bat})" if bat else str(dv.get("name", ""))
+                    bt_devices.append({
+                        "mac": str(dv.get("mac") or ""),
+                        "name": str(dv.get("name") or ""),
+                        "icon": str(dv.get("icon") or "󰂯"),
+                        "type": str(dv.get("type") or "Device"),
+                        "connected": bool(dv.get("connected", False)),
+                        "paired": bool(dv.get("paired", False)),
+                        "battery": str(dv.get("battery") or ""),
+                        "codec": str(dv.get("codec") or ""),
+                        "mode": str(dv.get("mode") or ""),
+                        "canSwitch": bool(dv.get("can_switch", False)),
+                    })
+        except Exception:
+            pass
+    if not bt_devices and shutil.which("bluetoothctl"):
         info = run_out(["bluetoothctl", "show"])
         bt_on = "Powered: yes" in info
         conn_raw = run_out(["bluetoothctl", "devices", "Connected"])
@@ -102,7 +132,7 @@ def get_connectivity() -> dict:
             for line in paired.splitlines()[:6]:
                 parts = line.split(None, 2)
                 if len(parts) >= 3:
-                    bt_devices.append({"mac": parts[1], "name": parts[2], "connected": parts[1] in conn_macs})
+                    bt_devices.append({"mac": parts[1], "name": parts[2], "icon": "󰂯", "type": "Device", "connected": parts[1] in conn_macs, "paired": True, "battery": "", "codec": "", "mode": "", "canSwitch": False})
     return {
         "wifiEnabled": wifi_on,
         "ssid": ssid,
@@ -110,6 +140,9 @@ def get_connectivity() -> dict:
         "vpnName": vpn_name,
         "wifiNetworks": wifi_list,
         "btEnabled": bt_on,
+        "btScanning": bt_scanning,
+        "btDiscoverable": bt_discoverable,
+        "btConnectedCount": bt_connected_cnt,
         "btDevice": bt_dev,
         "btDevices": bt_devices,
     }
@@ -604,12 +637,36 @@ def handle_action(args: list[str]) -> dict:
         subprocess.run(["nmcli", "radio", "wifi", "off" if cur else "on"], check=False)
     elif act == "connect-wifi" and val and shutil.which("nmcli"):
         subprocess.Popen(["nmcli", "dev", "wifi", "connect", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    elif act == "toggle-bt" and shutil.which("bluetoothctl"):
-        cur = "Powered: yes" in run_out(["bluetoothctl", "show"])
-        subprocess.run(["bluetoothctl", "power", "off" if cur else "on"], check=False)
-    elif act == "toggle-bt-device" and val and shutil.which("bluetoothctl"):
-        conn = val in run_out(["bluetoothctl", "devices", "Connected"])
-        subprocess.Popen(["bluetoothctl", "disconnect" if conn else "connect", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif act == "toggle-bt":
+        bt_sh = EWW_SCRIPTS / "bluetooth.sh"
+        if bt_sh.is_file():
+            subprocess.run(["bash", str(bt_sh), "--toggle"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        elif shutil.which("bluetoothctl"):
+            cur = "Powered: yes" in run_out(["bluetoothctl", "show"])
+            subprocess.run(["bluetoothctl", "power", "off" if cur else "on"], check=False)
+    elif act == "toggle-bt-device" and val:
+        bt_sh = EWW_SCRIPTS / "bluetooth.sh"
+        if bt_sh.is_file():
+            subprocess.Popen(["bash", str(bt_sh), "--toggle-device", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif shutil.which("bluetoothctl"):
+            conn = val in run_out(["bluetoothctl", "devices", "Connected"])
+            subprocess.Popen(["bluetoothctl", "disconnect" if conn else "connect", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif act == "scan-bt":
+        bt_sh = EWW_SCRIPTS / "bluetooth.sh"
+        if bt_sh.is_file():
+            subprocess.Popen(["bash", str(bt_sh), "--scan"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif act == "toggle-bt-profile" and val:
+        bt_sh = EWW_SCRIPTS / "bluetooth.sh"
+        if bt_sh.is_file():
+            subprocess.Popen(["bash", str(bt_sh), "--toggle-profile", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif act == "forget-bt-device" and val:
+        bt_sh = EWW_SCRIPTS / "bluetooth.sh"
+        if bt_sh.is_file():
+            subprocess.run(["bash", str(bt_sh), "--forget", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    elif act == "open-bt-manager":
+        pt = EWW_SCRIPTS / "popup-toggle.sh"
+        if pt.is_file():
+            subprocess.Popen(["bash", str(pt), "bluetooth"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif act == "set-power-profile" and val in ("power-saver", "balanced", "performance") and shutil.which("powerprofilesctl"):
         subprocess.run(["powerprofilesctl", "set", val], check=False)
     elif act == "toggle-dnd":

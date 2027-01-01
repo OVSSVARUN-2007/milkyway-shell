@@ -368,6 +368,16 @@ window#waybar.empty #window {
   color: @ui_text_muted;
 }
 
+#bluetooth.connected {
+  color: @ui_accent;
+  border-bottom: 2px solid @ui_accent;
+}
+
+#bluetooth.scanning {
+  color: @ui_warning;
+  border-bottom: 2px solid @ui_warning;
+}
+
 #idle_inhibitor.activated {
   color: @ui_warning;
   border-bottom: 2px solid @ui_warning;

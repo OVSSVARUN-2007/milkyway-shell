@@ -609,6 +609,26 @@ class TestV9DesignSystemAndStudio(unittest.TestCase):
         wlogout_txt = (REPO_DIR / "wlogout" / "layout").read_text(encoding="utf-8")
         self.assertIn("--lock-suspend", wlogout_txt)
 
+    def test_bluetooth_backend_and_contracts(self):
+        bt_sh = REPO_DIR / "eww" / "scripts" / "bluetooth.sh"
+        bt_raw = subprocess.check_output(["bash", str(bt_sh), "--dump-json"], text=True, timeout=5)
+        bt_snap = json.loads(bt_raw)
+        for key in ("has_adapter", "powered", "discoverable", "scanning", "connected_count", "paired_count", "devices"):
+            self.assertIn(key, bt_snap)
+        self.assertIsInstance(bt_snap["devices"], list)
+
+        bar_line = subprocess.check_output(["bash", "-c", f"'{bt_sh}' --bar | head -n 1"], text=True, timeout=5).strip()
+        bar_obj = json.loads(bar_line)
+        self.assertIn("text", bar_obj)
+        self.assertIn("class", bar_obj)
+
+        cc_snap = json.loads(subprocess.check_output(
+            [sys.executable, str(REPO_DIR / "ui" / "quickshell" / "control-center" / "cc-backend.py"), "--snapshot"],
+            text=True,
+        ))
+        self.assertIn("btScanning", cc_snap["connectivity"])
+        self.assertIn("btDiscoverable", cc_snap["connectivity"])
+
     def test_calendar_multiyear_accuracy_and_set_ym(self):
         cal_sh = REPO_DIR / "eww" / "scripts" / "calendar.sh"
         with tempfile.TemporaryDirectory() as td:
