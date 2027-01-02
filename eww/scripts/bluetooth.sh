@@ -455,9 +455,14 @@ bt_device_op() {
 
 case "${1:-}" in
   --bar)
-    trap 'exit 0' PIPE TERM INT
+    SLEEP_PID=""
+    trap '[ -n "${SLEEP_PID:-}" ] && kill "$SLEEP_PID" 2>/dev/null || true; exit 0' PIPE TERM INT
     emit_bar
-    while sleep 4; do
+    while true; do
+      sleep 4 &
+      SLEEP_PID=$!
+      wait "$SLEEP_PID" 2>/dev/null || exit 0
+      SLEEP_PID=""
       emit_bar || exit 0
     done
     ;;
