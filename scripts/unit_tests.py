@@ -617,7 +617,15 @@ class TestV9DesignSystemAndStudio(unittest.TestCase):
             self.assertIn(key, bt_snap)
         self.assertIsInstance(bt_snap["devices"], list)
 
-        bar_line = subprocess.check_output(["bash", "-c", f"'{bt_sh}' --bar | head -n 1"], text=True, timeout=5).strip()
+        bt_proc = subprocess.Popen(["bash", str(bt_sh), "--bar"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            assert bt_proc.stdout is not None
+            bar_line = bt_proc.stdout.readline().strip()
+        finally:
+            bt_proc.terminate()
+            if bt_proc.stdout is not None:
+                bt_proc.stdout.close()
+            bt_proc.wait(timeout=3)
         bar_obj = json.loads(bar_line)
         self.assertIn("text", bar_obj)
         self.assertIn("class", bar_obj)
@@ -666,13 +674,21 @@ class TestV9DesignSystemAndStudio(unittest.TestCase):
             self.assertIn("Independence Day", titles)
 
     def test_jan2027_security_hardening(self):
+        import math as _math
         me = load_module("math_engine_sec", REPO_DIR / "scripts" / "math_engine.py")
+        with self.assertRaises(ValueError):
+            me._safe_eval_plot_expr("().__class__.__bases__[0].__subclasses__()", {"sin": _math.sin})
+        with self.assertRaises(ValueError):
+            me._safe_eval_plot_expr("__import__('os').system('id')", {"sin": _math.sin})
+        fn = me._safe_eval_plot_expr("sin(x) + 0.5*x", {"sin": _math.sin})
+        self.assertAlmostEqual(fn(0.0), 0.0, places=6)
         with tempfile.TemporaryDirectory() as td:
             evil = me.render_plot_png("plot ().__class__.__bases__[0].__subclasses__()", out_path=str(pathlib.Path(td) / "evil.png"))
             self.assertIsNone(evil)
             good = me.render_plot_png("plot sin(x) + 0.5*x", out_path=str(pathlib.Path(td) / "good.png"))
-            self.assertIsNotNone(good)
-            self.assertTrue(pathlib.Path(good["path"]).is_file())
+            if importlib.util.find_spec("PIL") is not None:
+                self.assertIsNotNone(good)
+                self.assertTrue(pathlib.Path(good["path"]).is_file())
 
         ext = load_module("extensions_sec", REPO_DIR / "scripts" / "extensions.py")
         with tempfile.TemporaryDirectory() as td:
