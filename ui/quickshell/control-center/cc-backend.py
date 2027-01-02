@@ -88,6 +88,12 @@ def get_connectivity() -> dict:
     bt_scanning = False
     bt_discoverable = False
     bt_connected_cnt = 0
+    bt_status_msg = ""
+    bt_error_msg = ""
+    bt_busy_mac = ""
+    bt_busy_action = ""
+    bt_failed_mac = ""
+    bt_err_kind = ""
     bt_devices: list[dict] = []
     bt_sh = EWW_SCRIPTS / "bluetooth.sh"
     if bt_sh.is_file():
@@ -98,7 +104,13 @@ def get_connectivity() -> dict:
                 bt_scanning = bool(bt_snap.get("scanning", False))
                 bt_discoverable = bool(bt_snap.get("discoverable", False))
                 bt_connected_cnt = int(bt_snap.get("connected_count", 0) or 0)
-                for dv in (bt_snap.get("devices") or [])[:8]:
+                bt_status_msg = str(bt_snap.get("status_msg") or "")
+                bt_error_msg = str(bt_snap.get("error_msg") or "")
+                bt_busy_mac = str(bt_snap.get("busy_mac") or "").upper()
+                bt_busy_action = str(bt_snap.get("busy_action") or "")
+                bt_failed_mac = str(bt_snap.get("failed_mac") or "").upper()
+                bt_err_kind = str(bt_snap.get("err_kind") or "")
+                for dv in (bt_snap.get("devices") or [])[:10]:
                     if dv.get("connected") and not bt_dev:
                         bat = str(dv.get("battery") or "")
                         bt_dev = f"{dv.get('name', '')} ({bat})" if bat else str(dv.get("name", ""))
@@ -143,6 +155,12 @@ def get_connectivity() -> dict:
         "btScanning": bt_scanning,
         "btDiscoverable": bt_discoverable,
         "btConnectedCount": bt_connected_cnt,
+        "btStatusMsg": bt_status_msg,
+        "btErrorMsg": bt_error_msg,
+        "btBusyMac": bt_busy_mac,
+        "btBusyAction": bt_busy_action,
+        "btFailedMac": bt_failed_mac,
+        "btErrKind": bt_err_kind,
         "btDevice": bt_dev,
         "btDevices": bt_devices,
     }
@@ -651,6 +669,10 @@ def handle_action(args: list[str]) -> dict:
         elif shutil.which("bluetoothctl"):
             conn = val in run_out(["bluetoothctl", "devices", "Connected"])
             subprocess.Popen(["bluetoothctl", "disconnect" if conn else "connect", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif act == "re-pair-bt-device" and val:
+        bt_sh = EWW_SCRIPTS / "bluetooth.sh"
+        if bt_sh.is_file():
+            subprocess.Popen(["bash", str(bt_sh), "--re-pair", val], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif act == "scan-bt":
         bt_sh = EWW_SCRIPTS / "bluetooth.sh"
         if bt_sh.is_file():

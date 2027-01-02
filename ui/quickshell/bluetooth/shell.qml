@@ -23,6 +23,8 @@ ShellRoot {
 
     property bool panelOpen: false
     property bool busy: false
+    property string pendingMac: ""
+    property string pendingAction: ""
     property string filterText: ""
     property string confirmForgetMac: ""
 
@@ -41,6 +43,9 @@ ShellRoot {
         busy_action: "",
         status_msg: "",
         error_msg: "",
+        failed_mac: "",
+        err_kind: "",
+        show_unnamed: false,
         devices: []
     })
 
@@ -57,6 +62,19 @@ ShellRoot {
     readonly property var connectedDevs: filteredDevs.filter(d => !!d.connected)
     readonly property var pairedOtherDevs: filteredDevs.filter(d => !d.connected && !!d.paired)
     readonly property var nearbyDevs: filteredDevs.filter(d => !d.connected && !d.paired)
+
+    readonly property string activeBusyMac: String(bt.busy_mac || pendingMac || "").toUpperCase()
+    readonly property string activeBusyAction: String(bt.busy_action || pendingAction || "")
+
+    function busyLabelFor(mac, fallback) {
+        if (String(mac || "").toUpperCase() !== activeBusyMac) return fallback;
+        if (activeBusyAction === "pairing") return "Pairing…";
+        if (activeBusyAction === "repairing") return "Resetting…";
+        if (activeBusyAction === "scanning") return "Finding…";
+        if (activeBusyAction === "disconnecting") return "Disconnecting…";
+        if (activeBusyAction === "removing") return "Removing…";
+        return "Connecting…";
+    }
 
     function readCtl() {
         try {
@@ -83,6 +101,10 @@ ShellRoot {
             const obj = JSON.parse(raw);
             if (obj && typeof obj === "object" && Array.isArray(obj.devices)) {
                 bt = obj;
+                if (!devProc.running && String(obj.busy_mac || "") === "") {
+                    pendingMac = "";
+                    pendingAction = "";
+                }
             }
         } catch (e) {}
     }
@@ -101,18 +123,30 @@ ShellRoot {
         panelOpen = false;
     }
 
-    property var cmdQueue: []
-    function runBt(args) {
+    function runCtrl(args) {
         if (!args || args.length === 0) return;
+        ctrlProc.running = false;
+        ctrlProc.command = ["bash", btScript].concat(args);
+        ctrlProc.running = true;
+    }
+
+    function runDev(args, mac, actionLabel) {
+        if (!args || args.length === 0) return;
+        if (mac) {
+            pendingMac = String(mac).toUpperCase();
+            pendingAction = String(actionLabel || "connecting");
+        }
         const cmd = ["bash", btScript].concat(args);
-        if (btProc.running) {
-            cmdQueue = cmdQueue.concat([cmd]);
+        if (devProc.running) {
+            devQueue = devQueue.concat([cmd]);
             return;
         }
         busy = true;
-        btProc.command = cmd;
-        btProc.running = true;
+        devProc.command = cmd;
+        devProc.running = true;
     }
+
+    property var devQueue: []
 
     function refreshBt() {
         if (!pollProc.running) {
@@ -149,7 +183,7 @@ ShellRoot {
         }
         function scan(): void {
             root.openBluetooth();
-            root.runBt(["--scan"]);
+            root.runCtrl(["--scan"]);
         }
         function isOpen(): bool {
             return root.panelOpen;
@@ -175,15 +209,26 @@ ShellRoot {
     }
 
     Process {
-        id: btProc
+        id: ctrlProc
+        onExited: {
+            btStateView.reload();
+            refreshBt();
+        }
+    }
+
+    Process {
+        id: devProc
         onExited: {
             root.busy = false;
+            root.pendingMac = "";
+            root.pendingAction = "";
             btStateView.reload();
-            if (root.cmdQueue.length > 0) {
-                const nextCmd = root.cmdQueue[0];
-                root.cmdQueue = root.cmdQueue.slice(1);
-                btProc.command = nextCmd;
-                btProc.running = true;
+            refreshBt();
+            if (root.devQueue.length > 0) {
+                const nextCmd = root.devQueue[0];
+                root.devQueue = root.devQueue.slice(1);
+                devProc.command = nextCmd;
+                devProc.running = true;
             }
         }
     }
@@ -204,7 +249,7 @@ ShellRoot {
     }
 
     Timer {
-        interval: root.bt.scanning ? 1200 : 2500
+        interval: (root.bt.scanning || root.activeBusyMac !== "") ? 650 : 2500
         running: root.panelOpen
         repeat: true
         onTriggered: root.refreshBt()
@@ -229,8 +274,8 @@ ShellRoot {
             bottom: root.barPos === "bottom" ? 42 : 0
             right: 10
         }
-        implicitWidth: 448
-        implicitHeight: Math.min(620, Math.max(250, mainCol.implicitHeight + 28))
+        implicitWidth: 468
+        implicitHeight: Math.min(640, Math.max(250, mainCol.implicitHeight + 28))
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-control-center"
@@ -292,14 +337,15 @@ ShellRoot {
                                 text: {
                                     if (!root.bt.has_adapter) return "No Bluetooth controller detected";
                                     if (!root.bt.powered) return "Radio powered off";
-                                    if (root.bt.scanning) return "Scanning nearby devices…";
+                                    if (root.activeBusyMac !== "") return root.busyLabelFor(root.activeBusyMac, "Working…") + " (" + root.activeBusyMac + ")";
+                                    if (root.bt.scanning) return "Scanning nearby devices… (" + root.nearbyDevs.length + " found)";
                                     if (root.bt.connected_count > 0) return root.bt.connected_count + " connected · " + root.bt.adapter_name;
                                     if (root.bt.discoverable) return "Visible to nearby devices (180s)";
                                     return root.bt.paired_count + " paired · Ready";
                                 }
                                 font.family: DS.Tokens.fontSans
                                 font.pixelSize: DS.Tokens.typeXs
-                                color: DS.Tokens.textMuted
+                                color: root.bt.scanning ? DS.Tokens.warning : DS.Tokens.textMuted
                                 elide: Text.ElideRight
                             }
                         }
@@ -307,10 +353,11 @@ ShellRoot {
                         MW.MWButton {
                             visible: !!root.bt.powered
                             iconGlyph: "󰂰"
+                            text: root.bt.discoverable ? "Visible" : ""
                             selected: !!root.bt.discoverable
                             heightPx: 28
                             horizontalPad: 8
-                            onClicked: root.runBt(["--discoverable"])
+                            onClicked: root.runCtrl(["--discoverable"])
                         }
 
                         MW.MWButton {
@@ -320,13 +367,13 @@ ShellRoot {
                             selected: !!root.bt.scanning
                             heightPx: 28
                             horizontalPad: 9
-                            onClicked: root.runBt(["--scan"])
+                            onClicked: root.runCtrl([root.bt.scanning ? "--scan-stop" : "--scan"])
                         }
 
                         MW.MWSwitch {
                             checked: !!root.bt.powered
                             disabled: !root.bt.has_adapter
-                            onToggled: root.runBt(["--toggle"])
+                            onToggled: root.runCtrl(["--toggle"])
                         }
 
                         MW.MWButton {
@@ -346,9 +393,9 @@ ShellRoot {
 
                     // 2. Live Status / Error Feedback Banner
                     MW.MWCard {
-                        visible: String(root.bt.error_msg || "") !== "" || String(root.bt.status_msg || "") !== "" || String(root.bt.busy_mac || "") !== ""
+                        visible: String(root.bt.error_msg || "") !== "" || String(root.bt.status_msg || "") !== "" || root.activeBusyMac !== ""
                         Layout.fillWidth: true
-                        implicitHeight: Math.max(34, statusRow.implicitHeight + 10)
+                        implicitHeight: Math.max(36, statusRow.implicitHeight + 12)
                         errorState: String(root.bt.error_msg || "") !== ""
                         selected: String(root.bt.error_msg || "") === ""
                         accentStripe: true
@@ -356,19 +403,23 @@ ShellRoot {
                         RowLayout {
                             id: statusRow
                             anchors.fill: parent
-                            anchors.leftMargin: 10
+                            anchors.leftMargin: 12
                             anchors.rightMargin: 8
                             spacing: 8
 
                             Text {
-                                text: String(root.bt.error_msg || "") !== "" ? "󰀨" : (String(root.bt.busy_mac || "") !== "" ? "󰦖" : "󰋼")
+                                text: String(root.bt.error_msg || "") !== "" ? "󰀨" : (root.activeBusyMac !== "" ? "󰦖" : "󰋼")
                                 font.family: DS.Tokens.fontMono
                                 font.pixelSize: 13
                                 color: String(root.bt.error_msg || "") !== "" ? DS.Tokens.danger : DS.Tokens.accent
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: String(root.bt.error_msg || root.bt.status_msg || ("Working on " + root.bt.busy_mac + "…"))
+                                text: {
+                                    if (String(root.bt.error_msg || "") !== "") return String(root.bt.error_msg);
+                                    if (String(root.bt.status_msg || "") !== "") return String(root.bt.status_msg);
+                                    return root.busyLabelFor(root.activeBusyMac, "Working…") + " " + root.activeBusyMac;
+                                }
                                 font.family: DS.Tokens.fontSans
                                 font.pixelSize: DS.Tokens.typeXs
                                 font.weight: Font.Medium
@@ -376,11 +427,23 @@ ShellRoot {
                                 wrapMode: Text.Wrap
                             }
                             MW.MWButton {
+                                visible: String(root.bt.error_msg || "") !== "" && String(root.bt.failed_mac || "") !== "" && String(root.bt.err_kind || "") === "auth_key"
+                                text: "Re-pair"
+                                iconGlyph: "󰑓"
+                                variant: "primary"
+                                heightPx: 24
+                                horizontalPad: 8
+                                onClicked: {
+                                    const fm = String(root.bt.failed_mac || "");
+                                    root.runDev(["--re-pair", fm], fm, "repairing");
+                                }
+                            }
+                            MW.MWButton {
                                 iconGlyph: "󰅖"
                                 variant: "ghost"
                                 heightPx: 22
                                 horizontalPad: 5
-                                onClicked: root.runBt(["--clear-msg"])
+                                onClicked: root.runCtrl(["--clear-msg"])
                             }
                         }
                     }
@@ -405,7 +468,7 @@ ShellRoot {
                             }
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
-                                text: "Enable Bluetooth to connect audio & peripherals."
+                                text: "Enable Bluetooth to connect headphones, speakers & peripherals."
                                 font.family: DS.Tokens.fontSans
                                 font.pixelSize: DS.Tokens.typeXs
                                 color: DS.Tokens.textMuted
@@ -417,7 +480,7 @@ ShellRoot {
                                 variant: "primary"
                                 heightPx: 30
                                 disabled: !root.bt.has_adapter
-                                onClicked: root.runBt(["--toggle"])
+                                onClicked: root.runCtrl(["--toggle"])
                             }
                         }
                     }
@@ -436,7 +499,7 @@ ShellRoot {
                         visible: !!root.bt.powered
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.minimumHeight: Math.min(390, Math.max(76, devListCol.implicitHeight))
+                        Layout.minimumHeight: Math.min(410, Math.max(82, devListCol.implicitHeight))
                         contentHeight: devListCol.implicitHeight
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
@@ -458,7 +521,9 @@ ShellRoot {
                                 delegate: MW.MWCard {
                                     id: cCard
                                     required property var modelData
-                                    readonly property bool isBusy: String(root.bt.busy_mac || "") === String(modelData.mac || "")
+                                    readonly property string devMac: String(modelData.mac || "").toUpperCase()
+                                    readonly property bool isBusy: root.activeBusyMac === devMac
+                                    readonly property var profItems: Array.isArray(modelData.profile_items) ? modelData.profile_items : []
                                     Layout.fillWidth: true
                                     implicitHeight: cCardCol.implicitHeight + 16
                                     selected: true
@@ -496,7 +561,7 @@ ShellRoot {
                                                 spacing: 1
                                                 Text {
                                                     Layout.fillWidth: true
-                                                    text: String(cCard.modelData.name || cCard.modelData.mac || "")
+                                                    text: String(cCard.modelData.name || cCard.devMac)
                                                     font.family: DS.Tokens.fontSans
                                                     font.pixelSize: DS.Tokens.typeSm
                                                     font.weight: Font.Bold
@@ -525,56 +590,51 @@ ShellRoot {
                                                         tone: "accent"
                                                         monospace: true
                                                     }
-                                                }
-                                            }
-
-                                            MW.MWButton {
-                                                text: cCard.isBusy ? "…" : "Disconnect"
-                                                heightPx: 26
-                                                horizontalPad: 9
-                                                disabled: cCard.isBusy
-                                                onClicked: root.runBt(["--disconnect", String(cCard.modelData.mac || "")])
-                                            }
-                                        }
-
-                                        // Inline Audio Profile Switcher (A2DP HiFi <-> HFP Mic)
-                                        RowLayout {
-                                            visible: !!cCard.modelData.can_switch
-                                            Layout.fillWidth: true
-                                            spacing: 6
-
-                                            Text {
-                                                text: "AUDIO PROFILE"
-                                                font.family: DS.Tokens.fontMono
-                                                font.pixelSize: 9
-                                                font.weight: Font.Bold
-                                                color: DS.Tokens.textMuted
-                                            }
-
-                                            Item { Layout.fillWidth: true }
-
-                                            MW.MWButton {
-                                                text: "HiFi (A2DP)"
-                                                iconGlyph: "󰋋"
-                                                selected: String(cCard.modelData.mode || "") === "HiFi"
-                                                heightPx: 24
-                                                horizontalPad: 8
-                                                onClicked: {
-                                                    if (String(cCard.modelData.mode || "") !== "HiFi") {
-                                                        root.runBt(["--toggle-profile", String(cCard.modelData.mac || "")]);
+                                                    MW.MWBadge {
+                                                        visible: !!cCard.modelData.is_default_sink
+                                                        text: "Active Output"
+                                                        tone: "green"
                                                     }
                                                 }
                                             }
 
                                             MW.MWButton {
-                                                text: "Call Mic (HFP)"
-                                                iconGlyph: "󰋎"
-                                                selected: String(cCard.modelData.mode || "") === "Mic"
-                                                heightPx: 24
+                                                visible: String(cCard.modelData.sink_name || "") !== "" && !cCard.modelData.is_default_sink
+                                                text: "Use Audio"
+                                                iconGlyph: "󰕾"
+                                                heightPx: 26
                                                 horizontalPad: 8
-                                                onClicked: {
-                                                    if (String(cCard.modelData.mode || "") !== "Mic") {
-                                                        root.runBt(["--toggle-profile", String(cCard.modelData.mac || "")]);
+                                                onClicked: root.runCtrl(["--set-default-audio", cCard.devMac])
+                                            }
+
+                                            MW.MWButton {
+                                                text: cCard.isBusy ? root.busyLabelFor(cCard.devMac, "…") : "Disconnect"
+                                                heightPx: 26
+                                                horizontalPad: 9
+                                                disabled: cCard.isBusy
+                                                onClicked: root.runDev(["--disconnect", cCard.devMac], cCard.devMac, "disconnecting")
+                                            }
+                                        }
+
+                                        // Granular Codec / Audio Profile Selector (PipeWire)
+                                        Flow {
+                                            visible: cCard.profItems.length > 1 || !!cCard.modelData.can_switch
+                                            Layout.fillWidth: true
+                                            spacing: 5
+
+                                            Repeater {
+                                                model: cCard.profItems
+                                                delegate: MW.MWButton {
+                                                    required property var modelData
+                                                    text: String(modelData.label || modelData.id || "")
+                                                    iconGlyph: String(modelData.kind || "") === "hfp" ? "󰋎" : "󰋋"
+                                                    selected: !!modelData.active
+                                                    heightPx: 23
+                                                    horizontalPad: 7
+                                                    onClicked: {
+                                                        if (!modelData.active) {
+                                                            root.runCtrl(["--set-profile", cCard.devMac, String(modelData.id || "")]);
+                                                        }
                                                     }
                                                 }
                                             }
@@ -595,22 +655,24 @@ ShellRoot {
                                 delegate: MW.MWCard {
                                     id: pCard
                                     required property var modelData
-                                    readonly property bool isBusy: String(root.bt.busy_mac || "") === String(modelData.mac || "")
-                                    readonly property bool confirmForget: root.confirmForgetMac === String(modelData.mac || "")
+                                    readonly property string devMac: String(modelData.mac || "").toUpperCase()
+                                    readonly property bool isBusy: root.activeBusyMac === devMac
+                                    readonly property bool confirmForget: root.confirmForgetMac === devMac
                                     Layout.fillWidth: true
-                                    implicitHeight: 48
+                                    implicitHeight: 50
+                                    errorState: String(root.bt.failed_mac || "") === devMac && String(root.bt.error_msg || "") !== ""
 
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.leftMargin: 10
                                         anchors.rightMargin: 8
-                                        spacing: 8
+                                        spacing: 6
 
                                         Text {
                                             text: String(pCard.modelData.icon || "󰂯")
                                             font.family: DS.Tokens.fontMono
                                             font.pixelSize: 15
-                                            color: DS.Tokens.textSecondary
+                                            color: pCard.isBusy ? DS.Tokens.accent : DS.Tokens.textSecondary
                                         }
 
                                         ColumnLayout {
@@ -618,7 +680,7 @@ ShellRoot {
                                             spacing: 1
                                             Text {
                                                 Layout.fillWidth: true
-                                                text: String(pCard.modelData.name || pCard.modelData.mac || "")
+                                                text: String(pCard.modelData.name || pCard.devMac)
                                                 font.family: DS.Tokens.fontSans
                                                 font.pixelSize: DS.Tokens.typeSm
                                                 font.weight: Font.Medium
@@ -641,11 +703,11 @@ ShellRoot {
                                                     color: DS.Tokens.accent
                                                 }
                                                 Text {
-                                                    visible: String(pCard.modelData.battery || "") !== ""
-                                                    text: "· " + String(pCard.modelData.battery || "")
+                                                    visible: String(pCard.modelData.signal_label || "") !== ""
+                                                    text: "· " + String(pCard.modelData.signal_label || "")
                                                     font.family: DS.Tokens.fontMono
                                                     font.pixelSize: 10
-                                                    color: root.batteryColor(pCard.modelData.battery_num)
+                                                    color: root.signalColor(pCard.modelData.signal_pct)
                                                 }
                                             }
                                         }
@@ -655,8 +717,20 @@ ShellRoot {
                                             selected: !!pCard.modelData.trusted
                                             variant: "ghost"
                                             heightPx: 26
-                                            horizontalPad: 6
-                                            onClicked: root.runBt(["--trust", String(pCard.modelData.mac || "")])
+                                            horizontalPad: 5
+                                            onClicked: root.runCtrl(["--trust", pCard.devMac])
+                                        }
+
+                                        MW.MWButton {
+                                            iconGlyph: "󰑓"
+                                            variant: "ghost"
+                                            heightPx: 26
+                                            horizontalPad: 5
+                                            disabled: pCard.isBusy
+                                            onClicked: {
+                                                root.confirmForgetMac = "";
+                                                root.runDev(["--re-pair", pCard.devMac], pCard.devMac, "repairing");
+                                            }
                                         }
 
                                         MW.MWButton {
@@ -664,27 +738,27 @@ ShellRoot {
                                             iconGlyph: pCard.confirmForget ? "" : "󰆴"
                                             variant: "danger"
                                             heightPx: 26
-                                            horizontalPad: 6
+                                            horizontalPad: 5
+                                            disabled: pCard.isBusy
                                             onClicked: {
-                                                const mac = String(pCard.modelData.mac || "");
                                                 if (pCard.confirmForget) {
                                                     root.confirmForgetMac = "";
-                                                    root.runBt(["--forget", mac]);
+                                                    root.runDev(["--forget", pCard.devMac], pCard.devMac, "removing");
                                                 } else {
-                                                    root.confirmForgetMac = mac;
+                                                    root.confirmForgetMac = pCard.devMac;
                                                 }
                                             }
                                         }
 
                                         MW.MWButton {
-                                            text: pCard.isBusy ? "Connecting…" : "Connect"
+                                            text: pCard.isBusy ? root.busyLabelFor(pCard.devMac, "Connecting…") : "Connect"
                                             variant: "primary"
                                             heightPx: 26
                                             horizontalPad: 10
                                             disabled: pCard.isBusy
                                             onClicked: {
                                                 root.confirmForgetMac = "";
-                                                root.runBt(["--connect", String(pCard.modelData.mac || "")]);
+                                                root.runDev(["--connect", pCard.devMac], pCard.devMac, "connecting");
                                             }
                                         }
                                     }
@@ -692,17 +766,32 @@ ShellRoot {
                             }
 
                             // C. Nearby Unpaired Devices
-                            MW.MWSectionHeader {
+                            RowLayout {
                                 visible: root.nearbyDevs.length > 0 || !!root.bt.scanning
-                                title: "Nearby Devices"
-                                subtitle: root.bt.scanning ? "Scanning…" : (root.nearbyDevs.length + " discovered")
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                MW.MWSectionHeader {
+                                    Layout.fillWidth: true
+                                    title: "Nearby Devices"
+                                    subtitle: root.bt.scanning ? "Scanning…" : (root.nearbyDevs.length + " discovered")
+                                }
+
+                                MW.MWButton {
+                                    text: root.bt.show_unnamed ? "Named Only" : "All BLE"
+                                    variant: "ghost"
+                                    selected: !!root.bt.show_unnamed
+                                    heightPx: 22
+                                    horizontalPad: 7
+                                    onClicked: root.runCtrl(["--toggle-unnamed"])
+                                }
                             }
 
                             MW.MWCard {
                                 visible: !!root.bt.scanning && root.nearbyDevs.length === 0
                                 Layout.fillWidth: true
                                 level: 0
-                                implicitHeight: 42
+                                implicitHeight: 44
                                 Text {
                                     anchors.centerIn: parent
                                     text: "Searching nearby devices in pairing mode…"
@@ -717,10 +806,11 @@ ShellRoot {
                                 delegate: MW.MWCard {
                                     id: nCard
                                     required property var modelData
-                                    readonly property bool isBusy: String(root.bt.busy_mac || "") === String(modelData.mac || "")
+                                    readonly property string devMac: String(modelData.mac || "").toUpperCase()
+                                    readonly property bool isBusy: root.activeBusyMac === devMac
                                     Layout.fillWidth: true
                                     level: 0
-                                    implicitHeight: 44
+                                    implicitHeight: 46
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -732,7 +822,7 @@ ShellRoot {
                                             text: String(nCard.modelData.icon || "󰂯")
                                             font.family: DS.Tokens.fontMono
                                             font.pixelSize: 15
-                                            color: DS.Tokens.textMuted
+                                            color: nCard.isBusy ? DS.Tokens.accent : DS.Tokens.textMuted
                                         }
 
                                         ColumnLayout {
@@ -740,7 +830,7 @@ ShellRoot {
                                             spacing: 1
                                             Text {
                                                 Layout.fillWidth: true
-                                                text: String(nCard.modelData.name || nCard.modelData.mac || "")
+                                                text: String(nCard.modelData.name || nCard.devMac)
                                                 font.family: DS.Tokens.fontSans
                                                 font.pixelSize: DS.Tokens.typeSm
                                                 font.weight: Font.Medium
@@ -750,7 +840,7 @@ ShellRoot {
                                             RowLayout {
                                                 spacing: 6
                                                 Text {
-                                                    text: String(nCard.modelData.mac || "")
+                                                    text: String(nCard.modelData.type || "Device") + " · " + nCard.devMac
                                                     font.family: DS.Tokens.fontMono
                                                     font.pixelSize: 10
                                                     color: DS.Tokens.textMuted
@@ -766,11 +856,11 @@ ShellRoot {
                                         }
 
                                         MW.MWButton {
-                                            text: nCard.isBusy ? "Pairing…" : "Pair"
+                                            text: nCard.isBusy ? root.busyLabelFor(nCard.devMac, "Pairing…") : "Pair & Connect"
                                             heightPx: 26
                                             horizontalPad: 10
                                             disabled: nCard.isBusy
-                                            onClicked: root.runBt(["--connect", String(nCard.modelData.mac || "")])
+                                            onClicked: root.runDev(["--connect", nCard.devMac], nCard.devMac, "pairing")
                                         }
                                     }
                                 }

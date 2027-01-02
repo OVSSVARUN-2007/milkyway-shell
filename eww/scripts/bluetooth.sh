@@ -4,11 +4,20 @@
 set -euo pipefail
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BT_DBUS="$SCRIPTS_DIR/bt-dbus.py"
 STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 BT_STATE_JSON="$STATE_DIR/bt-state.json"
 BT_BUSY_FILE="$STATE_DIR/bt-busy.json"
 BT_MSG_FILE="$STATE_DIR/bt-msg.json"
+BT_SHOW_UNNAMED_FLAG="$STATE_DIR/bt-show-unnamed"
+
+try_dbus() {
+  [[ -f "$BT_DBUS" ]] && command -v python3 >/dev/null 2>&1 || return 2
+  local rc=0
+  python3 -B "$BT_DBUS" "$@" || rc=$?
+  return "$rc"
+}
 
 set_busy() {
   local mac="${1:-}" act="${2:-}"
@@ -467,16 +476,41 @@ case "${1:-}" in
     done
     ;;
   --dump-json)
-    get_bt_json
+    rc=0
+    try_dbus dump || rc=$?
+    if [[ "$rc" -eq 2 ]]; then
+      get_bt_json
+    else
+      exit "$rc"
+    fi
     ;;
   --refresh)
-    push_eww >/dev/null
+    rc=0
+    try_dbus dump >/dev/null || rc=$?
+    if [[ "$rc" -eq 2 ]]; then
+      push_eww >/dev/null
+    else
+      command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 && push_eww >/dev/null || true
+      exit "$rc"
+    fi
     ;;
   --clear-msg)
     set_msg "" ""
+    try_dbus dump >/dev/null || true
     push_eww >/dev/null
     ;;
+  --toggle-unnamed)
+    if [[ -f "$BT_SHOW_UNNAMED_FLAG" ]]; then
+      rm -f "$BT_SHOW_UNNAMED_FLAG"
+    else
+      : > "$BT_SHOW_UNNAMED_FLAG"
+    fi
+    try_dbus dump >/dev/null || push_eww >/dev/null
+    ;;
   --toggle)
+    rc=0
+    try_dbus power toggle || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
     if bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
       bt_power_set off
     else
@@ -486,6 +520,9 @@ case "${1:-}" in
     push_eww >/dev/null
     ;;
   --discoverable)
+    rc=0
+    try_dbus discoverable || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
     ensure_rfkill_unblocked || { push_eww >/dev/null; exit 0; }
     bluetoothctl power on >/dev/null 2>&1 || true
     if bluetoothctl show 2>/dev/null | grep -q "Discoverable: yes"; then
@@ -499,15 +536,39 @@ case "${1:-}" in
     push_eww >/dev/null
     ;;
   --toggle-device)
+    rc=0
+    try_dbus toggle-device "${2:-}" || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
     bt_device_op "${2:-}" toggle
     ;;
   --connect)
+    rc=0
+    try_dbus connect "${2:-}" || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
     bt_device_op "${2:-}" connect
     ;;
   --disconnect)
+    rc=0
+    try_dbus disconnect "${2:-}" || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
     bt_device_op "${2:-}" disconnect
     ;;
+  --re-pair)
+    rc=0
+    try_dbus re-pair "${2:-}" || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
+    MAC="${2:-}"
+    if [[ -n "$MAC" ]]; then
+      bluetoothctl disconnect "$MAC" >/dev/null 2>&1 || true
+      bluetoothctl remove "$MAC" >/dev/null 2>&1 || true
+      bluetoothctl --timeout 5 scan on >/dev/null 2>&1 || true
+      bt_device_op "$MAC" connect
+    fi
+    ;;
   --trust)
+    rc=0
+    try_dbus trust "${2:-}" || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
     MAC="${2:-}"
     if [[ -n "$MAC" ]]; then
       if bluetoothctl info "$MAC" 2>/dev/null | grep -q "Trusted: yes"; then
@@ -521,6 +582,9 @@ case "${1:-}" in
     fi
     ;;
   --forget)
+    rc=0
+    try_dbus forget "${2:-}" || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
     MAC="${2:-}"
     if [[ -n "$MAC" ]]; then
       bluetoothctl disconnect "$MAC" >/dev/null 2>&1 || true
@@ -576,33 +640,67 @@ PY
       "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true
     fi
     ;;
+  --set-default-audio)
+    MAC="${2:-}"
+    if [[ -n "$MAC" ]] && command -v pactl >/dev/null 2>&1; then
+      python3 - "$MAC" "$SCRIPTS_DIR" <<'PY'
+import json, subprocess, sys
+mac = sys.argv[1].replace(":", "_").upper()
+scripts_dir = sys.argv[2]
+try:
+    sinks = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sinks"], text=True, stderr=subprocess.DEVNULL))
+    bt_sink = next((s.get("name", "") for s in sinks if mac in str(s.get("name", "")).upper()), "")
+    if bt_sink:
+        subprocess.run([f"{scripts_dir}/audio.sh", "--set-sink", bt_sink], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+except Exception:
+    pass
+PY
+      set_msg "Switched system audio output" ""
+      try_dbus dump >/dev/null || push_eww >/dev/null
+      "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true
+    fi
+    ;;
   --set-profile)
     MAC="${2:-}"
     PROF="${3:-}"
     if [[ -n "$MAC" && -n "$PROF" ]]; then
-      python3 - "$MAC" "$PROF" <<'PY'
-import json, subprocess, sys
+      python3 - "$MAC" "$PROF" "$SCRIPTS_DIR" <<'PY'
+import json, subprocess, sys, time
 mac = sys.argv[1].replace(":", "_").upper()
 target = sys.argv[2]
+scripts_dir = sys.argv[3]
 cards = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "cards"], text=True, stderr=subprocess.DEVNULL))
 for card in cards:
     cname = card.get("name", "")
     if mac in cname.upper() and target in (card.get("profiles") or {}):
         subprocess.run(["pactl", "set-card-profile", cname, target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(8):
+            time.sleep(0.15)
+            sinks = json.loads(subprocess.check_output(["pactl", "-f", "json", "list", "sinks"], text=True, stderr=subprocess.DEVNULL))
+            bt_sink = next((s.get("name", "") for s in sinks if mac in str(s.get("name", "")).upper()), "")
+            if bt_sink:
+                subprocess.run([f"{scripts_dir}/audio.sh", "--set-sink", bt_sink], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                break
         break
 PY
-      set_msg "Updated Bluetooth profile" ""
-      push_eww >/dev/null
+      set_msg "Updated Bluetooth audio profile" ""
+      try_dbus dump >/dev/null || push_eww >/dev/null
       "$SCRIPTS_DIR/audio.sh" --refresh >/dev/null 2>&1 || true
     fi
     ;;
   --scan-stop)
+    rc=0
+    try_dbus scan-stop || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
     bluetoothctl scan off >/dev/null 2>&1 || true
     rm -f "$STATE_DIR/bt-scan.pid" 2>/dev/null || true
     set_msg "" ""
     push_eww >/dev/null
     ;;
   --scan)
+    rc=0
+    try_dbus scan || rc=$?
+    if [[ "$rc" -ne 2 ]]; then exit "$rc"; fi
     if bluetoothctl show 2>/dev/null | grep -q "Discovering: yes"; then
       bluetoothctl scan off >/dev/null 2>&1 || true
       set_msg "" ""

@@ -634,8 +634,15 @@ class TestV9DesignSystemAndStudio(unittest.TestCase):
             [sys.executable, str(REPO_DIR / "ui" / "quickshell" / "control-center" / "cc-backend.py"), "--snapshot"],
             text=True,
         ))
-        self.assertIn("btScanning", cc_snap["connectivity"])
-        self.assertIn("btDiscoverable", cc_snap["connectivity"])
+        for k in ("btScanning", "btDiscoverable", "btStatusMsg", "btErrorMsg", "btBusyMac", "btFailedMac", "btErrKind"):
+            self.assertIn(k, cc_snap["connectivity"])
+
+        if importlib.util.find_spec("dbus") is not None and importlib.util.find_spec("gi") is not None:
+            btd = load_module("bt_dbus_mod", REPO_DIR / "eww" / "scripts" / "bt-dbus.py")
+            msg_auth, kind_auth = btd.human_bt_error("Headset", "org.bluez.Error.Failed", "Permission denied", was_paired=True)
+            self.assertEqual(kind_auth, "auth_key")
+            self.assertIn("Re-pair", msg_auth)
+            self.assertEqual(btd.friendly_profile_label("a2dp-sink-ldac")[1], "HiFi · LDAC")
 
     def test_calendar_multiyear_accuracy_and_set_ym(self):
         cal_sh = REPO_DIR / "eww" / "scripts" / "calendar.sh"

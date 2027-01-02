@@ -34,7 +34,7 @@ ShellRoot {
     property bool loadingSnap: false
 
     property var snap: ({
-        connectivity: { wifiEnabled: false, ssid: "", vpnActive: false, vpnName: "", wifiNetworks: [], btEnabled: false, btDevice: "", btDevices: [] },
+        connectivity: { wifiEnabled: false, ssid: "", vpnActive: false, vpnName: "", wifiNetworks: [], btEnabled: false, btScanning: false, btDiscoverable: false, btConnectedCount: 0, btStatusMsg: "", btErrorMsg: "", btBusyMac: "", btBusyAction: "", btFailedMac: "", btErrKind: "", btDevice: "", btDevices: [] },
         audio: { volume: 50, muted: false, micMuted: false, sinkDesc: "Default Output", codec: "", sinks: [], sources: [], apps: [] },
         display: { brightness: 70, monitorLabel: "Display", nightLight: false, monitors: [] },
         performance: { cpu_pct: 0, ram_pct: 0, ram_used_mb: 0, ram_total_mb: 0, temp_c: null, gpu_pct: null },
@@ -398,8 +398,8 @@ ShellRoot {
                                         MW.MWButton { iconGlyph: root.connExpanded ? "󰅃" : "󰅀"; variant: "ghost"; heightPx: 20; horizontalPad: 4; onClicked: root.connExpanded = !root.connExpanded }
                                     }
                                     Text {
-                                        text: root.snap.connectivity.btDevice || (root.snap.connectivity.btEnabled ? "Discoverable" : "Off")
-                                        font.family: DS.Tokens.fontMono; font.pixelSize: 10; color: DS.Tokens.textSecondary; elide: Text.ElideRight; Layout.fillWidth: true
+                                        text: root.snap.connectivity.btDevice || (!root.snap.connectivity.btEnabled ? "Off" : (root.snap.connectivity.btScanning ? "Scanning…" : (root.snap.connectivity.btDiscoverable ? "Discoverable" : "Ready")))
+                                        font.family: DS.Tokens.fontMono; font.pixelSize: 10; color: root.snap.connectivity.btScanning ? DS.Tokens.warning : DS.Tokens.textSecondary; elide: Text.ElideRight; Layout.fillWidth: true
                                     }
                                 }
                                 MouseArea {
@@ -468,7 +468,7 @@ ShellRoot {
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 6
-                                    visible: !!root.snap.connectivity.btEnabled || (root.snap.connectivity.btDevices || []).length > 0
+                                    visible: true
                                     Text {
                                         text: "BLUETOOTH DEVICES"
                                         font.family: DS.Tokens.fontMono; font.pixelSize: 10; font.weight: Font.Bold; color: DS.Tokens.accent
@@ -476,8 +476,8 @@ ShellRoot {
                                     }
                                     MW.MWButton {
                                         visible: !!root.snap.connectivity.btEnabled
-                                        text: root.snap.connectivity.btScanning ? "Scanning…" : "Scan"
-                                        iconGlyph: "󰑐"
+                                        text: root.snap.connectivity.btScanning ? "Stop" : "Scan"
+                                        iconGlyph: root.snap.connectivity.btScanning ? "󰓛" : "󰑐"
                                         selected: !!root.snap.connectivity.btScanning
                                         heightPx: 22; horizontalPad: 8
                                         onClicked: root.execAction("scan-bt", "")
@@ -489,21 +489,43 @@ ShellRoot {
                                         onClicked: root.execAction("open-bt-manager", "")
                                     }
                                 }
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 6
+                                    visible: String(root.snap.connectivity.btErrorMsg || "") !== "" || String(root.snap.connectivity.btStatusMsg || "") !== ""
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: String(root.snap.connectivity.btErrorMsg || root.snap.connectivity.btStatusMsg || "")
+                                        font.family: DS.Tokens.fontSans; font.pixelSize: 11
+                                        color: String(root.snap.connectivity.btErrorMsg || "") !== "" ? DS.Tokens.danger : DS.Tokens.accent
+                                        wrapMode: Text.Wrap
+                                    }
+                                    MW.MWButton {
+                                        visible: String(root.snap.connectivity.btErrorMsg || "") !== "" && String(root.snap.connectivity.btFailedMac || "") !== "" && String(root.snap.connectivity.btErrKind || "") === "auth_key"
+                                        text: "Re-pair"
+                                        variant: "primary"
+                                        heightPx: 22; horizontalPad: 8
+                                        onClicked: root.execAction("re-pair-bt-device", String(root.snap.connectivity.btFailedMac || ""))
+                                    }
+                                }
                                 Repeater {
                                     model: root.snap.connectivity.btDevices || []
                                     delegate: RowLayout {
                                         required property var modelData
+                                        readonly property bool isBtBusy: String(root.snap.connectivity.btBusyMac || "").toUpperCase() === String(modelData.mac || "").toUpperCase() && String(root.snap.connectivity.btBusyMac || "") !== ""
                                         Layout.fillWidth: true; spacing: 4
                                         MW.MWButton {
                                             Layout.fillWidth: true; heightPx: 26
                                             iconGlyph: String(modelData.icon || (modelData.connected ? "󰂱" : "󰂯"))
                                             text: {
                                                 let lbl = String(modelData.name || "");
+                                                if (isBtBusy) return lbl + " · " + String(root.snap.connectivity.btBusyAction || "Working") + "…";
                                                 if (modelData.battery) lbl += " · " + modelData.battery;
                                                 if (modelData.codec) lbl += " [" + modelData.codec + "]";
+                                                else if (!modelData.connected && !modelData.paired) lbl += " · Pair";
                                                 return lbl;
                                             }
                                             selected: !!modelData.connected; variant: "ghost"
+                                            disabled: isBtBusy
                                             onClicked: root.execAction("toggle-bt-device", modelData.mac)
                                         }
                                         MW.MWButton {
