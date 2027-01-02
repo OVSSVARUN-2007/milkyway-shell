@@ -29,17 +29,21 @@ if ! pgrep -f 'hyprpolkitagent|polkit-gnome-authentication-agent|polkit-kde-auth
 fi
 
 if command -v swaync >/dev/null 2>&1; then
-  if pgrep -x swaync >/dev/null 2>&1; then
-    command -v systemctl >/dev/null 2>&1 && systemctl --user reset-failed swaync.service >/dev/null 2>&1 || true
-  else
-    if command -v systemctl >/dev/null 2>&1; then
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
+    sway_state="$(systemctl --user show -p ActiveState --value swaync.service 2>/dev/null || true)"
+    if [[ "$sway_state" != "active" ]]; then
+      # Replace any unmanaged swaync spawned before systemd (e.g. compositor exec_once) so swaync.service doesn't fail with start-limit-hit
+      pkill -x swaync >/dev/null 2>&1 || true
+      sleep 0.15
       systemctl --user reset-failed swaync.service >/dev/null 2>&1 || true
       if ! systemctl --user start swaync.service >/dev/null 2>&1; then
         nohup swaync >/dev/null 2>&1 &
       fi
     else
-      nohup swaync >/dev/null 2>&1 &
+      systemctl --user reset-failed swaync.service >/dev/null 2>&1 || true
     fi
+  elif ! pgrep -x swaync >/dev/null 2>&1; then
+    nohup swaync >/dev/null 2>&1 &
   fi
 fi
 

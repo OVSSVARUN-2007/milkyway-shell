@@ -352,11 +352,11 @@ emit_bar() {
   if [[ "$powered" != "true" ]]; then
     icon="󰂲"
     cls="off"
-    tip="Bluetooth: Off\nLeft: Open Manager · Middle: Turn On"
+    tip=$'Bluetooth: Off\nLeft: Open Manager · Middle: Turn On'
   elif [[ "$scanning" == "true" ]]; then
     icon="󰂰"
     cls="scanning"
-    tip="Bluetooth: Scanning nearby devices…\nLeft: Open Manager · Right: Stop Scan"
+    tip=$'Bluetooth: Scanning nearby devices…\nLeft: Open Manager · Right: Stop Scan'
   elif [[ "$cnt" -gt 0 ]]; then
     icon="󰂱"
     cls="connected"
@@ -365,7 +365,7 @@ emit_bar() {
   else
     icon="󰂯"
     cls="on"
-    tip="Bluetooth: On (No device connected)\nLeft: Bluetooth Manager · Right: Quick Scan · Middle: Power Off"
+    tip=$'Bluetooth: On (No device connected)\nLeft: Bluetooth Manager · Right: Quick Scan · Middle: Power Off'
   fi
   jq -cn --arg text "$icon" --arg cls "$cls" --arg tip "$tip" '{text: $text, class: $cls, tooltip: $tip}'
 }
@@ -455,10 +455,10 @@ bt_device_op() {
 
 case "${1:-}" in
   --bar)
+    trap 'exit 0' PIPE TERM INT
     emit_bar
-    while true; do
-      sleep 4
-      emit_bar
+    while sleep 4; do
+      emit_bar || exit 0
     done
     ;;
   --dump-json)

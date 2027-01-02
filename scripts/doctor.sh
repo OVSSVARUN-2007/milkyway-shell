@@ -294,7 +294,11 @@ if [[ "$FIX_MODE" -eq 1 ]]; then
     fix_do "Reload systemd user daemon" systemctl --user daemon-reload
     for svc in swaync.service milkyway-daemon.service eww-daemon.service waybar-shell.service waybar-hypr-ipc.service waybar-launcher.service; do
       if systemctl --user is-failed --quiet "$svc" 2>/dev/null; then
-        fix_do "Reset failed unit $svc" systemctl --user reset-failed "$svc"
+        if [[ "$svc" == "swaync.service" ]] && pgrep -x swaync >/dev/null 2>&1; then
+          fix_do "Adopt unmanaged swaync into swaync.service" bash -c 'pkill -x swaync || true; sleep 0.15; systemctl --user reset-failed swaync.service && systemctl --user start swaync.service'
+        else
+          fix_do "Reset failed unit $svc" systemctl --user reset-failed "$svc"
+        fi
       fi
     done
     if ! systemctl --user is-active --quiet milkyway-daemon.service 2>/dev/null; then

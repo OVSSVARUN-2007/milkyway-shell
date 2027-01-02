@@ -35,14 +35,15 @@ is_caffeine() {
 
 refresh_all() {
   command -v eww >/dev/null 2>&1 && pgrep -x 'eww(-wayland|-x11)?' >/dev/null 2>&1 || return 0
-  "$SCRIPTS_DIR/network.sh" --refresh >/dev/null 2>&1 || true
-  "$SCRIPTS_DIR/bluetooth.sh" --refresh >/dev/null 2>&1 || true
-  "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 || true
-  "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 || true
-  "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 || true
-  "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 || true
-  "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 || true
-  "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 || true
+  "$SCRIPTS_DIR/network.sh" --fast-refresh >/dev/null 2>&1 &
+  "$SCRIPTS_DIR/bluetooth.sh" --refresh >/dev/null 2>&1 &
+  "$SCRIPTS_DIR/brightness.sh" --refresh >/dev/null 2>&1 &
+  "$SCRIPTS_DIR/notifications.sh" --refresh >/dev/null 2>&1 &
+  "$SCRIPTS_DIR/battery.sh" --refresh >/dev/null 2>&1 &
+  "$SCRIPTS_DIR/productivity.sh" --refresh >/dev/null 2>&1 &
+  "$SCRIPTS_DIR/clock-tools.py" --refresh >/dev/null 2>&1 &
+  "$SCRIPTS_DIR/privacy.sh" --refresh >/dev/null 2>&1 &
+  wait
   local rec="false" caf="false" theme="meridian" palette="minimal-dark" pstyle="minimal" wp_bool="false"
   is_recording && rec="true"
   is_caffeine && caf="true"
@@ -86,7 +87,7 @@ case "${1:-}" in
         GEOM="$(slurp 2>/dev/null || true)"
         if [[ -n "$GEOM" ]]; then
           grim -g "$GEOM" "$OUT"
-          command -v wl-copy >/dev/null 2>&1 && wl-copy < "$OUT" || true
+          command -v wl-copy >/dev/null 2>&1 && wl-copy --type image/png < "$OUT" || true
           notify-send -u normal "Screenshot Saved" "$OUT" >/dev/null 2>&1 || true
         fi
       else

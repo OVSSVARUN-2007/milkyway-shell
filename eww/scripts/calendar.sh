@@ -9,6 +9,7 @@ STATE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/waybar-shell"
 mkdir -p "$STATE_DIR"
 CAL_STATE="$STATE_DIR/calendar-ym"
 SEL_STATE="$STATE_DIR/calendar-selected"
+CAL_STAMP="$STATE_DIR/calendar-stamp"
 EVENTS_CACHE="$STATE_DIR/cal-events-cache.json"
 CAL_JSON_STATE="$STATE_DIR/cal-state.json"
 LOCAL_EVENTS="$STATE_DIR/local-events.json"
@@ -24,7 +25,13 @@ emit_bar_date() {
 }
 
 refresh_calendar() {
-  local ym sel skip_fetch="${1:-0}" force="${2:-0}" dump_json="${3:-0}"
+  local ym sel skip_fetch="${1:-0}" force="${2:-0}" dump_json="${3:-0}" today_ymd
+  today_ymd="$(date '+%Y-%m-%d')"
+  if [[ ! -f "$CAL_STAMP" || "$(<"$CAL_STAMP")" != "$today_ymd" ]]; then
+    date '+%Y-%m' > "$CAL_STATE"
+    echo "$today_ymd" > "$SEL_STATE"
+    echo "$today_ymd" > "$CAL_STAMP"
+  fi
   if [[ -f "$CAL_STATE" ]]; then
     ym="$(<"$CAL_STATE")"
   else
@@ -34,7 +41,7 @@ refresh_calendar() {
   if [[ -f "$SEL_STATE" ]]; then
     sel="$(<"$SEL_STATE")"
   else
-    sel="$(date '+%Y-%m-%d')"
+    sel="$today_ymd"
     echo "$sel" > "$SEL_STATE"
   fi
 
@@ -1350,6 +1357,7 @@ case "${1:-}" in
   --refresh)
     date '+%Y-%m' > "$CAL_STATE"
     date '+%Y-%m-%d' > "$SEL_STATE"
+    date '+%Y-%m-%d' > "$CAL_STAMP"
     refresh_calendar 0 0
     ;;
   --refresh-local)
@@ -1358,15 +1366,18 @@ case "${1:-}" in
   --today)
     date '+%Y-%m' > "$CAL_STATE"
     date '+%Y-%m-%d' > "$SEL_STATE"
+    date '+%Y-%m-%d' > "$CAL_STAMP"
     refresh_calendar 1 0
     ;;
   --select-day)
     TARGET_D="${2:-$(date '+%Y-%m-%d')}"
     echo "$TARGET_D" > "$SEL_STATE"
     echo "${TARGET_D:0:7}" > "$CAL_STATE"
+    date '+%Y-%m-%d' > "$CAL_STAMP"
     refresh_calendar 1 0
     ;;
   --set-ym)
+    date '+%Y-%m-%d' > "$CAL_STAMP"
     set_ym "${2:-}"
     ;;
   --event-draft)

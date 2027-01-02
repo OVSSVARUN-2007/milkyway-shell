@@ -11,6 +11,7 @@ Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONOPTIMIZE=1
 ExecStart=/usr/bin/env python3 %h/.config/waybar/scripts/hypr-ipc-watcher.py
 TimeoutStopSec=3
+SuccessExitStatus=0 1 130 143
 Restart=on-failure
 RestartSec=2
 
