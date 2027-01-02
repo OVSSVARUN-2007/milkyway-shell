@@ -1,8 +1,8 @@
 # Maintainer: OVSSVARUN-2007 <orugantivarun.2007@gmail.com>
 pkgname=milkyway-shell
-pkgver=7.2.0
+pkgver=8.0.5
 pkgrel=1
-pkgdesc="Modular, event-driven Arch Linux + Hyprland desktop shell (minimal-flat + 12 palettes)"
+pkgdesc="Modular, event-driven Arch Linux + Omarchy + Hyprland desktop shell (Meridian + 12 palettes)"
 arch=('any')
 url="https://github.com/OVSSVARUN-2007/waybar-arch-V"
 license=('MIT')
@@ -15,6 +15,8 @@ depends=(
   'rofi-wayland'
   'jq'
   'python'
+  'python-dbus'
+  'python-gobject'
   'socat'
   'curl'
   'pamixer'
@@ -23,7 +25,8 @@ depends=(
   'ttf-jetbrains-mono-nerd'
 )
 optdepends=(
-  'quickshell: QML launcher, settings Theme Studio, and lockscreen'
+  'quickshell: QML launcher, Control Center, Bluetooth, Calendar, Dock & Settings'
+  'rust: optional build of native milkywayd daemon (falls back to Python)'
   'swaync: notification center'
   'wlogout: session power menu'
   'cava: audio visualizer in media pill'
@@ -41,7 +44,7 @@ package() {
   cd "${srcdir}/${pkgname}-${pkgver}" 2>/dev/null || cd "${srcdir}"
 
   install -dm755 "${pkgdir}/usr/share/${pkgname}"
-  cp -a assets eww hypr launcher lock rofi scripts settings styles swaync systemd waybar wlogout \
+  cp -a assets config core eww extensions hypr launcher lock rofi scripts settings styles swaync systemd ui waybar wlogout \
     config.example.json install.sh install-deps.sh README.md CHANGELOG.md LICENSE VERSION \
     "${pkgdir}/usr/share/${pkgname}/"
 

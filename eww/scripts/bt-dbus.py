@@ -14,10 +14,16 @@ import time
 from pathlib import Path
 from typing import Any
 
-import dbus
-import dbus.mainloop.glib
-import dbus.service
-from gi.repository import GLib
+try:
+    import dbus
+    import dbus.mainloop.glib
+    import dbus.service
+    from gi.repository import GLib
+    DBUS_AVAILABLE = True
+except Exception:
+    dbus = None  # type: ignore
+    GLib = None  # type: ignore
+    DBUS_AVAILABLE = False
 
 STATE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "waybar-shell"
 BT_STATE_JSON = STATE_DIR / "bt-state.json"
@@ -498,63 +504,66 @@ def stop_discovery_clean(bus: dbus.SystemBus, adapter_path: str | None = None) -
                 time.sleep(0.18)
 
 
-class MilkywayAgent(dbus.service.Object):
-    """Non-blocking BlueZ Agent1 supporting SSP, DisplayPasskey, Service Auth, and Auto-Trust."""
+if DBUS_AVAILABLE:
+    class MilkywayAgent(dbus.service.Object):
+        """Non-blocking BlueZ Agent1 supporting SSP, DisplayPasskey, Service Auth, and Auto-Trust."""
 
-    def __init__(self, bus: dbus.SystemBus, path: str, dev_name: str = "Device") -> None:
-        super().__init__(bus, path)
-        self.sys_bus = bus
-        self.dev_name = dev_name
+        def __init__(self, bus: dbus.SystemBus, path: str, dev_name: str = "Device") -> None:
+            super().__init__(bus, path)
+            self.sys_bus = bus
+            self.dev_name = dev_name
 
-    def _trust_dev(self, device: str) -> None:
-        try:
-            props = dbus.Interface(self.sys_bus.get_object("org.bluez", device), "org.freedesktop.DBus.Properties")
-            props.Set("org.bluez.Device1", "Trusted", dbus.Boolean(True))
-        except Exception:
+        def _trust_dev(self, device: str) -> None:
+            try:
+                props = dbus.Interface(self.sys_bus.get_object("org.bluez", device), "org.freedesktop.DBus.Properties")
+                props.Set("org.bluez.Device1", "Trusted", dbus.Boolean(True))
+            except Exception:
+                pass
+
+        @dbus.service.method("org.bluez.Agent1", in_signature="", out_signature="")
+        def Release(self) -> None:
             pass
 
-    @dbus.service.method("org.bluez.Agent1", in_signature="", out_signature="")
-    def Release(self) -> None:
-        pass
+        @dbus.service.method("org.bluez.Agent1", in_signature="os", out_signature="")
+        def AuthorizeService(self, device: str, uuid: str) -> None:
+            self._trust_dev(device)
 
-    @dbus.service.method("org.bluez.Agent1", in_signature="os", out_signature="")
-    def AuthorizeService(self, device: str, uuid: str) -> None:
-        self._trust_dev(device)
+        @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="s")
+        def RequestPinCode(self, device: str) -> str:
+            self._trust_dev(device)
+            set_msg(f"Sending PIN 0000 to {self.dev_name}…", "")
+            return "0000"
 
-    @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="s")
-    def RequestPinCode(self, device: str) -> str:
-        self._trust_dev(device)
-        set_msg(f"Sending PIN 0000 to {self.dev_name}…", "")
-        return "0000"
+        @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="u")
+        def RequestPasskey(self, device: str) -> Any:
+            self._trust_dev(device)
+            return dbus.UInt32(0)
 
-    @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="u")
-    def RequestPasskey(self, device: str) -> dbus.UInt32:
-        self._trust_dev(device)
-        return dbus.UInt32(0)
+        @dbus.service.method("org.bluez.Agent1", in_signature="ouq", out_signature="")
+        def DisplayPasskey(self, device: str, passkey: int, entered: int) -> None:
+            set_msg(f"Passkey {passkey:06d} for {self.dev_name}", "")
+            sync_eww(build_snapshot(self.sys_bus))
 
-    @dbus.service.method("org.bluez.Agent1", in_signature="ouq", out_signature="")
-    def DisplayPasskey(self, device: str, passkey: int, entered: int) -> None:
-        set_msg(f"Passkey {passkey:06d} for {self.dev_name}", "")
-        sync_eww(build_snapshot(self.sys_bus))
+        @dbus.service.method("org.bluez.Agent1", in_signature="os", out_signature="")
+        def DisplayPinCode(self, device: str, pincode: str) -> None:
+            set_msg(f"PIN {pincode} for {self.dev_name}", "")
+            sync_eww(build_snapshot(self.sys_bus))
 
-    @dbus.service.method("org.bluez.Agent1", in_signature="os", out_signature="")
-    def DisplayPinCode(self, device: str, pincode: str) -> None:
-        set_msg(f"PIN {pincode} for {self.dev_name}", "")
-        sync_eww(build_snapshot(self.sys_bus))
+        @dbus.service.method("org.bluez.Agent1", in_signature="ou", out_signature="")
+        def RequestConfirmation(self, device: str, passkey: int) -> None:
+            self._trust_dev(device)
+            set_msg(f"Confirming passkey {passkey:06d} with {self.dev_name}…", "")
+            sync_eww(build_snapshot(self.sys_bus))
 
-    @dbus.service.method("org.bluez.Agent1", in_signature="ou", out_signature="")
-    def RequestConfirmation(self, device: str, passkey: int) -> None:
-        self._trust_dev(device)
-        set_msg(f"Confirming passkey {passkey:06d} with {self.dev_name}…", "")
-        sync_eww(build_snapshot(self.sys_bus))
+        @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="")
+        def RequestAuthorization(self, device: str) -> None:
+            self._trust_dev(device)
 
-    @dbus.service.method("org.bluez.Agent1", in_signature="o", out_signature="")
-    def RequestAuthorization(self, device: str) -> None:
-        self._trust_dev(device)
-
-    @dbus.service.method("org.bluez.Agent1", in_signature="", out_signature="")
-    def Cancel(self) -> None:
-        pass
+        @dbus.service.method("org.bluez.Agent1", in_signature="", out_signature="")
+        def Cancel(self) -> None:
+            pass
+else:
+    MilkywayAgent = None  # type: ignore
 
 
 def register_agent(bus: dbus.SystemBus, dev_name: str) -> tuple[dbus.Interface | None, MilkywayAgent | None]:
@@ -866,6 +875,8 @@ def cmd_scan_worker(bus: dbus.SystemBus, duration: int) -> int:
 
 
 def main() -> int:
+    if not DBUS_AVAILABLE:
+        return 2
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
     try:
         bus = dbus.SystemBus()

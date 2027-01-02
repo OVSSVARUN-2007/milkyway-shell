@@ -1,7 +1,7 @@
 Name:           milkyway-shell
-Version:        7.2.0
+Version:        8.0.5
 Release:        1%{?dist}
-Summary:        Modular, event-driven Hyprland desktop shell (minimal-flat + 12 palettes)
+Summary:        Modular, event-driven Hyprland desktop shell (Meridian + 12 palettes)
 
 License:        MIT
 URL:            https://github.com/OVSSVARUN-2007/waybar-arch-V
@@ -15,6 +15,8 @@ Requires:       hypridle
 Requires:       rofi
 Requires:       jq
 Requires:       python3
+Requires:       python3-dbus
+Requires:       python3-gobject
 Requires:       socat
 Requires:       curl
 Requires:       pamixer
@@ -41,7 +43,7 @@ Wlogout, and hardware telemetry with Minimal Flat + Normal Minimal styling.
 
 %install
 mkdir -p %{buildroot}%{_datadir}/%{name}
-cp -a assets eww hypr launcher lock rofi scripts settings styles swaync systemd waybar wlogout \
+cp -a assets config core eww extensions hypr launcher lock rofi scripts settings styles swaync systemd ui waybar wlogout \
   config.example.json install.sh install-deps.sh README.md CHANGELOG.md LICENSE VERSION \
   %{buildroot}%{_datadir}/%{name}/
 

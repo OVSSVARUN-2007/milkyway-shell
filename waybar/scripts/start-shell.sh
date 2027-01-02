@@ -99,9 +99,14 @@ pkill -x eww >/dev/null 2>&1 || true
 command -v eww >/dev/null 2>&1 && supervise "eww daemon --force-wayland --no-daemonize"
 sleep 0.4
 command -v waybar >/dev/null 2>&1 && supervise "waybar -c $WAYBAR_DIR/active-config.jsonc -s $WAYBAR_DIR/active-style.css"
-command -v qs >/dev/null 2>&1 && [[ -f "$HOME/.config/launcher/shell.qml" ]] && supervise "qs -n -p $HOME/.config/launcher"
-command -v qs >/dev/null 2>&1 && [[ -f "$HOME/.config/dock/shell.qml" ]] && supervise "qs -n -p $HOME/.config/dock"
-supervise "python3 $REPO_DIR/scripts/milkywayd.py --serve"
+QS_BIN="$(command -v qs 2>/dev/null || command -v quickshell 2>/dev/null || true)"
+[[ -n "$QS_BIN" ]] && [[ -f "$HOME/.config/launcher/shell.qml" ]] && supervise "$QS_BIN -n -p $HOME/.config/launcher"
+[[ -n "$QS_BIN" ]] && [[ -f "$HOME/.config/dock/shell.qml" ]] && supervise "$QS_BIN -n -p $HOME/.config/dock"
+if [[ -x "$REPO_DIR/core/target/release/milkywayd" ]]; then
+  supervise "$REPO_DIR/core/target/release/milkywayd --serve"
+else
+  supervise "python3 $REPO_DIR/scripts/milkywayd.py --serve"
+fi
 supervise "python3 $HOME/.config/eww/scripts/media-daemon.py"
 supervise "python3 $HOME/.config/eww/scripts/clock-daemon.py"
 supervise "python3 $HOME/.config/eww/scripts/notif-watcher.py"

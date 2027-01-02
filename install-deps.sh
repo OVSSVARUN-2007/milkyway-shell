@@ -269,9 +269,12 @@ check_runtime_bins() {
   for bin in waybar eww hyprlock hypridle rofi jq python3 socat curl pamixer playerctl inotifywait; do
     command -v "$bin" >/dev/null 2>&1 || missing_core+=("$bin")
   done
-  for bin in swaync wlogout quickshell cava brightnessctl grim slurp wf-recorder hyprsunset matugen khal wl-copy cliphist nmcli bluetoothctl powerprofilesctl bc qalc pactl; do
+  for bin in swaync wlogout cava brightnessctl grim slurp wf-recorder hyprsunset matugen khal wl-copy cliphist nmcli bluetoothctl powerprofilesctl bc qalc pactl; do
     command -v "$bin" >/dev/null 2>&1 || missing_opt+=("$bin")
   done
+  if ! command -v quickshell >/dev/null 2>&1 && ! command -v qs >/dev/null 2>&1; then
+    missing_opt+=("quickshell")
+  fi
   if ! command -v fd >/dev/null 2>&1 && ! command -v fdfind >/dev/null 2>&1; then
     missing_opt+=("fd/fdfind")
   fi
@@ -338,7 +341,7 @@ install_arch() {
   local pacman_pkgs=(
     waybar hyprlock hypridle swaync rofi cava playerctl brightnessctl
     grim slurp wf-recorder hyprsunset swww networkmanager bluez bluez-utils
-    power-profiles-daemon matugen python-pillow imagemagick jq socat curl bc
+    power-profiles-daemon matugen python-pillow python-dbus python-gobject imagemagick jq socat curl bc
     pamixer libpulse pipewire-pulse wireplumber inotify-tools wl-clipboard
     cliphist fd fzf libqalculate hyprpolkitagent noto-fonts-emoji inter-font
     ttf-jetbrains-mono-nerd khal
@@ -380,7 +383,7 @@ install_fedora() {
   # tuned-ppd vs power-profiles-daemon, eww vs eww-git) so dnf5 never aborts the whole transaction.
   local base_pkgs=(
     waybar playerctl brightnessctl grim slurp wf-recorder cava swaybg
-    NetworkManager bluez python3-pillow ImageMagick jq socat curl bc pamixer
+    NetworkManager bluez python3-pillow python3-dbus python3-gobject ImageMagick jq socat curl bc pamixer
     pulseaudio-utils pipewire-pulseaudio wireplumber inotify-tools wl-clipboard
     fd-find fzf libqalculate khal google-noto-emoji-fonts rsms-inter-fonts tar xz
   )
@@ -465,7 +468,7 @@ install_fedora_atomic() {
   local ostree_pkgs=(
     waybar playerctl brightnessctl grim slurp wf-recorder swaybg
     rofi-wayland SwayNotificationCenter hyprlock hypridle hyprpaper
-    ImageMagick python3-pillow jq socat curl bc pamixer wl-clipboard
+    ImageMagick python3-pillow python3-dbus python3-gobject jq socat curl bc pamixer wl-clipboard
     fd-find fzf khal tuned-ppd polkit-gnome
   )
 
@@ -493,7 +496,7 @@ install_fedora_atomic() {
 install_debian() {
   local apt_pkgs=(
     playerctl brightnessctl grim slurp wf-recorder cava wlogout
-    hyprlock hypridle hyprsunset network-manager bluez python3-pillow
+    hyprlock hypridle hyprsunset network-manager bluez python3-pillow python3-dbus python3-gi
     imagemagick jq socat curl bc pamixer pulseaudio-utils pipewire-pulse
     wireplumber inotify-tools wl-clipboard fd-find fzf qalc khal
     policykit-1-gnome fonts-noto-color-emoji fonts-inter xz-utils waybar
@@ -557,7 +560,7 @@ install_opensuse() {
   local zypper_pkgs=(
     waybar hyprlock hypridle hyprsunset hyprpaper swww swaybg
     cava playerctl brightnessctl grim slurp wf-recorder wlogout eww quickshell
-    NetworkManager bluez python3-Pillow ImageMagick jq socat curl
+    NetworkManager bluez python3-Pillow python3-dbus-python python3-gobject ImageMagick jq socat curl
     bc pamixer pulseaudio-utils pipewire-pulseaudio wireplumber inotify-tools
     wl-clipboard cliphist fd fzf khal noto-coloremoji-fonts inter-fonts tar xz
   )
@@ -605,7 +608,7 @@ install_void() {
   local xbps_pkgs=(
     Waybar hyprlock hypridle hyprpaper swww swaybg cava playerctl
     brightnessctl grim slurp wf-recorder NetworkManager bluez
-    python3-Pillow ImageMagick jq socat curl bc pamixer pulseaudio-utils
+    python3-Pillow python3-dbus python3-gobject ImageMagick jq socat curl bc pamixer pulseaudio-utils
     wireplumber inotify-tools wl-clipboard cliphist fd fzf libqalculate
     polkit-gnome khal noto-fonts-emoji font-inter xz
   )
@@ -653,7 +656,7 @@ install_void() {
 install_alpine() {
   local apk_pkgs=(
     waybar hyprlock hypridle hyprpaper swaybg playerctl brightnessctl grim
-    slurp wf-recorder networkmanager bluez py3-pillow imagemagick jq socat curl
+    slurp wf-recorder networkmanager bluez py3-pillow py3-dbus py3-gobject3 imagemagick jq socat curl
     bc pamixer pulseaudio-utils wireplumber inotify-tools wl-clipboard fd fzf
     libqalculate khal polkit-gnome font-noto-emoji font-inter tar xz
   )
@@ -700,7 +703,7 @@ install_gentoo() {
     app-misc/brightnessctl app-misc/jq net-misc/curl sys-devel/bc
     media-sound/pamixer media-video/pipewire media-video/wireplumber
     dev-util/inotify-tools sys-apps/fd app-shells/fzf sci-calculators/libqalculate
-    media-gfx/imagemagick dev-python/pillow net-misc/networkmanager
+    media-gfx/imagemagick dev-python/pillow dev-python/dbus-python dev-python/pygobject net-misc/networkmanager
     net-wireless/bluez sys-power/power-profiles-daemon gnome-extra/polkit-gnome
     media-fonts/noto-emoji media-fonts/inter app-arch/xz-utils
   )
@@ -730,7 +733,7 @@ NixOS uses declarative package management. Add these packages to your
 
   waybar eww quickshell hyprlock hypridle hyprsunset hyprpaper swww
   swaynotificationcenter wlogout rofi cava playerctl brightnessctl grim
-  slurp wf-recorder matugen imagemagick python3Packages.pillow jq socat
+  slurp wf-recorder matugen imagemagick python3Packages.pillow python3Packages.dbus-python python3Packages.pygobject3 jq socat
   curl bc pamixer pulseaudio wireplumber inotify-tools wl-clipboard
   cliphist fd fzf libqalculate khal hyprpolkitagent networkmanager bluez
   power-profiles-daemon noto-fonts-color-emoji inter nerd-fonts.jetbrains-mono

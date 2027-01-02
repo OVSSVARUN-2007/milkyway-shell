@@ -644,6 +644,15 @@ class TestV9DesignSystemAndStudio(unittest.TestCase):
             self.assertIn("Re-pair", msg_auth)
             self.assertEqual(btd.friendly_profile_label("a2dp-sink-ldac")[1], "HiFi · LDAC")
 
+        # Verify bt-dbus exits cleanly with rc=2 when dbus/gi are missing so bluetooth.sh falls back
+        fb_rc = subprocess.call(
+            [sys.executable, "-c", "import sys; sys.modules['dbus'] = None; sys.modules['gi'] = None; import runpy; sys.argv=['bt-dbus.py','dump']; sys.exit(runpy.run_path('eww/scripts/bt-dbus.py', run_name='__main__'))"],
+            cwd=str(REPO_DIR),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        self.assertEqual(fb_rc, 2)
+
     def test_calendar_multiyear_accuracy_and_set_ym(self):
         cal_sh = REPO_DIR / "eww" / "scripts" / "calendar.sh"
         with tempfile.TemporaryDirectory() as td:

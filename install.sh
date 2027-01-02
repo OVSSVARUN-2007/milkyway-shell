@@ -209,6 +209,12 @@ fi
 if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
   ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"
 fi
+# Some distros package Quickshell only as `quickshell` or only as `qs`; expose both in ~/.local/bin
+if command -v quickshell >/dev/null 2>&1 && ! command -v qs >/dev/null 2>&1; then
+  ln -sfn "$(command -v quickshell)" "$HOME/.local/bin/qs"
+elif command -v qs >/dev/null 2>&1 && ! command -v quickshell >/dev/null 2>&1; then
+  ln -sfn "$(command -v qs)" "$HOME/.local/bin/quickshell"
+fi
 
 # Auto-wire Hyprland (hyprland.lua or hyprland.conf) with Milkyway Shell autostart, shortcuts & glass rules
 HYPR_CONF="$CFG_DIR/hypr/hyprland.conf"
@@ -322,7 +328,7 @@ if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
   [[ -f "$STATE_CACHE/wallpaper-path" ]] && WP_CUR="$(<"$STATE_CACHE/wallpaper-path")"
   [[ -x "$CFG_DIR/waybar/scripts/set-wallpaper.sh" && -f "$WP_CUR" ]] && "$CFG_DIR/waybar/scripts/set-wallpaper.sh" "$WP_CUR" >/dev/null 2>&1 || true
   if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
-    systemctl --user restart milkyway-daemon.service eww-daemon.service waybar-shell.service waybar-hypr-ipc.service waybar-launcher.service >/dev/null 2>&1 || true
+    systemctl --user restart milkyway-daemon.service eww-daemon.service waybar-shell.service waybar-hypr-ipc.service waybar-launcher.service waybar-dock.service waybar-clock.service waybar-media.service waybar-notif-watcher.service >/dev/null 2>&1 || true
   fi
   [[ -x "$CFG_DIR/waybar/scripts/start-shell.sh" ]] && "$CFG_DIR/waybar/scripts/start-shell.sh" >/dev/null 2>&1 || true
 fi
